@@ -1,0 +1,354 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   Specimen — il segno di ogni capitolo.
+
+   Un disegno di 96×64 che dice di cosa parla il capitolo facendolo:
+   il toggle scatta, lo skeleton si riempie, il commiato se ne va dalla
+   porta. È lo stesso segno nell'indice, in testa al capitolo e nella
+   navigazione in fondo, così lo si riconosce prima di leggere.
+
+   Regole
+   - Fermo finché nessuno lo guarda: si muove solo quando il suo host
+     ([data-specimen-host]) è in hover, in focus o marcato [data-on].
+     Niente loop: 26 disegni che si muovono insieme sono rumore.
+   - Un solo elemento accent per disegno: è la cosa da guardare.
+   - Tre gesti e basta: .mv si sposta (--from → --to), .fd appare
+     (--o0 → --o1), .dr si traccia. --i è lo scarto nello stagger.
+   - Esce più in fretta di come entra (180ms contro 480ms).
+   - Con reduced-motion i token vanno a 1ms: stesso stato finale,
+     senza il viaggio.
+   ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  /** "01"…"26" */
+  number: string;
+}
+const { number } = Astro.props;
+
+/* Il calendario è l'unico disegno che conviene generare. */
+const days = Array.from({ length: 28 }, (_, i) => ({
+  x: 18 + (i % 7) * 10,
+  y: 14 + Math.floor(i / 7) * 12,
+}));
+---
+
+<svg class="spec" viewBox="0 0 96 64" fill="none" aria-hidden="true" focusable="false">
+  {number === '01' && (
+    <Fragment>
+      <path class="k" d="M30 54h36" />
+      <g class="mv" style="--to: translateY(4px) scale(0.97)">
+        <rect class="a" x="18" y="16" width="60" height="26" rx="13" />
+        <path class="on" d="M36 29h24" />
+      </g>
+    </Fragment>
+  )}
+
+  {number === '02' && (
+    <Fragment>
+      <rect class="s" x="16" y="19" width="26" height="26" rx="6" />
+      <rect class="s" x="50" y="22" width="32" height="6" rx="3" />
+      <rect class="s" x="50" y="36" width="20" height="6" rx="3" />
+      <rect class="a fd" x="16" y="19" width="26" height="26" rx="6" />
+      <rect class="i fd" style="--i: 1" x="50" y="22" width="32" height="6" rx="3" />
+      <rect class="i fd" style="--i: 2" x="50" y="36" width="20" height="6" rx="3" />
+    </Fragment>
+  )}
+
+  {number === '03' && (
+    <Fragment>
+      <rect class="k" stroke-dasharray="4 4" x="15" y="11" width="66" height="42" rx="7" />
+      <circle class="a mv" style="--from: scale(0.45); --to: scale(1)" cx="48" cy="32" r="6" />
+    </Fragment>
+  )}
+
+  {number === '04' && (
+    <Fragment>
+      <g class="fd" style="--o0: 1; --o1: 0.35">
+        <rect class="s" x="14" y="10" width="68" height="5" rx="2.5" />
+        <rect class="s" x="14" y="21" width="56" height="5" rx="2.5" />
+        <rect class="s" x="14" y="32" width="68" height="5" rx="2.5" />
+        <rect class="s" x="14" y="43" width="40" height="5" rx="2.5" />
+      </g>
+      <g class="mv" style="--from: translateY(5px); --to: none">
+        <rect class="p" x="27" y="17" width="42" height="30" rx="6" />
+        <path class="k" d="M34 26h22" />
+        <rect class="a" x="48" y="35" width="14" height="6" rx="3" />
+      </g>
+    </Fragment>
+  )}
+
+  {number === '05' && (
+    <Fragment>
+      <svg x="27" y="9" width="42" height="46">
+        <g class="mv" style="--to: translateY(-20px)">
+          <rect class="s" x="6" y="6" width="24" height="4" rx="2" />
+          <rect class="s" x="6" y="15" width="18" height="4" rx="2" />
+          <rect class="s" x="6" y="24" width="24" height="4" rx="2" />
+          <rect class="s" x="6" y="33" width="14" height="4" rx="2" />
+          <rect class="s" x="6" y="42" width="24" height="4" rx="2" />
+          <rect class="s" x="6" y="51" width="20" height="4" rx="2" />
+          <rect class="s" x="6" y="60" width="24" height="4" rx="2" />
+        </g>
+      </svg>
+      <rect class="k" x="26" y="8" width="44" height="48" rx="6" />
+      <rect class="a mv" style="--to: translateY(25px)" x="63" y="13" width="3" height="13" rx="1.5" />
+    </Fragment>
+  )}
+
+  {number === '06' && (
+    <Fragment>
+      <text class="t t--weight" x="48" y="42" font-size="32" text-anchor="middle">128</text>
+      <path class="al dr" pathLength="1" d="M20 52h56" />
+    </Fragment>
+  )}
+
+  {number === '07' && (
+    <Fragment>
+      <rect class="k" x="12" y="19" width="72" height="26" rx="7" />
+      <rect class="i mv" style="--from: scaleX(0.2); --to: scaleX(1); transform-origin: left" x="21" y="30" width="34" height="4" rx="2" />
+      <rect class="a mv" style="--from: translateX(-27px); --to: none" x="58" y="25" width="2.4" height="14" rx="1.2" />
+    </Fragment>
+  )}
+
+  {number === '08' && (
+    <Fragment>
+      <text class="t fd" style="--o0: 1; --o1: 0" x="48" y="74" font-size="76" text-anchor="middle">"</text>
+      <text class="t t--accent fd" x="48" y="74" font-size="76" text-anchor="middle">“</text>
+    </Fragment>
+  )}
+
+  {number === '09' && (
+    <Fragment>
+      <rect class="k" x="22" y="17" width="52" height="30" rx="15" />
+      <rect class="a fd" x="22" y="17" width="52" height="30" rx="15" />
+      <circle class="knob mv" style="--to: translateX(22px)" cx="37" cy="32" r="10" />
+    </Fragment>
+  )}
+
+  {number === '10' && (
+    <Fragment>
+      <rect class="k" x="13" y="9" width="70" height="46" rx="6" />
+      <rect class="s" x="21" y="17" width="26" height="4" rx="2" />
+      <rect class="s" x="21" y="26" width="18" height="4" rx="2" />
+      <svg x="14" y="10" width="68" height="44">
+        <rect class="a mv" style="--from: translateY(9px); --to: none" x="30" y="29" width="33" height="10" rx="4" />
+      </svg>
+    </Fragment>
+  )}
+
+  {number === '11' && (
+    <Fragment>
+      <rect class="k" x="20" y="7" width="30" height="12" rx="4" />
+      <rect class="k" x="20" y="24" width="52" height="34" rx="6" />
+      <rect class="a mv" style="--to: translateY(9px)" x="24" y="28" width="44" height="8" rx="3" />
+      <path class="k" d="M29 32h20" />
+      <path class="k" d="M29 41h26" />
+      <path class="k" d="M29 50h16" />
+    </Fragment>
+  )}
+
+  {number === '12' && (
+    <Fragment>
+      <rect class="s" x="13" y="24" width="18" height="5" rx="2.5" />
+      <rect class="s" x="39" y="24" width="18" height="5" rx="2.5" />
+      <rect class="s" x="65" y="24" width="18" height="5" rx="2.5" />
+      <path class="k" d="M10 40h76" />
+      <rect class="a mv" style="--to: translateX(26px)" x="13" y="38.5" width="18" height="3" rx="1.5" />
+    </Fragment>
+  )}
+
+  {number === '13' && (
+    <Fragment>
+      <path class="k fd" d="M36 58h24" />
+      <g class="mv" style="--to: translateY(-3px)">
+        <rect class="p" x="28" y="9" width="40" height="45" rx="6" />
+        <rect class="a" x="34" y="15" width="28" height="16" rx="3" />
+        <path class="k" d="M35 39h22M35 46h13" />
+      </g>
+    </Fragment>
+  )}
+
+  {number === '14' && (
+    <Fragment>
+      <rect class="s" x="14" y="11" width="68" height="4" rx="2" />
+      <rect class="s" x="14" y="19" width="46" height="4" rx="2" />
+      <rect class="a mv" style="--from: scaleX(0.18); --to: scaleX(1)" x="14" y="31" width="68" height="2" rx="1" />
+      <rect class="s" x="14" y="42" width="68" height="4" rx="2" />
+      <rect class="s" x="14" y="50" width="54" height="4" rx="2" />
+    </Fragment>
+  )}
+
+  {number === '15' && (
+    <Fragment>
+      <path class="k" d="M29 64V18a5 5 0 0 1 5-5h28a5 5 0 0 1 5 5v46" />
+      <rect class="s" x="36" y="21" width="24" height="4" rx="2" />
+      <rect class="s" x="36" y="30" width="24" height="4" rx="2" />
+      <rect class="s" x="36" y="39" width="16" height="4" rx="2" />
+      <rect class="s" x="36" y="48" width="24" height="4" rx="2" />
+      <rect class="s" x="36" y="57" width="20" height="4" rx="2" />
+      <rect class="a mv" style="--from: scaleX(0.15); --to: scaleX(0.85); transform-origin: left" x="29" y="5" width="38" height="3" rx="1.5" />
+    </Fragment>
+  )}
+
+  {number === '16' && (
+    <Fragment>
+      {[14, 26, 38, 50, 62, 74].map((x) => <rect class="s" x={x} y="9" width="8" height="46" />)}
+      <rect class="a mv" style="--to: scaleX(1.75); transform-origin: left" x="14" y="22" width="32" height="20" />
+    </Fragment>
+  )}
+
+  {number === '17' && (
+    <Fragment>
+      <text class="t mv" style="--to: translateX(-7px)" x="30" y="46" font-size="46" text-anchor="middle">«</text>
+      <rect class="a mv" style="--from: scaleX(0.6); --to: scaleX(1)" x="39" y="31" width="18" height="4" rx="2" />
+      <text class="t mv" style="--to: translateX(7px)" x="66" y="46" font-size="46" text-anchor="middle">»</text>
+    </Fragment>
+  )}
+
+  {number === '18' && (
+    <Fragment>
+      <rect class="s" x="12" y="11" width="44" height="4" rx="2" />
+      <rect class="s" x="12" y="20" width="44" height="4" rx="2" />
+      <rect class="s" x="12" y="29" width="44" height="4" rx="2" />
+      <rect class="s" x="12" y="38" width="44" height="4" rx="2" />
+      <rect class="s" x="12" y="47" width="28" height="4" rx="2" />
+      <g class="fd" style="--o0: 0.45; --o1: 1">
+        <g class="mv" style="--from: translateX(5px); --to: none">
+          <rect class="a" x="65" y="20" width="19" height="4" rx="2" />
+          <rect class="a" x="65" y="28" width="13" height="4" rx="2" />
+        </g>
+      </g>
+    </Fragment>
+  )}
+
+  {number === '19' && (
+    <Fragment>
+      <rect class="s" x="30" y="11" width="40" height="4" rx="2" />
+      <rect class="s" x="30" y="22" width="30" height="4" rx="2" />
+      <rect class="s" x="30" y="33" width="46" height="4" rx="2" />
+      <rect class="s" x="30" y="44" width="24" height="4" rx="2" />
+      <circle class="a mv" style="--to: translateY(22px)" cx="20" cy="13" r="3.4" />
+    </Fragment>
+  )}
+
+  {number === '20' && (
+    <Fragment>
+      <rect class="k" x="16" y="7" width="64" height="38" rx="5" />
+      <path class="k" d="m17 41 16-17 11 11 9-8 17 17" />
+      <circle class="a" cx="66" cy="18" r="4.5" />
+      <rect class="i mv" style="--from: scaleX(0.3); --to: scaleX(1); transform-origin: left" x="16" y="52" width="42" height="4" rx="2" />
+    </Fragment>
+  )}
+
+  {number === '21' && (
+    <Fragment>
+      <rect class="k" stroke-dasharray="3 4" x="14" y="24" width="42" height="26" rx="6" />
+      <g class="mv" style="--from: translate(3px, -3px); --to: translate(25px, -12px) rotate(5deg)">
+        <rect class="a" x="14" y="24" width="42" height="26" rx="6" />
+        <path class="on" d="M23 33h18M23 41h11" />
+      </g>
+    </Fragment>
+  )}
+
+  {number === '22' && (
+    <Fragment>
+      <rect class="k" x="13" y="8" width="70" height="16" rx="8" />
+      <circle class="k" cx="22" cy="15.5" r="3" />
+      <path class="k" d="m24.4 18 2.2 2.2" />
+      <rect class="a fd" style="--o0: 0.3; --i: 0" x="18" y="32" width="48" height="4" rx="2" />
+      <rect class="i fd" style="--o0: 0.2; --i: 1" x="18" y="42" width="38" height="4" rx="2" />
+      <rect class="i fd" style="--o0: 0.2; --i: 2" x="18" y="52" width="44" height="4" rx="2" />
+    </Fragment>
+  )}
+
+  {number === '23' && (
+    <Fragment>
+      {days.map((d) => <circle class="s" cx={d.x} cy={d.y} r="2.6" />)}
+      {days.slice(9, 14).map((d, i) => (
+        <circle class="a fd" style={`--i: ${i}; --o0: ${i === 0 ? 1 : 0}`} cx={d.x} cy={d.y} r="4" />
+      ))}
+    </Fragment>
+  )}
+
+  {number === '24' && (
+    <Fragment>
+      <path class="k" d="M10 32h76" />
+      <path class="al dr" pathLength="1" d="M18 32h60" />
+      {[18, 38, 58, 78].map((x) => <circle class="p" cx={x} cy="32" r="5" />)}
+      {[18, 38, 58, 78].map((x, i) => (
+        <circle class="a fd" style={`--i: ${i}; --o0: ${i === 0 ? 1 : 0}`} cx={x} cy="32" r="5" />
+      ))}
+    </Fragment>
+  )}
+
+  {number === '25' && (
+    <Fragment>
+      <path class="k fd" stroke-dasharray="3 4" d="M20 50h26" />
+      <rect class="p mv" style="--to: translate(14px, -1px) rotate(4deg)" x="20" y="12" width="46" height="32" rx="6" />
+      <circle class="a mv" style="--to: translateX(26px)" cx="40" cy="50" r="7" />
+    </Fragment>
+  )}
+
+  {number === '26' && (
+    <Fragment>
+      <path class="k" d="M54 9H22a5 5 0 0 0-5 5v36a5 5 0 0 0 5 5h32" />
+      <circle class="a mv" style="--to: translateX(46px)" cx="37" cy="32" r="6" />
+    </Fragment>
+  )}
+</svg>
+
+<style>
+  .spec {
+    --d: var(--dur-fast);
+    inline-size: 100%;
+    block-size: auto;
+    overflow: visible;
+  }
+
+  .k  { stroke: var(--ink-subtle); stroke-width: var(--spec-stroke, 1.5); stroke-linecap: round; stroke-linejoin: round; }
+  .s  { fill: var(--border-strong); opacity: 0.75; }
+  .i  { fill: var(--ink-strong); }
+  .p  { fill: var(--spec-paper, var(--bg)); stroke: var(--ink-subtle); stroke-width: var(--spec-stroke, 1.5); }
+  .a  { fill: var(--accent); }
+  .al { stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; }
+  .on { stroke: var(--accent-on); stroke-width: 2.5; stroke-linecap: round; }
+  .t  { fill: var(--ink-strong); font-family: var(--font-sans); font-weight: 500; }
+  .t--accent { fill: var(--accent); }
+  .knob { fill: var(--ink-strong); }
+
+  /* ─── I tre gesti ─── */
+  .mv {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: var(--from, none);
+    transition: transform var(--d) var(--ease-out-soft) calc(var(--i, 0) * 60ms);
+  }
+  .fd {
+    opacity: var(--o0, 0);
+    transition: opacity var(--d) var(--ease-out-soft) calc(var(--i, 0) * 60ms);
+  }
+  .dr {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition:
+      stroke-dashoffset var(--d) var(--ease-out-soft),
+      opacity 1ms linear;
+  }
+  .t--weight {
+    font-weight: 300;
+    transition: font-weight var(--d) var(--ease-out-soft);
+  }
+  .knob { transition: transform var(--d) var(--ease-out-soft), fill var(--d) var(--ease-out-soft); }
+
+  :global([data-specimen-host]:is(:hover, :focus-visible, [data-on])) .spec { --d: var(--dur-slow); }
+  :global([data-specimen-host]:is(:hover, :focus-visible, [data-on])) .mv { transform: var(--to, none); }
+  :global([data-specimen-host]:is(:hover, :focus-visible, [data-on])) .fd { opacity: var(--o1, 1); }
+  :global([data-specimen-host]:is(:hover, :focus-visible, [data-on])) .dr { stroke-dashoffset: 0; opacity: 1; }
+  :global([data-specimen-host]:is(:hover, :focus-visible, [data-on])) .t--weight { font-weight: 800; }
+  :global([data-specimen-host]:is(:hover, :focus-visible, [data-on])) .knob { fill: var(--accent-on); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mv, .fd { transition-delay: 0s; }
+  }
+</style>

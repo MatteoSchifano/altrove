@@ -5,8 +5,7 @@
    quelli in programma. È la sorgente di verità per il *piano*:
    titolo, fase, domanda guida, stato. I capitoli pubblicati hanno
    anche un MDX reale in `src/content/chapters/<lang>/`; il merge
-   con la Content Collection avviene a render-time tramite
-   `mergeWithCollection`.
+   con la Content Collection avviene a render-time tramite `getBook`.
 
    Sorgente editoriale: CAPITOLI.md alla radice del repo. Cambiando
    uno status qui, ricordarsi di allineare CAPITOLI.md (e viceversa).
@@ -16,14 +15,13 @@
    - `translationKey` è la stessa chiave usata negli MDX frontmatter
      (es. "chapter-01"), così il join con `getCollection('chapters')`
      è O(1).
-   - `effort` (1–4) è la stima in weekend da CAPITOLI.md. Esposta
-     come puntini opachi accanto al numero, non come tempo assoluto:
-     è una densità relativa, non un appuntamento.
+   - `effort` (1–4) è la stima in weekend da CAPITOLI.md. È un
+     appunto di lavoro: l'interfaccia non la mostra.
    ───────────────────────────────────────────────────────────── */
 
-import type { CollectionEntry } from 'astro:content';
 import { localizedPath, type Locale } from './i18n';
-import { releaseEpoch, buildNow } from './chapters';
+import { getChapters, releaseEpoch, buildNow } from './chapters';
+import { resolveReadingTime } from './readingTime';
 
 export type Phase = 'A' | 'B' | 'C' | 'D';
 export type Status = 'published' | 'next' | 'planned';
@@ -38,7 +36,7 @@ export interface RoadmapEntry {
   title: Record<Locale, string>;
   /** Domanda guida del capitolo — la stessa che apre ogni MDX. */
   question: Record<Locale, string>;
-  /** Weekend stimati (1–4). Reso come N puntini accanto al numero. */
+  /** Weekend stimati (1–4), da CAPITOLI.md. Non esposto in pagina. */
   effort?: 1 | 2 | 3 | 4;
 }
 
@@ -363,73 +361,57 @@ export const ROADMAP: readonly RoadmapEntry[] = [
   },
 ] as const;
 
-/* ═══════════ Helpers ═══════════ */
+/* ═══════════ Il libro ═══════════ */
 
-export interface MergedRoadmapEntry extends RoadmapEntry {
-  /** Path canonico del capitolo se ha un MDX, altrimenti null. */
-  href: string | null;
-  /** Slug del capitolo (per eventuale view-transition-name lato chiamante). */
-  slug: string | null;
-  /** Minuti di lettura, se forniti dal frontmatter MDX. */
-  readMinutes?: number;
+export interface BookEntry {
+  number: string;
+  slug: string;
+  href: string;
+  title: string;
+  /** Domanda guida: più corta e più precisa dell'excerpt. */
+  question: string;
+  phase: Phase;
+  date?: string;
+  readMinutes: number;
   /** Istante di rilascio (epoch ms, 09:00 Europe/Rome). Null = sempre
-      disponibile o MDX assente. Serve al frontend per sbloccare da sé
-      l'entry quando il suo venerdì è passato. */
+      disponibile. */
   releaseAt: number | null;
+  /** Non ancora uscito al momento del build. Lo sblocca il frontend al
+      suo venerdì (vedi releaseGate.ts). In DEV nulla è bloccato. */
+  locked: boolean;
 }
 
 /**
- * Combina la roadmap statica con la Content Collection. Per i capitoli
- * `published` cerca l'MDX corrispondente alla locale richiesta e ne
- * estrae `href` + `slug` + `readMinutes`. Per gli altri stati ritorna
- * `href: null`.
- *
- * Non muta la roadmap; produce un nuovo array, ordinato per `number`.
+ * Il libro in ordine di lettura, in una lingua: la Content Collection
+ * (titolo, slug, minuti) unita alla mappa qui sopra (fase, domanda).
+ * È l'unica lista di capitoli del sito: la usano l'indice della home e
+ * la navigazione a fine capitolo.
  */
-export function mergeWithCollection(
-  chapters: ReadonlyArray<CollectionEntry<'chapters'>>,
-  locale: Locale,
-): MergedRoadmapEntry[] {
-  const byKey = new Map<string, CollectionEntry<'chapters'>>();
-  for (const c of chapters) {
-    if (c.data.lang !== locale) continue;
-    byKey.set(c.data.translationKey, c);
-  }
-
+export async function getBook(locale: Locale): Promise<BookEntry[]> {
   const now = buildNow();
+  const byKey = new Map(ROADMAP.map((r) => [r.translationKey, r]));
+  const chapters = await getChapters((data) => data.lang === locale);
 
-  const merged: MergedRoadmapEntry[] = ROADMAP.map((entry) => {
-    const found = byKey.get(entry.translationKey);
-    if (!found) {
-      // MDX assente in questa locale (traduzione mancante): tappa futura
-      // senza link. Caso di bordo — normalmente tutti i capitoli esistono
-      // in entrambe le lingue.
-      return { ...entry, status: 'planned' as const, href: null, slug: null, releaseAt: null };
-    }
-    const slug = found.id.startsWith(`${locale}/`)
-      ? found.id.slice(locale.length + 1)
-      : found.id;
-    const releaseAt = releaseEpoch(found.data.releaseDate);
-    // Stato iniziale al build: rilasciato se in DEV, senza data, o se il
-    // suo istante è già passato. Le entry ancora bloccate le sblocca il
-    // frontend al loro venerdì (vedi RoadmapSection).
-    const releasedAtBuild =
-      import.meta.env.DEV || releaseAt === null || releaseAt <= now;
-    return {
-      ...entry,
-      status: releasedAtBuild ? ('published' as const) : ('planned' as const),
-      href: localizedPath(`/chapters/${slug}`, locale),
-      slug,
-      readMinutes: found.data.readMinutes,
-      releaseAt,
-    };
-  }).sort((a, b) => Number(a.number) - Number(b.number));
-
-  // Il primo capitolo non ancora rilasciato è il "prossimo": prende il
-  // pulse nella roadmap. In dev sono tutti pubblicati, quindi non c'è un
-  // "prossimo" — si vede già tutto, ed è giusto così.
-  const next = merged.find((e) => e.status === 'planned');
-  if (next) next.status = 'next';
-
-  return merged;
+  return chapters
+    .map((c): BookEntry => {
+      const plan = byKey.get(c.data.translationKey);
+      if (!plan) {
+        throw new Error(`${c.id}: "${c.data.translationKey}" non è in ROADMAP`);
+      }
+      const slug = c.id.startsWith(`${locale}/`) ? c.id.slice(locale.length + 1) : c.id;
+      const releaseAt = releaseEpoch(c.data.releaseDate);
+      return {
+        number: c.data.number,
+        slug,
+        href: localizedPath(`/chapters/${slug}`, locale),
+        title: c.data.title,
+        question: plan.question[locale],
+        phase: plan.phase,
+        date: c.data.date,
+        readMinutes: resolveReadingTime(c.body, c.data.readMinutes),
+        releaseAt,
+        locked: !import.meta.env.DEV && releaseAt !== null && releaseAt > now,
+      };
+    })
+    .sort((a, b) => Number(a.number) - Number(b.number));
 }

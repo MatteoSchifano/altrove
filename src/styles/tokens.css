@@ -172,10 +172,12 @@
   --spring-expressive: '{ "type": "spring", "stiffness": 260, "damping": 18 }';
 
   /* ═══════════ LAYOUT ═══════════ */
-  --max-content: 68rem;
-  --max-prose:   36rem;
+  --max-content: 82rem;
+  --max-prose:   40rem;
   --max-narrow:  28rem;
   --gutter:      clamp(1.25rem, 4vw, 2.5rem);
+  --rail:        13rem;   /* colonna di servizio: fasi, indice, etichette */
+  --header-h:    4rem;
 
   /* z-index */
   --z-base:    0;

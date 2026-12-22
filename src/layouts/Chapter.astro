@@ -2,14 +2,20 @@
 /* ─────────────────────────────────────────────────────────────
    Chapter.astro — layout editoriale per un capitolo.
 
-   La pagina ha un ritmo lento, voluto. Il titolo riprende il
-   view-transition-name della card della home — quando arrivi qui
-   da un'altra pagina, lo vedi "fluire" dalla griglia.
+   La stessa griglia della home (.rail-grid): a sinistra dove sei, a destra
+   cosa leggi. Titolo e segno riprendono il view-transition-name della
+   riga dell'indice: quando arrivi da lì, li vedi venire con te.
+
+   Due misure nel corpo: la prosa si ferma a --max-prose, le Demo
+   prendono tutta la colonna.
    ───────────────────────────────────────────────────────────── */
 
 import Base from './Base.astro';
-import ThemeToggle from '../components/ThemeToggle.astro';
-import LanguageToggle from '../components/LanguageToggle.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import Specimen from '../components/Specimen.astro';
+import type { MarkdownHeading } from 'astro';
+import type { BookEntry } from '../lib/roadmap';
 import { t, localizedPath, type Locale } from '../lib/i18n';
 
 interface Props {
@@ -27,6 +33,9 @@ interface Props {
       disponibile. Se il momento non è ancora arrivato, un guard client
       reindirizza alla home prima di mostrare il capitolo. */
   releaseAt?: number | null;
+  headings: MarkdownHeading[];
+  prev?: BookEntry;
+  next?: BookEntry;
 }
 
 const {
@@ -41,7 +50,12 @@ const {
   slug,
   tags,
   releaseAt = null,
+  headings,
+  prev,
+  next,
 } = Astro.props;
+
+const toc = headings.filter((h) => h.depth === 2);
 
 const homeHref = localizedPath('/', locale);
 ---
@@ -68,190 +82,271 @@ const homeHref = localizedPath('/', locale);
     }
   </script>
   <div class="page">
-    <header class="site-header">
-      <div class="container site-header__row">
-        <a class="wordmark" href={homeHref} aria-label={t('header.homeLabel', locale)}>
-          <span class="wordmark__dot" aria-hidden="true"></span>
-          <span class="wordmark__name">Altrove</span>
-        </a>
-        <nav class="site-nav">
-          <a class="back-link" href={homeHref}>
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M13 8H3M7 4 3 8l4 4" />
-            </svg>
-            <span>{t('header.indexLink', locale)}</span>
-          </a>
-          <LanguageToggle
-            currentLocale={locale}
-            alternateLocale={alternateLocale}
-            alternateHref={alternateHref}
-          />
-          <ThemeToggle />
-        </nav>
-      </div>
-    </header>
+    <SiteHeader
+      locale={locale}
+      alternateLocale={alternateLocale}
+      alternateHref={alternateHref}
+    />
 
     <main>
-      <article class="chapter">
-        <header class="chapter__head container container--prose">
-          <p class="eyebrow chapter__eyebrow">{t('chapter.chapter', locale)} {number}</p>
-          <h1
-            class="chapter__title"
-            style={`view-transition-name: chapter-title-${slug}`}
-          >
-            {title}
-          </h1>
-          <p class="chapter__lede">{excerpt}</p>
-          <div class="chapter__meta">
+      <article class="container chapter">
+        <header class="rail-grid chapter__head">
+          <div class="chapter__meta tabular">
+            <p class="chapter__number">{t('chapter.chapter', locale)} {number}</p>
             {date && <time>{date}</time>}
-            {readMinutes && (
-              <>
-                {date && <span aria-hidden="true">{t('chapter.readingTimeJoiner', locale)}</span>}
-                <span class="tabular">{readMinutes} {t('chapter.readingTime', locale)}</span>
-              </>
-            )}
+            {readMinutes && <p>{readMinutes} {t('chapter.readingTime', locale)}</p>}
+          </div>
+          <div class="chapter__open">
+            <div>
+              <h1
+                class="chapter__title"
+                style={`view-transition-name: chapter-title-${slug}`}
+              >{title}</h1>
+              <p class="chapter__lede">{excerpt}</p>
+            </div>
+            <div
+              class="chapter__spec"
+              style={`view-transition-name: specimen-${number}`}
+              data-specimen-host
+              data-specimen-intro
+            >
+              <Specimen number={number} />
+            </div>
           </div>
         </header>
 
-        <div class="chapter__body container container--prose">
-          <slot />
+        <div class="rail-grid chapter__main">
+          <nav class="toc" aria-labelledby="toc-label" data-toc>
+            <p class="toc__label" id="toc-label">{t('chapter.toc', locale)}</p>
+            <ol role="list" class="toc__list">
+              {toc.map((h) => (
+                <li><a class="toc__link" href={`#${h.slug}`}>{h.text}</a></li>
+              ))}
+            </ol>
+            <span class="toc__dot" aria-hidden="true"></span>
+          </nav>
+
+          <div class="chapter__body">
+            <slot />
+          </div>
         </div>
       </article>
+
+      {/* A fine capitolo si continua: il prossimo in grande, il
+          precedente accanto. Un prossimo non ancora uscito resta nascosto
+          finché il suo venerdì non arriva. */}
+      <nav class="container pager" aria-label={t('chapter.pagerLabel', locale)} data-pager>
+        {next && (
+          <a
+            class="pager__next"
+            href={next.locked ? undefined : next.href}
+            data-href={next.href}
+            data-release-at={next.releaseAt ?? undefined}
+            data-locked={next.locked ? 'true' : undefined}
+            hidden={next.locked}
+            data-specimen-host
+          >
+            <span class="pager__spec" style={`view-transition-name: specimen-${next.number}`}>
+              <Specimen number={next.number} />
+            </span>
+            <span class="pager__text">
+              <span class="pager__label">{t('chapter.next', locale)}</span>
+              <span
+                class="pager__title"
+                style={`view-transition-name: chapter-title-${next.slug}`}
+              >{next.title}</span>
+              <span class="pager__question">{next.question}</span>
+            </span>
+          </a>
+        )}
+        <div class="pager__back">
+          {prev && (
+            <a class="pager__link" href={prev.href}>
+              <span class="pager__label">{t('chapter.prev', locale)}</span>
+              <span class="pager__name">{prev.title}</span>
+            </a>
+          )}
+          <a class="pager__link" href={`${homeHref}#capitoli`}>
+            <span class="pager__name">{t('chapter.allChapters', locale)}</span>
+          </a>
+        </div>
+      </nav>
     </main>
 
-    <footer class="site-footer">
-      <div class="container site-footer__row">
-        <a href={homeHref} class="back-home">{t('footer.backHome', locale)}</a>
-        <p class="site-footer__year tabular">{t('footer.year', locale)}</p>
-      </div>
-    </footer>
+    <SiteFooter locale={locale} />
   </div>
 </Base>
 
+<script>
+  import { openReleased } from '../lib/releaseGate.ts';
+
+  let stop: (() => void) | null = null;
+
+  document.addEventListener('astro:page-load', () => {
+    stop?.();
+    stop = null;
+
+    const pager = document.querySelector<HTMLElement>('[data-pager]');
+    if (pager) openReleased(pager);
+
+    /* Il segno in testa fa il suo gesto una volta, dopo che la pagina si
+       è posata, e resta lì. */
+    const intro = document.querySelector<HTMLElement>('[data-specimen-intro]');
+    if (intro) window.setTimeout(() => { intro.dataset.on = 'true'; }, 600);
+
+    /* Indice di pagina: la sezione corrente è l'ultima il cui titolo ha
+       passato il primo terzo della finestra. */
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc] a[href^="#"]')];
+    const sections = links
+      .map((link) => ({ link, el: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
+      .filter((s): s is { link: HTMLAnchorElement; el: HTMLElement } => s.el !== null);
+    if (sections.length === 0) return;
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = window.innerHeight / 3;
+      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      const passed = sections.filter((s) => s.el.getBoundingClientRect().top <= line);
+      const current = (atEnd ? sections : passed).at(-1);
+      sections.forEach((s) => {
+        if (s === current) s.link.setAttribute('aria-current', 'true');
+        else s.link.removeAttribute('aria-current');
+      });
+    };
+    const onScroll = () => { frame ||= requestAnimationFrame(update); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    update();
+    stop = () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  });
+</script>
+
 <style>
-  /* Header — riutilizza gli stessi pattern della home */
-  .site-header {
-    padding-block: var(--space-md);
-    position: sticky;
-    inset-block-start: 0;
-    z-index: var(--z-overlay);
-    background-color: var(--surface-overlay);
-    backdrop-filter: blur(12px) saturate(1.2);
-    -webkit-backdrop-filter: blur(12px) saturate(1.2);
-    border-block-end: 1px solid var(--border);
-  }
+  .chapter { padding-block: var(--rhythm) var(--rhythm-loose); }
 
-  .site-header__row {
+  /* ─── Apertura ─── */
+  .chapter__head { padding-block-end: var(--rhythm); }
+
+  .chapter__meta {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-  }
-
-  .site-nav {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-sm);
-  }
-
-  .wordmark {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2xs);
-    text-decoration: none;
-    color: var(--ink-strong);
-    font-weight: var(--weight-medium);
-    font-size: var(--text-md);
-    letter-spacing: var(--tracking-snug);
-  }
-
-  .wordmark__dot {
-    inline-size: 0.5rem;
-    block-size: 0.5rem;
-    border-radius: 50%;
-    background-color: var(--accent);
-    box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 18%, transparent);
-  }
-
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2xs);
-    padding: 0.5rem 0.875rem;
-    border-radius: var(--radius-pill);
-    background-color: var(--surface);
-    border: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 0.15rem var(--space-sm);
+    align-content: start;
     color: var(--ink-muted);
-    text-decoration: none;
     font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    transition:
-      color var(--dur-fast) var(--ease-out-soft),
-      background-color var(--dur-fast) var(--ease-out-soft),
-      border-color var(--dur-fast) var(--ease-out-soft);
   }
-
-  .back-link:hover {
+  .chapter__number {
     color: var(--ink-strong);
-    background-color: var(--surface-raised);
-    border-color: var(--border-strong);
+    font-weight: var(--weight-medium);
   }
 
-  .back-link svg {
-    inline-size: 0.875rem;
-    block-size: 0.875rem;
-    transition: transform var(--dur-fast) var(--ease-out-soft);
-  }
-
-  .back-link:hover svg {
-    transform: translateX(-2px);
-  }
-
-  /* ─── Capitolo ─── */
-
-  .chapter {
-    padding-block: var(--rhythm-loose) var(--rhythm-loose);
-  }
-
-  .chapter__head {
-    margin-block-end: var(--rhythm);
-    padding-block-end: var(--rhythm-tight);
-    border-block-end: 1px solid var(--border);
-  }
-
-  .chapter__eyebrow {
-    margin-block-end: var(--space-md);
+  .chapter__open {
+    display: grid;
+    gap: var(--space-xl) var(--space-2xl);
+    align-items: center;
   }
 
   .chapter__title {
-    font-size: var(--text-3xl);
-    color: var(--ink-strong);
-    font-weight: var(--weight-medium);
-    letter-spacing: var(--tracking-tighter);
-    line-height: var(--leading-tight);
-    margin-block-end: var(--space-md);
+    font-size: clamp(2.75rem, 1.6rem + 4.4vw, 5.25rem);
+    line-height: 1;
+    inline-size: fit-content;
   }
 
   .chapter__lede {
-    font-size: var(--text-lg);
-    line-height: var(--leading-snug);
+    max-inline-size: 44ch;
+    margin-block-start: var(--space-md);
     color: var(--ink-muted);
-    max-inline-size: none;
-    margin-block-end: var(--space-md);
+    font-size: var(--text-lg);
+    line-height: 1.4;
   }
 
-  .chapter__meta {
-    display: inline-flex;
-    align-items: baseline;
-    gap: var(--space-2xs);
-    color: var(--ink-subtle);
+  .chapter__spec {
+    --spec-stroke: 0.9;
+    inline-size: clamp(12rem, 24vw, 21rem);
+  }
+
+  @media (min-width: 48rem) {
+    .chapter__open { grid-template-columns: minmax(0, 1fr) auto; }
+  }
+  @media (min-width: 64rem) {
+    .chapter__meta { display: block; padding-block-start: 0.6rem; }
+    .chapter__meta > * { display: block; line-height: var(--leading-relaxed); }
+  }
+
+  .chapter__main {
+    padding-block-start: var(--space-lg);
+    border-block-start: 1px solid var(--ink-strong);
+  }
+
+  /* ─── Indice di pagina ─── */
+  .toc {
+    position: relative;
+    align-self: start;
     font-size: var(--text-sm);
+    padding-block-end: var(--space-lg);
+  }
+  .toc__label { color: var(--ink-muted); margin-block-end: var(--space-2xs); }
+  .toc__list { list-style: none; padding: 0; }
+  .toc__link {
+    display: block;
+    padding-block: 0.4rem;
+    color: var(--ink);
+    line-height: var(--leading-snug);
+    text-decoration: none;
+    transition: color var(--dur-fast) var(--ease-out-soft);
+  }
+  .toc__link:hover { color: var(--ink-strong); text-decoration: underline; text-decoration-color: var(--border-strong); }
+  .toc__dot { display: none; }
+
+  @media (min-width: 64rem) {
+    .toc {
+      position: sticky;
+      inset-block-start: calc(var(--header-h) + var(--space-lg));
+      max-block-size: calc(100svh - var(--header-h) - var(--space-xl));
+      overflow-y: auto;
+      padding-inline-start: 1.25rem;
+      padding-block-end: 0;
+      scrollbar-width: none;
+    }
+    .toc__link { color: var(--ink-muted); }
+    .toc__link[aria-current] { color: var(--ink-strong); font-weight: var(--weight-medium); }
+
+    @supports (anchor-name: --a) {
+      .toc__link[aria-current] { anchor-name: --sezione; }
+      /* Lo stesso punto dell'indice in home: segna dove sei. Prima della
+         prima sezione sta accanto all'etichetta. */
+      .toc__label { anchor-name: --toc-inizio; }
+      .toc__dot {
+        display: block;
+        position: absolute;
+        inset-inline-start: 0;
+        inset-block-start: anchor(--sezione center, anchor(--toc-inizio center));
+        inline-size: 0.5rem;
+        block-size: 0.5rem;
+        margin-block-start: -0.25rem;
+        border-radius: 50%;
+        background-color: var(--accent);
+        transition: inset-block-start var(--dur-normal) var(--ease-out-soft);
+      }
+    }
   }
 
-  /* Stili per il contenuto MDX del capitolo */
+  /* ─── Corpo: prosa stretta, Demo larghe ─── */
+  .chapter__body {
+    min-inline-size: 0;
+    font-size: clamp(1.0625rem, 1.02rem + 0.22vw, 1.1875rem);
+  }
+  .chapter__body > :global(:not(figure)) { max-inline-size: var(--max-prose); }
+  .chapter__body > :global(:first-child) { margin-block-start: 0; }
+
   .chapter__body :global(h2) {
-    font-size: var(--text-xl);
-    margin-block-start: var(--rhythm);
+    font-size: var(--text-2xl);
+    margin-block-start: var(--rhythm-loose);
     margin-block-end: var(--space-md);
   }
 
@@ -288,32 +383,54 @@ const homeHref = localizedPath('/', locale);
     background-color: var(--border);
   }
 
-  /* ─── Footer ─── */
-  .site-footer {
-    margin-block-start: auto;
-    padding-block: var(--space-xl);
-    border-block-start: 1px solid var(--border);
-  }
+  /* ─── Continua a leggere ─── */
+  .pager { padding-block-end: var(--rhythm-loose); }
 
-  .site-footer__row {
-    display: flex;
+  .pager__next {
+    display: grid;
+    gap: var(--space-lg) var(--space-2xl);
     align-items: center;
-    justify-content: space-between;
-    color: var(--ink-subtle);
-    font-size: var(--text-xs);
-  }
-
-  .back-home {
-    color: var(--ink-muted);
+    padding: var(--space-xl) var(--space-lg);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-sunken);
+    --spec-paper: var(--surface-sunken);
     text-decoration: none;
-    transition: color var(--dur-fast) var(--ease-out-soft);
   }
-
-  .back-home:hover {
+  .pager__next[hidden] { display: none; }
+  .pager__next:focus-visible { border-radius: var(--radius-lg); }
+  .pager__spec { display: block; inline-size: min(100%, var(--rail)); }
+  .pager__text { display: grid; gap: var(--space-2xs); }
+  .pager__label { display: block; color: var(--ink-muted); font-size: var(--text-sm); }
+  .pager__title {
+    inline-size: fit-content;
     color: var(--ink-strong);
+    font-size: var(--text-3xl);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-tighter);
+    line-height: var(--leading-tight);
+    text-wrap: balance;
+  }
+  .pager__question { color: var(--ink-muted); font-size: var(--text-md); }
+
+  @media (min-width: 48rem) {
+    .pager__next { grid-template-columns: var(--rail) minmax(0, 1fr); padding: var(--space-2xl); }
   }
 
-  .site-footer__year {
-    letter-spacing: var(--tracking-wider);
+  .pager__back {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-md) var(--space-xl);
+    padding-block-start: var(--space-lg);
   }
+  .pager__link { color: var(--ink-strong); text-decoration: none; }
+  /* Sottolineato solo il nome: l'etichetta sopra non è il link, lo spiega. */
+  .pager__name {
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--dur-fast) var(--ease-out-soft);
+  }
+  .pager__link:hover .pager__name { text-decoration-color: currentColor; }
 </style>

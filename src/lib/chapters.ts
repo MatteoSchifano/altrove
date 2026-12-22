@@ -127,7 +127,7 @@ export async function getReleasedChapters(
 /**
  * Tutti i capitoli non-bozza, SENZA filtro di data: il cancello di
  * rilascio è applicato dal frontend (vedi `releaseEpoch`). Alimenta le
- * rotte capitolo (getStaticPaths) e le liste della home/roadmap, così
+ * rotte capitolo (getStaticPaths) e l'indice della home, così
  * ogni capitolo esiste come pagina e compare da solo al suo venerdì.
  * Un filtro opzionale aggiuntivo (es. per locale) si compone in AND.
  */

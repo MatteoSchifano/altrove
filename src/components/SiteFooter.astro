@@ -1,0 +1,50 @@
+---
+/* SiteFooter — la chiusura, la stessa in tutto il sito. */
+import { t, localizedPath, type Locale } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+---
+
+<footer class="site-footer">
+  <div class="container site-footer__row">
+    <p>{t('footer.signature', locale)}</p>
+    <ul role="list" class="site-footer__links">
+      <li><a href="https://github.com/MatteoSchifano/altrove" rel="noopener">GitHub</a></li>
+      <li><a href={localizedPath('/rss.xml', locale)}>RSS</a></li>
+    </ul>
+    <p class="tabular">{t('footer.year', locale)}</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-block-start: auto;
+    padding-block: var(--space-lg);
+    border-block-start: 1px solid var(--border);
+  }
+
+  .site-footer__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs) var(--space-lg);
+    color: var(--ink-subtle);
+    font-size: var(--text-sm);
+  }
+
+  .site-footer__links {
+    display: flex;
+    gap: var(--space-md);
+    list-style: none;
+    padding: 0;
+  }
+  .site-footer__links a {
+    color: var(--ink-muted);
+    transition: color var(--dur-fast) var(--ease-out-soft);
+  }
+  .site-footer__links a:hover { color: var(--ink-strong); }
+</style>
