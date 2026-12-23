@@ -18,43 +18,50 @@ const locales = [
   { code: 'de-DE', label: 'DE', currency: 'EUR' },
   { code: 'ja-JP', label: 'JA', currency: 'JPY' },
 ] as const;
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: { tabs: 'Locale del numero', int: 'grande intero', cur: 'valuta', pct: 'percentuale', dt: 'data' },
+  en: { tabs: 'Number locale', int: 'large integer', cur: 'currency', pct: 'percentage', dt: 'date' },
+} as const;
+const c = COPY[locale];
+// Si parte dalla lingua della pagina
+const initial = locales.findIndex((l) => l.label === locale.toUpperCase());
 ---
 
 <div class="ln">
-  <div class="ln__tabs" role="tablist" aria-label="Locale del numero">
+  <div class="ln__tabs" role="tablist" aria-label={c.tabs}>
     {locales.map((l, i) => (
       <button
         type="button"
         role="tab"
+        id={`ln-${locale}-${l.label}`}
+        aria-controls={`ln-${locale}-panel`}
         class="ln__tab"
         data-locale={l.code}
         data-currency={l.currency}
-        aria-selected={i === 0 ? 'true' : 'false'}
-        tabindex={i === 0 ? 0 : -1}
+        aria-selected={i === initial ? 'true' : 'false'}
+        tabindex={i === initial ? 0 : -1}
       >
         {l.label}
       </button>
     ))}
   </div>
 
-  <dl class="ln__grid">
-    <div class="ln__row">
-      <dt class="ln__key">grande intero</dt>
-      <dd class="ln__val tabular" data-kind="int">—</dd>
-    </div>
-    <div class="ln__row">
-      <dt class="ln__key">valuta</dt>
-      <dd class="ln__val tabular" data-kind="cur">—</dd>
-    </div>
-    <div class="ln__row">
-      <dt class="ln__key">percentuale</dt>
-      <dd class="ln__val tabular" data-kind="pct">—</dd>
-    </div>
-    <div class="ln__row">
-      <dt class="ln__key">data</dt>
-      <dd class="ln__val tabular" data-kind="dt">—</dd>
-    </div>
-  </dl>
+  <div class="ln__panel" role="tabpanel" id={`ln-${locale}-panel`} aria-labelledby={`ln-${locale}-${locales[initial].label}`} tabindex="0">
+    <dl class="ln__grid">
+      {(['int', 'cur', 'pct', 'dt'] as const).map((kind) => (
+        <div class="ln__row">
+          <dt class="ln__key">{c[kind]}</dt>
+          <dd class="ln__val tabular" data-kind={kind} lang={locales[initial].code}>—</dd>
+        </div>
+      ))}
+    </dl>
+  </div>
 </div>
 
 <style>
@@ -100,10 +107,6 @@ const locales = [
     color: var(--accent-on);
     background-color: var(--accent);
   }
-  .ln__tab:focus-visible {
-    outline: none;
-    box-shadow: var(--halo-focus);
-  }
 
   .ln__grid {
     display: grid;
@@ -112,7 +115,7 @@ const locales = [
   }
   .ln__row {
     display: grid;
-    grid-template-columns: 9rem 1fr;
+    grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
     align-items: baseline;
     gap: var(--space-md);
     padding-block: var(--space-2xs);
@@ -134,6 +137,12 @@ const locales = [
     text-align: end;
     margin: 0;
   }
+
+  @media (max-width: 30rem) {
+    .ln { padding: var(--space-md); }
+    .ln__row { grid-template-columns: minmax(0, 1fr); gap: var(--space-3xs); }
+    .ln__val { text-align: start; }
+  }
 </style>
 
 <script>
@@ -143,6 +152,7 @@ const locales = [
       root.dataset.bound = 'true';
 
       const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.ln__tab'));
+      const panel = root.querySelector<HTMLElement>('.ln__panel')!;
       const cells = {
         int: root.querySelector<HTMLElement>('[data-kind="int"]')!,
         cur: root.querySelector<HTMLElement>('[data-kind="cur"]')!,
@@ -157,9 +167,11 @@ const locales = [
       const date = new Date('2026-05-13T09:24:00Z');
 
       const render = (locale: string, currency: string) => {
+        Object.values(cells).forEach((cell) => (cell.lang = locale));
         cells.int.textContent = new Intl.NumberFormat(locale).format(bigInt);
         cells.cur.textContent = new Intl.NumberFormat(locale, {
-          style: 'currency', currency, maximumFractionDigits: 2,
+          // i decimali sono quelli propri di ogni valuta (lo yen non ne ha)
+          style: 'currency', currency,
         }).format(money);
         cells.pct.textContent = new Intl.NumberFormat(locale, {
           style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1,
@@ -176,6 +188,7 @@ const locales = [
           t.tabIndex = on ? 0 : -1;
         });
         const tab = tabs[idx]!;
+        panel.setAttribute('aria-labelledby', tab.id);
         render(tab.dataset.locale!, tab.dataset.currency!);
       };
 
@@ -191,7 +204,7 @@ const locales = [
         });
       });
 
-      select(0);
+      select(Math.max(0, tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true')));
     });
   }
 

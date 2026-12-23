@@ -4,6 +4,7 @@ translationKey: "chapter-09"
 number: "09"
 title: "The anatomy of a toggle"
 excerpt: "A button is pressed and springs back. A switch commits to a position and stays there. That difference — two positions, not two states — changes how you design any binary control, and hides a family of relatives wider than it looks."
+seoDescription: "A button springs back, a switch commits to a position: two positions, not two states. It changes how you design any binary control."
 date: "June 5, 2026"
 releaseDate: "2026-06-05"
 readMinutes: 11
@@ -30,7 +31,7 @@ The first is the toggle in its purest form: on or off, and the thumb that travel
 <Demo title="The fundamental switch · button role=switch" tag="09.a">
   <SoftSwitch locale="en" />
   <div slot="note">
-    <p>Click, or focus it and press <kbd>Space</kbd>: the thumb slides to the other side. It's not a restyled checkbox — it's a <code>&lt;button role="switch"&gt;</code> with <code>aria-checked</code>. A screen reader hears the difference: it announces <em>“switch, on”</em>, not <em>“checkbox, checked”</em>. And that's the truth, because a switch takes effect <strong>immediately</strong>: it turns sync on now, not “when the form is saved”. A checkbox, by contrast, is a deferred choice applied on submit. Choosing the right tag is choosing which of the two gestures you're promising.</p>
+    <p>Click, or focus it and press <kbd>Space</kbd>: the thumb slides to the other side. It's not a restyled checkbox — it's a <code>{"<button role=\"switch\">"}</code> with <code>aria-checked</code>. A screen reader hears the difference: it announces <em>“switch, on”</em>, not <em>“checkbox, checked”</em>. And that's the truth, because a switch takes effect <strong>immediately</strong>: it turns sync on now, not “when the form is saved”. A checkbox, by contrast, is a deferred choice applied on submit. Choosing the right tag is choosing which of the two gestures you're promising.</p>
     <p>Being a real <code>&lt;button&gt;</code>, the keyboard comes for free: <kbd>Space</kbd> and <kbd>Enter</kbd> toggle it, <code>:focus-visible</code> draws the ring, no JS for navigation. The track colour is the <em>second</em> signal, not the first: someone who can't tell the colours apart still reads the thumb's position and the little status word beside it. And with <code>prefers-reduced-motion</code> the thumb doesn't travel — it's simply already on the other side. Same final state, no slide.</p>
   </div>
 </Demo>
@@ -42,8 +43,8 @@ One step over. When the options aren't two but three, and equal in rank, the swi
 <Demo title="Segmented control · one of a few, not on/off" tag="09.b">
   <SegmentedControl locale="en" />
   <div slot="note">
-    <p>The pill slides under the active segment, iOS-style. But under the skin there's nothing exotic: three ordinary <code>&lt;input type="radio"&gt;</code> in a <code>&lt;fieldset&gt;</code>. From there everything that matters arrives for free — the <kbd>←</kbd>/<kbd>→</kbd> arrows move the selection, exactly one segment is chosen <em>always</em> (the browser guarantees it, not our code), and in a form the value submits on its own. The only thing we add is the moving indicator: a <code>--idx</code> custom property that translates the pill by one segment.</p>
-    <p>The lesson is taxonomy: a segmented control is a <em>single choice among a few alternatives</em>, not an on/off. Using a two-segment one where a switch belongs — or, worse, a switch hiding three options behind a single gesture — is the most frequent way to disorient. The shape must say how many roads there are: a lever for two, a row of segments for three or four, a menu when they grow too many. The re-wrapping isn't animated and the pill does no acrobatics either: it slides and stops, because it's a position indicator, not a firework.</p>
+    <p>The pill slides under the active segment, iOS-style. But under the skin there's nothing exotic: three ordinary <code>{"<input type=\"radio\">"}</code> in a <code>&lt;fieldset&gt;</code>. From there everything that matters arrives for free — the <kbd>←</kbd>/<kbd>→</kbd> arrows move the selection, exactly one segment is chosen <em>always</em> (the browser guarantees it, not our code), and in a form the value submits on its own. The only thing we add is the moving indicator: a <code>{"--idx"}</code> custom property that translates the pill by one segment.</p>
+    <p>The lesson is taxonomy: a segmented control is a <em>single choice among a few alternatives</em>, not an on/off. Using a two-segment one where a switch belongs — or, worse, a switch hiding three options behind a single gesture — is the most frequent way to disorient. The shape must say how many roads there are: a lever for two, a row of segments for three or four, a menu when they grow too many. The pill does no acrobatics: it slides and stops, because it's a position indicator, not a firework.</p>
   </div>
 </Demo>
 
@@ -54,7 +55,7 @@ Third relative: the checkbox. If the switch acts now, the checkbox is a promise 
 <Demo title="Custom checkbox · appearance:none without betraying the semantics" tag="09.c">
   <CustomCheckbox locale="en" />
   <div slot="note">
-    <p>The boxes are redrawn from scratch — <code>appearance: none</code> on the clothing — and the check <em>draws itself in</em> instead of popping into place (an SVG stroke with <code>stroke-dashoffset</code> going from hidden to full). But the real <code>&lt;input type="checkbox"&gt;</code> stays underneath, only made invisible, never replaced: that's the classic “custom checkbox” mistake, rebuilt with a <code>&lt;div&gt;</code>, which throws away keyboard, focus, form participation and the indeterminate state only to reimplement them by hand, worse. <code>appearance: none</code> is on the clothing, never on the semantics.</p>
+    <p>The boxes are redrawn from scratch — <code>appearance: none</code> on the clothing — and the check <em>draws itself in</em> instead of popping into place (an SVG stroke with <code>stroke-dashoffset</code> going from hidden to full). But the real <code>{"<input type=\"checkbox\">"}</code> stays underneath, only made invisible, never replaced: that's the classic “custom checkbox” mistake, rebuilt with a <code>&lt;div&gt;</code>, which throws away keyboard, focus, form participation and the indeterminate state only to reimplement them by hand, worse. <code>appearance: none</code> is on the clothing, never on the semantics.</p>
     <p>“Select all” shows the most forgotten relative of the states: the <em>indeterminate</em> one. Check only some children and the box on top is neither on nor off — it's halfway, drawn as a dash. <code>indeterminate</code> is a real DOM property (not an HTML attribute), and a screen reader announces it “partially checked”: the parent's state is <em>derived</em> from the children, not set by hand. It's proof that dressing a native control, instead of rebuilding it, hands you even the states you hadn't thought you'd have to handle.</p>
   </div>
 </Demo>
@@ -78,7 +79,7 @@ The last relative overturns the thesis of the whole playground. Almost everywher
 <Demo title="Guarded toggle · press and hold to confirm" tag="09.e">
   <GuardedToggle locale="en" />
   <div slot="note">
-    <p>Some switches carry big consequences: putting a site into maintenance, turning off 2FA, disabling a backup. There an accidental tap isn't an annoyance, it's damage. The answer isn't a “Are you sure?” modal you click away without reading: it's making the gesture <em>physically</em> deliberate. Press and hold — with the pointer or with <kbd>Space</kbd> — until the ring closes, about 700ms, and only then does it flip. Let go sooner and nothing happens. The ring is <em>functional</em> progress, not decoration: that's why it stays even with reduced motion, because it tells you how much is left.</p>
+    <p>Some switches carry big consequences: putting a site into maintenance, turning off 2FA, disabling a backup. There an accidental tap isn't an annoyance, it's damage. The answer isn't a “Are you sure?” modal you click away without reading: it's making the gesture <em>physically</em> deliberate. Press and hold — with the pointer or with <kbd>Space</kbd> — until the ring closes, about 700ms, and then it flips. Let go sooner with the pointer and nothing happens; from the keyboard or a screen reader, where holding may be impossible, the first press asks for confirmation and the second flips it. The ring is <em>functional</em> progress, not decoration: that's why it stays even with reduced motion, because it tells you how much is left.</p>
     <p>And here's the rule that holds the chapter together: friction goes <strong>only where the consequence is real</strong>, and <strong>only in the dangerous direction</strong>. Turning maintenance on needs the long press; <em>turning it off is immediate</em> — bringing the site back online needs no guard. Putting friction on a trivial toggle, or “just to be safe” everywhere, would be a dark pattern: manufactured friction, the opposite of respect. The guard is honest only as long as it protects something genuinely worth protecting.</p>
   </div>
 </Demo>

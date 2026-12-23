@@ -4,6 +4,7 @@ translationKey: "chapter-18"
 number: "18"
 title: "The side note"
 excerpt: "A note doesn’t have to interrupt to be read. It lives in the margin, folds away when it should, and lets the reader decide how much they want to hear you — the oldest, and gentlest, way to speak to them without breaking their thread."
+seoDescription: "A note doesn’t have to interrupt to be read: it lives in the margin, folds away when it should, and lets the reader decide."
 date: "August 7, 2026"
 releaseDate: "2026-08-07"
 readMinutes: 11
@@ -79,7 +80,7 @@ The last note is the one not everyone wants now. Honest progressive disclosure d
   <DetailsMargin locale="en" />
   <div slot="note">
     <p>The side notes here are native `<details>/<summary>`, and the choice isn’t laziness but respect. The open/closed state is *real*: a screen reader announces “expand/collapse”, the keyboard works on its own with Enter or Space on the summary, the browser handles focus. They’re also searchable — “Find in page” can open a `<details>` containing the searched text, something a fake disclosure made of a `<div>` and a little JS would lose along the way. It’s HTML that does what it promises, even without JavaScript.</p>
-    <p>Our only touch of script is the marker that rotates and the label that switches from “Read more” to “Close”: we don’t reinvent the state, we listen to the native `toggle` event and *reflect* it. And the little triangle is never the only signal — there’s always the word beside it, because an icon alone isn’t enough. Under `prefers-reduced-motion` the marker doesn’t rotate by animation and the text doesn’t slide in: they’re already in position, same final state, no journey. The most honest disclosure is the one that works identically with or without animation.</p>
+    <p>The marker rotates in pure CSS; our only touch of script is the label that switches from “Read more” to “Close”: we don’t reinvent the state, we listen to the native `toggle` event and *reflect* it. And the little triangle is never the only signal — there’s always the word beside it, because an icon alone isn’t enough. Under `prefers-reduced-motion` the marker doesn’t rotate by animation and the text doesn’t slide in: they’re already in position, same final state, no journey. The most honest disclosure is the one that works identically with or without animation.</p>
   </div>
 </Demo>
 

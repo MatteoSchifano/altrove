@@ -10,12 +10,53 @@
    chiamare l'API reale, per avere un caso deterministico e
    reversibile.
 
-   Stati: idle → asking (skeleton mappa 1200ms) → denied |
-   granted | error. Ogni stato ha una sua voce, mai accusatoria.
+   Stati: idle → asking (skeleton mappa 1200ms) → granted, oppure
+   idle → denied con "Non ora". Voce mai accusatoria.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    title: 'Negozi vicini',
+    preTitle: 'Vediamo dove siete tu e i negozi.',
+    preBefore: 'Per mostrarti i negozi entro ',
+    preAfter: ', ci serve la tua posizione approssimativa. Niente tracking, niente storia: la usiamo una volta sola.',
+    ask: 'Va bene, mostra',
+    decline: 'Non ora',
+    foundBefore: 'Trovati',
+    foundAfter: 'negozi entro 2\u00a0km.',
+    deniedTitle: 'D’accordo, niente posizione.',
+    deniedBefore: 'Puoi sempre cercare per',
+    city: 'città',
+    deniedAfter: 'o tornare quando vuoi. Niente offeso, promesso.',
+    reset: 'Ricominciamo',
+    js: { asking: 'Cerco i negozi vicini…', granted: 'Trovati 3 negozi entro 2 km.', denied: 'D’accordo, niente posizione.' },
+  },
+  en: {
+    title: 'Nearby shops',
+    preTitle: 'Let’s see where you and the shops are.',
+    preBefore: 'To show you shops within ',
+    preAfter: ', we need your approximate location. No tracking, no history: we use it just once.',
+    ask: 'OK, show me',
+    decline: 'Not now',
+    foundBefore: 'Found',
+    foundAfter: 'shops within 2\u00a0km.',
+    deniedTitle: 'All right, no location.',
+    deniedBefore: 'You can always search by',
+    city: 'city',
+    deniedAfter: 'or come back whenever you like. No offence taken, promise.',
+    reset: 'Start over',
+    js: { asking: 'Looking for nearby shops…', granted: 'Found 3 shops within 2 km.', denied: 'All right, no location.' },
+  },
+} as const;
+const c = COPY[locale];
 ---
 
-<div class="perm" data-state="idle" aria-busy="false">
+<div class="perm" data-state="idle" aria-busy="false" data-copy={JSON.stringify(c.js)}>
   <header class="perm__head">
     <span class="perm__icon" aria-hidden="true">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
@@ -23,35 +64,35 @@
         <circle cx="8" cy="6" r="1.6" />
       </svg>
     </span>
-    <h4 class="perm__title">Negozi vicini</h4>
+    <h4 class="perm__title">{c.title}</h4>
   </header>
 
   {/* Stato idle — pre-prompt */}
   <section class="perm__pre" aria-labelledby="perm-pre-title">
-    <p id="perm-pre-title" class="perm__pre-title">Vediamo dove siete tu e i negozi.</p>
+    <p id="perm-pre-title" class="perm__pre-title">{c.preTitle}</p>
     <p class="perm__pre-body">
-      Per mostrarti le botteghe entro <strong>2&nbsp;km</strong>, ci serve la tua posizione approssimativa. Niente tracking, niente storia: la usiamo una volta sola.
+      {c.preBefore}<strong>2&nbsp;km</strong>{c.preAfter}
     </p>
     <div class="perm__actions">
-      <button class="perm__cta perm__cta--primary" type="button" data-action="ask">Va bene, mostra</button>
-      <button class="perm__cta perm__cta--secondary" type="button" data-action="decline">Non ora</button>
+      <button class="perm__cta perm__cta--primary" type="button" data-action="ask">{c.ask}</button>
+      <button class="perm__cta perm__cta--secondary" type="button" data-action="decline">{c.decline}</button>
     </div>
   </section>
 
   {/* Stato asking — skeleton mappa */}
-  <section class="perm__asking" aria-hidden="true">
-    <div class="perm__map-skeleton">
+  <section class="perm__asking">
+    <div class="perm__map-skeleton" aria-hidden="true">
       <div class="perm__shimmer"></div>
       <span class="perm__pin">
         <span class="perm__pin-pulse" aria-hidden="true"></span>
       </span>
     </div>
-    <p class="perm__caption tabular">Cerco i negozi vicini…</p>
+    <p class="perm__caption tabular">{c.js.asking}</p>
   </section>
 
   {/* Stato granted */}
-  <section class="perm__granted" role="status">
-    <div class="perm__map">
+  <section class="perm__granted">
+    <div class="perm__map" aria-hidden="true">
       <span class="perm__pin perm__pin--here">
         <span class="perm__pin-dot" aria-hidden="true"></span>
       </span>
@@ -59,16 +100,18 @@
       <span class="perm__pin perm__pin--shop" style="--x: 70%; --y: 30%;"><span aria-hidden="true">·</span></span>
       <span class="perm__pin perm__pin--shop" style="--x: 55%; --y: 70%;"><span aria-hidden="true">·</span></span>
     </div>
-    <p class="perm__caption">Trovati <strong>3</strong> negozi entro 2&nbsp;km.</p>
-    <button class="perm__reset" type="button" data-action="reset">Ricominciamo</button>
+    <p class="perm__caption">{c.foundBefore} <strong>3</strong> {c.foundAfter}</p>
+    <button class="perm__reset" type="button" data-action="reset">{c.reset}</button>
   </section>
 
   {/* Stato denied */}
-  <section class="perm__denied" role="status">
-    <p class="perm__denied-title">D'accordo, niente posizione.</p>
-    <p class="perm__denied-body">Puoi sempre cercare per <strong>città</strong> o tornare quando vuoi. Niente offeso, promesso.</p>
-    <button class="perm__reset" type="button" data-action="reset">Ricominciamo</button>
+  <section class="perm__denied">
+    <p class="perm__denied-title">{c.deniedTitle}</p>
+    <p class="perm__denied-body">{c.deniedBefore} <strong>{c.city}</strong> {c.deniedAfter}</p>
+    <button class="perm__reset" type="button" data-action="reset">{c.reset}</button>
   </section>
+
+  <p class="perm__live sr-only" role="status"></p>
 </div>
 
 <style>
@@ -153,7 +196,7 @@
   }
   .perm__cta:hover { background-color: var(--surface-raised); border-color: var(--border-strong); }
   .perm__cta:active { transform: scale(0.97); }
-  .perm__cta:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .perm__cta:focus-visible { box-shadow: var(--halo-focus); }
 
   .perm__cta--primary {
     background-color: var(--ink-strong);
@@ -269,7 +312,7 @@
       border-color var(--dur-fast) var(--ease-out-soft);
   }
   .perm__reset:hover { color: var(--ink); border-color: var(--border-strong); }
-  .perm__reset:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .perm__reset:focus-visible { box-shadow: var(--halo-focus); }
 
   /* Denied */
   .perm__denied-title {
@@ -297,21 +340,40 @@
       if (el.dataset.bound === 'true') return;
       el.dataset.bound = 'true';
 
+      const live = el.querySelector<HTMLElement>('.perm__live')!;
+      const copy = JSON.parse(el.dataset.copy!);
+
+      // Ogni stato nasconde il bottone appena premuto: il focus segue
+      const go = (state: 'idle' | 'asking' | 'granted' | 'denied') => {
+        const hadFocus = el.contains(document.activeElement);
+        el.dataset.state = state;
+        el.setAttribute('aria-busy', String(state === 'asking'));
+        live.textContent = state === 'idle' ? '' : copy[state];
+        if (!hadFocus) return;
+        const target = {
+          idle: '[data-action="ask"]',
+          asking: '.perm__asking',
+          granted: '.perm__granted .perm__reset',
+          denied: '.perm__denied .perm__reset',
+        }[state];
+        el.querySelector<HTMLElement>(target)?.focus();
+      };
+
+      el.querySelector<HTMLElement>('.perm__asking')!.tabIndex = -1;
+
       el.addEventListener('click', async (e) => {
         const target = e.target as HTMLElement;
         const action = target.closest<HTMLButtonElement>('[data-action]')?.dataset.action;
         if (!action) return;
 
         if (action === 'ask') {
-          el.dataset.state = 'asking';
-          el.setAttribute('aria-busy', 'true');
+          go('asking');
           await new Promise((r) => setTimeout(r, 1200));
-          el.dataset.state = 'granted';
-          el.setAttribute('aria-busy', 'false');
+          go('granted');
         } else if (action === 'decline') {
-          el.dataset.state = 'denied';
+          go('denied');
         } else if (action === 'reset') {
-          el.dataset.state = 'idle';
+          go('idle');
         }
       });
     });

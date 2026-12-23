@@ -10,6 +10,49 @@
    La browser-frame finta serve solo a contestualizzare: ti
    ricorda che è la fine di un percorso, non un blocco isolato.
    ───────────────────────────────────────────────────────────── */
+
+import { localizedPath } from '../../lib/i18n';
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    url: 'altrove/finestra-che-non-c-era',
+    title: 'Questa pagina è andata altrove',
+    lede: 'Resto io a tenerti compagnia mentre torniamo da qualche parte di sensato.',
+    index: '← Torna all’indice',
+    near: 'Suggerimenti vicini',
+    maybe: 'Forse cercavi:',
+    group: 'Scegli la voce della pagina',
+    warm: 'Cordiale',
+    cold: 'Mostrami come non si fa',
+    links: [
+      ['01-anatomia-di-un-bottone', 'Anatomia di un bottone'],
+      ['02-l-arte-dell-attesa', 'L’arte dell’attesa'],
+      ['03-la-voce-del-vuoto', 'La voce del vuoto'],
+    ],
+  },
+  en: {
+    url: 'altrove/en/window-that-never-was',
+    title: 'This page has gone elsewhere',
+    lede: 'I’ll keep you company while we find our way back.',
+    index: '← Back to the index',
+    near: 'Nearby suggestions',
+    maybe: 'Maybe you were looking for:',
+    group: 'Choose the voice of the page',
+    warm: 'Warm',
+    cold: 'Show me how not to do it',
+    links: [
+      ['01-anatomy-of-a-button', 'Anatomy of a button'],
+      ['02-the-art-of-waiting', 'The art of waiting'],
+      ['03-the-voice-of-emptiness', 'The voice of emptiness'],
+    ],
+  },
+} as const;
+const c = COPY[locale];
 ---
 
 <div class="v404" data-mode="warm">
@@ -18,32 +61,32 @@
       <span class="v404__dot" data-tone="red" aria-hidden="true"></span>
       <span class="v404__dot" data-tone="yellow" aria-hidden="true"></span>
       <span class="v404__dot" data-tone="green" aria-hidden="true"></span>
-      <span class="v404__url tabular">altrove/finestra-che-non-c-era</span>
+      <span class="v404__url tabular">{c.url}</span>
     </div>
 
     {/* Versione cordiale */}
     <div class="v404__page" data-variant="warm">
       <span class="v404__num tabular">404</span>
-      <h4 class="v404__title">Questa pagina è andata altrove</h4>
-      <p class="v404__lede">Resto io a tenerti compagnia mentre torniamo da qualche parte di sensato.</p>
+      <h4 class="v404__title">{c.title}</h4>
+      <p class="v404__lede">{c.lede}</p>
       <div class="v404__actions">
-        <button class="v404__cta v404__cta--primary" type="button">← Torna all'indice</button>
+        <a class="v404__cta v404__cta--primary" href={`${localizedPath('/', locale)}#capitoli`}>{c.index}</a>
         <button class="v404__cta v404__cta--secondary" type="button" aria-expanded="false" aria-controls="v404-suggest-warm">
-          Suggerimenti vicini
+          {c.near}
         </button>
       </div>
       <div class="v404__suggest" id="v404-suggest-warm" hidden>
-        <p class="v404__suggest-label">Forse cercavi:</p>
+        <p class="v404__suggest-label">{c.maybe}</p>
         <ul role="list" class="v404__suggest-list">
-          <li><a href="#" class="v404__suggest-link">Anatomia di un bottone</a></li>
-          <li><a href="#" class="v404__suggest-link">L'arte dell'attesa</a></li>
-          <li><a href="#" class="v404__suggest-link">La voce del vuoto</a></li>
+          {c.links.map(([slug, label]) => (
+            <li><a href={localizedPath(`/chapters/${slug}`, locale)} class="v404__suggest-link">{label}</a></li>
+          ))}
         </ul>
       </div>
     </div>
 
-    {/* Versione sterile */}
-    <div class="v404__page" data-variant="cold" aria-hidden="true">
+    {/* Versione sterile — in inglese apposta, anche nella pagina italiana */}
+    <div class="v404__page" data-variant="cold" lang="en">
       <span class="v404__num v404__num--cold tabular">404</span>
       <h4 class="v404__title v404__title--cold">Not Found</h4>
       <p class="v404__lede v404__lede--cold">The requested URL was not found on this server.</p>
@@ -53,9 +96,9 @@
     </div>
   </div>
 
-  <div class="v404__toggle" role="group" aria-label="Scegli la voce della pagina">
-    <button class="v404__toggle-btn" type="button" data-target="warm" aria-pressed="true">Cordiale</button>
-    <button class="v404__toggle-btn" type="button" data-target="cold" aria-pressed="false">Mostrami come non si fa</button>
+  <div class="v404__toggle" role="group" aria-label={c.group}>
+    <button class="v404__toggle-btn" type="button" data-target="warm" aria-pressed="true">{c.warm}</button>
+    <button class="v404__toggle-btn" type="button" data-target="cold" aria-pressed="false">{c.cold}</button>
   </div>
 </div>
 
@@ -122,13 +165,16 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-xs);
-    transition: opacity var(--dur-normal) var(--ease-out-soft);
+    transition: opacity var(--dur-normal) var(--ease-out-soft), visibility 0s;
   }
 
-  .v404[data-mode='warm'] .v404__page[data-variant='warm'] { opacity: 1; }
-  .v404[data-mode='warm'] .v404__page[data-variant='cold'] { opacity: 0; pointer-events: none; }
-  .v404[data-mode='cold'] .v404__page[data-variant='warm'] { opacity: 0; pointer-events: none; }
-  .v404[data-mode='cold'] .v404__page[data-variant='cold'] { opacity: 1; }
+  /* La voce non scelta esce anche da tastiera e screen reader */
+  .v404[data-mode='warm'] .v404__page[data-variant='cold'],
+  .v404[data-mode='cold'] .v404__page[data-variant='warm'] {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--dur-normal) var(--ease-out-soft), visibility 0s linear var(--dur-normal);
+  }
 
   .v404__num {
     font-size: var(--text-2xl);
@@ -176,6 +222,7 @@
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
     cursor: pointer;
+    text-decoration: none;
     transition:
       background-color var(--dur-fast) var(--ease-out-soft),
       border-color var(--dur-fast) var(--ease-out-soft),
@@ -184,7 +231,7 @@
   }
   .v404__cta:hover { background-color: var(--surface-raised); border-color: var(--border-strong); }
   .v404__cta:active { transform: scale(0.97); }
-  .v404__cta:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .v404__cta:focus-visible { box-shadow: var(--halo-focus); }
 
   .v404__cta--primary {
     background-color: var(--ink-strong);
@@ -239,7 +286,7 @@
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
   .v404__suggest-link:hover { background-color: var(--surface-sunken); color: var(--ink-strong); }
-  .v404__suggest-link:focus-visible { outline: none; background-color: var(--surface-sunken); box-shadow: var(--halo-focus); }
+  .v404__suggest-link:focus-visible { background-color: var(--surface-sunken); box-shadow: var(--halo-focus); }
 
   /* ─── Toggle warm/cold ─── */
   .v404__toggle {
@@ -269,13 +316,14 @@
     color: var(--ink-strong);
     box-shadow: var(--shadow-xs);
   }
-  .v404__toggle-btn:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .v404__toggle-btn:focus-visible { box-shadow: var(--halo-focus); }
 
   @media (prefers-reduced-motion: reduce) {
     .v404__page,
     .v404__cta,
-    .v404__toggle-btn {
-      transition-duration: 1ms;
+    .v404__toggle-btn,
+    .v404[data-mode] .v404__page {
+      transition: none;
     }
   }
 </style>
@@ -289,19 +337,23 @@
       const toggleBtns = el.querySelectorAll<HTMLButtonElement>('.v404__toggle-btn');
       const suggestBtn = el.querySelector<HTMLButtonElement>('.v404__cta--secondary');
       const suggestPanel = el.querySelector<HTMLElement>('.v404__suggest');
-      const warmPage = el.querySelector<HTMLElement>('.v404__page[data-variant="warm"]')!;
-      const coldPage = el.querySelector<HTMLElement>('.v404__page[data-variant="cold"]')!;
+      const backBtn = el.querySelector<HTMLButtonElement>('.v404__cta--cold');
+
+      const setMode = (mode: string) => {
+        el.dataset.mode = mode;
+        toggleBtns.forEach((b) => {
+          b.setAttribute('aria-pressed', String(b.dataset.target === mode));
+        });
+      };
 
       toggleBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const target = btn.dataset.target as 'warm' | 'cold';
-          el.dataset.mode = target;
-          toggleBtns.forEach((b) => {
-            b.setAttribute('aria-pressed', String(b.dataset.target === target));
-          });
-          warmPage.setAttribute('aria-hidden', String(target !== 'warm'));
-          coldPage.setAttribute('aria-hidden', String(target !== 'cold'));
-        });
+        btn.addEventListener('click', () => setMode(btn.dataset.target!));
+      });
+
+      // "Back" della versione sterile riporta a quella cordiale
+      backBtn?.addEventListener('click', () => {
+        setMode('warm');
+        toggleBtns[0]?.focus();
       });
 
       suggestBtn?.addEventListener('click', () => {

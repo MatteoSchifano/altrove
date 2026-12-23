@@ -19,10 +19,20 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     hanging-punctuation: first last;
+    /* Ancore e focus si fermano sotto l'header sticky, non dietro. */
+    scroll-padding-block-start: calc(var(--header-h) + var(--space-lg));
   }
 
-  html:focus-within {
-    scroll-behavior: smooth;
+  @media (prefers-reduced-motion: no-preference) {
+    html:focus-within {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* `hidden` vince su qualsiasi display dei componenti (until-found no:
+     lì è il browser a gestire la visibilità). */
+  [hidden]:not([hidden='until-found']) {
+    display: none !important;
   }
 
   body {
@@ -78,12 +88,21 @@
   }
 
   /* Per chi naviga con tastiera: focus visibile e bello,
-     ma solo quando serve (focus-visible, non focus) */
+     ma solo quando serve (focus-visible, non focus). L'outline
+     ricalca l'anello di --halo-focus e regge anche in forced-colors, dove
+     le ombre spariscono. */
   :focus-visible {
-    outline: 2px solid transparent;
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
     box-shadow: var(--halo-focus);
     border-radius: var(--radius-xs);
+  }
+
+  /* <main> riceve il focus solo dal salto al contenuto: niente anello
+     attorno all'intera pagina. */
+  main:focus {
+    outline: none;
+    box-shadow: none;
   }
 
   /* Selezione testo — usa l'accent in modo gentile */

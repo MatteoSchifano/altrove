@@ -11,15 +11,17 @@
    La tecnica onesta è lo "stretched link":
    - un <a> normale sul titolo (lettura corretta per screen reader e
      focus), con un ::after che si estende a coprire tutta la card.
-     Il click vuoto sulla card cade sul link; il testo resta
-     selezionabile perché l’overlay è uno pseudo-elemento, non il
-     testo.
+     Il click vuoto sulla card cade sul link.
+   - l’overlay però copre il testo e ne impedisce la selezione: le
+     righe di dettaglio si rialzano sopra (su quelle, il click non
+     apre la card).
    - le sotto-azioni reali (un menu, un secondario) si rialzano con
      position:relative + z-index: stanno SOPRA l’overlay, quindi
      restano cliccabili e raggiungibili da tastiera. Ognuna è un
      controllo vero, non un finto bottone.
 
-   Niente JS: è tutto stato del browser. Reduced motion: le micro
+   La tecnica non richiede JS; lo script qui serve solo a dire che il
+   documento e le azioni sono d’esempio. Reduced motion: le micro
    transizioni collassano via token, lo stato finale è identico.
    ───────────────────────────────────────────────────────────── */
 
@@ -37,6 +39,9 @@ const COPY = {
     share: 'Condividi',
     more: 'Altre azioni',
     hint: 'Il titolo apre. Le icone restano azioni a sé.',
+    sampleOpen: 'Esempio: qui si aprirebbe il documento.',
+    sampleShare: 'Esempio: qui si condividerebbe il documento.',
+    sampleMore: 'Esempio: qui si aprirebbero le altre azioni.',
   },
   en: {
     eyebrow: 'Draft',
@@ -46,23 +51,29 @@ const COPY = {
     share: 'Share',
     more: 'More actions',
     hint: 'The title opens it. The icons stay separate actions.',
+    sampleOpen: 'Sample: the document would open here.',
+    sampleShare: 'Sample: the document would be shared here.',
+    sampleMore: 'Sample: more actions would open here.',
   },
 } as const;
 const c = COPY[locale];
+const href = locale === 'en'
+  ? '/en/chapters/13-anatomy-of-a-card/'
+  : '/chapters/13-anatomia-di-una-scheda/';
 ---
 
-<article class="qa">
+<article class="qa" data-quick-action>
   <div class="qa__head">
     <span class="qa__eyebrow">{c.eyebrow}</span>
 
     <div class="qa__actions">
-      <button type="button" class="qa__icon" aria-label={c.share}>
+      <button type="button" class="qa__icon" aria-label={c.share} data-sample={c.sampleShare}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="3.5" r="1.6" /><circle cx="4" cy="8" r="1.6" /><circle cx="12" cy="12.5" r="1.6" />
           <path d="M10.6 4.4 5.4 7.1M5.4 8.9l5.2 2.7" />
         </svg>
       </button>
-      <button type="button" class="qa__icon" aria-label={c.more}>
+      <button type="button" class="qa__icon" aria-label={c.more} data-sample={c.sampleMore}>
         <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
           <circle cx="3.5" cy="8" r="1.4" /><circle cx="8" cy="8" r="1.4" /><circle cx="12.5" cy="8" r="1.4" />
         </svg>
@@ -71,11 +82,12 @@ const c = COPY[locale];
   </div>
 
   <h3 class="qa__title">
-    <a class="qa__link" href="#quick-action-card">{c.open}: {c.title}</a>
+    <a class="qa__link" href={href} data-sample={c.sampleOpen}>{c.open}: {c.title}</a>
   </h3>
 
   <p class="qa__meta">{c.meta}</p>
   <p class="qa__hint">{c.hint}</p>
+  <p class="qa__status" role="status"></p>
 </article>
 
 <style>
@@ -148,7 +160,6 @@ const c = COPY[locale];
     color: var(--ink-strong);
   }
   .qa__icon:focus-visible {
-    outline: none;
     color: var(--ink-strong);
     box-shadow: var(--halo-focus);
   }
@@ -167,9 +178,7 @@ const c = COPY[locale];
     text-decoration: none;
     transition: color var(--dur-fast) var(--ease-out-soft);
   }
-  .qa__link:focus-visible { outline: none; }
-  /* Lo stretched-link: l’overlay copre la card, il testo del titolo
-     resta selezionabile (il testo non è l’overlay). */
+  /* Lo stretched-link: l’overlay copre la card. */
   .qa__link::after {
     content: '';
     position: absolute;
@@ -180,6 +189,21 @@ const c = COPY[locale];
   .qa:has(.qa__link:focus-visible) .qa__link {
     color: var(--accent-ink);
   }
+
+  /* Sopra l’overlay, larghi quanto il testo: così si selezionano */
+  .qa__meta,
+  .qa__hint {
+    position: relative;
+    z-index: 1;
+    align-self: flex-start;
+  }
+
+  .qa__status {
+    margin: 0;
+    font-size: var(--text-2xs);
+    color: var(--ink-muted);
+  }
+  .qa__status:empty { display: none; }
 
   .qa__meta {
     font-size: var(--text-xs);
@@ -195,3 +219,24 @@ const c = COPY[locale];
     max-inline-size: none;
   }
 </style>
+
+<script>
+  function bind() {
+    document.querySelectorAll<HTMLElement>('[data-quick-action]').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const status = root.querySelector<HTMLElement>('.qa__status')!;
+      root.querySelectorAll<HTMLElement>('[data-sample]').forEach((el) => {
+        el.addEventListener('click', (e) => {
+          // ⌘/Ctrl/Maiusc-click sul link aprono la pagina come sempre
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          status.textContent = el.dataset.sample ?? '';
+        });
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

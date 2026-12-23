@@ -43,7 +43,7 @@ const COPY = {
       { id: 'novita', tab: 'Novità', body: 'Gli arrivi più recenti. Un reparto che cambia spesso, ed è il motivo per cui sta vicino all’inizio: ciò che si guarda di più, vicino al pollice.' },
       { id: 'cucina', tab: 'Cucina', body: 'Pentole, utensili, piccoli elettrodomestici. Molte tab significano molti contesti: lo scroll orizzontale li tiene tutti raggiungibili senza affollare la riga.' },
       { id: 'casa', tab: 'Casa e arredo', body: 'Tessili, illuminazione, complementi. Le sfumature ai lati dicono che a destra continua: senza, metà di questi reparti non verrebbe mai trovata.' },
-      { id: 'giardino', tab: 'Giardino', body: 'Piante, vasi, attrezzi da esterno. Lo scroll-snap fa incastrare ogni tab al bordo, così non resti mai con un’etichetta tagliata a metà.' },
+      { id: 'giardino', tab: 'Giardino', body: 'Piante, vasi, attrezzi da esterno. Lo scroll-snap fa incastrare ogni tab al bordo, così di rado resti con un’etichetta tagliata a metà.' },
       { id: 'sport', tab: 'Sport', body: 'Attrezzatura e abbigliamento tecnico. Navigando con le frecce, la tab attiva viene riportata in vista da sola: non scompare mai fuori campo.' },
       { id: 'libri', tab: 'Libri', body: 'Narrativa, saggi, illustrati. Un reparto in coda non è meno importante — è solo meno frequente, e lo scroll lo tiene a portata senza rubargli spazio agli altri.' },
       { id: 'offerte', tab: 'Offerte', body: 'Sconti del momento, a tempo. Sta in fondo apposta: è una scorciatoia, non la porta principale, e la sfumatura a destra invita a scoprirla.' },
@@ -56,7 +56,7 @@ const COPY = {
       { id: 'new', tab: 'New in', body: 'The most recent arrivals. A department that changes often, which is why it sits near the start: what’s looked at most, near the thumb.' },
       { id: 'kitchen', tab: 'Kitchen', body: 'Pots, utensils, small appliances. Many tabs mean many contexts: horizontal scroll keeps them all reachable without crowding the row.' },
       { id: 'home', tab: 'Home & living', body: 'Textiles, lighting, accents. The edge fades say there’s more to the right: without them, half of these departments would never be found.' },
-      { id: 'garden', tab: 'Garden', body: 'Plants, pots, outdoor tools. Scroll-snap clicks each tab to the edge, so you’re never left with a label cut in half.' },
+      { id: 'garden', tab: 'Garden', body: 'Plants, pots, outdoor tools. Scroll-snap clicks each tab to the edge, so you’re rarely left with a label cut in half.' },
       { id: 'sport', tab: 'Sport', body: 'Gear and technical clothing. Navigating with the arrows, the active tab is brought back into view on its own: it never slips off-screen.' },
       { id: 'books', tab: 'Books', body: 'Fiction, essays, illustrated. A department at the tail isn’t less important — just less frequent, and scroll keeps it within reach without stealing space from the rest.' },
       { id: 'deals', tab: 'Deals', body: 'Current, time-limited discounts. It sits at the end on purpose: it’s a shortcut, not the main door, and the right-hand fade invites you to find it.' },
@@ -180,7 +180,7 @@ const uid = `sst-${locale}`;
     border-block-end-color: var(--accent);
   }
   .sst__tab:focus-visible {
-    outline: none;
+    outline-offset: -2px; /* dentro lo scroller, che altrimenti la taglia */
     box-shadow: var(--halo-focus);
   }
 
@@ -192,7 +192,6 @@ const uid = `sst-${locale}`;
   }
   .sst__panel[hidden] { display: none; }
   .sst__panel:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
   }
   .sst__panel p { margin: 0; }

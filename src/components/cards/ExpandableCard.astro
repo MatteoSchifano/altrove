@@ -145,7 +145,6 @@ const panelId = 'expandable-card-panel';
   }
   .exp__toggle:hover { background-color: var(--surface-sunken); }
   .exp__toggle:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
   }
 
@@ -163,10 +162,16 @@ const panelId = 'expandable-card-panel';
   .exp__panel {
     display: grid;
     grid-template-rows: 0fr;
-    transition: grid-template-rows var(--dur-normal) var(--ease-out-soft);
+    /* chiuso è fuori anche per lo screen reader, a fine chiusura */
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--dur-normal) var(--ease-out-soft),
+      visibility 0s linear var(--dur-normal);
   }
   .exp__toggle[aria-expanded='true'] + .exp__panel {
     grid-template-rows: 1fr;
+    visibility: visible;
+    transition: grid-template-rows var(--dur-normal) var(--ease-out-soft);
   }
 
   .exp__panel-inner {

@@ -18,61 +18,48 @@
    un piccolo segno di stato (✓ fatto, • corrente, ◦ ancora da
    leggere) accanto al pallino. Il colore resta il secondo segnale.
 
-   Statica e onesta: i dati sono qui dentro, niente query alla
-   collection. È una "tu sei qui" di esempio, ma si comporta come
-   quella vera.
+   I passi sono i capitoli veri intorno a questo, presi al build
+   dalla content collection: ogni voce porta a una pagina che esiste.
+   «Letto» e «da leggere» sono rispetto a dove ti trovi nel libro.
 
    Reduced motion: niente animazioni d’ingresso; lo stato corrente è
    già lì. Il pallino corrente non pulsa sotto reduced motion.
    ───────────────────────────────────────────────────────────── */
+
+import { listChapters } from './chapterData';
 
 interface Props {
   locale?: 'it' | 'en';
 }
 const { locale = 'it' } = Astro.props;
 
-type Step = { id: string; label: string };
-
 const COPY = {
   it: {
-    aria: 'La tua posizione nel capitolo',
+    aria: 'La tua posizione nel libro',
     title: 'Tu sei qui',
     here: 'sei qui',
     done: 'letto',
     todo: 'da leggere',
-    currentIndex: 2,
-    steps: [
-      { id: 'apertura', label: 'Apertura' },
-      { id: 'metodo', label: 'Il metodo' },
-      { id: 'indice', label: 'L’indice del sito' },
-      { id: 'breadcrumb', label: 'Il breadcrumb' },
-      { id: 'congedo', label: 'Il congedo' },
-    ] as Step[],
   },
   en: {
-    aria: 'Your position in the chapter',
+    aria: 'Your position in the book',
     title: 'You are here',
     here: 'you are here',
     done: 'read',
     todo: 'to read',
-    currentIndex: 2,
-    steps: [
-      { id: 'apertura', label: 'Opening' },
-      { id: 'metodo', label: 'The method' },
-      { id: 'indice', label: 'The site index' },
-      { id: 'breadcrumb', label: 'The breadcrumb' },
-      { id: 'congedo', label: 'The send-off' },
-    ] as Step[],
   },
 } as const;
 const c = COPY[locale];
-const cur = c.currentIndex;
+const steps = (await listChapters(locale)).filter((ch) =>
+  ['17', '18', '19', '20', '21'].includes(ch.number),
+);
+const cur = steps.findIndex((ch) => ch.number === '19');
 ---
 
 <nav class="yah" aria-label={c.aria}>
   <p class="yah__title">{c.title}</p>
   <ol class="yah__list">
-    {c.steps.map((step, i) => {
+    {steps.map((step, i) => {
       const isCurrent = i === cur;
       const isDone = i < cur;
       const stateLabel = isCurrent ? c.here : isDone ? c.done : c.todo;
@@ -84,12 +71,12 @@ const cur = c.currentIndex;
           </span>
           {isCurrent ? (
             <span class="yah__label" aria-current="true">
-              <span class="yah__text">{step.label}</span>
+              <span class="yah__text">{step.title}</span>
               <span class="yah__badge">{c.here}</span>
             </span>
           ) : (
-            <a class="yah__label" href={`#${step.id}`}>
-              <span class="yah__text">{step.label}</span>
+            <a class="yah__label" href={step.href}>
+              <span class="yah__text">{step.title}</span>
               <span class="yah__badge yah__badge--quiet">{stateLabel}</span>
             </a>
           )}
@@ -171,7 +158,7 @@ const cur = c.currentIndex;
                 background-color var(--dur-fast) var(--ease-out-soft);
   }
   a.yah__label:hover { color: var(--ink-strong); background-color: var(--surface-sunken); }
-  a.yah__label:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  a.yah__label:focus-visible { box-shadow: var(--halo-focus); }
 
   .yah__text { font-size: var(--text-sm); }
   .yah__badge {
@@ -222,4 +209,8 @@ const cur = c.currentIndex;
   @media (prefers-reduced-motion: reduce) {
     .yah__label { transition: none; }
   }
+
+  /* Le regole di lista del testo del capitolo non valgono per la demo */
+  .yah .yah__list { margin-block-end: 0; padding-inline-start: 0; }
+  .yah .yah__list li { margin-block-end: 0; }
 </style>

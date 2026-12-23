@@ -3,7 +3,8 @@ lang: "it"
 translationKey: "chapter-26"
 number: "26"
 title: "Il commiato"
-excerpt: "Per quasi tutto il libro abbiamo lavorato perché l'utente restasse. Questo capitolo chiede l'opposto: come si lascia andare qualcuno senza trattenerlo per forza, senza punirlo, senza fargli credere che andarsene sia un errore."
+excerpt: "Per quasi tutto il libro abbiamo lavorato perché l’utente restasse. Questo capitolo chiede l’opposto: come si lascia andare qualcuno senza trattenerlo per forza, senza punirlo, senza fargli credere che andarsene sia un errore."
+seoDescription: "Come si lascia andare qualcuno senza trattenerlo per forza, senza punirlo, senza fargli credere che andarsene sia un errore?"
 date: "2 ottobre 2026"
 releaseDate: "2026-10-02"
 readMinutes: 12
@@ -27,7 +28,7 @@ Cinque dimostrazioni, una per ogni forma del commiato. E una cautela tecnica che
 
 Il vero `beforeunload` del browser è onesto per costruzione: scatta solo se la pagina lo arma esplicitamente. L'abuso è armarlo *sempre*, così che ogni chiusura di scheda diventi un «vuoi davvero uscire?» — anche quando non c'è una virgola di non salvato. È frizione fabbricata, e si sente.
 
-<Demo title="Conferma d'uscita · solo se c'è qualcosa da perdere" tag="26.a">
+<Demo title="Conferma d’uscita · solo se c’è qualcosa da perdere" tag="26.a">
   <BeforeUnloadConfirm locale="it" />
   <div slot="note">
     <p>Premi «Esci» con la bozza vuota: esci e basta, nessuna domanda — perché non c'è nulla da perdere, e chiedere conferma sarebbe solo un dazio. Ora scrivi qualcosa: lo stato passa a «modifiche non salvate», e <em>solo allora</em> «Esci» apre la conferma. È la regola intera in un gesto: la guardia compare quando custodisce qualcosa di vero, e sparisce quando non ha nulla da custodire. Un «sei sicuro?» a vuoto non protegge nessuno: addestra solo l'utente a cliccare via senza leggere.</p>
@@ -54,7 +55,7 @@ Quasi ogni sessione che scade lo annuncia come una minaccia: un countdown rosso,
 <Demo title="Scadenza sessione · countdown gentile, non minaccia" tag="26.c">
   <SessionExpireWarning locale="it" />
   <div slot="note">
-    <p>Avvia la sessione finta: per qualche secondo è tutto tranquillo, poi compare l'avviso con un countdown che si conta in cifre tabulari (così non balla passando da 10 a 9 — la lezione del capitolo sui numeri). Il tono non grida: «si chiuderà tra N secondi… nessuna fretta, un tocco e resti». «Resta connesso» riazzera l'attesa, e il fuoco parte proprio lì, perché è l'azione che l'utente vorrà quasi sempre. L'avviso vive in un <code>aria-live="polite"</code>: informa senza interrompere, spiega senza urlare.</p>
+    <p>Avvia la sessione finta: per qualche secondo è tutto tranquillo, poi compare l'avviso con un countdown che si conta in cifre tabulari (così non balla passando da 5 a 4 — la lezione del capitolo sui numeri). Il tono non grida: «si chiuderà tra N secondi… nessuna fretta: puoi restare con un tocco». «Resta connesso» riazzera l'attesa, e il fuoco parte proprio lì, perché è l'azione che l'utente vorrà quasi sempre. L'avviso vive in un <code>{'aria-live="polite"'}</code>: informa senza interrompere, spiega senza urlare.</p>
     <p>E se la sessione scade davvero, non è un vicolo cieco né un rimprovero: «sessione chiusa, in tutta calma — i tuoi dati sono al sicuro, riprendi quando vuoi». La disconnessione per inattività è una misura di sicurezza, non una colpa dell'utente, e il commiato lo dice col corpo del messaggio prima ancora che con le parole. La barra che si svuota è un countdown <em>onesto</em>: dice davvero quanto manca, e per questo continua a muoversi anche con motion ridotto — è informazione, non decorazione.</p>
   </div>
 </Demo>

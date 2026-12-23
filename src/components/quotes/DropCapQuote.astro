@@ -10,8 +10,8 @@
    La tecnica onesta sta nel grado di supporto:
      • initial-letter — la proprietà GIUSTA: dice “questa lettera
        vale N righe” e il browser calcola da solo l’affondamento e
-       l’allineamento alla baseline. Supporto reale: Safari, e
-       Chrome dietro flag/parziale.
+       l’allineamento alla baseline. Supporto: Chrome, Edge e Safari
+       (con il prefisso -webkit-); non ancora Firefox.
      • ::first-letter con float — il FALLBACK che funziona ovunque:
        float left + font-size grande. Meno preciso (la baseline non
        si allinea perfetta) ma robusto.
@@ -20,9 +20,9 @@
    promessa che il browser non può mantenere.
 
    Resta una <blockquote> vera: è parola di un altro, con la sua
-   fonte in <cite>. Il capolettera è vestito, non semantica — per
-   questo è aria-hidden a livello visivo ma la lettera è nel testo,
-   quindi lo screen reader legge la parola intera, non “M” + “entre”.
+   fonte in <cite>. Il capolettera è vestito, non semantica: la
+   lettera resta nel testo, quindi lo screen reader legge la parola
+   intera, non “M” + “entre”.
 
    Niente motion: una citazione celebrativa si presenta ferma.
    ───────────────────────────────────────────────────────────── */
@@ -34,14 +34,14 @@ const { locale = 'it' } = Astro.props;
 
 const COPY = {
   it: {
-    quote: 'Mentre l’interfaccia lavora in silenzio, l’utente è libero di essere altrove con la mente: è lì, in quell’assenza di attrito, che vive la cura.',
+    quote: 'Mentre leggi, mentre scrivi, mentre decidi, mentre vivi — la mano resta sul controllo, la mente è libera di stare da un’altra parte.',
     person: 'Altrove',
-    work: 'Capitolo zero',
+    work: 'Il commiato',
   },
   en: {
-    quote: 'While the interface works in silence, the user is free to be elsewhere in their mind: there, in that absence of friction, is where the craft lives.',
+    quote: 'While you read, while you write, while you decide, while you live — the hand stays on the control, the mind is free to be somewhere else.',
     person: 'Altrove',
-    work: 'Chapter zero',
+    work: 'The farewell',
   },
 } as const;
 const c = COPY[locale];
@@ -63,7 +63,8 @@ const c = COPY[locale];
     margin: 0;
   }
 
-  .dcq__quote { margin: 0; }
+  /* Via gli stili globali di <blockquote> (filetto, corsivo, margini). */
+  .dcq .dcq__quote { margin: 0; padding: 0; border: 0; font-style: normal; }
 
   .dcq__text {
     margin: 0;

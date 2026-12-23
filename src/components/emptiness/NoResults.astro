@@ -13,21 +13,71 @@
    compaiono tre risultati finti per chiudere il loop.
    ───────────────────────────────────────────────────────────── */
 
-const dictionary = [
-  'tipografia',
-  'bottone',
-  'attesa',
-  'vuoto',
-  'dialogo',
-  'scroll',
-  'input',
-  'micro-tipografia',
-];
+import { localizedPath } from '../../lib/i18n';
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    label: 'Cerca nei capitoli',
+    clear: 'Pulisci',
+    dictLabel: 'Dizionario:',
+    query: 'tipogrfia',
+    zero: 'Nessun risultato per',
+    empty: 'Scrivi una parola per cercare.',
+    maybe: 'Forse intendevi:',
+    accents: 'Prova senza accenti',
+    tags: 'Sfoglia i tag',
+    index: 'Apri l’indice',
+    tagsLabel: 'Tag',
+    results: [
+      ['La micro-tipografia', 'cap. 08'],
+      ['Anatomia di un bottone', 'cap. 01 · tipografia inclusa'],
+      ['Le pause del lede', 'appunto · tipografia editoriale'],
+    ],
+    js: {
+      dictionary: ['tipografia', 'bottone', 'attesa', 'vuoto', 'dialogo', 'scroll', 'input', 'micro-tipografia'],
+      none: 'Nessun risultato.',
+      maybe: 'Forse intendevi',
+      hits: '3 risultati',
+      noAccents: 'Nessun accento da togliere.',
+    },
+  },
+  en: {
+    label: 'Search the chapters',
+    clear: 'Clear',
+    dictLabel: 'Dictionary:',
+    query: 'typgraphy',
+    zero: 'No results for',
+    empty: 'Type a word to search.',
+    maybe: 'Did you mean:',
+    accents: 'Try without accents',
+    tags: 'Browse the tags',
+    index: 'Open the index',
+    tagsLabel: 'Tags',
+    results: [
+      ['Micro-typography', 'ch. 08'],
+      ['Anatomy of a button', 'ch. 01 · typography included'],
+      ['The pauses of the lede', 'note · editorial typography'],
+    ],
+    js: {
+      dictionary: ['typography', 'button', 'waiting', 'emptiness', 'dialog', 'scroll', 'input', 'micro-typography'],
+      none: 'No results.',
+      maybe: 'Did you mean',
+      hits: '3 results',
+      noAccents: 'No accents to remove.',
+    },
+  },
+} as const;
+const c = COPY[locale];
 ---
 
-<div class="nores">
+<div class="nores" data-copy={JSON.stringify(c.js)}>
   <form class="nores__form" autocomplete="off" onsubmit="return false;">
-    <label class="nores__label" for="nores-q">Cerca nei capitoli</label>
+    <label class="nores__label" for="nores-q">{c.label}</label>
     <div class="nores__field">
       <svg class="nores__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="7" cy="7" r="4.5" />
@@ -37,54 +87,55 @@ const dictionary = [
         class="nores__input"
         id="nores-q"
         type="search"
-        value="tipogrfia"
+        value={c.query}
         spellcheck="false"
         autocomplete="off"
       />
-      <button class="nores__clear" type="button" aria-label="Pulisci">
+      <button class="nores__clear" type="button" aria-label={c.clear}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 4l8 8M12 4l-8 8" />
         </svg>
       </button>
     </div>
     <p class="nores__dict tabular" aria-hidden="true">
-      Dizionario: {dictionary.slice(0, 5).join(' · ')} …
+      {c.dictLabel} {c.js.dictionary.slice(0, 5).join(' · ')} …
     </p>
   </form>
 
-  <div class="nores__panel" role="status" aria-live="polite" data-state="zero">
+  <div class="nores__panel" data-state="zero">
     {/* Zero risultati */}
     <div class="nores__zero">
-      <p class="nores__zero-title">Nessun risultato per <em class="nores__q">tipogrfia</em></p>
+      <p class="nores__zero-title" data-zero-title>{c.zero} <em class="nores__q">{c.query}</em></p>
+      <p class="nores__zero-title" data-empty-title hidden>{c.empty}</p>
       <p class="nores__suggest-row" data-suggest-row hidden>
-        <span class="nores__suggest-label">Forse intendevi:</span>
-        <button class="nores__chip" type="button" data-suggestion>
-          tipografia
-        </button>
+        <span class="nores__suggest-label">{c.maybe}</span>
+        <button class="nores__chip" type="button" data-suggestion></button>
       </p>
       <ul class="nores__lateral" role="list">
-        <li><button type="button" class="nores__lat-btn" data-action="accents">Prova senza accenti</button></li>
-        <li><button type="button" class="nores__lat-btn" data-action="tags">Sfoglia i tag</button></li>
-        <li><button type="button" class="nores__lat-btn" data-action="index">Apri l'indice</button></li>
+        <li><button type="button" class="nores__lat-btn" data-action="accents">{c.accents}</button></li>
+        <li><button type="button" class="nores__lat-btn" data-action="tags" aria-expanded="false" aria-controls="nores-tags">{c.tags}</button></li>
+        <li><a class="nores__lat-btn" href={`${localizedPath('/', locale)}#capitoli`}>{c.index}</a></li>
       </ul>
+      <ul class="nores__lateral" id="nores-tags" aria-label={c.tagsLabel} hidden>
+        {c.js.dictionary.map((word) => (
+          <li><button type="button" class="nores__chip" data-tag>{word}</button></li>
+        ))}
+      </ul>
+      <p class="nores__note" data-note hidden></p>
     </div>
 
     {/* Risultati (dopo aver accettato il suggerimento) */}
     <ul class="nores__results" role="list">
-      <li class="nores__result">
-        <h5 class="nores__r-title">La micro-tipografia</h5>
-        <p class="nores__r-meta tabular">cap. 08 · in roadmap</p>
-      </li>
-      <li class="nores__result">
-        <h5 class="nores__r-title">Anatomia di un bottone</h5>
-        <p class="nores__r-meta tabular">cap. 01 · tipografia inclusa</p>
-      </li>
-      <li class="nores__result">
-        <h5 class="nores__r-title">Le pause del lede</h5>
-        <p class="nores__r-meta tabular">appunto · tipografia editoriale</p>
-      </li>
+      {c.results.map(([title, meta]) => (
+        <li class="nores__result">
+          <h5 class="nores__r-title">{title}</h5>
+          <p class="nores__r-meta tabular">{meta}</p>
+        </li>
+      ))}
     </ul>
   </div>
+
+  <p class="nores__live sr-only" role="status"></p>
 </div>
 
 <style>
@@ -127,6 +178,10 @@ const dictionary = [
   .nores__field:focus-within {
     border-color: var(--ink-muted);
   }
+  .nores__field:has(.nores__input:focus-visible) {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+  }
 
   .nores__icon {
     inline-size: 0.95rem;
@@ -148,8 +203,7 @@ const dictionary = [
        outline propria, altrimenti si vede un rettangolo dentro il pill. */
     outline: 0;
   }
-  .nores__input:focus,
-  .nores__input:focus-visible { outline: 0; box-shadow: none; }
+  .nores__input:focus-visible { box-shadow: none; }
   .nores__input::-webkit-search-decoration,
   .nores__input::-webkit-search-cancel-button,
   .nores__input::-webkit-search-results-button,
@@ -169,7 +223,7 @@ const dictionary = [
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
   .nores__clear:hover { background-color: var(--surface-sunken); color: var(--ink); }
-  .nores__clear:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .nores__clear:focus-visible { box-shadow: var(--halo-focus); }
   .nores__clear svg { inline-size: 0.75rem; block-size: 0.75rem; }
 
   .nores__dict {
@@ -219,7 +273,11 @@ const dictionary = [
     flex-wrap: wrap;
     gap: var(--space-2xs);
   }
-  .nores__suggest-row[hidden] { display: none; }
+  .nores__note {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: var(--text-xs);
+  }
   .nores__suggest-label {
     color: var(--ink-muted);
     font-size: var(--text-xs);
@@ -242,7 +300,7 @@ const dictionary = [
   }
   .nores__chip:hover { background-color: color-mix(in oklab, var(--accent) 18%, var(--surface)); }
   .nores__chip:active { transform: scale(0.96); }
-  .nores__chip:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .nores__chip:focus-visible { box-shadow: var(--halo-focus); }
 
   .nores__lateral {
     list-style: none;
@@ -254,6 +312,8 @@ const dictionary = [
   }
 
   .nores__lat-btn {
+    display: inline-block;
+    text-decoration: none;
     padding: 0.3rem 0.7rem;
     border-radius: var(--radius-pill);
     background-color: var(--surface-sunken);
@@ -266,7 +326,7 @@ const dictionary = [
       color var(--dur-fast) var(--ease-out-soft);
   }
   .nores__lat-btn:hover { color: var(--ink-strong); background-color: var(--surface-raised); }
-  .nores__lat-btn:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .nores__lat-btn:focus-visible { box-shadow: var(--halo-focus); }
 
   .nores__result {
     padding: 0.55rem var(--space-sm);
@@ -290,7 +350,7 @@ const dictionary = [
   @media (prefers-reduced-motion: reduce) {
     .nores__chip,
     .nores__lat-btn,
-    .nores__field { transition-duration: 1ms; }
+    .nores__field { transition: none; }
   }
 </style>
 
@@ -320,13 +380,11 @@ const dictionary = [
     return prev[bl]!;
   }
 
-  const DICT = ['tipografia', 'bottone', 'attesa', 'vuoto', 'dialogo', 'scroll', 'input', 'micro-tipografia'];
-
-  function bestMatch(q: string): string | null {
+  function bestMatch(q: string, dict: string[]): string | null {
     const norm = q.toLowerCase().trim();
     if (!norm) return null;
     let best: { word: string; d: number } | null = null;
-    for (const word of DICT) {
+    for (const word of dict) {
       const d = levenshtein(norm, word);
       if (d === 0) return null;             // c'è match esatto
       if (d > Math.max(2, Math.floor(word.length / 3))) continue;
@@ -344,41 +402,74 @@ const dictionary = [
       const clear = el.querySelector<HTMLButtonElement>('.nores__clear')!;
       const panel = el.querySelector<HTMLElement>('.nores__panel')!;
       const qOut = el.querySelector<HTMLElement>('.nores__q')!;
+      const zeroTitle = el.querySelector<HTMLElement>('[data-zero-title]')!;
+      const emptyTitle = el.querySelector<HTMLElement>('[data-empty-title]')!;
       const suggestRow = el.querySelector<HTMLElement>('[data-suggest-row]')!;
       const chip = el.querySelector<HTMLButtonElement>('[data-suggestion]')!;
+      const tagsBtn = el.querySelector<HTMLButtonElement>('[data-action="tags"]')!;
+      const tagList = el.querySelector<HTMLElement>('#nores-tags')!;
+      const accentsBtn = el.querySelector<HTMLButtonElement>('[data-action="accents"]')!;
+      const note = el.querySelector<HTMLElement>('[data-note]')!;
+      const live = el.querySelector<HTMLElement>('.nores__live')!;
+      const copy = JSON.parse(el.dataset.copy!);
+      const dict: string[] = copy.dictionary;
 
-      const recompute = () => {
+      // Ritorna il messaggio breve per lo screen reader
+      const recompute = (): string => {
         const q = input.value.trim();
-        qOut.textContent = q || '(vuoto)';
-        const match = bestMatch(q);
-        if (match) {
-          suggestRow.removeAttribute('hidden');
-          chip.textContent = match;
-          panel.setAttribute('data-state', 'zero');
-        } else if (q && DICT.includes(q.toLowerCase())) {
-          // c'è match esatto → mostra risultati finti
-          panel.setAttribute('data-state', 'hits');
-        } else {
-          suggestRow.setAttribute('hidden', '');
-          panel.setAttribute('data-state', 'zero');
-        }
+        const match = bestMatch(q, dict);
+        const hit = dict.includes(q.toLowerCase());
+        qOut.textContent = q;
+        zeroTitle.hidden = !q;
+        emptyTitle.hidden = !!q;
+        suggestRow.hidden = !match;
+        chip.textContent = match ?? '';
+        note.hidden = true;
+        panel.dataset.state = hit ? 'hits' : 'zero';
+        if (!q) return '';
+        if (hit) return copy.hits;
+        return match ? `${copy.none} ${copy.maybe} ${match}` : copy.none;
       };
 
-      input.addEventListener('input', recompute);
+      const search = (value?: string) => {
+        if (value !== undefined) input.value = value;
+        live.textContent = recompute();
+      };
 
-      chip.addEventListener('click', () => {
-        input.value = chip.textContent ?? '';
-        recompute();
-        input.focus();
+      input.addEventListener('input', () => search());
+
+      // chip "forse intendevi" e tag: riscrivono la query
+      el.querySelectorAll<HTMLButtonElement>('.nores__chip').forEach((b) => {
+        b.addEventListener('click', () => {
+          search(b.textContent ?? '');
+          input.focus();
+        });
+      });
+
+      accentsBtn.addEventListener('click', () => {
+        const plain = input.value.normalize('NFD').replace(/\p{Diacritic}/gu, '');
+        if (plain !== input.value.normalize('NFD')) {
+          search(plain);
+          // il pulsante sparisce insieme al blocco: il focus torna al campo
+          if (panel.dataset.state === 'hits') input.focus();
+        } else {
+          note.textContent = copy.noAccents;
+          note.hidden = false;
+          live.textContent = copy.noAccents;
+        }
+      });
+
+      tagsBtn.addEventListener('click', () => {
+        tagList.hidden = !tagList.hidden;
+        tagsBtn.setAttribute('aria-expanded', String(!tagList.hidden));
       });
 
       clear.addEventListener('click', () => {
-        input.value = '';
-        recompute();
+        search('');
         input.focus();
       });
 
-      // bootstrap
+      // bootstrap, in silenzio
       recompute();
     });
   }

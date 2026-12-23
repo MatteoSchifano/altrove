@@ -3,79 +3,56 @@
    /chapters/[slug] — render dinamico del capitolo italiano.
    ───────────────────────────────────────────────────────────── */
 
-import { getCollection, render } from 'astro:content';
-import { releaseEpoch } from '../../lib/chapters';
-import { getBook } from '../../lib/roadmap';
+import { render } from 'astro:content';
+import { chapterLink, chapterPaths, chapterSlug, releaseEpoch } from '../../lib/chapters';
 import Chapter from '../../layouts/Chapter.astro';
+import ChapterHeading from '../../components/ChapterHeading.astro';
 import { localizedPath, getOtherLocales, type Locale } from '../../lib/i18n';
 import { resolveReadingTime } from '../../lib/readingTime';
-import type { GetStaticPaths } from 'astro';
+import { getBook } from '../../lib/roadmap';
 
 const LOCALE: Locale = 'it';
 const ALT_LOCALE: Locale = getOtherLocales(LOCALE)[0]!;
 
-function slugOf(id: string, lang: Locale): string {
-  return id.startsWith(`${lang}/`) ? id.slice(lang.length + 1) : id;
+/* Genera OGNI capitolo non-bozza: il cancello di rilascio è applicato
+   dal frontend (redirect nel layout se non ancora uscito), così le
+   pagine future esistono e diventano accessibili al loro venerdì
+   senza ri-buildare. */
+export async function getStaticPaths() {
+  return chapterPaths('it');
 }
 
-/* getStaticPaths runs in isolated scope: tutto ciò che usa
-   deve vivere DENTRO la funzione (no closure su const di file). */
-export const getStaticPaths = (async () => {
-  const PAGE_LOCALE = 'it';
-  const stripPrefix = (id: string, lang: string) =>
-    id.startsWith(`${lang}/`) ? id.slice(lang.length + 1) : id;
-
-  // Genera OGNI capitolo non-bozza: il cancello di rilascio è applicato
-  // dal frontend (redirect nel layout se non ancora uscito), così le
-  // pagine future esistono e diventano accessibili al loro venerdì
-  // senza ri-buildare.
-  const all = await getCollection('chapters', ({ data }) => !data.draft);
-  const here = all.filter((e) => e.data.lang === PAGE_LOCALE);
-  return here.map((entry) => {
-    const slug = stripPrefix(entry.id, PAGE_LOCALE);
-    const alt = all.find(
-      (e) =>
-        e.data.translationKey === entry.data.translationKey &&
-        e.data.lang !== entry.data.lang,
-    );
-    return {
-      params: { slug },
-      props: { entry, slug, alt },
-    };
-  });
-}) satisfies GetStaticPaths;
-
-const { entry, slug, alt } = Astro.props;
+const { entry, alt } = Astro.props;
+const { data } = entry;
+const slug = chapterSlug(entry);
 const { Content, headings } = await render(entry);
 
 // Il capitolo prima e quello dopo, nell'ordine del libro.
 const book = await getBook(LOCALE);
 const here = book.findIndex((e) => e.slug === slug);
 
-const alternateHref = alt
-  ? localizedPath(`/chapters/${slugOf(alt.id, alt.data.lang)}`, alt.data.lang)
-  : localizedPath('/', ALT_LOCALE);
-
-const readMinutes = resolveReadingTime(entry.body, entry.data.readMinutes);
 // In DEV nessun guard: l'autore deve poter rileggere i capitoli futuri.
-const releaseAt = import.meta.env.DEV ? null : releaseEpoch(entry.data.releaseDate);
+const releaseAt = import.meta.env.DEV ? null : releaseEpoch(data.releaseDate);
 ---
 
 <Chapter
   locale={LOCALE}
   alternateLocale={ALT_LOCALE}
-  alternateHref={alternateHref}
-  number={entry.data.number}
-  title={entry.data.title}
-  excerpt={entry.data.excerpt}
-  date={entry.data.date}
-  readMinutes={readMinutes}
+  alternateHref={alt ? chapterLink(alt).href : localizedPath('/', ALT_LOCALE)}
+  number={data.number}
+  total={book.length}
+  title={data.title}
+  excerpt={data.excerpt}
+  description={data.seoDescription}
+  date={data.date}
+  releaseDate={data.releaseDate}
+  readMinutes={resolveReadingTime(entry.body, data.readMinutes)}
   slug={slug}
-  tags={entry.data.tags}
-  releaseAt={releaseAt}
+  tags={data.tags}
   headings={headings}
   prev={book[here - 1]}
   next={book[here + 1]}
+  releaseAt={releaseAt}
 >
-  <Content />
+  <Content components={{ h2: ChapterHeading }} />
 </Chapter>

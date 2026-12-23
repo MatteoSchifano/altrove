@@ -23,6 +23,7 @@
    ───────────────────────────────────────────────────────────── */
 
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { localizedPath, type Locale } from './i18n';
 
 type ChapterData = CollectionEntry<'chapters'>['data'];
 
@@ -138,4 +139,51 @@ export async function getChapters(
     'chapters',
     ({ data }) => !data.draft && (extra ? extra(data) : true),
   );
+}
+
+/** Slug puro di un capitolo: l'id della collection senza "<lang>/". */
+export function chapterSlug(entry: CollectionEntry<'chapters'>): string {
+  const prefix = `${entry.data.lang}/`;
+  return entry.id.startsWith(prefix) ? entry.id.slice(prefix.length) : entry.id;
+}
+
+/** Ciò che serve per linkare un capitolo rispettando il cancello:
+    `locked` è lo stato al build, `releaseAt` serve al client per
+    sbloccare da sé. In DEV nulla è bloccato. */
+export interface ChapterLink {
+  number: string;
+  title: string;
+  href: string;
+  releaseAt: number | null;
+  locked: boolean;
+}
+
+export function chapterLink(entry: CollectionEntry<'chapters'>): ChapterLink {
+  const { lang, number, title, releaseDate } = entry.data;
+  const releaseAt = releaseEpoch(releaseDate);
+  return {
+    number,
+    title,
+    href: localizedPath(`/chapters/${chapterSlug(entry)}/`, lang),
+    releaseAt,
+    locked: !import.meta.env.DEV && releaseAt !== null && releaseAt > buildNow(),
+  };
+}
+
+/**
+ * Le rotte capitolo di una lingua (per getStaticPaths): ogni capitolo
+ * non-bozza con la sua traduzione. I vicini vengono da getBook.
+ */
+export async function chapterPaths(locale: Locale) {
+  const all = await getChapters();
+  const here = all.filter((e) => e.data.lang === locale);
+  return here.map((entry) => ({
+    params: { slug: chapterSlug(entry) },
+    props: {
+      entry,
+      alt: all.find(
+        (e) => e.data.translationKey === entry.data.translationKey && e.data.lang !== locale,
+      ),
+    },
+  }));
 }

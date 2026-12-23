@@ -50,7 +50,7 @@ const openCount = book.filter((e) => !e.locked).length;
 
     <div class="index__body" data-chapter-index>
       {phases.map(({ phase, name, label, entries }) => (
-        <section class="rail-grid phase" aria-labelledby={`phase-${phase}`}>
+        <section class="rail-grid phase" id={`fase-${phase.toLowerCase()}`} aria-labelledby={`phase-${phase}`}>
           <h3 class="phase__head" id={`phase-${phase}`}>
             <span class="phase__name">{name}</span>
             <span class="phase__label">{label}</span>
@@ -59,6 +59,7 @@ const openCount = book.filter((e) => !e.locked).length;
             {entries.map((e) => (
               <li
                 class="row"
+                id={`cap-${e.number}`}
                 data-release-at={e.releaseAt ?? undefined}
                 data-locked={e.locked ? 'true' : undefined}
               >
@@ -75,17 +76,17 @@ const openCount = book.filter((e) => !e.locked).length;
                   <span class="row__spec" style={`--vt: specimen-${e.number}`}>
                     <Specimen number={e.number} />
                   </span>
-                  <span class="row__text">
+                  <div class="row__text">
                     <h4
                       class="row__title"
                       id={`chapter-title-${e.slug}`}
                       style={`view-transition-name: chapter-title-${e.slug}`}
                     >{e.title}</h4>
                     <span class="row__question" id={`chapter-question-${e.slug}`}>{e.question}</span>
-                  </span>
+                  </div>
                   <span class="row__meta tabular">
                     <span class="row__min">{e.readMinutes} {t('card.minutes', locale)}</span>
-                    {e.date && <time class="row__date">{e.date}</time>}
+                    {e.date && <time class="row__date" datetime={e.releaseDate}>{e.date}</time>}
                     <svg class="row__cue" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M3 8h10M9 4l4 4-4 4" />
                     </svg>
@@ -122,9 +123,10 @@ const openCount = book.filter((e) => !e.locked).length;
 
   .index__head {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: var(--space-md);
+    gap: 0 var(--space-md);
     padding-block-end: var(--space-md);
   }
   .index__title { font-size: var(--text-2xl); }

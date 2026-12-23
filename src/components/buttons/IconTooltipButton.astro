@@ -9,7 +9,7 @@
    sia "uscito" dal bottone, non sia comparso accanto.
 
    UX rationale
-   - Trigger: hover (300 ms di delay) + focus (immediato).
+   - Trigger: hover (280 ms di delay) + focus (immediato); Esc chiude.
    - Mai aprire al primo pixel: gli utenti che attraversano il
      bottone con il cursore non vogliono il tooltip.
    - Il tooltip è puramente decorativo; il vero label è in
@@ -18,20 +18,27 @@
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
-  label: string;
-  tooltip: string;
+  locale?: 'it' | 'en';
+  label?: string;
+  tooltip?: string;
 }
-const { label, tooltip } = Astro.props;
+const { locale = 'it', label, tooltip } = Astro.props;
+
+const COPY = {
+  it: { label: 'Aggiungi ai preferiti' },
+  en: { label: 'Add to favorites' },
+} as const;
+const c = COPY[locale];
 ---
 
 <span class="icon-tip">
-  <button type="button" class="icon-tip__btn" aria-label={label}>
+  <button type="button" class="icon-tip__btn" aria-label={label ?? c.label}>
     {/* Esempio: cuore stilizzato */}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M12 21s-7-4.35-7-10a4.5 4.5 0 0 1 8-2.8 4.5 4.5 0 0 1 8 2.8c0 5.65-7 10-7 10z" />
     </svg>
   </button>
-  <span class="icon-tip__bubble" role="tooltip">{tooltip}</span>
+  <span class="icon-tip__bubble" role="tooltip">{tooltip ?? c.label}</span>
 </span>
 
 <style>
@@ -75,7 +82,6 @@ const { label, tooltip } = Astro.props;
   }
 
   .icon-tip__btn:focus-visible {
-    outline: none;
     box-shadow: var(--shadow-sm), var(--halo-focus);
   }
 
@@ -127,4 +133,45 @@ const { label, tooltip } = Astro.props;
   .icon-tip__bubble {
     transition-delay: 0ms;
   }
+
+  /* Da tastiera l'etichetta serve subito */
+  .icon-tip__btn:focus-visible + .icon-tip__bubble {
+    transition-delay: 0ms;
+  }
+
+  /* Esc: chiusa finché non si esce dal bottone */
+  .icon-tip[data-dismissed] .icon-tip__bubble {
+    opacity: 0;
+    transform: scale(0.6);
+    transition-delay: 0ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .icon-tip__bubble,
+    .icon-tip[data-dismissed] .icon-tip__bubble { transform: none; }
+  }
 </style>
+
+<script>
+  function bind() {
+    document.querySelectorAll<HTMLElement>('.icon-tip').forEach((tip) => {
+      if (tip.dataset.bound === 'true') return;
+      tip.dataset.bound = 'true';
+
+      const ac = new AbortController();
+      const { signal } = ac;
+      document.addEventListener('astro:before-swap', () => ac.abort(), { once: true, signal });
+
+      const reset = () => delete tip.dataset.dismissed;
+      tip.addEventListener('mouseleave', reset);
+      tip.addEventListener('focusout', reset);
+
+      // Esc chiude il tooltip aperto, col mouse o da tastiera (WCAG 1.4.13)
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && tip.matches(':hover, :focus-within')) tip.dataset.dismissed = '';
+      }, { signal });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

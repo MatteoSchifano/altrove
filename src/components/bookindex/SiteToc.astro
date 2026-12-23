@@ -22,112 +22,64 @@
    aria-current="true" sul link, che lo screen reader annuncia, più
    un marker a sinistra. Il colore è il secondo segnale.
 
-   Reduced motion: l’apertura non anima l’altezza (durate-token →
-   1ms) e il marker non scivola: salta. Stesso stato finale.
+   Reduced motion: l’apertura non anima l’altezza, il marker non
+   scivola e la colonna salta alla sezione. Stesso stato finale.
    ───────────────────────────────────────────────────────────── */
+
+import { listChapters } from './chapterData';
 
 interface Props {
   locale?: 'it' | 'en';
 }
 const { locale = 'it' } = Astro.props;
 
-type Chapter = { id: string; title: string; sections: { id: string; label: string }[] };
-
 const COPY = {
-  it: {
-    aria: 'Indice del sito',
-    demoAria: 'Anteprima delle sezioni del sito',
-    chapters: [
-      {
-        id: 'fondamenti',
-        title: 'I fondamenti',
-        sections: [
-          { id: 'f-pressione', label: 'La pressione del bottone' },
-          { id: 'f-attesa', label: 'L’attesa onesta' },
-          { id: 'f-vuoto', label: 'Lo stato vuoto' },
-        ],
-      },
-      {
-        id: 'componenti',
-        title: 'I componenti',
-        sections: [
-          { id: 'c-toggle', label: 'Anatomia di un toggle' },
-          { id: 'c-toast', label: 'Anatomia di un toast' },
-        ],
-      },
-      {
-        id: 'editoriale',
-        title: 'L’editoriale',
-        sections: [
-          { id: 'e-indice', label: 'L’indice del libro' },
-          { id: 'e-immagini', label: 'Le immagini in editoria' },
-        ],
-      },
-    ] as Chapter[],
-  },
-  en: {
-    aria: 'Site index',
-    demoAria: 'Preview of the site sections',
-    chapters: [
-      {
-        id: 'fondamenti',
-        title: 'The fundamentals',
-        sections: [
-          { id: 'f-pressione', label: 'The press of a button' },
-          { id: 'f-attesa', label: 'The honest wait' },
-          { id: 'f-vuoto', label: 'The empty state' },
-        ],
-      },
-      {
-        id: 'componenti',
-        title: 'The components',
-        sections: [
-          { id: 'c-toggle', label: 'The anatomy of a toggle' },
-          { id: 'c-toast', label: 'The anatomy of a toast' },
-        ],
-      },
-      {
-        id: 'editoriale',
-        title: 'The editorial',
-        sections: [
-          { id: 'e-indice', label: 'The book’s index' },
-          { id: 'e-immagini', label: 'Images in editorial' },
-        ],
-      },
-    ] as Chapter[],
-  },
+  it: { aria: 'Indice del sito', demoAria: 'Anteprima delle sezioni del sito' },
+  en: { aria: 'Site index', demoAria: 'Preview of the site sections' },
 } as const;
 const c = COPY[locale];
-const allSections = c.chapters.flatMap((ch) => ch.sections);
-const firstId = allSections[0].id;
+
+// Tre capitoli veri, con le loro sezioni vere (i titoli «##» del testo).
+const chapters = (await listChapters(locale))
+  .filter((ch) => ['19', '20', '21'].includes(ch.number))
+  .map((ch) => ({
+    id: ch.number,
+    title: ch.title,
+    sections: [...ch.body.matchAll(/^## (.+)$/gm)].map((m, i) => ({
+      id: `sitoc-s-${ch.number}-${i}`,
+      label: m[1].replace(/[*_`]/g, '').replace(/'/g, '’').trim(),
+    })),
+  }));
+const allSections = chapters.flatMap((ch) => ch.sections);
+const firstId = allSections[0]?.id;
 ---
 
-<div class="stoc">
-  <nav class="stoc__index" aria-label={c.aria}>
-    <ul class="stoc__chapters">
-      {c.chapters.map((ch, i) => (
-        <li class="stoc__chapter">
+<div class="sitoc" data-site-toc>
+  <nav class="sitoc__index" aria-label={c.aria}>
+    <ul class="sitoc__chapters">
+      {chapters.map((ch, i) => (
+        <li class="sitoc__chapter">
           <button
             type="button"
-            class="stoc__toggle"
+            class="sitoc__toggle"
             aria-expanded={i === 0 ? 'true' : 'false'}
-            aria-controls={`stoc-sec-${ch.id}`}
+            aria-controls={`sitoc-sec-${ch.id}`}
           >
-            <span class="stoc__chevron" aria-hidden="true"></span>
-            <span class="stoc__chapter-title">{ch.title}</span>
+            <span class="sitoc__chevron" aria-hidden="true"></span>
+            <span class="sitoc__chapter-title">{ch.title}</span>
           </button>
-          <div class="stoc__sections" id={`stoc-sec-${ch.id}`} data-open={i === 0 ? 'true' : undefined}>
-            <ul class="stoc__sections-inner">
+          <div class="sitoc__sections" id={`sitoc-sec-${ch.id}`} data-open={i === 0 ? 'true' : undefined}>
+            <ul class="sitoc__sections-inner">
               {ch.sections.map((s) => (
-                <li class="stoc__section">
+                <li class="sitoc__section">
                   <a
-                    class="stoc__link"
+                    class="sitoc__link"
                     href={`#${s.id}`}
                     data-target={s.id}
                     aria-current={s.id === firstId ? 'true' : undefined}
                   >
-                    <span class="stoc__marker" aria-hidden="true"></span>
-                    <span class="stoc__label">{s.label}</span>
+                    <span class="sitoc__marker" aria-hidden="true"></span>
+                    <span class="sitoc__label">{s.label}</span>
                   </a>
                 </li>
               ))}
@@ -138,42 +90,45 @@ const firstId = allSections[0].id;
     </ul>
   </nav>
 
-  <div class="stoc__scroller" data-scroller tabindex="0" aria-label={c.demoAria}>
+  <div class="sitoc__scroller" data-scroller role="region" tabindex="0" aria-label={c.demoAria}>
     {allSections.map((s) => (
-      <section class="stoc__pane" id={s.id} data-section={s.id}>
-        <span class="stoc__pane-eyebrow tabular" aria-hidden="true">{s.id}</span>
-        <h3 class="stoc__pane-title">{s.label}</h3>
+      <section class="sitoc__pane" id={s.id} data-section={s.id}>
+        <p class="sitoc__pane-title">{s.label}</p>
       </section>
     ))}
   </div>
 </div>
 
 <style>
-  .stoc {
+  .sitoc {
     inline-size: min(40rem, 100%);
-    display: grid;
-    grid-template-columns: minmax(9rem, 13rem) 1fr;
-    gap: var(--space-md);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: var(--space-sm);
     border-radius: var(--radius-lg);
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
-    padding: var(--space-md);
+    padding: var(--space-sm);
   }
-  @media (max-width: 30rem) {
-    .stoc { grid-template-columns: 1fr; }
-    .stoc__scroller { display: none; }
-  }
+  .sitoc__index { flex: 1 1 10rem; min-inline-size: 0; }
 
   /* ── Indice ── */
-  .stoc__chapters,
-  .stoc__sections {
+  .sitoc__chapters,
+  .sitoc__sections {
     list-style: none;
     margin: 0;
     padding: 0;
   }
-  .stoc__chapter + .stoc__chapter { margin-block-start: 0.15rem; }
+  /* Le liste del testo (padding e margini) non valgono per l’indice */
+  .sitoc ul,
+  .sitoc li {
+    margin-block: 0;
+    padding: 0;
+  }
+  .sitoc__chapter + .sitoc__chapter { margin-block-start: 0.15rem; }
 
-  .stoc__toggle {
+  .sitoc__toggle {
     appearance: none;
     inline-size: 100%;
     display: flex;
@@ -190,11 +145,11 @@ const firstId = allSections[0].id;
     letter-spacing: var(--tracking-snug);
     text-align: start;
   }
-  .stoc__toggle:hover { background-color: var(--surface-sunken); }
-  .stoc__toggle:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .sitoc__toggle:hover { background-color: var(--surface-sunken); }
+  .sitoc__toggle:focus-visible { box-shadow: var(--halo-focus); }
 
   /* Chevron: ruota a 90° quando il capitolo è aperto */
-  .stoc__chevron {
+  .sitoc__chevron {
     flex-shrink: 0;
     inline-size: 0.5rem;
     block-size: 0.5rem;
@@ -203,29 +158,32 @@ const firstId = allSections[0].id;
     transform: rotate(-45deg);
     transition: transform var(--dur-fast) var(--ease-out-soft);
   }
-  .stoc__toggle[aria-expanded='true'] .stoc__chevron { transform: rotate(45deg); }
+  .sitoc__toggle[aria-expanded='true'] .sitoc__chevron { transform: rotate(45deg); }
 
   /* Sezioni: chiuse per default. La tecnica grid 0fr → 1fr anima
      l’altezza in modo fluido, ma richiede un *unico* figlio di griglia:
-     per questo il contenuto vive in .stoc__sections-inner. */
-  .stoc__sections {
+     per questo il contenuto vive in .sitoc__sections-inner. */
+  .sitoc__sections {
     display: grid;
     grid-template-rows: 0fr;
     transition: grid-template-rows var(--dur-normal) var(--ease-out-soft);
   }
-  .stoc__sections[data-open] { grid-template-rows: 1fr; }
+  .sitoc__sections[data-open] { grid-template-rows: 1fr; }
 
-  .stoc__sections-inner {
+  .sitoc__sections-inner {
     list-style: none;
     margin: 0;
     padding: 0;
     min-block-size: 0;
     overflow: hidden;
+    visibility: hidden;
+    transition: visibility var(--dur-normal);
   }
+  .sitoc__sections[data-open] .sitoc__sections-inner { visibility: visible; }
 
-  .stoc__section { list-style: none; }
+  .sitoc__section { list-style: none; }
 
-  .stoc__link {
+  .sitoc__link {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -238,16 +196,17 @@ const firstId = allSections[0].id;
     margin-inline-start: 0.55rem;
     transition: color var(--dur-fast) var(--ease-out-soft);
   }
-  .stoc__link:hover { color: var(--ink); }
-  .stoc__link:focus-visible {
-    outline: none;
+  .sitoc__link:hover { color: var(--ink); }
+  .sitoc__link:focus-visible {
+    outline-offset: -2px; /* dentro: il contenitore ritaglia */
     color: var(--ink-strong);
     box-shadow: var(--halo-focus);
     border-radius: var(--radius-xs);
   }
 
   /* Marker: pallino a sinistra, secondo segnale dopo aria-current */
-  .stoc__marker {
+  .sitoc__marker {
+    flex-shrink: 0;
     inline-size: 0.3rem;
     block-size: 0.3rem;
     border-radius: 50%;
@@ -258,19 +217,22 @@ const firstId = allSections[0].id;
   }
 
   /* Sezione corrente: aria-current è il segnale primario, qui lo vestiamo */
-  .stoc__link[aria-current='true'] {
+  .sitoc__link[aria-current='true'] {
     color: var(--accent-ink);
     border-inline-start-color: var(--accent);
     font-weight: var(--weight-medium);
   }
-  .stoc__link[aria-current='true'] .stoc__marker {
+  .sitoc__link[aria-current='true'] .sitoc__marker {
     opacity: 1;
     color: var(--accent);
     transform: scale(1.4);
   }
 
   /* ── Colonna demo ── */
-  .stoc__scroller {
+  .sitoc__scroller {
+    position: relative; /* offsetTop delle sezioni si misura da qui */
+    flex: 1 1 11rem;
+    min-inline-size: 0;
     block-size: 18rem;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -280,10 +242,16 @@ const firstId = allSections[0].id;
     border: 1px solid var(--border);
     padding: var(--space-sm);
   }
-  .stoc__scroller:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  .sitoc__scroller:focus-visible { outline-offset: -2px; }
+  /* Spazio in coda: anche l'ultima sezione arriva sulla riga di lettura */
+  .sitoc__scroller::after {
+    content: '';
+    display: block;
+    block-size: 11rem;
+  }
 
-  .stoc__pane {
-    min-block-size: 9rem;
+  .sitoc__pane {
+    min-block-size: 7rem;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -292,38 +260,34 @@ const firstId = allSections[0].id;
     border-radius: var(--radius-sm);
     scroll-margin-block-start: var(--space-2xs);
   }
-  .stoc__pane + .stoc__pane { border-block-start: 1px solid var(--border); }
-  .stoc__pane-eyebrow {
-    font-size: var(--text-2xs);
-    color: var(--ink-subtle);
-    letter-spacing: var(--tracking-wider);
-    text-transform: uppercase;
-  }
-  .stoc__pane-title {
+  .sitoc__pane + .sitoc__pane { border-block-start: 1px solid var(--border); }
+  .sitoc .sitoc__pane-title {
     margin: 0;
-    font-size: var(--text-md);
+    font-size: var(--text-base);
     font-weight: var(--weight-medium);
+    line-height: var(--leading-snug);
     color: var(--ink-strong);
     letter-spacing: var(--tracking-snug);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .stoc__scroller { scroll-behavior: auto; }
-    .stoc__chevron,
-    .stoc__sections,
-    .stoc__marker,
-    .stoc__link { transition: none; }
+    .sitoc__scroller { scroll-behavior: auto; }
+    .sitoc__chevron,
+    .sitoc__sections,
+    .sitoc__marker,
+    .sitoc__link,
+    .sitoc__sections-inner { transition: none; }
   }
 </style>
 
 <script>
   function bind() {
-    document.querySelectorAll<HTMLElement>('.stoc').forEach((root) => {
-      if (root.dataset.bound === 'true') return;
-      root.dataset.bound = 'true';
+    document.querySelectorAll<HTMLElement>('[data-site-toc]').forEach((root) => {
+      if (root.dataset.siteTocBound === 'true') return;
+      root.dataset.siteTocBound = 'true';
 
       // ── Espansione dei capitoli (scelta dell’utente) ──
-      const toggles = Array.from(root.querySelectorAll<HTMLButtonElement>('.stoc__toggle'));
+      const toggles = Array.from(root.querySelectorAll<HTMLButtonElement>('.sitoc__toggle'));
       toggles.forEach((btn) => {
         btn.addEventListener('click', () => {
           const open = btn.getAttribute('aria-expanded') === 'true';
@@ -339,8 +303,8 @@ const firstId = allSections[0].id;
       // ── Scroll-spy (conseguenza dello scroll, non click) ──
       const scroller = root.querySelector<HTMLElement>('[data-scroller]');
       if (!scroller) return;
-      const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('.stoc__link'));
-      const panes = Array.from(root.querySelectorAll<HTMLElement>('.stoc__pane'));
+      const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('.sitoc__link'));
+      const panes = Array.from(root.querySelectorAll<HTMLElement>('.sitoc__pane'));
 
       const setCurrent = (id: string) => {
         links.forEach((a) => {
@@ -350,7 +314,7 @@ const firstId = allSections[0].id;
         // Se la sezione corrente è in un capitolo chiuso, lo apriamo:
         // l’indice non può evidenziare una riga nascosta.
         const active = links.find((a) => a.dataset.target === id);
-        const list = active?.closest<HTMLElement>('.stoc__sections');
+        const list = active?.closest<HTMLElement>('.sitoc__sections');
         if (list && !list.dataset.open) {
           list.dataset.open = 'true';
           const btn = root.querySelector<HTMLButtonElement>(`[aria-controls="${list.id}"]`);
@@ -375,15 +339,17 @@ const firstId = allSections[0].id;
         { root: scroller, threshold: [0.1, 0.4, 0.7], rootMargin: '-20% 0px -55% 0px' },
       );
       panes.forEach((p) => observer.observe(p));
+      document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
 
-      // Click su una voce → scroll smooth nel scroller (no jump di pagina)
+      // Click su una voce → scorre solo lo scroller (no jump di pagina);
+      // smooth o immediato lo decide il CSS (reduced motion).
       links.forEach((a) => {
         a.addEventListener('click', (e) => {
           e.preventDefault();
           const id = a.dataset.target;
           const target = id ? root.querySelector<HTMLElement>(`#${id}`) : null;
           if (!target) return;
-          scroller.scrollTo({ top: target.offsetTop - 8, behavior: 'smooth' });
+          scroller.scrollTo({ top: target.offsetTop - 8 });
         });
       });
     });

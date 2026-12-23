@@ -4,6 +4,7 @@ translationKey: "chapter-25"
 number: "25"
 title: "Il gesto"
 excerpt: "Toccare non è cliccare: il dito segue, trascina, tira. Ma ogni gesto qui ha un pulsante e una scorciatoia che fanno la stessa cosa — perché un gesto è un acceleratore, non un cancello."
+seoDescription: "Toccare non è cliccare: il dito segue, trascina, tira. Ma ogni gesto qui ha un pulsante e una scorciatoia: un acceleratore, non un cancello."
 date: "25 settembre 2026"
 releaseDate: "2026-09-25"
 readMinutes: 12
@@ -25,12 +26,12 @@ E c'è un secondo impegno, più tecnico ma altrettanto di rispetto: il gesto res
 
 ## Scartare con il dito, o con un pulsante
 
-Il primo gesto è lo swipe-to-dismiss: una card che si trascina via. Il dito la muove 1:1, con una resistenza che cresce vicino alla soglia, e lei o vola via o torna indietro. Ma accanto c'è sempre il pulsante "Scarta".
+Il primo gesto è lo swipe-to-dismiss: una card che si trascina via. Il dito la muove 1:1, con una resistenza che cresce oltre la soglia, e lei o vola via o torna indietro. Ma accanto c'è sempre il pulsante "Scarta".
 
 <Demo title="Swipe-to-dismiss · il dito segue, ma c’è un pulsante" tag="25.a">
   <SwipeToDismiss locale="it" />
   <div slot="note">
-    <p>Trascina la card lateralmente: segue il dito esattamente, con una resistenza che cresce oltre la metà del tragitto — la radice quadrata dello spostamento dice «sto cedendo, ma devi insistere». Superata la soglia, esce dal lato del gesto; sotto la soglia, torna in posizione con una curva morbida. Usiamo Pointer Events con <code>setPointerCapture</code> e <code>touch-action: pan-y</code>, così il trascinamento orizzontale non ruba mai lo scroll verticale della pagina: il gesto resta dentro la card.</p>
+    <p>Trascina la card lateralmente: segue il dito esattamente, con una resistenza che cresce oltre la soglia — la radice quadrata dello spostamento dice «la soglia è passata, puoi lasciare». Superata la soglia, esce dal lato del gesto; sotto la soglia, torna in posizione con una curva morbida. Usiamo Pointer Events con <code>setPointerCapture</code> e <code>touch-action: pan-y</code>, così il trascinamento orizzontale non ruba mai lo scroll verticale della pagina: il gesto resta dentro la card.</p>
     <p>Qui sta l'onestà del capitolo. Lo swipe è un <strong>acceleratore</strong> per chi lo conosce — il pulsante "Scarta" fa la stessa identica cosa, raggiungibile col Tab e con Invio, e dopo lo scarto il focus si sposta su "Ripristina" così nessuno resta orfano. Se lo swipe fosse l'unico modo, sarebbe un cancello: chi naviga da tastiera non potrebbe archiviare nulla. Con reduced motion il ritorno elastico e l'uscita decorativa collassano via token: la card scompare comunque, sparisce solo il viaggio.</p>
   </div>
 </Demo>
@@ -49,12 +50,12 @@ Il pull-to-refresh è il gesto mobile per eccellenza, e anche il più facile da 
 
 ## Le frecce di chi ha le dita allenate
 
-Non tutti i gesti sono del dito. La navigazione stile Vim — `j`/`k` per salire e scendere, `h`/`l` per chiudere e aprire — è un gesto della tastiera: invisibile, opzionale, fulmineo per chi lo conosce. Il rischio è che diventi un linguaggio segreto.
+Non tutti i gesti sono del dito. La navigazione stile Vim — `j`/`k` per scendere e salire, `h`/`l` per chiudere e aprire — è un gesto della tastiera: invisibile, opzionale, fulmineo per chi lo conosce. Il rischio è che diventi un linguaggio segreto.
 
 <Demo title="Navigazione Vim · scorciatoia opzionale, mai obbligata" tag="25.c">
   <KeyboardVimNav locale="it" />
   <div slot="note">
-    <p>Dai il focus alla lista e <kbd>j</kbd>/<kbd>k</kbd> ti muovono fra gli item, <kbd>h</kbd>/<kbd>l</kbd> chiudono e riaprono il dettaglio. Ma è un <em>sovrappiù</em>: le frecce <kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>Home</kbd>/<kbd>End</kbd>, il Tab e il click funzionano esattamente come sempre. La lista è un menu a roving tabindex — un solo item tabbabile per volta — quindi la tastiera standard arriva gratis e <code>j</code>/<code>k</code> si limitano ad accelerarla. Il focus è sempre visibile: l'anello <code>--halo-focus</code> più una barretta accanto all'item, perché la posizione non si legge solo dal colore.</p>
+    <p>Dai il focus alla lista e <kbd>j</kbd>/<kbd>k</kbd> ti muovono fra gli item, <kbd>h</kbd>/<kbd>l</kbd> chiudono e riaprono il dettaglio. Ma è un <em>sovrappiù</em>: le frecce <kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>Home</kbd>/<kbd>End</kbd>, il Tab e il click funzionano esattamente come sempre. La lista usa il roving tabindex — un solo item tabbabile per volta — quindi la tastiera standard arriva gratis e <code>j</code>/<code>k</code> si limitano ad accelerarla. Il focus è sempre visibile: l'anello <code>{"--halo-focus"}</code> più una barretta accanto all'item, perché la posizione non si legge solo dal colore.</p>
     <p>Due dettagli di onestà. Primo: i tasti sono <strong>scoped</strong> — il <code>keydown</code> è legato alla lista, non a <code>window</code>, così la "j" non viene intercettata mentre leggi altrove nella pagina. Secondo: un hint compare al focus («Navigazione da tastiera attiva»), perché una scorciatoia che nessuno annuncia non è una scorciatoia, è un segreto. L'acceleratore deve dichiararsi, o non aiuta nessuno tranne chi già lo sapeva.</p>
   </div>
 </Demo>

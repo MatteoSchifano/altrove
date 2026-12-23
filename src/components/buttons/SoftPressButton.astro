@@ -15,19 +15,26 @@
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
+  locale?: 'it' | 'en';
   label?: string;
 }
-const { label = 'Premi qui' } = Astro.props;
+const { locale = 'it', label } = Astro.props;
+
+const COPY = {
+  it: { label: 'Premi qui' },
+  en: { label: 'Press here' },
+} as const;
+const c = COPY[locale];
 ---
 
 <button class="soft-press" type="button">
-  <span class="soft-press__face">{label}</span>
+  <span class="soft-press__face">{label ?? c.label}</span>
 </button>
 
 <style>
   .soft-press {
-    --bg: var(--accent);
-    --fg: var(--accent-on);
+    --soft-bg: var(--accent);
+    --soft-fg: var(--accent-on);
     --y-rest: 0;
     --y-hover: -2px;
     --y-press: 1px;
@@ -39,8 +46,8 @@ const { label = 'Premi qui' } = Astro.props;
     display: inline-grid;
     padding: 0.875rem 1.5rem;
     border-radius: var(--radius-pill);
-    background-color: var(--bg);
-    color: var(--fg);
+    background-color: var(--soft-bg);
+    color: var(--soft-fg);
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-snug);
@@ -68,7 +75,6 @@ const { label = 'Premi qui' } = Astro.props;
   }
 
   .soft-press:focus-visible {
-    outline: none;
     box-shadow: var(--shadow-md), var(--halo-focus);
   }
 

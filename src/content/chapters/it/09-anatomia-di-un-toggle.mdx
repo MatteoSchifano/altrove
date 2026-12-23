@@ -4,6 +4,7 @@ translationKey: "chapter-09"
 number: "09"
 title: "Anatomia di un toggle"
 excerpt: "Un bottone si preme e torna. Uno switch si impegna in una posizione e ci resta. Quella differenza — due posizioni, non due stati — cambia tutto il modo in cui si disegna un controllo binario, e nasconde una famiglia di parenti più larga di quanto sembri."
+seoDescription: "Un bottone si preme e torna, uno switch resta in una posizione: due posizioni, non due stati. Cambia il modo di disegnare ogni controllo binario."
 date: "5 giugno 2026"
 releaseDate: "2026-06-05"
 readMinutes: 11
@@ -30,7 +31,7 @@ Il primo è il toggle nella sua forma più pura: acceso o spento, e il thumb che
 <Demo title="Lo switch fondamentale · button role=switch" tag="09.a">
   <SoftSwitch locale="it" />
   <div slot="note">
-    <p>Clicca, o dai il focus e premi <kbd>Spazio</kbd>: il thumb scivola dall'altra parte. Non è una checkbox ridipinta — è un <code>&lt;button role="switch"&gt;</code> con <code>aria-checked</code>. La differenza la sente lo screen reader: annuncia <em>«interruttore, attivo»</em>, non <em>«casella, selezionata»</em>. Ed è la verità, perché lo switch ha <strong>effetto immediato</strong>: accende la sincronizzazione adesso, non «al salvataggio del modulo». Una checkbox, invece, è una scelta differita che si applica al submit. Scegliere il tag giusto è scegliere quale dei due gesti stai promettendo.</p>
+    <p>Clicca, o dai il focus e premi <kbd>Spazio</kbd>: il thumb scivola dall'altra parte. Non è una checkbox ridipinta — è un <code>{"<button role=\"switch\">"}</code> con <code>aria-checked</code>. La differenza la sente lo screen reader: annuncia <em>«interruttore, attivo»</em>, non <em>«casella, selezionata»</em>. Ed è la verità, perché lo switch ha <strong>effetto immediato</strong>: accende la sincronizzazione adesso, non «al salvataggio del modulo». Una checkbox, invece, è una scelta differita che si applica al submit. Scegliere il tag giusto è scegliere quale dei due gesti stai promettendo.</p>
     <p>Essendo un <code>&lt;button&gt;</code> vero, la tastiera arriva gratis: <kbd>Spazio</kbd> e <kbd>Invio</kbd> commutano, <code>:focus-visible</code> disegna l'anello, niente JS per la navigazione. Il colore del binario è il <em>secondo</em> segnale, non il primo: chi non distingue bene i colori legge comunque la posizione del thumb e la parolina di stato accanto. E con <code>prefers-reduced-motion</code> il thumb non viaggia — si trova già dall'altra parte. Stesso stato finale, nessuno scivolamento.</p>
   </div>
 </Demo>
@@ -42,8 +43,8 @@ Spostiamo di un passo. Quando le opzioni non sono due ma tre, e pari-grado, lo s
 <Demo title="Controllo segmentato · una scelta fra poche, non on/off" tag="09.b">
   <SegmentedControl locale="it" />
   <div slot="note">
-    <p>La pillola scivola sotto il segmento attivo, in stile iOS. Ma sotto la pelle non c'è niente di esotico: sono tre normali <code>&lt;input type="radio"&gt;</code> in un <code>&lt;fieldset&gt;</code>. Da lì arriva gratis tutto ciò che conta — le frecce <kbd>←</kbd>/<kbd>→</kbd> muovono la selezione, un solo segmento è scelto <em>sempre</em> (lo garantisce il browser, non il nostro codice), e in un form il valore parte da solo. L'unica cosa che aggiungiamo è l'indicatore che si muove: una custom property <code>--idx</code> che trasla la pillola di un segmento.</p>
-    <p>La lezione è di tassonomia: un controllo segmentato è una scelta <em>singola fra poche alternative</em>, non un acceso/spento. Usarne uno da due segmenti dove servirebbe uno switch — o, peggio, uno switch che nasconde tre opzioni dietro un gesto solo — è il modo più frequente di disorientare. La forma deve dire quante strade ci sono: una levetta per due, una fila di segmenti per tre o quattro, un menu quando diventano troppe. Il re-wrapping non si anima e nemmeno la pillola fa acrobazie: scivola e si ferma, perché è un indicatore di posizione, non un fuoco d'artificio.</p>
+    <p>La pillola scivola sotto il segmento attivo, in stile iOS. Ma sotto la pelle non c'è niente di esotico: sono tre normali <code>{"<input type=\"radio\">"}</code> in un <code>&lt;fieldset&gt;</code>. Da lì arriva gratis tutto ciò che conta — le frecce <kbd>←</kbd>/<kbd>→</kbd> muovono la selezione, un solo segmento è scelto <em>sempre</em> (lo garantisce il browser, non il nostro codice), e in un form il valore parte da solo. L'unica cosa che aggiungiamo è l'indicatore che si muove: una custom property <code>{"--idx"}</code> che trasla la pillola di un segmento.</p>
+    <p>La lezione è di tassonomia: un controllo segmentato è una scelta <em>singola fra poche alternative</em>, non un acceso/spento. Usarne uno da due segmenti dove servirebbe uno switch — o, peggio, uno switch che nasconde tre opzioni dietro un gesto solo — è il modo più frequente di disorientare. La forma deve dire quante strade ci sono: una levetta per due, una fila di segmenti per tre o quattro, un menu quando diventano troppe. La pillola non fa acrobazie: scivola e si ferma, perché è un indicatore di posizione, non un fuoco d'artificio.</p>
   </div>
 </Demo>
 
@@ -54,7 +55,7 @@ Terzo parente: la checkbox. Se lo switch agisce adesso, la checkbox è una prome
 <Demo title="Checkbox custom · appearance:none senza tradire la semantica" tag="09.c">
   <CustomCheckbox locale="it" />
   <div slot="note">
-    <p>Le caselle sono ridisegnate da zero — <code>appearance: none</code> sul vestito — e lo spunto <em>si disegna</em> invece di apparire di colpo (un tratto SVG con <code>stroke-dashoffset</code> che va da nascosto a pieno). Ma l'<code>&lt;input type="checkbox"&gt;</code> reale resta lì sotto, solo reso invisibile, mai sostituito: è l'errore classico del «checkbox custom» rifatto con un <code>&lt;div&gt;</code>, che butta via tastiera, focus, partecipazione al form e stato indeterminato per reimplementarli a mano, peggio. <code>appearance: none</code> è sul vestito, mai sulla semantica.</p>
+    <p>Le caselle sono ridisegnate da zero — <code>appearance: none</code> sul vestito — e la spunta <em>si disegna</em> invece di apparire di colpo (un tratto SVG con <code>stroke-dashoffset</code> che va da nascosto a pieno). Ma l'<code>{"<input type=\"checkbox\">"}</code> reale resta lì sotto, solo reso invisibile, mai sostituito: è l'errore classico del «checkbox custom» rifatto con un <code>&lt;div&gt;</code>, che butta via tastiera, focus, partecipazione al form e stato indeterminato per reimplementarli a mano, peggio. <code>appearance: none</code> è sul vestito, mai sulla semantica.</p>
     <p>Il «Seleziona tutto» mostra il parente più dimenticato degli stati: l'<em>indeterminato</em>. Spunta solo alcuni figli e la casella in alto non è né accesa né spenta — è a metà, disegnata con un trattino. <code>indeterminate</code> è una proprietà DOM vera (non un attributo HTML), e lo screen reader la annuncia «parzialmente spuntata»: lo stato del genitore è <em>derivato</em> dai figli, non deciso a mano. È la dimostrazione che vestire un controllo nativo, invece di rifarlo, ti regala anche gli stati che non avevi pensato di dover gestire.</p>
   </div>
 </Demo>
@@ -63,7 +64,7 @@ Terzo parente: la checkbox. Se lo switch agisce adesso, la checkbox è una prome
 
 Torniamo allo switch, ma stavolta guardiamo il *movimento*. Uno switch fisico ha un detent: una molletta che resiste, cede e fa «clac». È quello scatto a dirti, col polpastrello, che la posizione è stata raggiunta fino in fondo. Sullo schermo non c'è polpastrello — ma il cervello accetta un surrogato visivo.
 
-<Demo title="Switch con aptica visiva · lo squash dell'arrivo" tag="09.d">
+<Demo title="Switch con aptica visiva · lo squash dell’arrivo" tag="09.d">
   <HapticSwitch locale="it" />
   <div slot="note">
     <p>Al toggle, il thumb non si limita a scivolare: arriva, si schiaccia un istante contro il fondo corsa (uno <em>squash</em>: si allarga e si appiattisce) e si ricompone, mentre un lampo di colore attraversa il binario. È la differenza fra un bottone e uno switch portata all'estremo — il bottone si preme e torna, lo switch si impegna in una posizione, e l'overshoot vende proprio quell'arrivo nel detent. Sul mobile, dove esiste l'hardware, un <code>navigator.vibrate</code> brevissimo aggiunge il «clac» vero.</p>
@@ -78,7 +79,7 @@ L'ultimo parente rovescia la tesi di tutto il playground. Quasi ovunque rincorri
 <Demo title="Toggle sorvegliato · tieni premuto per confermare" tag="09.e">
   <GuardedToggle locale="it" />
   <div slot="note">
-    <p>Alcuni switch hanno conseguenze grosse: mettere un sito in manutenzione, spegnere la 2FA, disattivare un backup. Lì un tap accidentale non è un fastidio, è un danno. La risposta non è un modal «Sei sicuro?» che si clicca via senza leggere: è rendere il gesto <em>fisicamente</em> deliberato. Tieni premuto — col puntatore o con <kbd>Spazio</kbd> — finché l'anello si chiude, circa 700ms, e solo allora commuta. Molli prima, non succede nulla. L'anello è progresso <em>funzionale</em>, non decorazione: per questo resta anche con reduced motion, perché dice quanto manca.</p>
+    <p>Alcuni switch hanno conseguenze grosse: mettere un sito in manutenzione, spegnere la 2FA, disattivare un backup. Lì un tap accidentale non è un fastidio, è un danno. La risposta non è un modal «Sei sicuro?» che si clicca via senza leggere: è rendere il gesto <em>fisicamente</em> deliberato. Tieni premuto — col puntatore o con <kbd>Spazio</kbd> — finché l'anello si chiude, circa 700ms, e allora commuta. Molli prima col puntatore, non succede nulla; da tastiera o con un lettore di schermo, dove tenere premuto può essere impossibile, il primo tocco chiede conferma e il secondo commuta. L'anello è progresso <em>funzionale</em>, non decorazione: per questo resta anche con reduced motion, perché dice quanto manca.</p>
     <p>E qui sta la regola che tiene insieme il capitolo: l'attrito si mette <strong>solo dove la conseguenza è reale</strong>, e <strong>solo nella direzione pericolosa</strong>. Accendere la manutenzione richiede la pressione lunga; <em>spegnerla è immediato</em> — riportare il sito online non ha bisogno di guardie. Mettere attrito su un toggle banale, o «per sicurezza» ovunque, sarebbe un dark pattern: frizione fabbricata, il contrario del rispetto. La guardia è onesta solo finché custodisce qualcosa che vale davvero la pena custodire.</p>
   </div>
 </Demo>

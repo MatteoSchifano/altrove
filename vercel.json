@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": true,
+  "redirects": [
+    { "source": "/chapters", "destination": "/#capitoli", "permanent": false },
+    { "source": "/chapters/", "destination": "/#capitoli", "permanent": false },
+    { "source": "/en/chapters", "destination": "/en/#capitoli", "permanent": false },
+    { "source": "/en/chapters/", "destination": "/en/#capitoli", "permanent": false }
+  ]
+}

@@ -14,25 +14,70 @@
    non smania.
    ───────────────────────────────────────────────────────────── */
 
-const sections = [
-  { id: 'intro',   label: 'Premessa' },
-  { id: 'metodo',  label: 'Il metodo' },
-  { id: 'voci',    label: 'Le voci' },
-  { id: 'limiti',  label: 'I limiti' },
-  { id: 'congedo', label: 'Il congedo' },
-];
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const ids = ['intro', 'metodo', 'voci', 'limiti', 'congedo'];
+
+const COPY = {
+  it: {
+    scroller: 'Saggio con indice flottante',
+    nav: 'Indice del capitolo',
+    sections: [
+      ['Premessa',
+        'Un indice è onesto solo se sa stare al suo posto. Troppo grande, distrae; troppo piccolo, non serve. La giusta misura è una colonna sottile, sempre visibile, mai prepotente.',
+        'La voce attiva qui non è «quella più in alto». È quella che stai davvero leggendo — la sezione con la maggior parte di sé sopra la riga della lettura.'],
+      ['Il metodo',
+        'Un IntersectionObserver guarda ogni sezione e segnala quando la sua intersezione col viewport supera una soglia. Il rootMargin alza la linea di «lettura» al 30% dal bordo superiore — così l’evidenziazione cambia quando l’occhio è davvero sulla nuova sezione, non un attimo prima.',
+        'Niente listener di scroll, niente getBoundingClientRect ad ogni frame. L’osservatore avvisa solo quando una sezione attraversa la soglia: niente lavoro a ogni frame.'],
+      ['Le voci',
+        'Il marker laterale si sposta con una transizione corta — 180 ms — perché l’occhio non perda il filo del cambio. Più lungo sarebbe nostalgico, più corto sarebbe brusco.',
+        'Tab funziona come da specifica: ogni voce è un link onesto, con focus visibile. Con Invio si salta alla sezione e il marker la segue. È un indice che si lascia usare in due modi.'],
+      ['I limiti',
+        'Su viewport stretti l’indice scompare. Niente «hamburger toc»: è un dettaglio editoriale, non navigazione critica. Su schermo piccolo lo spazio va al contenuto.',
+        'Su un articolo molto lungo, oltre 12 voci, l’indice diventa rumore. La regola: se non sta in una colonna senza scroll, è il segno che l’articolo va diviso in capitoli — non l’indice da ingrandire.'],
+      ['Il congedo',
+        'L’indice che hai usato per orientarti svanisce quando l’articolo finisce. Niente sticky che resta a fluttuare nel vuoto. Il dettaglio si toglie quando non serve più.',
+        'Questo è il modo migliore per misurare se un componente è onesto: se ci pensi solo quando lo cerchi.'],
+    ],
+  },
+  en: {
+    scroller: 'Essay with a floating index',
+    nav: 'Chapter index',
+    sections: [
+      ['Premise',
+        'An index is honest only if it knows its place. Too big, it distracts; too small, it’s no use. The right size is a thin column, always visible, never overbearing.',
+        'The active entry here isn’t “the topmost one”. It’s the one you’re actually reading — the section with most of itself above the reading line.'],
+      ['The method',
+        'An IntersectionObserver watches each section and reports when its intersection with the viewport crosses a threshold. The rootMargin lifts the “reading” line to 30% from the top — so the highlight changes when the eye is really on the new section, not a moment before.',
+        'No scroll listener, no getBoundingClientRect on every frame. The observer speaks up only when a section crosses the threshold: no work on every frame.'],
+      ['The entries',
+        'The side marker moves with a short transition — 180 ms — so the eye doesn’t lose track of the change. Longer would be nostalgic, shorter would be abrupt.',
+        'Tab works by the book: every entry is an honest link, with visible focus. Enter jumps to the section and the marker follows. It’s an index you can use two ways.'],
+      ['The limits',
+        'On narrow viewports the index disappears. No “hamburger toc”: it’s an editorial detail, not critical navigation. On a small screen the space goes to the content.',
+        'On a very long article, past 12 entries, the index becomes noise. The rule: if it doesn’t fit in a column without scrolling, that’s the sign the article should be split into chapters — not the index enlarged.'],
+      ['The farewell',
+        'The index you used to find your way vanishes when the article ends. No sticky element left floating in the void. The detail steps away when it’s no longer needed.',
+        'This is the best way to measure whether a component is honest: if you only think of it when you look for it.'],
+    ],
+  },
+} as const;
+const c = COPY[locale];
 ---
 
 <div class="ft">
-  <div class="ft__scroller" data-scroller tabindex="0" aria-label="Saggio con indice flottante">
+  <div class="ft__scroller" data-scroller tabindex="0" role="region" aria-label={c.scroller}>
     <div class="ft__grid">
-      <nav class="ft__toc" aria-label="Indice del capitolo">
+      <nav class="ft__toc" aria-label={c.nav}>
         <ol class="ft__list">
-          {sections.map((s, i) => (
+          {c.sections.map(([label], i) => (
             <li class="ft__item" data-active={i === 0 ? 'true' : undefined}>
-              <a class="ft__link" href={`#${s.id}`} data-target={s.id}>
+              <a class="ft__link" href={`#${ids[i]}`} data-target={ids[i]}>
                 <span class="ft__dot" aria-hidden="true"></span>
-                <span class="ft__label">{s.label}</span>
+                <span class="ft__label">{label}</span>
               </a>
             </li>
           ))}
@@ -40,35 +85,13 @@ const sections = [
       </nav>
 
       <article class="ft__article">
-        <section id="intro" class="ft__section" data-section="intro">
-          <h3>Premessa</h3>
-          <p>Un indice è onesto solo se sa stare al suo posto. Troppo grande, distrae; troppo piccolo, non serve. La giusta misura è una colonna sottile, sempre visibile, mai prepotente.</p>
-          <p>La voce attiva qui non è "quella più in alto". È quella che stai davvero leggendo — la sezione con la maggior parte di sé sopra la riga della lettura.</p>
-        </section>
-
-        <section id="metodo" class="ft__section" data-section="metodo">
-          <h3>Il metodo</h3>
-          <p>Un IntersectionObserver guarda ogni sezione e segnala quando la sua intersezione col viewport supera una soglia. Il rootMargin alza la linea di "lettura" al 30% dal bordo superiore — così l'evidenziazione cambia quando l'occhio è davvero sulla nuova sezione, non un attimo prima.</p>
-          <p>Niente listener di scroll, niente getBoundingClientRect ad ogni frame. L'osservatore lavora sul compositor, e il main thread resta libero per quello che conta.</p>
-        </section>
-
-        <section id="voci" class="ft__section" data-section="voci">
-          <h3>Le voci</h3>
-          <p>Il marker laterale si sposta con una transizione corta — 220 ms — perché l'occhio non perda il filo del cambio. Più lungo sarebbe nostalgico, più corto sarebbe brusco.</p>
-          <p>Tab funziona come da specifica: ogni voce è un link onesto, con focus visibile. Il marker tiene conto anche del focus da tastiera: se "punto" l'ultima voce con Tab, lui mi segue. È un indice che si lascia usare in due modi.</p>
-        </section>
-
-        <section id="limiti" class="ft__section" data-section="limiti">
-          <h3>I limiti</h3>
-          <p>Su viewport stretti l'indice scompare. Niente "hamburger toc": è un dettaglio editoriale, non navigazione critica. Su schermo piccolo lo spazio va al contenuto.</p>
-          <p>Su un articolo molto lungo, oltre 12 voci, l'indice diventa rumore. La regola: se non sta in una colonna senza scroll, è il segno che l'articolo va diviso in capitoli — non l'indice da ingrandire.</p>
-        </section>
-
-        <section id="congedo" class="ft__section" data-section="congedo">
-          <h3>Il congedo</h3>
-          <p>L'indice che hai usato per orientarti svanisce quando l'articolo finisce. Niente sticky che resta a fluttuare nel vuoto. Il dettaglio si toglie quando non serve più.</p>
-          <p>Questo è il modo migliore per misurare se un componente è onesto: se ci pensi solo quando lo cerchi.</p>
-        </section>
+        {c.sections.map(([label, first, second], i) => (
+          <section id={ids[i]} class="ft__section" data-section={ids[i]}>
+            <h3>{label}</h3>
+            <p>{first}</p>
+            <p>{second}</p>
+          </section>
+        ))}
       </article>
     </div>
   </div>
@@ -87,9 +110,13 @@ const sections = [
     block-size: 26rem;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scroll-behavior: smooth;
+    /* offsetTop delle sezioni si misura da qui */
+    position: relative;
   }
-  .ft__scroller:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  .ft__scroller:focus-visible { outline-offset: -2px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .ft__scroller { scroll-behavior: smooth; }
+  }
 
   .ft__grid {
     display: grid;
@@ -119,6 +146,21 @@ const sections = [
     border-inline-start: 1px solid var(--border);
     display: grid;
     gap: 0.1rem;
+    position: relative;
+  }
+  /* Il marker: un solo filetto che scivola sulla voce attiva */
+  .ft__list::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: -1px;
+    inline-size: 1px;
+    block-size: var(--marker-h, 0);
+    transform: translateY(var(--marker-y, 0));
+    background-color: var(--accent);
+    transition:
+      transform var(--dur-fast) var(--ease-out-soft),
+      block-size var(--dur-fast) var(--ease-out-soft);
   }
 
   .ft__item {
@@ -135,15 +177,9 @@ const sections = [
     text-decoration: none;
     line-height: var(--leading-snug);
     transition: color var(--dur-fast) var(--ease-out-soft);
-    margin-inline-start: -1px; /* sovrapposto al border-inline-start */
-    border-inline-start: 1px solid transparent;
   }
   .ft__link:hover { color: var(--ink); }
-  .ft__link:focus-visible {
-    outline: none;
-    color: var(--ink-strong);
-    border-inline-start-color: var(--accent);
-  }
+  .ft__link:focus-visible { color: var(--ink-strong); }
 
   .ft__dot {
     inline-size: 0.35rem;
@@ -157,7 +193,6 @@ const sections = [
 
   .ft__item[data-active] .ft__link {
     color: var(--ink-strong);
-    border-inline-start-color: var(--accent);
   }
   .ft__item[data-active] .ft__dot {
     opacity: 1;
@@ -187,8 +222,7 @@ const sections = [
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ft__scroller { scroll-behavior: auto; }
-    .ft__dot, .ft__link { transition: none; }
+    .ft__dot, .ft__link, .ft__list::before { transition: none; }
   }
 </style>
 
@@ -201,6 +235,7 @@ const sections = [
       const scroller = el.querySelector<HTMLElement>('[data-scroller]')!;
       const sections = Array.from(el.querySelectorAll<HTMLElement>('.ft__section'));
       const items = Array.from(el.querySelectorAll<HTMLElement>('.ft__item'));
+      const list = el.querySelector<HTMLElement>('.ft__list')!;
       const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('.ft__link'));
 
       const setActive = (id: string) => {
@@ -209,7 +244,18 @@ const sections = [
           if (link?.dataset.target === id) it.dataset.active = 'true';
           else delete it.dataset.active;
         });
+        placeMarker();
       };
+
+      const placeMarker = () => {
+        const active = list.querySelector<HTMLElement>('.ft__item[data-active]');
+        if (!active) return;
+        list.style.setProperty('--marker-y', `${active.offsetTop}px`);
+        list.style.setProperty('--marker-h', `${active.offsetHeight}px`);
+      };
+      // Riposiziona il marker se cambiano font o larghezza (o l'indice ricompare)
+      const resize = new ResizeObserver(placeMarker);
+      resize.observe(list);
 
       // Scroll-spy via IntersectionObserver
       const ratios = new Map<string, number>();
@@ -233,8 +279,12 @@ const sections = [
         }
       );
       sections.forEach((s) => observer.observe(s));
+      document.addEventListener('astro:before-swap', () => {
+        observer.disconnect();
+        resize.disconnect();
+      }, { once: true });
 
-      // Click sui link → scroll smooth dentro il scroller (no jump)
+      // Click sui link → scroll dentro il scroller (smooth solo se il motion è gradito)
       links.forEach((a) => {
         a.addEventListener('click', (e) => {
           e.preventDefault();
@@ -243,7 +293,8 @@ const sections = [
           const target = el.querySelector<HTMLElement>(`#${id}`);
           if (!target) return;
           const top = target.offsetTop - 8;
-          scroller.scrollTo({ top, behavior: 'smooth' });
+          const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          scroller.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
         });
       });
     });

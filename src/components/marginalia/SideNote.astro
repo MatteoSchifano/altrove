@@ -14,8 +14,9 @@
    ospitarla, anche su uno schermo enorme. Per questo decidiamo con
    una container query (@container), non con una media query: misura
    il contenitore reale, non il vetro. Largo abbastanza → la nota
-   scivola nel margine; stretto → si chiude in un <details> inline,
-   un popover onesto che si apre solo se richiesto.
+   scivola nel margine; stretto → si raccoglie in linea, e si apre
+   solo se richiesto. Un pulsante allarga il riquadro (dove lo schermo
+   lo permette), così la soglia si vede all’opera.
 
    Accessibilità: il riferimento nel testo è un vero <button> con
    aria-expanded e aria-controls; la nota è un <aside> collegato.
@@ -23,6 +24,7 @@
    ma la nota è comunque sempre visibile a margine: nessuna
    informazione è nascosta dietro un gesto.
    ───────────────────────────────────────────────────────────── */
+
 
 interface Props {
   locale?: 'it' | 'en';
@@ -34,61 +36,106 @@ const COPY = {
     lede:
       'L’impaginazione di un libro non è decorazione: è il modo in cui la pagina respira.',
     body:
-      'Il margine destro, quello spazio che a un occhio frettoloso sembra sprecato, è in realtà la stanza degli ospiti del testo. Lì si accomodano le note',
+      'Il margine destro, quello spazio che a un occhio frettoloso sembra sprecato, è in realtà la stanza degli ospiti del testo. Lì si accomodano',
     mark: 'le note',
     bodyTail:
       ', i richiami, le seconde voci — senza mai mettersi in mezzo alla frase principale.',
     noteLabel: 'Nota a margine',
     note:
       'Questo riquadro è volutamente stretto: prova a immaginarlo dentro una sidebar. Non c’è spazio per il margine, quindi la nota si raccoglie qui dentro, in linea, come un piccolo popover.',
-    open: 'Apri la nota',
-    close: 'Chiudi la nota',
+    noteWide:
+      'Qui il contenitore è abbastanza largo: la nota sta nel margine, accanto al testo, sempre visibile.',
+    widen: 'Allarga il contenitore',
   },
   en: {
     lede:
       'A book’s layout isn’t decoration: it’s how the page breathes.',
     body:
-      'The right margin — the space a hurried eye reads as wasted — is really the text’s guest room. That’s where notes',
+      'The right margin — the space a hurried eye reads as wasted — is really the text’s guest room. That’s where',
     mark: 'notes',
     bodyTail:
       ', callouts and second voices settle, without ever cutting into the main sentence.',
     noteLabel: 'Side note',
     note:
       'This panel is deliberately narrow: picture it inside a sidebar. There’s no room for a margin, so the note gathers in here, inline, like a small popover.',
-    open: 'Open the note',
-    close: 'Close the note',
+    noteWide:
+      'Here the container is wide enough: the note sits in the margin, beside the text, always visible.',
+    widen: 'Widen the container',
   },
 } as const;
 const c = COPY[locale];
 const noteId = 'sidenote-aside';
 ---
 
-<div class="sn">
-  <p class="sn__lede">{c.lede}</p>
-  <p class="sn__body">
-    {c.body}
-    <button
-      type="button"
-      class="sn__ref"
-      aria-expanded="false"
-      aria-controls={noteId}
-    >
-      {c.mark}<sup class="sn__sup" aria-hidden="true">1</sup>
-    </button>{c.bodyTail}
-  </p>
+<div class="sn-demo" data-side-note>
+  <button type="button" class="sn__widen" aria-pressed="false">{c.widen}</button>
 
-  <aside class="sn__note" id={noteId} aria-label={c.noteLabel}>
-    <span class="sn__note-mark" aria-hidden="true">1</span>
-    <span class="sn__note-label">{c.noteLabel}</span>
-    <p class="sn__note-text">{c.note}</p>
-  </aside>
+  <!-- .sn è il contenitore misurato; .sn__box è ciò che cambia layout -->
+  <div class="sn">
+    <div class="sn__box">
+      <p class="sn__lede">{c.lede}</p>
+      <p class="sn__body">
+        {c.body}{' '}
+        <button
+          type="button"
+          class="sn__ref"
+          aria-expanded="false"
+          aria-controls={noteId}
+        >
+          {c.mark}<sup class="sn__sup" aria-hidden="true">1</sup>
+        </button>{c.bodyTail}
+      </p>
+
+      <aside class="sn__note" id={noteId} aria-label={c.noteLabel}>
+        <span class="sn__note-mark" aria-hidden="true">1</span>
+        <span class="sn__note-label">{c.noteLabel}</span>
+        <p class="sn__note-text">
+          <span class="sn__when-narrow">{c.note}</span>
+          <span class="sn__when-wide">{c.noteWide}</span>
+        </p>
+      </aside>
+    </div>
+  </div>
 </div>
 
 <style>
+  .sn-demo {
+    inline-size: min(40rem, 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+
+  .sn__widen {
+    display: none;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-raised);
+    color: var(--ink);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+  }
+  .sn__widen[aria-pressed='true'] {
+    border-color: var(--accent);
+    color: var(--ink-strong);
+    background-color: var(--accent-soft);
+  }
+  /* Sotto questa soglia allargare non sarebbe possibile: niente pulsante. */
+  @media (min-width: 48rem) {
+    .sn__widen { display: inline-block; }
+  }
+
   /* Il contenitore di query: misuriamo LUI, non la finestra. */
   .sn {
     container-type: inline-size;
     inline-size: min(30rem, 100%);
+    transition: inline-size var(--dur-normal) var(--ease-out-soft);
+  }
+  .sn--wide { inline-size: 100%; }
+
+  .sn__box {
     position: relative;
     padding: var(--space-md) var(--space-lg);
     border-radius: var(--radius-lg);
@@ -130,7 +177,6 @@ const noteId = 'sidenote-aside';
     text-decoration-color: var(--accent);
   }
   .sn__ref:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
   }
   .sn__sup {
@@ -141,28 +187,18 @@ const noteId = 'sidenote-aside';
   /* ── Base (stretto): la nota è un popover inline, chiuso di default ──
      Niente margine disponibile → la nota si raccoglie sotto il richiamo. */
   .sn__note {
+    display: none;
     margin-block-start: var(--space-sm);
     padding: var(--space-sm);
     border-radius: var(--radius-md);
     background-color: var(--surface-sunken);
     border: 1px solid var(--border);
     border-inline-start: 2px solid var(--accent);
-    display: grid;
     grid-template-columns: auto 1fr;
     column-gap: var(--space-2xs);
     row-gap: var(--space-3xs);
-    /* Chiuso: collassa con grid-rows onesto (misura il contenuto reale) */
-    overflow: hidden;
-    interpolate-size: allow-keywords;
-    transition:
-      opacity var(--dur-fast) var(--ease-out-soft),
-      transform var(--dur-normal) var(--ease-out-soft);
   }
-  /* Stato chiuso nel layout stretto: nascosto finché il bottone non apre */
-  .sn:not(.is-wide) .sn__note {
-    display: none;
-  }
-  .sn:not(.is-wide).is-open .sn__note {
+  .sn.is-open .sn__note {
     display: grid;
     animation: sn-slide var(--dur-normal) var(--ease-out-soft);
   }
@@ -201,15 +237,20 @@ const noteId = 'sidenote-aside';
     margin: 0;
     max-inline-size: none;
   }
+  .sn__when-wide { display: none; }
 
   /* ── Largo (≥ 34rem di CONTENITORE): la nota va nel margine destro ──
      Qui c’è spazio: la nota esce dal flusso e si affianca al testo,
      sempre visibile. Il bottone resta utile come ancora di focus. */
   @container (min-width: 34rem) {
-    .sn {
+    .sn__box {
       padding-inline-end: calc(var(--space-lg) + 13rem);
     }
-    .sn__note {
+    .sn__when-narrow { display: none; }
+    .sn__when-wide { display: inline; }
+    .sn__note,
+    .sn.is-open .sn__note {
+      animation: none;
       position: absolute;
       inset-block-start: var(--space-md);
       inset-inline-end: var(--space-lg);
@@ -230,46 +271,45 @@ const noteId = 'sidenote-aside';
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .sn:not(.is-wide).is-open .sn__note { animation: none; }
-    .sn__note { transition: none; }
+    .sn.is-open .sn__note { animation: none; }
+    .sn { transition: none; }
   }
 </style>
 
 <script>
   function bind() {
-    document.querySelectorAll<HTMLElement>('.sn').forEach((root) => {
-      if (root.dataset.bound === 'true') return;
-      root.dataset.bound = 'true';
+    document.querySelectorAll<HTMLElement>('[data-side-note]').forEach((root) => {
+      if (root.dataset.sideNoteBound === 'true') return;
+      root.dataset.sideNoteBound = 'true';
 
+      const box = root.querySelector<HTMLElement>('.sn');
+      const note = root.querySelector<HTMLElement>('.sn__note');
       const ref = root.querySelector<HTMLButtonElement>('.sn__ref');
-      if (!ref) return;
+      const widen = root.querySelector<HTMLButtonElement>('.sn__widen');
+      if (!box || !note || !ref || !widen) return;
 
-      // Una container query non è leggibile da JS via media query: misuriamo
-      // il contenitore reale con un ResizeObserver e marchiamo lo stato.
-      // Soglia identica al CSS (34rem ≈ 544px a 16px di root).
-      const WIDE_PX = 34 * 16;
+      // La soglia vive solo nel CSS: nel layout largo la nota è posizionata.
+      const isWide = () => getComputedStyle(note).position === 'absolute';
 
       const sync = () => {
-        const wide = root.clientWidth >= WIDE_PX;
-        root.classList.toggle('is-wide', wide);
-        // Nel layout largo la nota è sempre a margine: il bottone non
-        // nasconde nulla, riflette solo "espanso" per coerenza ARIA.
-        ref.setAttribute('aria-expanded', wide ? 'true' : String(root.classList.contains('is-open')));
+        ref.setAttribute('aria-expanded', String(isWide() || box.classList.contains('is-open')));
       };
 
       const ro = new ResizeObserver(sync);
-      ro.observe(root);
-      sync();
+      ro.observe(box);
+      document.addEventListener('astro:before-swap', () => ro.disconnect(), { once: true });
 
       ref.addEventListener('click', () => {
         // Nel layout largo la nota resta visibile: il click non la chiude.
-        if (root.classList.contains('is-wide')) return;
-        const open = root.classList.toggle('is-open');
-        ref.setAttribute('aria-expanded', String(open));
+        if (isWide()) return;
+        box.classList.toggle('is-open');
+        sync();
       });
 
-      // Teardown pulito se il nodo viene rimosso fra una navigazione e l’altra.
-      root.addEventListener('astro:before-swap', () => ro.disconnect(), { once: true });
+      widen.addEventListener('click', () => {
+        const next = box.classList.toggle('sn--wide');
+        widen.setAttribute('aria-pressed', String(next));
+      });
     });
   }
 

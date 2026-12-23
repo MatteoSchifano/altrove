@@ -16,11 +16,34 @@
 
    Reduced motion: l'errore appare istantaneo, senza slide.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    label: 'Email di lavoro',
+    placeholder: 'nome@studio.it',
+    error: 'Serve un indirizzo email valido — come',
+    submit: 'Invia',
+    ok: 'Indirizzo valido. È una demo: non è stato inviato nulla.',
+  },
+  en: {
+    label: 'Work email',
+    placeholder: 'name@studio.com',
+    error: 'A valid email address is needed — like',
+    submit: 'Send',
+    ok: 'Valid address. This is a demo: nothing was sent.',
+  },
+} as const;
+const c = COPY[locale];
 ---
 
-<form class="vform" novalidate>
+<form class="vform" novalidate data-ok={c.ok}>
   <div class="vfield">
-    <label class="vfield__label" for="gv-email">Email di lavoro</label>
+    <label class="vfield__label" for="gv-email">{c.label}</label>
     <input
       id="gv-email"
       class="vfield__input"
@@ -28,7 +51,7 @@
       name="email"
       autocomplete="email"
       required
-      placeholder="nome@studio.it"
+      placeholder={c.placeholder}
       aria-describedby="gv-email-error"
     />
     <p class="vfield__error" id="gv-email-error" role="status">
@@ -36,11 +59,14 @@
         <circle cx="8" cy="8" r="6.5" />
         <path d="M8 5v3.5M8 11h.01" />
       </svg>
-      <span class="vfield__error-text">Serve un indirizzo email valido — come <code>nome@studio.it</code>.</span>
+      <span class="vfield__error-text">{c.error} <code>{c.placeholder}</code>.</span>
     </p>
   </div>
 
-  <button class="vform__submit" type="submit">Invia</button>
+  <div class="vform__actions">
+    <button class="vform__submit" type="submit">{c.submit}</button>
+    <span class="vform__ok" role="status"></span>
+  </div>
 </form>
 
 <style>
@@ -85,7 +111,6 @@
   .vfield__input:hover { border-color: var(--border-strong); }
 
   .vfield__input:focus-visible {
-    outline: none;
     border-color: var(--accent);
     box-shadow: var(--halo-focus);
   }
@@ -106,7 +131,7 @@
     align-items: flex-start;
     gap: 0.4375rem;
     font-size: var(--text-xs);
-    color: oklch(0.55 0.16 28);
+    color: light-dark(oklch(0.52 0.17 28), oklch(0.75 0.14 28));
     line-height: var(--leading-snug);
     opacity: 0;
     transform: translateY(-2px);
@@ -121,6 +146,14 @@
     transform: translateY(0);
   }
 
+  /* da display:none la transizione parte solo con uno stato iniziale dichiarato */
+  @starting-style {
+    .vfield__input:user-invalid ~ .vfield__error {
+      opacity: 0;
+      transform: translateY(-2px);
+    }
+  }
+
   .vfield__error svg {
     inline-size: 0.875rem;
     block-size: 0.875rem;
@@ -131,11 +164,22 @@
   .vfield__error code {
     font-family: var(--font-mono);
     font-size: 0.92em;
-    color: oklch(0.45 0.16 28);
+    color: inherit;
+  }
+
+  .vform__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-sm);
+  }
+
+  .vform__ok {
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
   }
 
   .vform__submit {
-    align-self: flex-start;
     padding: 0.625rem 1.125rem;
     border-radius: var(--radius-pill);
     background-color: var(--accent);
@@ -150,30 +194,25 @@
 
   .vform__submit:hover { transform: translateY(-1px); }
   .vform__submit:active { transform: translateY(1px); }
-  .vform__submit:focus-visible {
-    outline: none;
-    box-shadow: var(--halo-focus);
-  }
 </style>
 
 <script>
   // Submit handler: se non valido, focus al primo campo invalido.
-  // Lasciare gestire al browser la pseudo-classe :user-invalid:
-  // chiamando reportValidity() o lasciando il submit, lo stato si attiva.
+  // :user-invalid la attiva il browser: basta il tentativo di invio.
   function bind() {
     document.querySelectorAll<HTMLFormElement>('.vform').forEach((form) => {
       if (form.dataset.bound === 'true') return;
       form.dataset.bound = 'true';
 
+      const ok = form.querySelector<HTMLElement>('.vform__ok')!;
+
       form.addEventListener('submit', (e) => {
         e.preventDefault();
-        if (!form.checkValidity()) {
-          const first = form.querySelector<HTMLInputElement>(':invalid');
-          first?.focus();
-          // Trigger esplicito di :user-invalid anche se l'utente non ha mai sfocato
-          form.querySelectorAll<HTMLInputElement>('input').forEach((i) => i.dispatchEvent(new Event('blur')));
-        }
+        const valid = form.checkValidity();
+        ok.textContent = valid ? form.dataset.ok ?? '' : '';
+        if (!valid) form.querySelector<HTMLInputElement>(':invalid')?.focus();
       });
+      form.addEventListener('input', () => { ok.textContent = ''; });
     });
   }
 

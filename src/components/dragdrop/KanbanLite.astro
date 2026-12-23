@@ -11,7 +11,8 @@
 
    Puntatore: prendi una card, sorvola una colonna (che si illumina)
    e rilascia. Tastiera: dai il focus alla card e premi ←/→ per
-   mandarla nella colonna a sinistra o a destra; ogni spostamento è
+   mandarla nella colonna a sinistra o a destra (Invio o Spazio la
+   passano nell’altra colonna); ogni spostamento è
    annunciato via aria-live ("spostata in Fatto"). La colonna non è
    distinta solo dal colore: ha un titolo e un conteggio, e quando è
    bersaglio mostra un bordo pieno, non solo una tinta.
@@ -37,7 +38,8 @@ const COPY = {
       { id: 'todo', name: 'Da fare' },
       { id: 'done', name: 'Fatto' },
     ],
-    count: 'card',
+    countOne: 'card',
+    countMany: 'card',
     move: 'Sposta la card',
     cards: [
       { col: 'todo', text: 'Scrivere il changelog' },
@@ -45,7 +47,7 @@ const COPY = {
       { col: 'done', text: 'Aggiornare le dipendenze' },
     ],
     // {0}=card {1}=colonna
-    moved: '{0}, spostata in “{1}”.',
+    moved: '{0}, spostata in «{1}».',
     edge: '{0} è già nella colonna di bordo: non c’è una colonna oltre.',
   },
   en: {
@@ -54,7 +56,8 @@ const COPY = {
       { id: 'todo', name: 'To do' },
       { id: 'done', name: 'Done' },
     ],
-    count: 'cards',
+    countOne: 'card',
+    countMany: 'cards',
     move: 'Move the card',
     cards: [
       { col: 'todo', text: 'Write the changelog' },
@@ -67,15 +70,17 @@ const COPY = {
 } as const;
 const c = COPY[locale];
 const cardsByCol = (id: string) => c.cards.filter((x) => x.col === id);
+const countLabel = (n: number) => `${n} ${n === 1 ? c.countOne : c.countMany}`;
 ---
 
 <div
   class="kan"
-  data-count={c.count}
+  data-count-one={c.countOne}
+  data-count-many={c.countMany}
   data-msg-moved={c.moved}
   data-msg-edge={c.edge}
 >
-  <span class="kan__hint">{c.hint}</span>
+  <span class="kan__hint" id="kan-hint">{c.hint}</span>
 
   <div class="kan__board">
     {c.cols.map((col) => (
@@ -83,16 +88,17 @@ const cardsByCol = (id: string) => c.cards.filter((x) => x.col === id);
         <header class="kan__col-head">
           <span class="kan__col-name">{col.name}</span>
           <span class="kan__col-count tabular" data-count-for={col.id}>
-            {cardsByCol(col.id).length} {c.count}
+            {countLabel(cardsByCol(col.id).length)}
           </span>
         </header>
         <ul class="kan__cards" role="list">
           {cardsByCol(col.id).map((card) => (
-            <li
+            <li>
+            <button
+              type="button"
               class="kan__card"
-              tabindex="0"
-              role="button"
               aria-label={`${c.move}: ${card.text}`}
+              aria-describedby="kan-hint"
             >
               <span class="kan__grip" aria-hidden="true">
                 <svg viewBox="0 0 16 16" fill="none">
@@ -103,6 +109,7 @@ const cardsByCol = (id: string) => c.cards.filter((x) => x.col === id);
                 </svg>
               </span>
               <span class="kan__card-text">{card.text}</span>
+            </button>
             </li>
           ))}
         </ul>
@@ -124,7 +131,8 @@ const cardsByCol = (id: string) => c.cards.filter((x) => x.col === id);
 
   .kan__board {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* due colonne, una sotto l’altra quando non ci stanno */
+    grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
     gap: var(--space-sm);
     align-items: start;
   }
@@ -141,6 +149,7 @@ const cardsByCol = (id: string) => c.cards.filter((x) => x.col === id);
       background-color var(--dur-fast) var(--ease-out-soft);
   }
   .kan__col[data-over] {
+    border-style: solid;
     border-color: var(--accent);
     background-color: var(--accent-soft);
   }
@@ -172,6 +181,8 @@ const cardsByCol = (id: string) => c.cards.filter((x) => x.col === id);
   }
 
   .kan__card {
+    inline-size: 100%;
+    text-align: start;
     display: flex;
     align-items: center;
     gap: var(--space-2xs);
@@ -187,7 +198,6 @@ const cardsByCol = (id: string) => c.cards.filter((x) => x.col === id);
     transition: box-shadow var(--dur-fast) var(--ease-out-soft);
   }
   .kan__card:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
     border-color: var(--accent);
   }
@@ -203,7 +213,7 @@ const cardsByCol = (id: string) => c.cards.filter((x) => x.col === id);
 
   .kan__grip { display: inline-flex; color: var(--ink-subtle); flex-shrink: 0; }
   .kan__grip svg { inline-size: 0.9rem; block-size: 0.9rem; }
-  .kan__card-text { flex: 1; }
+  .kan__card-text { flex: 1; min-inline-size: 0; }
 
   .kan__live {
     position: absolute;
@@ -213,6 +223,10 @@ const cardsByCol = (id: string) => c.cards.filter((x) => x.col === id);
     clip-path: inset(50%);
     white-space: nowrap;
   }
+
+  /* Le regole di lista del testo del capitolo non valgono per la demo */
+  .kan .kan__cards { margin-block-end: 0; padding-inline-start: 0; }
+  .kan .kan__cards li { margin-block-end: 0; }
 </style>
 
 <script>
@@ -230,7 +244,8 @@ const cardsByCol = (id: string) => c.cards.filter((x) => x.col === id);
       const live = root.querySelector<HTMLElement>('.kan__live');
       if (!board || !live) return;
 
-      const countWord = root.dataset.count ?? '';
+      const countOne = root.dataset.countOne ?? '';
+      const countMany = root.dataset.countMany ?? '';
       const msgMoved = root.dataset.msgMoved ?? '';
       const msgEdge = root.dataset.msgEdge ?? '';
 
@@ -250,7 +265,7 @@ const cardsByCol = (id: string) => c.cards.filter((x) => x.col === id);
         cols.forEach((col) => {
           const n = listOf(col).querySelectorAll('.kan__card').length;
           const out = col.querySelector<HTMLElement>('.kan__col-count');
-          if (out) out.textContent = `${n} ${countWord}`;
+          if (out) out.textContent = `${n} ${n === 1 ? countOne : countMany}`;
         });
       };
 
@@ -282,7 +297,7 @@ const cardsByCol = (id: string) => c.cards.filter((x) => x.col === id);
         cols.findIndex((col) => col.contains(card));
 
       const moveToCol = (card: HTMLElement, target: HTMLElement, focus: boolean) => {
-        flip(() => listOf(target).appendChild(card));
+        flip(() => listOf(target).appendChild(card.parentElement!));
         refreshCounts();
         if (focus) card.focus();
         const name = target.getAttribute('aria-label') ?? '';
@@ -305,6 +320,14 @@ const cardsByCol = (id: string) => c.cards.filter((x) => x.col === id);
           return;
         }
         moveToCol(card, cols[to], true);
+      });
+
+      // Invio/Spazio: il click «da tastiera» (detail 0) passa la card
+      // nell’altra colonna. Il click del puntatore no: lì si trascina.
+      board.addEventListener('click', (e: MouseEvent) => {
+        const card = (e.target as HTMLElement)?.closest<HTMLElement>('.kan__card');
+        if (!card || e.detail !== 0) return;
+        moveToCol(card, cols[(colIndexOf(card) + 1) % cols.length], true);
       });
 
       // ── Puntatore: trascina e rilascia sulla colonna ──
@@ -357,6 +380,7 @@ const cardsByCol = (id: string) => c.cards.filter((x) => x.col === id);
         dragging = card;
         startX = e.clientX;
         startY = e.clientY;
+        card.style.transition = ''; // residuo del FLIP: in volo si segue il dito
         card.dataset.lift = '';
         try { card.setPointerCapture(e.pointerId); } catch {}
         document.addEventListener('pointermove', onMove);

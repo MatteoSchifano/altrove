@@ -10,17 +10,20 @@
 
    A riposo è una pila compatta. Al hover/focus si *ventaglia*: le
    carte si aprono a leggio, quel poco che basta a dire "sono tre,
-   distinte" — non un mazzo di carte che esplode.
+   distinte" (ogni titolo scoperto) — non un mazzo di carte che
+   esplode. Senza hover (touch) la pila è già aperta.
 
    Accessibilità, il punto delicato di ogni stack: ogni card deve
    restare RAGGIUNGIBILE. Qui ognuna è un <a> reale nel flusso, in
    ordine di lettura; il ventaglio è solo transform (non toglie nulla
    dal tab order), e quando una card riceve il focus la pila si apre
-   da sola — :focus-within — così la card a fuoco non resta sepolta.
+   da sola — :focus-within — e la card a fuoco passa davanti.
 
-   Reduced motion: niente ventaglio. Le card stanno in pila ordinata
-   e ferma; il focus le evidenzia col bordo, non col movimento.
-   Stesso stato finale raggiungibile, nessun viaggio.
+   Le playlist sono d’esempio: il link porta a una pagina vera, ma il
+   click semplice resta qui e lo dice.
+
+   Reduced motion: il ventaglio si apre senza viaggio. Stesso stato
+   finale, raggiungibile.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -37,6 +40,7 @@ const COPY = {
       { title: 'Pioggia fuori', meta: '31 brani · 2 h 05 min' },
     ],
     hint: 'Passa sopra o entra col tab: la pila si apre a ventaglio.',
+    sample: (t: string) => `Esempio: qui si aprirebbe «${t}».`,
   },
   en: {
     legend: 'Saved playlists',
@@ -46,16 +50,20 @@ const COPY = {
       { title: 'Rain outside', meta: '31 tracks · 2 h 05 min' },
     ],
     hint: 'Hover or tab in: the stack fans out.',
+    sample: (t: string) => `Sample: “${t}” would open here.`,
   },
 } as const;
 const c = COPY[locale];
+const href = locale === 'en'
+  ? '/en/chapters/13-anatomy-of-a-card/'
+  : '/chapters/13-anatomia-di-una-scheda/';
 ---
 
-<section class="stack" aria-label={c.legend}>
+<section class="stack" aria-label={c.legend} data-card-stack>
   <ul class="stack__list">
     {c.cards.map((card, i) => (
       <li class="stack__item" style={`--i: ${i}`}>
-        <a class="stack__card" href="#card-stack">
+        <a class="stack__card" href={href} data-sample={c.sample(card.title)}>
           <span class="stack__title">{card.title}</span>
           <span class="stack__meta tabular">{card.meta}</span>
         </a>
@@ -63,6 +71,7 @@ const c = COPY[locale];
     ))}
   </ul>
   <p class="stack__hint">{c.hint}</p>
+  <p class="stack__status" role="status"></p>
 </section>
 
 <style>
@@ -76,14 +85,14 @@ const c = COPY[locale];
   .stack__list {
     --rise: 0.65rem;   /* quanto ogni card dietro scende, a riposo */
     --shrink: 0.045;   /* quanto rimpicciolisce, a riposo */
-    --fan: 0.6rem;     /* apertura del ventaglio, al hover/focus */
+    --step: 5rem;      /* passo del ventaglio: scopre il titolo sotto */
     --tilt: 1.4deg;    /* leggera inclinazione a leggio */
     position: relative;
     list-style: none;
     margin: 0;
     padding: 0;
     /* riserva l’altezza della pila aperta, così non sobbalza */
-    block-size: 9.5rem;
+    block-size: 17rem;
   }
 
   .stack__item {
@@ -117,7 +126,6 @@ const c = COPY[locale];
       box-shadow var(--dur-fast) var(--ease-out-soft);
   }
   .stack__card:focus-visible {
-    outline: none;
     border-color: var(--border-strong);
     box-shadow: var(--halo-focus);
   }
@@ -141,10 +149,30 @@ const c = COPY[locale];
   .stack__list:hover .stack__item,
   .stack__list:focus-within .stack__item {
     transform:
-      translateY(calc(var(--i) * (var(--rise) + var(--fan))))
+      translateY(calc(var(--i) * var(--step)))
       scale(1)
       rotate(calc(var(--i) * var(--tilt)));
   }
+  /* La card a fuoco passa davanti a tutte */
+  .stack__item:focus-within { z-index: 20; }
+
+  /* Senza hover non c’è gesto per aprirla: si mostra già aperta */
+  @media (hover: none) {
+    .stack__item {
+      transform:
+        translateY(calc(var(--i) * var(--step)))
+        rotate(calc(var(--i) * var(--tilt)));
+    }
+    /* il suggerimento parla di hover: qui non serve */
+    .stack__hint { display: none; }
+  }
+
+  .stack__status {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+  }
+  .stack__status:empty { display: none; }
 
   .stack__hint {
     font-size: var(--text-2xs);
@@ -153,15 +181,28 @@ const c = COPY[locale];
     max-inline-size: none;
   }
 
-  /* Reduced motion: niente ventaglio, pila ferma e ordinata.
-     Il focus evidenzia col bordo (sopra), non col movimento. */
   @media (prefers-reduced-motion: reduce) {
     .stack__item { transition: none; }
-    .stack__list:hover .stack__item,
-    .stack__list:focus-within .stack__item {
-      transform:
-        translateY(calc(var(--i) * var(--rise)))
-        scale(calc(1 - var(--i) * var(--shrink)));
-    }
   }
 </style>
+
+<script>
+  function bind() {
+    document.querySelectorAll<HTMLElement>('[data-card-stack]').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const status = root.querySelector<HTMLElement>('.stack__status')!;
+      root.querySelectorAll<HTMLAnchorElement>('[data-sample]').forEach((link) => {
+        link.addEventListener('click', (e) => {
+          // ⌘/Ctrl/Maiusc-click aprono la pagina come sempre
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          status.textContent = link.dataset.sample ?? '';
+        });
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

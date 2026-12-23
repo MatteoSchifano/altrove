@@ -25,12 +25,12 @@ const { locale = 'it' } = Astro.props;
 
 const COPY = {
   it: {
-    inputLabel: 'Scrivi "alla buona"',
+    inputLabel: 'Scrivi «alla buona»',
     outputLabel: 'Composto',
     sample: 'Disse "vengo" -- poi, distratto, aggiunse... "forse".',
   },
   en: {
-    inputLabel: 'Type it "the rough way"',
+    inputLabel: 'Type it “the rough way”',
     outputLabel: 'Typeset',
     sample: 'She said "I\'m coming" -- then, distracted, added... "maybe".',
   },
@@ -113,7 +113,6 @@ const c = COPY[locale];
   }
 
   .punct__in:focus-visible {
-    outline: none;
     border-color: var(--accent);
     box-shadow: var(--halo-focus);
   }

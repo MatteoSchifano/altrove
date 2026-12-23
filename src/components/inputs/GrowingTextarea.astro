@@ -17,23 +17,46 @@
      • soft (80% del max): warning visivo, non bloccante
      • hard (100%): il browser blocca con maxlength
 
-   aria-live="polite" sul contatore lo rende leggibile senza
-   spaventare — viene annunciato solo nelle pause del typing.
+   Il contatore è la descrizione del campo (aria-describedby);
+   una regione aria-live="polite" annuncia solo le due soglie,
+   non ogni tasto.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
+  locale?: 'it' | 'en';
   max?: number;
 }
-const { max = 240 } = Astro.props;
+const { locale = 'it', max = 240 } = Astro.props;
+
+const COPY = {
+  it: {
+    label: 'Messaggio per l’autore',
+    placeholder: 'Scrivi due righe — o venti. Il campo cresce con te.',
+    hint: '— il campo si adatta al testo, da min a max.',
+    chars: 'caratteri',
+    soft: '{n} caratteri su {max}',
+    hard: 'Limite raggiunto: {max} caratteri',
+  },
+  en: {
+    label: 'Message for the author',
+    placeholder: 'Write two lines — or twenty. The field grows with you.',
+    hint: '— the field fits its text, from min to max.',
+    chars: 'characters',
+    soft: '{n} characters out of {max}',
+    hard: 'Limit reached: {max} characters',
+  },
+} as const;
+const c = COPY[locale];
 ---
 
-<div class="gta">
+<div class="gta" data-soft-msg={c.soft} data-hard-msg={c.hard}>
   <div class="gta__head">
-    <label class="gta__label" for="gta-input">Messaggio per l'autore</label>
-    <span class="gta__count tabular" aria-live="polite">
+    <label class="gta__label" for="gta-input">{c.label}</label>
+    <span class="gta__count tabular" id="gta-count">
       <span class="gta__count-now">0</span>
       <span class="gta__count-sep">/</span>
       <span class="gta__count-max">{max}</span>
+      <span class="sr-only">{c.chars}</span>
     </span>
   </div>
   <textarea
@@ -42,10 +65,12 @@ const { max = 240 } = Astro.props;
     name="message"
     rows="2"
     maxlength={max}
-    placeholder="Scrivi due righe — o venti. Il campo cresce con te."
+    placeholder={c.placeholder}
+    aria-describedby="gta-count"
   ></textarea>
+  <span class="gta__live sr-only" aria-live="polite"></span>
   <p class="gta__hint">
-    <code>field-sizing: content</code> — il campo si adatta al testo, da min a max.
+    <code>field-sizing: content</code> {c.hint}
   </p>
 </div>
 
@@ -108,7 +133,6 @@ const { max = 240 } = Astro.props;
   .gta__input:hover { border-color: var(--border-strong); }
 
   .gta__input:focus-visible {
-    outline: none;
     border-color: var(--accent);
     box-shadow: var(--halo-focus);
   }
@@ -143,6 +167,7 @@ const { max = 240 } = Astro.props;
       const input = root.querySelector<HTMLTextAreaElement>('.gta__input')!;
       const count = root.querySelector<HTMLElement>('.gta__count')!;
       const now = root.querySelector<HTMLElement>('.gta__count-now')!;
+      const live = root.querySelector<HTMLElement>('.gta__live')!;
       const max = Number(input.getAttribute('maxlength') ?? 240);
       const softAt = Math.round(max * 0.8);
 
@@ -155,11 +180,19 @@ const { max = 240 } = Astro.props;
         input.style.height = Math.min(input.scrollHeight, 14 * 16) + 'px';
       };
 
+      let zone = '';
       const refresh = () => {
         const len = input.value.length;
         now.textContent = String(len);
         count.dataset.soft = String(len >= softAt && len < max);
         count.dataset.hard = String(len >= max);
+        // annuncio solo quando si attraversa una soglia
+        const next = len >= max ? 'hard' : len >= softAt ? 'soft' : '';
+        if (next !== zone) {
+          zone = next;
+          const msg = next === 'hard' ? root.dataset.hardMsg : next === 'soft' ? root.dataset.softMsg : '';
+          live.textContent = (msg ?? '').replace('{n}', String(len)).replace('{max}', String(max));
+        }
         fitHeight();
       };
 

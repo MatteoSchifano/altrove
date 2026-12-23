@@ -20,8 +20,8 @@
       altro. La linea era un’opzione, non un obbligo.
 
    3. Il rapporto (whitespace ratio): quanto dello spazio è vuoto. Il
-      toggle mostra il numero — non per esattezza scientifica, ma per
-      rendere visibile una scelta di solito invisibile.
+      numero è misurato sullo stage (1 − area di testi e linea / area
+      totale), per rendere visibile una scelta di solito invisibile.
 
    Onestà: il separatore visibile è un <hr> vero in entrambi i ritmi;
    quando "scompare" diventa spazio, marchiamo comunque la cesura con
@@ -86,7 +86,7 @@ const c = COPY[locale];
 
     <span class="rhythm__ratio">
       <span class="rhythm__ratio-label">{c.ratioLabel}</span>
-      <strong class="rhythm__ratio-val tabular" data-ratio>58%</strong>
+      <strong class="rhythm__ratio-val tabular" data-ratio>—</strong>
     </span>
   </div>
 
@@ -131,7 +131,6 @@ const c = COPY[locale];
     gap: 0.55rem;
     cursor: pointer;
   }
-  .rhythm__switch:focus-visible { outline: none; }
   .rhythm__switch:focus-visible .rhythm__track { box-shadow: var(--halo-focus); }
 
   .rhythm__track {
@@ -202,20 +201,25 @@ const c = COPY[locale];
      in modo "bleed" si estende a tutto lo stage. La larghezza
      transita: è l’unica animazione, e collassa a 1ms con
      reduced-motion (durate-token). */
-  .rhythm__hr {
+  /* Selettore doppio: deve vincere sullo stile degli <hr> del capitolo.
+     Stesso font-size del testo, così i 42ch coincidono. */
+  .rhythm__stage .rhythm__hr {
     border: 0;
     block-size: 1px;
     background-color: var(--border-strong);
     margin-inline: auto;
     margin-block: var(--space-md);
+    font-size: var(--text-sm);
     inline-size: 42ch;
     max-inline-size: 100%;
     transition: inline-size var(--dur-normal) var(--ease-out-soft);
   }
 
   /* Modo full-bleed: la linea si allarga, lo spazio si stringe. */
-  .rhythm[data-rhythm='bleed'] .rhythm__hr {
-    inline-size: 100%;
+  .rhythm[data-rhythm='bleed'] .rhythm__stage .rhythm__hr {
+    inline-size: calc(100% + 2 * var(--space-md));
+    max-inline-size: none;
+    margin-inline: calc(-1 * var(--space-md));
     margin-block: var(--space-sm);
   }
 
@@ -224,7 +228,8 @@ const c = COPY[locale];
      (solo aria); in modo "bleed" lo nascondiamo dalla vista ma
      resta nel DOM come separatore per chi naviga di struttura.
      La pausa, in entrambi i casi, è data dallo spazio. */
-  .rhythm__plain {
+  /* Selettore doppio: i margini dei <p> del capitolo non devono vincere. */
+  .rhythm__stage .rhythm__plain {
     margin: 0;
     margin-block: var(--space-lg);
     font-size: var(--text-2xs);
@@ -232,7 +237,7 @@ const c = COPY[locale];
     text-align: center;
     font-style: italic;
   }
-  .rhythm[data-rhythm='bleed'] .rhythm__plain {
+  .rhythm[data-rhythm='bleed'] .rhythm__stage .rhythm__plain {
     margin-block: var(--space-md);
   }
 </style>
@@ -251,16 +256,24 @@ const c = COPY[locale];
       const bleed = sw.dataset.bleed ?? 'Full-bleed';
       const prose = sw.dataset.prose ?? 'Prose-width';
 
-      // Whitespace ratio: due cifre oneste, non scientifiche — il
-      // ritmo a larghezza-prosa lascia più aria (più vuoto attorno),
-      // il full-bleed la riempie con la linea piena.
-      const PROSE_RATIO = 58;
-      const BLEED_RATIO = 41;
+      // Whitespace ratio misurato: 1 − (area di testi e linea / area dello
+      // stage). L’observer ricalcola quando il ritmo o la larghezza cambiano.
+      const stage = root.querySelector<HTMLElement>('.rhythm__stage');
+      if (stage && ratio) {
+        const ro = new ResizeObserver(() => {
+          const total = stage.offsetWidth * stage.offsetHeight;
+          if (!total) return;
+          const ink = Array.from(stage.children as HTMLCollectionOf<HTMLElement>)
+            .reduce((sum, el) => sum + el.offsetWidth * el.offsetHeight, 0);
+          ratio.textContent = `${Math.round((1 - ink / total) * 100)}%`;
+        });
+        ro.observe(stage);
+        document.addEventListener('astro:before-swap', () => ro.disconnect(), { once: true });
+      }
 
       const render = (isBleed: boolean) => {
         root.dataset.rhythm = isBleed ? 'bleed' : 'prose';
         if (mode) mode.textContent = isBleed ? bleed : prose;
-        if (ratio) ratio.textContent = `${isBleed ? BLEED_RATIO : PROSE_RATIO}%`;
       };
 
       sw.addEventListener('click', () => {

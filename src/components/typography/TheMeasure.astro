@@ -3,14 +3,17 @@
    TheMeasure — la misura giusta.
 
    La "misura" è la lunghezza di una riga di testo. Si conta in
-   caratteri, non in pixel — e l'unità ch serve esattamente a quello:
-   1ch = la larghezza dello "0" del font corrente. Una riga troppo
+   caratteri, non in pixel. L'unità ch ci va vicino ma non coincide:
+   1ch = la larghezza dello "0" del font corrente, più largo del
+   carattere medio, quindi 64ch di prosa sono circa 74 caratteri. Una riga troppo
    lunga fa perdere il ritorno a capo; troppo corta spezza il ritmo
    e stanca l'occhio coi continui salti. La zona comoda per la lettura
    continua sta fra circa 45 e 75 caratteri.
 
-   Lo slider regola la misura del campione; il valore in ch è mostrato
-   con tabular-nums (non sussulta passando da 9 a 10, lezione del cap.06).
+   Lo slider regola la misura del campione in ch; accanto, i caratteri
+   stimati sul font reale, ed è su quelli che si giudica. Il campione ha
+   la larghezza vera: se non ci sta, scorre nella sua cornice.
+   Cifre tabulari: da 61 a 68 non si muove nulla (lezione del cap.06).
    La leading si accorda alla misura: righe più lunghe vogliono un filo
    di interlinea in più per ritrovare l'inizio della successiva.
 
@@ -27,6 +30,7 @@ const COPY = {
   it: {
     label: 'Misura',
     unit: 'caratteri',
+    frame: 'Campione di testo',
     sample:
       'La tipografia comincia molto prima della scelta di un carattere: comincia da quanto è lunga una riga. È una decisione che l’occhio sente prima che la mente la sappia nominare. Trascina il cursore e guarda dove il testo smette di essere comodo.',
     tooTight: 'troppo stretta',
@@ -36,6 +40,7 @@ const COPY = {
   en: {
     label: 'Measure',
     unit: 'characters',
+    frame: 'Text sample',
     sample:
       'Typography begins long before the choice of a typeface: it begins with how long a line is. It’s a decision the eye feels before the mind can name it. Drag the slider and watch where the text stops being comfortable.',
     tooTight: 'too tight',
@@ -46,7 +51,7 @@ const COPY = {
 const c = COPY[locale];
 ---
 
-<div class="measure" data-i18n-tight={c.tooTight} data-i18n-cozy={c.cozy} data-i18n-wide={c.tooWide}>
+<div class="measure" data-i18n-tight={c.tooTight} data-i18n-cozy={c.cozy} data-i18n-wide={c.tooWide} data-unit={c.unit}>
   <div class="measure__controls">
     <label class="measure__label" for="measure-range">{c.label}</label>
     <input
@@ -55,17 +60,21 @@ const c = COPY[locale];
       type="range"
       min="28"
       max="92"
-      value="64"
+      value="50"
       step="1"
     />
     <span class="measure__readout">
-      <strong class="measure__ch tabular">64</strong>
+      <strong class="measure__ch tabular">50</strong>
+      <span>ch ·</span>
+      <span class="measure__chars tabular">~58</span>
       <span class="measure__unit">{c.unit}</span>
       <span class="measure__verdict" data-zone="cozy">{c.cozy}</span>
     </span>
   </div>
 
-  <p class="measure__sample" style="--measure-ch: 64;">{c.sample}</p>
+  <div class="measure__frame" tabindex="0" role="region" aria-label={c.frame}>
+    <p class="measure__sample" style="--measure-ch: 50;">{c.sample}</p>
+  </div>
 </div>
 
 <style>
@@ -96,7 +105,6 @@ const c = COPY[locale];
   }
 
   .measure__range:focus-visible {
-    outline: 2px solid var(--accent);
     outline-offset: 4px;
     border-radius: var(--radius-xs);
   }
@@ -114,6 +122,8 @@ const c = COPY[locale];
     color: var(--ink-strong);
     font-weight: var(--weight-semibold);
   }
+  .measure__ch,
+  .measure__chars { min-inline-size: 3ch; text-align: end; }
 
   .measure__verdict {
     font-size: var(--text-xs);
@@ -135,15 +145,25 @@ const c = COPY[locale];
     color: var(--ink-subtle);
   }
 
+  /* la riga ha la sua larghezza vera: se non ci sta, scorre qui dentro */
+  .measure__frame {
+    min-inline-size: 0;
+    overflow-x: auto;
+  }
+  .measure__frame:focus-visible { outline-offset: -2px; }
+
   .measure__sample {
     margin: 0;
-    inline-size: 100%;
-    max-inline-size: calc(var(--measure-ch, 64) * 1ch);
+    inline-size: calc(var(--measure-ch, 50) * 1ch);
+    max-inline-size: none;
     color: var(--ink);
-    font-size: var(--text-base);
+    font-size: var(--text-sm);
     /* la leading cresce con la misura: da 1.45 (stretta) verso 1.7 (larga) */
-    line-height: clamp(1.45, calc(1.1 + var(--measure-ch, 64) * 0.0055), 1.72);
-    transition: max-inline-size var(--dur-fast) var(--ease-out-soft);
+    line-height: clamp(1.45, calc(1.1 + var(--measure-ch, 50) * 0.0055), 1.72);
+  }
+  /* sui telefoni un corpo più piccolo, perché 45 caratteri stiano nella cornice */
+  @media (max-width: 30rem) {
+    .measure__sample { font-size: var(--text-xs); }
   }
 </style>
 
@@ -156,25 +176,54 @@ const c = COPY[locale];
       const range = root.querySelector<HTMLInputElement>('.measure__range');
       const sample = root.querySelector<HTMLElement>('.measure__sample');
       const chOut = root.querySelector<HTMLElement>('.measure__ch');
+      const charsOut = root.querySelector<HTMLElement>('.measure__chars');
       const verdict = root.querySelector<HTMLElement>('.measure__verdict');
-      if (!range || !sample || !chOut || !verdict) return;
+      if (!range || !sample || !chOut || !charsOut || !verdict) return;
 
       const tTight = root.dataset.i18nTight ?? 'too tight';
       const tCozy = root.dataset.i18nCozy ?? 'cozy';
       const tWide = root.dataset.i18nWide ?? 'too wide';
 
+      // Quanti caratteri medi stanno in 1ch, misurato sul font reale del campione
+      let perCh = 1.16;
+      const measure = () => {
+        const ctx = document.createElement('canvas').getContext('2d');
+        if (!ctx) return;
+        const cs = getComputedStyle(sample);
+        ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const text = sample.textContent ?? '';
+        const average = ctx.measureText(text).width / text.length;
+        if (average > 0) perCh = ctx.measureText('0').width / average;
+      };
+
       const render = () => {
         const v = Number(range.value);
         sample.style.setProperty('--measure-ch', String(v));
         chOut.textContent = String(v);
+        const chars = Math.round(v * perCh);
+        charsOut.textContent = `~${chars}`;
         let zone: 'tight' | 'cozy' | 'wide' = 'cozy';
-        if (v < 45) zone = 'tight';
-        else if (v > 75) zone = 'wide';
+        if (chars < 45) zone = 'tight';
+        else if (chars > 75) zone = 'wide';
         verdict.dataset.zone = zone;
         verdict.textContent = zone === 'tight' ? tTight : zone === 'wide' ? tWide : tCozy;
+        range.setAttribute('aria-valuetext', `${v} ch, ~${chars} ${root.dataset.unit}, ${verdict.textContent}`);
       };
-      range.addEventListener('input', render);
+      let touched = false;
+      range.addEventListener('input', () => { touched = true; render(); });
+      measure();
       render();
+      // A font caricato la misura si rifà. Se la riga di partenza non ci sta (telefoni)
+      // si parte da quella che ci sta, mai sotto i 45 caratteri.
+      document.fonts.ready.then(() => {
+        measure();
+        const frame = sample.parentElement!.clientWidth;
+        if (!touched && frame && sample.offsetWidth > frame) {
+          const chPx = sample.offsetWidth / Number(range.value);
+          range.value = String(Math.max(Math.ceil(45 / perCh), Math.floor(frame / chPx)));
+        }
+        render();
+      });
     });
   }
 

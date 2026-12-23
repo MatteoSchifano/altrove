@@ -4,6 +4,7 @@ translationKey: "chapter-01"
 number: "01"
 title: "Anatomia di un bottone"
 excerpt: "Un bottone non è un rettangolo cliccabile. È una promessa di azione, un piccolo contratto fisico tra dito e schermo. Lo smontiamo qui, pezzo per pezzo."
+seoDescription: "Un bottone non è un rettangolo cliccabile. È una promessa di azione, un piccolo contratto fisico tra dito e schermo. Lo smontiamo pezzo per pezzo."
 date: "10 aprile 2026"
 releaseDate: "2026-04-10"
 tags: ["interazione", "motion", "fondamenta"]
@@ -33,7 +34,7 @@ Tre cose, in ordine di importanza:
   <SoftPressButton label="Salva la nota" />
   <div slot="note">
     <p>Tre stati visibili: a riposo (ombra media, scala 1), al hover (lieve sollevamento + ombra più profonda), alla pressione (ombra interna + scala 0.97). La transizione su <code>transform</code> e <code>box-shadow</code> usa la curva *out-snappy* per 180 ms — abbastanza veloce da sembrare reattivo, abbastanza lento da essere percepito.</p>
-    <p>Il segreto è la pressione: la scala scende a 0.97, non a 0.95. Pochi millesimi di differenza, ma il primo sembra "premuto", il secondo "rotto".</p>
+    <p>Il segreto è la pressione: la scala scende a 0.97, non a 0.95. Pochi centesimi di differenza, ma il primo sembra "premuto", il secondo "rotto".</p>
   </div>
 </Demo>
 
@@ -57,7 +58,7 @@ Una pagina ha sempre più cose di quante ne servano. Il bottone "vero", quello c
   <MagneticButton label="Iscriviti alla newsletter" />
   <div slot="note">
     <p>L'attrazione è dosata: <code>strength: 0.4</code> — il bottone si sposta del 40 % della distanza dal centro al cursore. Più di così sembra "appiccicoso", meno e l'effetto non si percepisce. Il preset *snappy* dà al ritorno un'inerzia da pulsante meccanico.</p>
-    <p>Il vero trucco non è il movimento: è il <em>halo</em>. Si attiva al hover, suggerisce campo magnetico anche prima che il cursore arrivi sopra. Da fermo, il bottone è solo un bottone — è il rapporto con il cursore che lo accende.</p>
+    <p>Il vero trucco non è il movimento: è il <em>halo</em>. Si attiva al hover, suggerisce campo magnetico. Da fermo, il bottone è solo un bottone — è il rapporto con il cursore che lo accende.</p>
   </div>
 </Demo>
 
@@ -87,13 +88,13 @@ I tooltip che "spuntano" da un punto magico vicino al cursore sono un pattern st
 
 ## L'aptica simulata
 
-Il telefono vibra quando lo tocchi; il browser no. Ma il cervello accetta una vibrazione *visiva* come surrogato — se è abbastanza breve. Una micro-bounce sull'icona (320 ms, da 1 a 1.45 a 1) e un'onda d'impatto radiale sono sufficienti a far sembrare il click un *evento fisico*, non un cambio di colore.
+Il telefono vibra quando lo tocchi; il browser no. Ma il cervello accetta una vibrazione *visiva* come surrogato — se è abbastanza breve. Una micro-bounce sull'icona (360 ms, da 1 a 1.45 a 1, con un rimbalzo a 0.9) e un'onda d'impatto radiale sono sufficienti a far sembrare il click un *evento fisico*, non un cambio di colore.
 
 <Demo title="Toggle preferito · feedback aptico visivo" tag="01.f">
   <FavoriteButton />
   <div slot="note">
     <p>Tre cose succedono insieme nello stesso istante: il fill dell'icona si imbeve di rosso, l'icona fa una bounce con scale 1 → 1.45 → 0.9 → 1, e una scia radiale si espande dietro. Sono tre segnali ridondanti, ma il cervello li integra in <em>una</em> sensazione di tatto.</p>
-    <p>Bonus: <code>navigator.vibrate(8)</code> chiama la vibrazione hardware su mobile quando il browser la espone. Ottava di millisecondo: percepibile ma non fastidiosa. La micro-bounce continua a lavorare anche su desktop, dove la vibrazione non c'è.</p>
+    <p>Bonus: <code>navigator.vibrate(8)</code> chiama la vibrazione hardware su mobile quando il browser la espone. Otto millisecondi: percepibili ma non fastidiosi. La micro-bounce continua a lavorare anche su desktop, dove la vibrazione non c'è.</p>
   </div>
 </Demo>
 

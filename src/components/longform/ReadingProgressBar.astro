@@ -12,7 +12,7 @@
    col `scroll` event passivo spinge la stessa barra. Il numero
    percentuale resta aggiornato da JS in entrambi i casi (il CSS
    anima il riempimento, non il testo) e usa cifre tabulari, così
-   il passaggio da 9 a 10 non fa saltare la riga.
+   il passaggio da 11 a 18 non fa saltare la riga.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -29,7 +29,7 @@ const COPY = {
       'Una barra di lettura sottile, ferma in alto, è un patto silenzioso: ti dico dove sei e quanto manca, senza chiederti niente in cambio. Non è un caricamento, è una mappa di posizione.',
       'Il suo riempimento è guidato dallo scroll di questa finestra, non dal tempo. Se ti fermi, lei si ferma; se torni indietro, lei torna indietro. È la differenza fra un indicatore onesto e una promessa di progresso.',
       'Il segreto è dove gira il calcolo. Con animation-timeline: scroll() la barra vive sul compositor: il browser la disegna senza disturbare il main thread, e non perde un colpo nemmeno mentre l’occhio corre.',
-      'Il numero a destra, invece, lo aggiorna il JavaScript, perché il CSS anima la larghezza e non il testo. Usa cifre tabulari: quando passa da 9 a 10 la riga non sobbalza. La precisione non è vanità, è quiete.',
+      'Il numero a destra, invece, lo aggiorna il JavaScript, perché il CSS anima la larghezza e non il testo. Usa cifre tabulari: quando passa da 11 a 18 la riga non sobbalza. La precisione non è vanità, è quiete.',
       'Dove animation-timeline non esiste ancora, un piccolo script col scroll event passivo spinge la stessa barra. Stesso risultato, percorso diverso — e la versione nativa, quando c’è, vince sempre.',
       'Sei quasi in fondo. L’ultimo tratto di una lettura lunga è quello che si guadagna con la pazienza dei primi due terzi: la barra non lo celebra, lo registra e basta.',
     ],
@@ -42,7 +42,7 @@ const COPY = {
       'A thin reading bar, fixed at the top, is a silent pact: I tell you where you are and how much is left, asking nothing in return. It isn’t a loader, it’s a position map.',
       'Its fill is driven by the scroll of this window, not by time. Stop and it stops; scroll back and it goes back. That’s the difference between an honest indicator and a promise of progress.',
       'The secret is where the math runs. With animation-timeline: scroll() the bar lives on the compositor: the browser paints it without disturbing the main thread, and it never skips a beat even as the eye races.',
-      'The number on the right, by contrast, is updated by JavaScript, because CSS animates the width and not the text. It uses tabular figures: going from 9 to 10 the line doesn’t jolt. Precision isn’t vanity, it’s calm.',
+      'The number on the right, by contrast, is updated by JavaScript, because CSS animates the width and not the text. It uses tabular figures: going from 11 to 18 the line doesn’t jolt. Precision isn’t vanity, it’s calm.',
       'Where animation-timeline doesn’t exist yet, a small script with a passive scroll event pushes the same bar. Same result, different path — and the native version, when present, always wins.',
       'You’re almost at the bottom. The last stretch of a long read is the one earned with the patience of the first two thirds: the bar doesn’t celebrate it, it just records it.',
     ],
@@ -61,7 +61,7 @@ const c = COPY[locale];
     <div class="rpb__fill" data-fill></div>
   </div>
 
-  <div class="rpb__scroller" data-scroller tabindex="0" aria-label={c.scrollerLabel}>
+  <div class="rpb__scroller" data-scroller tabindex="0" role="region" aria-label={c.scrollerLabel}>
     <article class="rpb__article">
       <h4>{c.title}</h4>
       {c.paras.map((p) => <p>{p}</p>)}
@@ -127,12 +127,15 @@ const c = COPY[locale];
     overscroll-behavior: contain;
   }
   .rpb__scroller:focus-visible {
-    outline: none;
+    outline-offset: -2px;
     box-shadow: var(--halo-focus);
   }
 
   /* Percorso nativo: il riempimento è legato allo scroll del contenitore. */
-  @supports (animation-timeline: scroll()) {
+  /* La barra è sorella dello scroller, non sua figlia: `timeline-scope`
+     sul genitore rende la timeline visibile a entrambi. */
+  @supports (animation-timeline: scroll()) and (timeline-scope: --a) {
+    .rpb { timeline-scope: --rpb-scroll; }
     .rpb__scroller { scroll-timeline-name: --rpb-scroll; }
     .rpb__fill {
       animation: rpb-fill linear forwards;
@@ -177,7 +180,8 @@ const c = COPY[locale];
       const pct = el.querySelector<HTMLElement>('[data-pct]')!;
       const fill = el.querySelector<HTMLElement>('[data-fill]')!;
 
-      const supportsST = CSS.supports?.('animation-timeline: scroll()') ?? false;
+      const supportsST =
+        CSS.supports?.('(animation-timeline: scroll()) and (timeline-scope: --a)') ?? false;
 
       const update = () => {
         const max = scroller.scrollHeight - scroller.clientHeight;

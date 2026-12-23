@@ -12,11 +12,50 @@
    leggero. I successivi inserimenti seguono lo stesso pattern
    di StaggerList del Cap. 02 — gli esistenti non si re-animano.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    heading: 'I miei segnalibri',
+    title: 'Nessun segnalibro, per ora',
+    sub: 'Qui appariranno i capitoli che tieni a portata di mano. Comincia salvandone uno.',
+    cta: 'Aggiungi il primo',
+    js: {
+      more: 'Aggiungi un altro',
+      added: 'Segnalibro aggiunto:',
+      samples: [
+        { title: 'Anatomia di un bottone', meta: 'cap. 01' },
+        { title: 'L’arte dell’attesa',     meta: 'cap. 02' },
+        { title: 'La voce del vuoto',      meta: 'cap. 03' },
+      ],
+    },
+  },
+  en: {
+    heading: 'My bookmarks',
+    title: 'No bookmarks, for now',
+    sub: 'The chapters you keep close will show up here. Start by saving one.',
+    cta: 'Add the first one',
+    js: {
+      more: 'Add another',
+      added: 'Bookmark added:',
+      samples: [
+        { title: 'Anatomy of a button',    meta: 'ch. 01' },
+        { title: 'The art of waiting',     meta: 'ch. 02' },
+        { title: 'The voice of emptiness', meta: 'ch. 03' },
+      ],
+    },
+  },
+} as const;
+const c = COPY[locale];
 ---
 
-<div class="elst" data-state="empty">
+<div class="elst" data-state="empty" data-copy={JSON.stringify(c.js)}>
   <header class="elst__head">
-    <h4 class="elst__heading">I miei segnalibri</h4>
+    <h4 class="elst__heading">{c.heading}</h4>
     <span class="elst__count tabular" aria-hidden="true">0</span>
   </header>
 
@@ -33,18 +72,20 @@
         stroke-linejoin="round"
       />
     </svg>
-    <p class="elst__title">Nessun segnalibro, per ora</p>
-    <p class="elst__sub">Qui appariranno i capitoli che tieni a portata di mano. Comincia salvandone uno.</p>
+    <p class="elst__title">{c.title}</p>
+    <p class="elst__sub">{c.sub}</p>
     <button class="elst__cta" type="button">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M8 3v10M3 8h10" />
       </svg>
-      <span>Aggiungi il primo</span>
+      <span>{c.cta}</span>
     </button>
   </div>
 
   {/* Lista popolata */}
   <ol class="elst__list" role="list"></ol>
+
+  <p class="elst__live sr-only" role="status"></p>
 </div>
 
 <style>
@@ -149,7 +190,7 @@
   }
   .elst__cta:hover { box-shadow: var(--shadow-sm); transform: translateY(-1px); }
   .elst__cta:active { transform: translateY(0); }
-  .elst__cta:focus-visible { outline: none; box-shadow: var(--halo-focus), var(--shadow-xs); }
+  .elst__cta:focus-visible { box-shadow: var(--halo-focus), var(--shadow-xs); }
   .elst__cta svg { inline-size: 0.85rem; block-size: 0.85rem; }
 
   /* ─── Lista popolata ─── */
@@ -164,7 +205,7 @@
 
   .elst[data-state='empty'] .elst__list { display: none; }
 
-  .elst__item {
+  .elst :global(.elst__item) {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -174,7 +215,7 @@
     border: 1px solid var(--border);
   }
 
-  .elst__item[data-enter='true'] {
+  .elst :global(.elst__item[data-enter='true']) {
     opacity: 0;
     transform: translateY(6px);
     animation: elst-in var(--dur-slow) var(--ease-out-snug) forwards;
@@ -185,20 +226,20 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
-  .elst__item-title {
+  .elst :global(.elst__item-title) {
     margin: 0;
     color: var(--ink);
     font-size: var(--text-sm);
   }
 
-  .elst__item-meta {
+  .elst :global(.elst__item-meta) {
     margin: 0;
     color: var(--ink-subtle);
     font-size: var(--text-2xs);
     letter-spacing: var(--tracking-wide);
   }
 
-  .elst__more {
+  .elst :global(.elst__more) {
     align-self: flex-start;
     padding: 0.45rem 0.85rem;
     border-radius: var(--radius-pill);
@@ -210,22 +251,17 @@
     cursor: pointer;
     transition: border-color var(--dur-fast) var(--ease-out-soft), color var(--dur-fast) var(--ease-out-soft);
   }
-  .elst__more:hover { border-color: var(--border-strong); color: var(--ink); }
-  .elst__more:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .elst :global(.elst__more:hover) { border-color: var(--border-strong); color: var(--ink); }
+  .elst :global(.elst__more:focus-visible) { box-shadow: var(--halo-focus); }
 
   @media (prefers-reduced-motion: reduce) {
-    .elst__path { animation: none; stroke-dashoffset: 0; }
-    .elst__item[data-enter='true'] { animation: none; opacity: 1; transform: none; }
+    .elst__path,
+    .elst__illu[data-drawn='true'] .elst__path { animation: none; stroke-dashoffset: 0; }
+    .elst :global(.elst__item[data-enter='true']) { animation: none; opacity: 1; transform: none; }
   }
 </style>
 
 <script>
-  const SAMPLES = [
-    { title: 'Anatomia di un bottone',  meta: 'cap. 01' },
-    { title: 'L’arte dell’attesa',  meta: 'cap. 02' },
-    { title: 'La voce del vuoto',       meta: 'cap. 03' },
-  ];
-
   function bind() {
     document.querySelectorAll<HTMLElement>('.elst').forEach((el) => {
       if (el.dataset.bound === 'true') return;
@@ -235,6 +271,8 @@
       const cta = el.querySelector<HTMLButtonElement>('.elst__cta')!;
       const list = el.querySelector<HTMLElement>('.elst__list')!;
       const count = el.querySelector<HTMLElement>('.elst__count')!;
+      const live = el.querySelector<HTMLElement>('.elst__live')!;
+      const copy = JSON.parse(el.dataset.copy!);
 
       // Disegna l'illustrazione UNA volta sola, al primo viewport-enter
       const io = new IntersectionObserver((entries) => {
@@ -246,20 +284,22 @@
         });
       }, { threshold: 0.4 });
       io.observe(el);
+      document.addEventListener('astro:before-swap', () => io.disconnect(), { once: true });
 
       let added = 0;
+      let more: HTMLButtonElement | null = null;
       const renderMoreButton = () => {
-        if (el.querySelector('.elst__more')) return;
-        const more = document.createElement('button');
+        if (more) return;
+        more = document.createElement('button');
         more.type = 'button';
         more.className = 'elst__more';
-        more.textContent = 'Aggiungi un altro';
+        more.textContent = copy.more;
         more.addEventListener('click', () => addItem());
         list.after(more);
       };
 
       const addItem = () => {
-        const sample = SAMPLES[added % SAMPLES.length]!;
+        const sample = copy.samples[added % copy.samples.length];
         const li = document.createElement('li');
         li.className = 'elst__item';
         li.setAttribute('data-enter', 'true');
@@ -280,8 +320,12 @@
         list.appendChild(li);
         added++;
         count.textContent = String(added);
+        live.textContent = `${copy.added} ${sample.title}`;
+        const fromCta = document.activeElement === cta;
         el.dataset.state = 'filled';
         renderMoreButton();
+        // La CTA scompare: il focus passa al suo erede
+        if (fromCta) more!.focus();
       };
 
       cta.addEventListener('click', () => addItem());

@@ -22,20 +22,21 @@ const dictionary = {
   it: {
     'site.title': 'Altrove · un playground a capitoli',
     'site.description':
-      "Un viaggio personale di UX, motion design e tipografia. La UX migliore lascia l'utente essere altrove con la mente — perché lei lavora per lui.",
+      'Un viaggio personale di UX, motion design e tipografia. La UX migliore lascia l’utente essere altrove con la mente — perché lei lavora per lui.',
+    'header.skip': 'Vai al contenuto',
     'header.homeLabel': 'Altrove · home',
     'header.indexLink': 'Indice',
-    'header.themeAria': 'Cambia tema',
-    'header.themeSystem': 'Tema sistema',
-    'header.themeLight': 'Tema chiaro',
-    'header.themeDark': 'Tema scuro',
+    'header.navLabel': 'Principale',
+    'header.themeSystem': 'Cambia tema: ora segue il sistema',
+    'header.themeLight': 'Cambia tema: ora chiaro',
+    'header.themeDark': 'Cambia tema: ora scuro',
     'header.langAria': 'Cambia lingua',
     'home.title': 'Altrove.',
     'home.lede': 'Un viaggio personale di UX, motion design e tipografia.',
-    'home.manifestoBefore': "La UX migliore lascia l'utente essere altrove con la mente — ",
+    'home.manifestoBefore': 'La UX migliore lascia l’utente essere altrove con la mente — ',
     'home.manifestoEm': 'perché lei lavora per lui',
     'home.manifestoAfter':
-      ". Tutto quello che succede senza che l'utente se ne accorga è la vera potenza dell'interfaccia. Qui ne raccolgo i frammenti, un capitolo alla volta.",
+      '. Tutto quello che succede senza che l’utente se ne accorga è la vera potenza dell’interfaccia. Qui ne raccolgo i frammenti, un capitolo alla volta.',
     'home.ctaRead': 'Leggi i capitoli',
     'home.ctaSource': 'Il codice su GitHub',
     'home.statementLead': 'Le interfacce migliori sono invisibili. Lavorano in silenzio mentre la tua mente è ',
@@ -54,7 +55,7 @@ const dictionary = {
       'Quattro preset di spring, durate con un nome. Si misura, non si va a sentimento.',
     'home.principle4Title': 'Reduced-motion non è opzionale',
     'home.principle4Body':
-      'Ogni animazione collassa con grazia. Niente librerie: solo CSS, clamp e container query.',
+      'Ogni animazione collassa con grazia. Niente UI kit: CSS nativo, clamp e container query.',
     'home.colophonTitle': 'Cosa non è',
     'home.notA1': 'Un design system da distribuire',
     'home.notA2': 'Un framework, una libreria, uno starter',
@@ -70,10 +71,13 @@ const dictionary = {
       'I principi del libro — timing in millisecondi nominati, stati che dicono la verità, motion che rispetta chi lo riduce — distillati in una skill. Il tuo agente li applica mentre tu sei altrove.',
     'home.skillCopy': 'Copia il comando',
     'home.skillCopied': 'Copiato',
+    'home.skillCopyFailed': 'Copia non riuscita: il comando è selezionato, copialo da lì.',
     'home.skillWorksWith': 'Si installa in .claude/skills — Claude Code, Cursor e più di 40 agenti.',
     'home.skillRepo': 'La skill nel repository',
     'card.minutes': 'min',
     'chapter.chapter': 'Capitolo',
+    'chapter.of': 'di',
+    'chapter.by': 'di',
     'chapter.readingTime': 'min di lettura',
     'chapter.readingTimeJoiner': '·',
     'home.dotLabel': 'Portami altrove: apri un capitolo a caso',
@@ -83,19 +87,21 @@ const dictionary = {
     'chapter.next': 'Prossimo capitolo',
     'chapter.prev': 'Capitolo precedente',
     'chapter.allChapters': 'Tutti i capitoli',
-    'footer.signature': 'Costruito lentamente, con cura.',
+    'footer.signature': 'Costruito lentamente, con cura, da',
+    'footer.linksLabel': 'Altri link',
     'footer.year': '2026 →',
   },
   en: {
     'site.title': 'Altrove · a playground in chapters',
     'site.description':
       'A personal journey through UX, motion design and typography. The best UX lets the user be elsewhere in their mind — because the interface is doing the work.',
+    'header.skip': 'Skip to content',
     'header.homeLabel': 'Altrove · home',
     'header.indexLink': 'Index',
-    'header.themeAria': 'Change theme',
-    'header.themeSystem': 'System theme',
-    'header.themeLight': 'Light theme',
-    'header.themeDark': 'Dark theme',
+    'header.navLabel': 'Main',
+    'header.themeSystem': 'Change theme: now following the system',
+    'header.themeLight': 'Change theme: now light',
+    'header.themeDark': 'Change theme: now dark',
     'header.langAria': 'Change language',
     'home.title': 'Altrove.',
     'home.lede': 'A personal journey through UX, motion design and typography.',
@@ -121,7 +127,7 @@ const dictionary = {
       'Four spring presets, durations with a name. Measured, never left to feel.',
     'home.principle4Title': 'Reduced-motion is not optional',
     'home.principle4Body':
-      'Every animation degrades with grace. No libraries: just CSS, clamp and container queries.',
+      'Every animation degrades with grace. No UI kit: native CSS, clamp and container queries.',
     'home.colophonTitle': 'What it is not',
     'home.notA1': 'A design system to ship',
     'home.notA2': 'A framework, a library, a starter',
@@ -134,13 +140,16 @@ const dictionary = {
     'home.skillEyebrow': 'The skill',
     'home.skillTitle': 'Bring Altrove into your agent',
     'home.skillLede':
-      "The book's principles — timing in named milliseconds, states that tell the truth, motion that respects those who reduce it — distilled into a skill. Your agent applies them while your mind is elsewhere.",
+      'The book’s principles — timing in named milliseconds, states that tell the truth, motion that respects those who reduce it — distilled into a skill. Your agent applies them while your mind is elsewhere.',
     'home.skillCopy': 'Copy command',
     'home.skillCopied': 'Copied',
+    'home.skillCopyFailed': 'Copying failed: the command is selected, copy it from there.',
     'home.skillWorksWith': 'Installs into .claude/skills — Claude Code, Cursor and 40+ agents.',
     'home.skillRepo': 'The skill in the repository',
     'card.minutes': 'min',
     'chapter.chapter': 'Chapter',
+    'chapter.of': 'of',
+    'chapter.by': 'by',
     'chapter.readingTime': 'min read',
     'chapter.readingTimeJoiner': '·',
     'home.dotLabel': 'Take me elsewhere: open a random chapter',
@@ -150,7 +159,8 @@ const dictionary = {
     'chapter.next': 'Next chapter',
     'chapter.prev': 'Previous chapter',
     'chapter.allChapters': 'All chapters',
-    'footer.signature': 'Built slowly, with care.',
+    'footer.signature': 'Built slowly, with care, by',
+    'footer.linksLabel': 'More links',
     'footer.year': '2026 →',
   },
 } as const;
@@ -162,11 +172,16 @@ export function t(key: TranslationKey, locale: Locale = DEFAULT_LOCALE): string 
   return dictionary[locale]?.[key] ?? dictionary[DEFAULT_LOCALE][key];
 }
 
-/** Costruisce un path localizzato. La default locale è alla root. */
+/** Costruisce un path localizzato. La default locale è alla root.
+    Le pagine escono sempre con lo slash finale (è la forma canonica),
+    i file (`/rss.xml`) e i frammenti (`/#capitoli`) restano intatti. */
 export function localizedPath(path: string, locale: Locale = DEFAULT_LOCALE): string {
-  const clean = path.startsWith('/') ? path : `/${path}`;
-  if (locale === DEFAULT_LOCALE) return clean;
-  return `/${locale}${clean === '/' ? '' : clean}`;
+  const cut = path.search(/[?#]/);
+  const pathname = cut === -1 ? path : path.slice(0, cut);
+  const suffix = cut === -1 ? '' : path.slice(cut);
+  const clean = pathname.startsWith('/') ? pathname : `/${pathname}`;
+  const done = clean.endsWith('/') || /\.[^/]+$/.test(clean) ? clean : `${clean}/`;
+  return `${locale === DEFAULT_LOCALE ? '' : `/${locale}`}${done}${suffix}`;
 }
 
 /** Ricava la locale dal pathname dell'URL. */

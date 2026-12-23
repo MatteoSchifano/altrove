@@ -35,9 +35,9 @@ const COPY = {
     markBtn: 'Metti il segnaposto qui',
     paras: [
       'Un segnaposto di carta non bara: non ti dice che hai capito metà libro, ti dice solo a che pagina eri. Questo fa lo stesso. Salva la posizione, non un punteggio.',
-      'Scorri un po’ e premi "Metti il segnaposto qui". Da quel momento il browser ricorda l’altezza esatta a cui eri — non in continuazione, ma quando lo decidi tu o quando lasci la pagina.',
+      'Scorri un po’ e premi «Metti il segnaposto qui». Da quel momento il browser ricorda l’altezza esatta a cui eri — non in continuazione, ma quando lo decidi tu o quando lasci la pagina.',
       'Alla riapertura non riparte da solo: comparirebbe arrogante. Ti offre di riprendere, e basta. Tornare al punto è una tua scelta, non un automatismo che ti scippa il controllo dello scroll.',
-      'La differenza con una barra di progresso è sottile ma decisiva: la barra dice "quanto manca", il segnaposto dice "dove sei rimasto". Il primo è una misura, il secondo è una memoria.',
+      'La differenza con una barra di progresso è sottile ma decisiva: la barra dice «quanto manca», il segnaposto dice «dove sei rimasto». Il primo è una misura, il secondo è una memoria.',
       'Se il browser nega la memoria — modalità privata, storage pieno, permessi — il componente lo dice chiaro invece di fingere. Un segnaposto che mente sarebbe peggio di nessun segnaposto.',
       'Sei in fondo. Metti il segnaposto qui, ricarica la pagina con la mente: lo ritroverai ad aspettarti, esattamente dove l’avevi lasciato. Né un pixel più avanti, né uno indietro.',
     ],
@@ -55,9 +55,9 @@ const COPY = {
     markBtn: 'Place the bookmark here',
     paras: [
       'A paper bookmark doesn’t cheat: it doesn’t tell you you’ve understood half the book, it just tells you which page you were on. This does the same. It saves the position, not a score.',
-      'Scroll a little and press "Place the bookmark here". From then on the browser remembers the exact height you were at — not continuously, but when you decide or when you leave the page.',
+      'Scroll a little and press “Place the bookmark here”. From then on the browser remembers the exact height you were at — not continuously, but when you decide or when you leave the page.',
       'On reopening it doesn’t jump back on its own: that would feel arrogant. It offers to resume, and nothing more. Returning to the spot is your choice, not an automatism that snatches the scroll from you.',
-      'The difference from a progress bar is subtle but decisive: the bar says "how much is left", the bookmark says "where you stopped". The first is a measure, the second is a memory.',
+      'The difference from a progress bar is subtle but decisive: the bar says “how much is left”, the bookmark says “where you stopped”. The first is a measure, the second is a memory.',
       'If the browser denies memory — private mode, full storage, permissions — the component says so plainly instead of pretending. A bookmark that lies would be worse than none.',
       'You’re at the bottom. Drop the bookmark here, reload the page in your mind: you’ll find it waiting, exactly where you left it. Not a pixel ahead, not one behind.',
     ],
@@ -86,7 +86,7 @@ const STORE_KEY = 'altrove:reading-bookmark:15e';
     </span>
   </div>
 
-  <div class="bm__scroller" data-scroller tabindex="0" aria-label={c.scrollerLabel}>
+  <div class="bm__scroller" data-scroller tabindex="0" role="region" aria-label={c.scrollerLabel}>
     <article class="bm__article">
       <h4>{c.title}</h4>
       {c.paras.map((p) => <p>{p}</p>)}
@@ -149,7 +149,7 @@ const STORE_KEY = 'altrove:reading-bookmark:15e';
     position: relative;
   }
   .bm__scroller:focus-visible {
-    outline: none;
+    outline-offset: -2px;
     box-shadow: var(--halo-focus);
   }
 
@@ -200,7 +200,6 @@ const STORE_KEY = 'altrove:reading-bookmark:15e';
                 box-shadow var(--dur-fast) var(--ease-out-soft);
   }
   .bm__btn:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
   }
   .bm__btn--solid {
@@ -310,7 +309,12 @@ const STORE_KEY = 'altrove:reading-bookmark:15e';
         }
       };
 
+      // Dopo «Ricomincia» non si risalva da soli finché il lettore non
+      // mette un nuovo segnaposto o non va più avanti di così.
+      let dismissedAt: number | null = null;
+
       markBtn.addEventListener('click', () => {
+        dismissedAt = null;
         save();
         const bm = read();
         if (bm) {
@@ -328,16 +332,22 @@ const STORE_KEY = 'altrove:reading-bookmark:15e';
 
       dismissBtn.addEventListener('click', () => {
         try { storage.removeItem(key); } catch { /* niente */ }
+        dismissedAt = scroller.scrollTop;
         hideBanner();
         status.textContent = clearedMsg;
+        // Il pulsante premuto sparisce col banner: il focus non va perso.
+        markBtn.focus({ preventScroll: true });
       });
 
       // Salva quando lasci la pagina, non in continuazione.
       const onLeave = () => {
-        if (scroller.scrollTop > 0) save();
+        const top = scroller.scrollTop;
+        if (top <= 0 || (dismissedAt !== null && top <= dismissedAt)) return;
+        save();
       };
-      window.addEventListener('pagehide', onLeave);
-      document.addEventListener('astro:before-swap', onLeave);
+      const ac = new AbortController();
+      window.addEventListener('pagehide', onLeave, { signal: ac.signal });
+      document.addEventListener('astro:before-swap', () => { onLeave(); ac.abort(); }, { signal: ac.signal });
     });
   }
 

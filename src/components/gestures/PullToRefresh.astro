@@ -110,7 +110,7 @@ const c = COPY[locale];
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
   .ptr__refresh:hover { background-color: var(--surface-sunken); }
-  .ptr__refresh:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .ptr__refresh:focus-visible { box-shadow: var(--halo-focus); }
 
   .ptr__scroll {
     position: relative;
@@ -125,13 +125,18 @@ const c = COPY[locale];
   .ptr__scroll:not([data-dragging]) {
     transition: padding-block-start var(--dur-normal) var(--ease-out-snug);
   }
+  .ptr__scroll:not([data-dragging]) .ptr__gauge {
+    transition: block-size var(--dur-normal) var(--ease-out-snug);
+  }
 
+  /* L’indicatore occupa esattamente lo spazio aperto dal pull: a riposo
+     è alto zero e non si vede, tirando si scopre insieme al gesto. */
   .ptr__gauge {
     position: absolute;
     inset-block-start: 0;
     inset-inline: 0;
-    block-size: 0;
-    margin-block-start: calc(var(--pull, 0px) * -1);
+    block-size: var(--pull, 0px);
+    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -144,7 +149,7 @@ const c = COPY[locale];
 
   /* In aggiornamento: lo spinner gira; l’indicatore resta visibile sopra */
   .ptr__scroll[data-state='loading'] { padding-block-start: 2.4rem; }
-  .ptr__scroll[data-state='loading'] .ptr__gauge { margin-block-start: -2.4rem; }
+  .ptr__scroll[data-state='loading'] .ptr__gauge { block-size: 2.4rem; }
   .ptr__scroll[data-state='loading'] .ptr__spinner { animation: ptr-spin 720ms linear infinite; }
   @keyframes ptr-spin { to { transform: rotate(360deg); } }
 
@@ -226,6 +231,7 @@ const c = COPY[locale];
         if (scroll.dataset.state === 'loading') return;
         scroll.dataset.state = 'loading';
         label.textContent = txtLoading;
+        updated.textContent = txtLoading; // il live region: l’indicatore è aria-hidden
         window.setTimeout(finishRefresh, WORK_MS);
       };
 
@@ -271,6 +277,14 @@ const c = COPY[locale];
       scroll.addEventListener('pointermove', onMove);
       scroll.addEventListener('pointerup', onUp);
       scroll.addEventListener('pointercancel', onUp);
+
+      // Col tocco il browser si prende il trascinamento verticale e annulla
+      // i Pointer Events: in cima alla lista, e solo tirando giù, lo fermiamo.
+      let touchY = 0;
+      scroll.addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+      scroll.addEventListener('touchmove', (e) => {
+        if (scroll.scrollTop <= 0 && e.touches[0].clientY > touchY && e.cancelable) e.preventDefault();
+      }, { passive: false });
 
       // ── Equivalente esplicito ──
       refreshBtn.addEventListener('click', startRefresh);

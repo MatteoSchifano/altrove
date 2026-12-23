@@ -13,10 +13,21 @@
    - Width animata (sfrutta clip-path o min-width per evitare jank)
    - Spring "snappy" per la trasformazione, easing soft per il colore
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: { save: 'Salva', js: { loading: 'Salvataggio in corso', done: 'Salvato' } },
+  en: { save: 'Save', js: { loading: 'Saving', done: 'Saved' } },
+} as const;
+const c = COPY[locale];
 ---
 
-<button class="morph" type="button" data-state="idle">
-  <span class="morph__face morph__face--idle">Salva</span>
+<button class="morph" type="button" data-state="idle" data-copy={JSON.stringify(c.js)}>
+  <span class="morph__face morph__face--idle">{c.save}</span>
   <span class="morph__face morph__face--loading" aria-hidden="true">
     <svg viewBox="0 0 24 24" class="morph__spinner">
       <circle cx="12" cy="12" r="9" />
@@ -53,7 +64,7 @@
   }
 
   .morph:hover { box-shadow: var(--shadow-lg); }
-  .morph:focus-visible { outline: none; box-shadow: var(--shadow-md), var(--halo-focus); }
+  .morph:focus-visible { box-shadow: var(--shadow-md), var(--halo-focus); }
 
   /* Stato loading: il bottone si restringe in un cerchio */
   .morph[data-state='loading'] {
@@ -114,11 +125,11 @@
     /* L'animazione del path "draw" parte dallo state done */
     stroke-dasharray: 24;
     stroke-dashoffset: 24;
-    animation: morph-draw var(--dur-slow) var(--ease-out-soft) forwards;
   }
 
+  /* Il disegno parte solo quando lo stato diventa "done" */
   .morph[data-state='done'] .morph__check {
-    animation-play-state: running;
+    animation: morph-draw var(--dur-slow) var(--ease-out-soft) forwards;
   }
 
   @keyframes morph-draw {
@@ -127,11 +138,11 @@
 
   @media (prefers-reduced-motion: reduce) {
     .morph,
-    .morph__face,
-    .morph__spinner,
-    .morph__check {
-      transition-duration: 1ms !important;
-      animation-duration: 1ms !important;
+    .morph__face { transition: none; }
+    .morph__spinner { animation: none; }
+    .morph[data-state='done'] .morph__check {
+      animation: none;
+      stroke-dashoffset: 0;
     }
   }
 </style>
@@ -145,16 +156,11 @@
       btn.dataset.morphBound = 'true';
 
       const announce = btn.querySelector<HTMLElement>('.morph__announce');
+      const copy = JSON.parse(btn.dataset.copy!);
 
       const setState = (s: State) => {
         btn.dataset.state = s;
-        if (announce) {
-          announce.textContent = {
-            idle: '',
-            loading: 'Salvataggio in corso',
-            done: 'Salvato',
-          }[s];
-        }
+        if (announce) announce.textContent = s === 'idle' ? '' : copy[s];
       };
 
       btn.addEventListener('click', async () => {

@@ -14,6 +14,7 @@ import Base from './Base.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import Specimen from '../components/Specimen.astro';
+import { AUTHOR } from '../data/author';
 import type { MarkdownHeading } from 'astro';
 import type { BookEntry } from '../lib/roadmap';
 import { t, localizedPath, type Locale } from '../lib/i18n';
@@ -23,9 +24,16 @@ interface Props {
   alternateLocale: Locale;
   alternateHref: string;
   number: string;
+  /** Quanti capitoli ha il libro in questa lingua. */
+  total: number;
   title: string;
   excerpt: string;
+  /** Descrizione breve per i meta; se manca si usa l'excerpt. */
+  description?: string;
+  /** Data leggibile, già localizzata. */
   date?: string;
+  /** La stessa data in ISO ("YYYY-MM-DD"), per le macchine. */
+  releaseDate?: string;
   readMinutes?: number;
   slug: string;
   tags?: readonly string[];
@@ -43,9 +51,12 @@ const {
   alternateLocale,
   alternateHref,
   number,
+  total,
   title,
   excerpt,
+  description = excerpt,
   date,
+  releaseDate,
   readMinutes,
   slug,
   tags,
@@ -58,14 +69,18 @@ const {
 const toc = headings.filter((h) => h.depth === 2);
 
 const homeHref = localizedPath('/', locale);
+/* L'indice riapre alla riga di questo capitolo: non si perde il segno. */
+const indexHref = localizedPath(`/#cap-${number}`, locale);
 ---
 
 <Base
   locale={locale}
   title={`${title} · Altrove`}
-  description={excerpt}
+  headline={title}
+  description={description}
   type="article"
-  pubDate={date}
+  image={`/og/${locale}/${slug}.png`}
+  pubDate={releaseDate}
   alternateLocale={alternateLocale}
   alternateHref={alternateHref}
   tags={tags}
@@ -86,14 +101,16 @@ const homeHref = localizedPath('/', locale);
       locale={locale}
       alternateLocale={alternateLocale}
       alternateHref={alternateHref}
+      indexHref={indexHref}
     />
 
-    <main>
+    <main id="main" tabindex="-1">
       <article class="container chapter">
         <header class="rail-grid chapter__head">
           <div class="chapter__meta tabular">
-            <p class="chapter__number">{t('chapter.chapter', locale)} {number}</p>
-            {date && <time>{date}</time>}
+            <p class="chapter__number">{t('chapter.chapter', locale)} {number} {t('chapter.of', locale)} {total}</p>
+            <p>{t('chapter.by', locale)} <a href={AUTHOR.url} rel="author">{AUTHOR.name}</a></p>
+            {date && <time datetime={releaseDate}>{date}</time>}
             {readMinutes && <p>{readMinutes} {t('chapter.readingTime', locale)}</p>}
           </div>
           <div class="chapter__open">
@@ -139,6 +156,7 @@ const homeHref = localizedPath('/', locale);
         {next && (
           <a
             class="pager__next"
+            rel="next"
             href={next.locked ? undefined : next.href}
             data-href={next.href}
             data-release-at={next.releaseAt ?? undefined}
@@ -161,12 +179,12 @@ const homeHref = localizedPath('/', locale);
         )}
         <div class="pager__back">
           {prev && (
-            <a class="pager__link" href={prev.href}>
+            <a class="pager__link" href={prev.href} rel="prev">
               <span class="pager__label">{t('chapter.prev', locale)}</span>
               <span class="pager__name">{prev.title}</span>
             </a>
           )}
-          <a class="pager__link" href={`${homeHref}#capitoli`}>
+          <a class="pager__link" href={indexHref}>
             <span class="pager__name">{t('chapter.allChapters', locale)}</span>
           </a>
         </div>
@@ -244,6 +262,9 @@ const homeHref = localizedPath('/', locale);
     color: var(--ink-strong);
     font-weight: var(--weight-medium);
   }
+
+  .chapter__meta a { color: inherit; }
+  .chapter__meta a:hover { color: var(--ink-strong); }
 
   .chapter__open {
     display: grid;
@@ -344,39 +365,41 @@ const homeHref = localizedPath('/', locale);
   .chapter__body > :global(:not(figure)) { max-inline-size: var(--max-prose); }
   .chapter__body > :global(:first-child) { margin-block-start: 0; }
 
-  .chapter__body :global(h2) {
+  /* Solo la prosa: dentro lo stage delle demo comanda il componente.
+     :where() tiene la specificità com'era. */
+  .chapter__body :global(h2:not(:where(.demo__stage *))) {
     font-size: var(--text-2xl);
     margin-block-start: var(--rhythm-loose);
     margin-block-end: var(--space-md);
   }
 
-  .chapter__body :global(h3) {
+  .chapter__body :global(h3:not(:where(.demo__stage *))) {
     font-size: var(--text-lg);
     margin-block-start: var(--space-xl);
     margin-block-end: var(--space-sm);
   }
 
-  .chapter__body :global(p) {
+  .chapter__body :global(p:not(:where(.demo__stage *))) {
     margin-block-end: var(--space-md);
     line-height: var(--leading-relaxed);
   }
 
-  .chapter__body :global(ul),
-  .chapter__body :global(ol) {
+  .chapter__body :global(ul:not(:where(.demo__stage *))),
+  .chapter__body :global(ol:not(:where(.demo__stage *))) {
     margin-block-end: var(--space-md);
     padding-inline-start: var(--space-md);
   }
 
-  .chapter__body :global(li) {
+  .chapter__body :global(li:not(:where(.demo__stage *))) {
     margin-block-end: var(--space-2xs);
     line-height: var(--leading-relaxed);
   }
 
-  .chapter__body :global(blockquote) {
+  .chapter__body :global(blockquote:not(:where(.demo__stage *))) {
     margin-block: var(--space-lg);
   }
 
-  .chapter__body :global(hr) {
+  .chapter__body :global(hr:not(:where(.demo__stage *))) {
     margin-block: var(--rhythm);
     border: 0;
     block-size: 1px;
@@ -388,6 +411,7 @@ const homeHref = localizedPath('/', locale);
 
   .pager__next {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-lg) var(--space-2xl);
     align-items: center;
     padding: var(--space-xl) var(--space-lg);
@@ -409,6 +433,9 @@ const homeHref = localizedPath('/', locale);
     letter-spacing: var(--tracking-tighter);
     line-height: var(--leading-tight);
     text-wrap: balance;
+    max-inline-size: 100%;
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
   .pager__question { color: var(--ink-muted); font-size: var(--text-md); }
 

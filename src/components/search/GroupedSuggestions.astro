@@ -23,6 +23,8 @@
    Reduced motion: l’entrata dei gruppi collassa allo stato finale.
    ───────────────────────────────────────────────────────────── */
 
+import { listChapters } from '../bookindex/chapterData';
+
 interface Props {
   locale?: 'it' | 'en';
 }
@@ -52,21 +54,19 @@ const COPY = {
 } as const;
 const c = COPY[locale];
 
-/* Pool statico con tipo. L’ordine dei gruppi è fisso (capitoli,
+/* Pool statico con tipo: un campione di capitoli veri, alcuni dei loro
+   tag, tre persone inventate. L’ordine dei gruppi è fisso (capitoli,
    tag, persone): la gerarchia non deve ballare a ogni query. */
+const sample = (await listChapters(locale)).filter((ch) =>
+  ['05', '06', '09', '22'].includes(ch.number),
+);
 const DATA = [
-  { type: 'chapter', text: 'Anatomia di un toggle' },
-  { type: 'chapter', text: 'La ricerca as-you-type' },
-  { type: 'chapter', text: 'Lo scroll che racconta' },
-  { type: 'chapter', text: 'I numeri che non sussultano' },
-  { type: 'tag', text: 'toggle' },
-  { type: 'tag', text: 'motion' },
-  { type: 'tag', text: 'accessibilità' },
-  { type: 'tag', text: 'interazione' },
+  ...sample.map((ch) => ({ type: 'chapter', text: ch.title })),
+  ...[...new Set(sample.flatMap((ch) => ch.tags))].map((text) => ({ type: 'tag', text })),
   { type: 'person', text: 'Anna Bianchi' },
   { type: 'person', text: 'Marco Anatra' },
   { type: 'person', text: 'Giulia Motta' },
-] as const;
+];
 ---
 
 <div class="grp">
@@ -134,7 +134,6 @@ const DATA = [
   .grp__input::placeholder { color: var(--ink-subtle); opacity: 1; }
   .grp__input:hover { border-color: var(--border-strong); }
   .grp__input:focus-visible {
-    outline: none;
     border-color: var(--accent);
     box-shadow: var(--halo-focus);
   }
@@ -203,6 +202,11 @@ const DATA = [
   @media (prefers-reduced-motion: reduce) {
     .grp__group { animation: none; }
   }
+
+  /* Le regole di lista del testo del capitolo non valgono per la demo */
+  .grp .grp__listbox[class],
+  .grp .grp__options[class] { margin-block-end: 0; padding-inline-start: 0; }
+  .grp .grp__listbox[class] li { margin-block-end: 0; }
 </style>
 
 <script>
@@ -210,7 +214,7 @@ const DATA = [
   type Groups = Record<string, string>;
 
   const fold = (s: string) =>
-    s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+    s.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/’/g, '\'').toLowerCase();
 
   function bind() {
     document.querySelectorAll<HTMLElement>('.grp').forEach((root) => {
@@ -271,6 +275,8 @@ const DATA = [
 
           const ul = document.createElement('ul');
           ul.className = 'grp__options';
+          // Solo impaginazione: il gruppo contiene direttamente le option.
+          ul.setAttribute('role', 'presentation');
           for (const r of rows) {
             const opt = document.createElement('li');
             opt.className = 'grp__option';

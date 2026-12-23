@@ -4,6 +4,7 @@ translationKey: "chapter-17"
 number: "17"
 title: "La citazione"
 excerpt: "Dare la parola a un altro sembra questione di due virgolette. Ma quali virgolette, in che lingua, con quale fonte, e con quanta enfasi: ogni scelta cambia chi sta parlando, e quanto ci si fida di lui."
+seoDescription: "Dare la parola a un altro non è solo due virgolette: quali, in che lingua, con quale fonte e quanta enfasi cambia chi sta parlando."
 date: "31 luglio 2026"
 releaseDate: "2026-07-31"
 readMinutes: 10
@@ -30,7 +31,7 @@ Il primo non è nemmeno una citazione vera, ed è il fraintendimento più comune
 <Demo title="Pull quote tipografico · fuori griglia, virgoletta sporgente" tag="17.a">
   <PullQuoteType locale="it" />
   <div slot="note">
-    <p>È grande, esce dalla colonna di prosa, e la virgoletta d’apertura <em>sporge</em> oltre il margine sinistro (<code>hanging punctuation</code> fatta a mano con un margine negativo): così il bordo del testo resta otticamente dritto invece di sembrare rientrato. È il dettaglio che separa un pull quote <em>composto</em> da uno semplicemente incollato. Niente <code>&lt;blockquote&gt;</code> qui, ed è una scelta semantica precisa: non è parola di un altro, è materiale editoriale interno — usarne uno sarebbe mentire allo screen reader.</p>
+    <p>È grande, esce dalla colonna di prosa, e la virgoletta d’apertura <em>sporge</em> oltre il margine sinistro (<code>hanging-punctuation</code> fatta a mano con un margine negativo): così il bordo del testo resta otticamente dritto invece di sembrare rientrato. È il dettaglio che separa un pull quote <em>composto</em> da uno semplicemente incollato. Niente <code>&lt;blockquote&gt;</code> qui, ed è una scelta semantica precisa: non è parola di un altro, è materiale editoriale interno — usarne uno sarebbe mentire allo screen reader.</p>
     <p>La virgoletta enorme è <code>aria-hidden</code>: è puro ornamento, e il testo si legge benissimo senza. Il colore d’accento è il <em>secondo</em> segnale, non il primo — la scala e la posizione sporgente dicono già «citazione» a chi non distingue i colori. E niente motion: un pull quote si presenta fermo, non si anima. Serve a far respirare la lettura, non a chiedere attenzione.</p>
   </div>
 </Demo>
@@ -42,7 +43,7 @@ Qui si dà la parola a un altro per davvero, e la semantica conta fino all’ult
 <Demo title="Blockquote con attribuzione · cite per l’opera, non per chi parla" tag="17.b">
   <BlockquoteCited locale="it" />
   <div slot="note">
-    <p>Il <code>&lt;blockquote&gt;</code> contiene la sola frase di Saint-Exupéry; l’«— Antoine de Saint-Exupéry, <em>Terra degli uomini</em>» vive in un <code>&lt;figcaption&gt;</code> fuori dal blocco, perché non è una cosa che <em>lui</em> ha detto: è il nostro commento su chi l’ha detta. E l’errore più diffuso lo evitiamo qui: <code>&lt;cite&gt;</code> avvolge il <em>titolo dell’opera</em>, non il nome della persona — per questo il titolo è in corsivo e il nome no. L’<code>cite="URL"</code> sul blockquote dà la fonte leggibile dalla macchina, invisibile ma onesta verso chi legge il markup.</p>
+    <p>Il <code>&lt;blockquote&gt;</code> contiene la sola frase di Saint-Exupéry; l’«— Antoine de Saint-Exupéry, <em>Terra degli uomini</em>» vive in un <code>&lt;figcaption&gt;</code> fuori dal blocco, perché non è una cosa che <em>lui</em> ha detto: è il nostro commento su chi l’ha detta. E l’errore più diffuso lo evitiamo qui: <code>&lt;cite&gt;</code> avvolge il <em>titolo dell’opera</em>, non il nome della persona — per questo il titolo è in corsivo e il nome no. L’attributo <code>{'cite="URL"'}</code> sul blockquote dà la fonte leggibile dalla macchina, invisibile ma onesta verso chi legge il markup.</p>
     <p>Il filetto a sinistra è il segno «questo è di un altro»: forma più colore, mai colore da solo, così chi non vede l’accento legge comunque il rientro e la barra. Le virgolette attorno alla frase non sono scritte a mano nel testo — le mette il CSS via <code>quotes</code> e <code>open-quote</code>/<code>close-quote</code>, coerenti con la lingua del blocco. Scriverle a mano sarebbe il modo più sicuro di sbagliarle quando cambia la lingua.</p>
   </div>
 </Demo>
@@ -54,8 +55,8 @@ Citare dentro una frase sembra il caso più semplice, e nasconde due raffinatezz
 <Demo title="Citazione inline · virgolette annidate, consapevoli della lingua" tag="17.c">
   <InlineQuote locale="it" />
   <div slot="note">
-    <p>Una <code>&lt;q&gt;</code> dentro un’altra <code>&lt;q&gt;</code>: il browser mette i segni da solo e usa <em>automaticamente</em> il livello giusto — in italiano i caporali «» al primo livello e le curve singole ‘’ al secondo. Non scriviamo una sola virgoletta nel markup: le risolve il CSS dalla proprietà <code>quotes</code>. Provare a comporle a mano sarebbe l’errore garantito, perché l’annidamento corretto va calcolato, non indovinato.</p>
-    <p>E qui sta il bug silenzioso più comune: <em>quali</em> segni metta <code>&lt;q&gt;</code> dipende dalla lingua dichiarata. Senza il <code>lang</code> giusto, il browser userebbe la sua convenzione di default — spesso quella inglese «”», anche su testo italiano. Qui il blocco porta <code>lang="it"</code> e la proprietà <code>quotes</code> con i caporali fuori e le curve dentro; la versione inglese cambia in doppie curve fuori, singole dentro. La convenzione cambia con la lingua, e fingere che sia universale è il primo errore.</p>
+    <p>Una <code>&lt;q&gt;</code> dentro un’altra <code>&lt;q&gt;</code>: il browser mette i segni da solo e usa <em>automaticamente</em> il livello giusto — in italiano i caporali «» al primo livello e le doppie curve “” al secondo. Non scriviamo una sola virgoletta nel markup: le risolve il CSS dalla proprietà <code>quotes</code>. Provare a comporle a mano sarebbe l’errore garantito, perché l’annidamento corretto va calcolato, non indovinato.</p>
+    <p>E qui sta il bug silenzioso più comune: <em>quali</em> segni metta <code>&lt;q&gt;</code> dipende dalla lingua dichiarata. Senza il <code>lang</code> giusto, il browser userebbe la sua convenzione di default — spesso quella inglese «“ ”», anche su testo italiano. Qui il blocco porta <code>{'lang="it"'}</code> e la proprietà <code>quotes</code> con i caporali fuori e le curve dentro; la versione inglese cambia in doppie curve fuori, singole dentro. La convenzione cambia con la lingua, e fingere che sia universale è il primo errore.</p>
   </div>
 </Demo>
 
@@ -66,7 +67,7 @@ Quando una citazione deve aprire qualcosa — un capitolo, una sezione, un momen
 <Demo title="Citazione con capolettera · initial-letter + fallback first-letter" tag="17.d">
   <DropCapQuote locale="it" />
   <div slot="note">
-    <p>La proprietà <em>giusta</em> è <code>initial-letter: 3</code>: dice «questa lettera vale tre righe» e il browser calcola da solo l’affondamento e l’allineamento alla baseline. Ha supporto reale soprattutto su Safari. Per tutti gli altri c’è il <em>fallback</em> universale, <code>::first-letter</code> con <code>float</code> e una scala grande: meno preciso sulla baseline, ma robusto ovunque. Dove <code>initial-letter</code> è supportata vince via <code>@supports</code>, altrove regge il float. Miglioramento progressivo, non una promessa che il browser non può mantenere.</p>
+    <p>La proprietà <em>giusta</em> è <code>initial-letter: 3</code>: dice «questa lettera vale tre righe» e il browser calcola da solo l’affondamento e l’allineamento alla baseline. È supportata da Chrome, Edge e Safari (quest’ultimo con il prefisso -webkit-), non ancora da Firefox. Per tutti gli altri c’è il <em>fallback</em> universale, <code>::first-letter</code> con <code>float</code> e una scala grande: meno preciso sulla baseline, ma robusto ovunque. Dove <code>initial-letter</code> è supportata vince via <code>@supports</code>, altrove regge il float. Miglioramento progressivo, non una promessa che il browser non può mantenere.</p>
     <p>Resta un <code>&lt;blockquote&gt;</code> vero, con la fonte in <code>&lt;cite&gt;</code>: il capolettera è vestito, non semantica. Per questo la lettera ingrandita è ancora <em>dentro</em> il testo, non un glifo separato: lo screen reader legge «Mentre», parola intera, non «M» seguita da «entre». È la stessa disciplina di tutto il playground — l’effetto visivo non deve mai rompere quello che il controllo, o qui il testo, significa davvero.</p>
   </div>
 </Demo>

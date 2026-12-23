@@ -4,6 +4,7 @@ translationKey: "chapter-20"
 number: "20"
 title: "Images in editorial design"
 excerpt: "An image sometimes carries information and sometimes is only breath, and almost all the work is in not confusing the two: where the photo says something you annotate it and open it, where it just lets the page breathe you leave it silent."
+seoDescription: "An image sometimes carries information and sometimes is only breath: where it says something you annotate and open it, elsewhere you leave it silent."
 date: "August 21, 2026"
 releaseDate: "2026-08-21"
 readMinutes: 11
@@ -55,7 +56,7 @@ When a detail needs a close look you need a lightbox. But an honest lightbox doe
   <HonestLightbox locale="en" />
   <div slot="note">
     <p>On click, the thumbnail isn't replaced by a modal: it <em>becomes</em> the large image. We do it with the View Transitions API — the same <code>view-transition-name</code> on the thumbnail and on the full-screen image, and the browser interpolates the morph between the two positions. The box it lands in is a native <code>&lt;dialog&gt;</code>, which hands over the focus trap and <kbd>Esc</kbd> to close for free. On closing, the morph runs backwards: the window becomes a thumbnail again, the eye walks it back to where it was.</p>
-    <p>The morph is a <em>progressive enhancement</em>, not a requirement: where the API is missing, or under reduced motion, the dialog opens anyway — only without the growth, with a measured fade (entrance ~280ms, a faster exit, because things leave more quickly than they enter). Same final state, with or without the journey. And above it all is the detail that's always forgotten: on closing, the focus <strong>returns to the button</strong> that opened the lightbox, it isn't lost at the top of the document. Opening something is half the work; putting attention back when you close is the other half.</p>
+    <p>The morph is a <em>progressive enhancement</em>, not a requirement: where the API is missing the dialog opens anyway, without the growth but with a measured fade (entrance ~280ms, a faster exit, because things leave more quickly than they enter); under reduced motion it opens instantly. Same final state, with or without the journey. And above it all is the detail that's always forgotten: on closing, the focus <strong>returns to the button</strong> that opened the lightbox, it isn't lost at the top of the document. Opening something is half the work; putting attention back when you close is the other half.</p>
   </div>
 </Demo>
 
@@ -66,7 +67,7 @@ Sometimes the caption is a *story*, not a note: the why behind the shot, nice to
 <Demo title="Caption that reveals · on hover and on focus, never hover-only" tag="20.d">
   <FigureCaptionHover locale="en" />
   <div slot="note">
-    <p>The distinction that saves everything is between "hidden from the eyes" and "hidden from accessibility". Here the caption is hidden <em>visually</em> — <code>opacity</code> and <code>transform</code>, never <code>display:none</code> or <code>visibility:hidden</code> — so it stays in the DOM and the screen reader always reads it, hover or not. It reappears in three ways, not one: on mouse-over, on <code>:focus-within</code> (you enter the figure with the keyboard and the story shows), and with an explicit button that opens it and keeps it open — the only way that truly works on touch, where hover doesn't exist.</p>
+    <p>The distinction that saves everything is between "hidden from the eyes" and "hidden from accessibility". Here the caption is hidden <em>visually</em> — <code>opacity</code> and <code>transform</code>, never <code>display:none</code> or <code>visibility:hidden</code> — so it stays in the DOM and the screen reader always reads it, hover or not. It reappears in three ways, not one: on mouse-over, on keyboard focus (you <kbd>Tab</kbd> to the button and the story shows), and with an explicit button that opens it and keeps it open — the only way that truly works on touch, where hover doesn't exist.</p>
     <p>That button isn't redundancy: it's <em>the</em> accessible way, with hover and focus as extra conveniences for those who can use them. It carries <code>aria-expanded</code> saying whether the story is open, and the label switches between "show" and "hide" so the state is legible even without seeing the animation. The rule, identical to the rest of the playground: a graceful effect can't take information away from anyone. If the story lives only in hover, for half the people it simply doesn't exist.</p>
   </div>
 </Demo>

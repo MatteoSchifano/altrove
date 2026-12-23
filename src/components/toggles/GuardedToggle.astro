@@ -11,8 +11,8 @@
    accidentale lì non è un fastidio, è un danno. La risposta non è
    un modal ("Sei sicuro?" che si clicca via senza leggere): è
    rendere il gesto *fisicamente* deliberato. Tieni premuto finché
-   l'anello si chiude — circa 700ms — e solo allora commuta. Molli
-   prima, non succede nulla.
+   l'anello si chiude — circa 700ms — e allora commuta. Molli
+   prima col puntatore, non succede nulla.
 
    La regola di onestà che tiene insieme tutto: l'attrito si mette
    *solo dove la conseguenza è reale*, e *solo nella direzione
@@ -28,6 +28,12 @@
    non decorazione: resta anche sotto prefers-reduced-motion, perché
    dice quanto manca. Quel che si toglie, con reduced motion, è solo
    il viaggio del thumb (collassa istantaneo allo stato finale).
+
+   Chi attiva con un lettore di schermo o un comando a interruttore
+   non può "tenere premuto": arriva solo un click sintetico. E chi usa
+   la tastiera può non riuscire a tenere giù un tasto. Per loro la
+   deliberazione è in due passi: il primo tocco arma e lo annuncia, il
+   secondo conferma.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -42,6 +48,7 @@ const COPY = {
     onHint: 'Attiva — il sito è offline. Tocca per spegnere.',
     on: 'Attiva',
     off: 'Spenta',
+    confirmHint: 'Attiva di nuovo per confermare.',
   },
   en: {
     label: 'Maintenance mode',
@@ -49,6 +56,7 @@ const COPY = {
     onHint: 'On — the site is offline. Tap to turn off.',
     on: 'On',
     off: 'Off',
+    confirmHint: 'Activate again to confirm.',
   },
 } as const;
 const c = COPY[locale];
@@ -57,7 +65,7 @@ const c = COPY[locale];
 <div class="guard" style="--hold-ms: 700ms;">
   <span class="guard__copy">
     <span class="guard__label" id="guard-label">{c.label}</span>
-    <span class="guard__hint" aria-live="polite">{c.holdHint}</span>
+    <span class="guard__hint" id="guard-hint" aria-live="polite">{c.holdHint}</span>
   </span>
 
   <button
@@ -66,11 +74,12 @@ const c = COPY[locale];
     role="switch"
     aria-checked="false"
     aria-labelledby="guard-label"
-    aria-describedby="guard-label"
+    aria-describedby="guard-hint"
     data-on={c.on}
     data-off={c.off}
     data-hint-hold={c.holdHint}
     data-hint-on={c.onHint}
+    data-hint-confirm={c.confirmHint}
   >
     <span class="guard__track" aria-hidden="true">
       <span class="guard__thumb">
@@ -91,6 +100,7 @@ const c = COPY[locale];
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: var(--space-md);
     padding: var(--space-sm) var(--space-md);
     border-radius: var(--radius-lg);
@@ -98,7 +108,7 @@ const c = COPY[locale];
     border: 1px solid var(--border);
   }
 
-  .guard__copy { display: flex; flex-direction: column; gap: 0.15rem; }
+  .guard__copy { flex: 1 1 11rem; min-inline-size: 0; display: flex; flex-direction: column; gap: 0.15rem; }
   .guard__label {
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
@@ -118,8 +128,8 @@ const c = COPY[locale];
     cursor: pointer;
     flex-shrink: 0;
     touch-action: none; /* la pressione lunga non deve scrollare */
+    border-radius: var(--radius-pill);
   }
-  .guard__switch:focus-visible { outline: none; }
   .guard__switch:focus-visible .guard__track { box-shadow: var(--halo-focus); }
 
   .guard__track {
@@ -127,7 +137,7 @@ const c = COPY[locale];
     inline-size: 3rem;
     block-size: 1.7rem;
     border-radius: var(--radius-pill);
-    background-color: var(--border-strong);
+    background-color: var(--control-border);
     transition: background-color var(--dur-normal) var(--ease-out-soft);
   }
 
@@ -226,13 +236,24 @@ const c = COPY[locale];
       const off = sw.dataset.off ?? 'Off';
       const hintHold = sw.dataset.hintHold ?? '';
       const hintOn = sw.dataset.hintOn ?? '';
+      const hintConfirm = sw.dataset.hintConfirm ?? '';
 
       let holding = false;
       let timer: number | null = null;
+      let armed = false; // attivazione assistiva: primo passo fatto
+      let turnedOffAt = -1000;
 
       const isOn = () => sw.getAttribute('aria-checked') === 'true';
 
+      const disarm = () => {
+        if (!armed) return;
+        armed = false;
+        if (hint && !isOn()) hint.textContent = hintHold;
+      };
+
       const reflect = (next: boolean) => {
+        armed = false;
+        if (!next) turnedOffAt = performance.now();
         sw.setAttribute('aria-checked', String(next));
         if (state) state.textContent = next ? on : off;
         if (hint) hint.textContent = next ? hintOn : hintHold;
@@ -244,6 +265,13 @@ const c = COPY[locale];
         holding = false;
         if (timer != null) { clearTimeout(timer); timer = null; }
         delete sw.dataset.holding;
+      };
+
+      // Doppio passo: prima si arma e si chiede conferma, poi si commuta.
+      const assistedStep = () => {
+        if (armed) { reflect(true); return; }
+        armed = true;
+        if (hint) hint.textContent = hintConfirm;
       };
 
       const startHold = () => {
@@ -274,12 +302,31 @@ const c = COPY[locale];
         }
       });
       sw.addEventListener('keyup', (e) => {
-        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); cancelHold(); }
+        if (e.key !== ' ' && e.key !== 'Enter') return;
+        e.preventDefault();
+        if (!holding) return; // pressione completa, o spegnimento
+        // Rilascio anticipato: chi non può tenere premuto ha il doppio passo
+        // (WCAG 2.1.1, la tastiera non può dipendere dal tempo di pressione).
+        cancelHold();
+        assistedStep();
       });
 
-      // Il click nativo (Spazio/Invio/tap) non deve commutare da solo:
-      // la commutazione passa solo dalla pressione prolungata.
-      sw.addEventListener('click', (e) => e.preventDefault());
+      // Se il focus se ne va, la pressione (o la conferma) decade.
+      sw.addEventListener('blur', () => { cancelHold(); disarm(); });
+
+      // Il click da puntatore non commuta: serve la pressione prolungata.
+      // La tastiera è gestita da keydown/keyup. detail === 0 è un click
+      // sintetico (lettore di schermo, comando a interruttore): lì vale il
+      // doppio passo.
+      sw.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (e.detail !== 0) return;
+        // lo stesso gesto ha già spento via pointerdown: non riarmare
+        if (performance.now() - turnedOffAt < 500) return;
+        cancelHold();
+        if (isOn()) { reflect(false); return; }
+        assistedStep();
+      });
     });
   }
 

@@ -39,12 +39,16 @@
   /* Bordi */
   --border:        light-dark(oklch(0.90 0.005 var(--hue-warm)), oklch(0.28 0.008 var(--hue-warm)));
   --border-strong: light-dark(oklch(0.78 0.006 var(--hue-warm)), oklch(0.40 0.010 var(--hue-warm)));
+  /* Contorno o binario che identifica un controllo (switch spento, checkbox
+     vuota): WCAG 1.4.11 chiede ≥ 3:1 su tutte le superfici. */
+  --control-border: light-dark(oklch(0.60 0.010 var(--hue-warm)), oklch(0.58 0.010 var(--hue-warm)));
 
   /* Accent — usare con parsimonia, è la voce del marchio */
   --accent:      light-dark(oklch(0.64 0.17 var(--hue-accent)), oklch(0.74 0.16 var(--hue-accent)));
   --accent-ink:  light-dark(oklch(0.40 0.16 var(--hue-accent)), oklch(0.85 0.12 var(--hue-accent)));
   --accent-soft: light-dark(oklch(0.95 0.04 var(--hue-accent)), oklch(0.30 0.07 var(--hue-accent)));
-  --accent-on:   light-dark(oklch(0.99 0.005 var(--hue-accent)), oklch(0.18 0.02 var(--hue-accent)));
+  /* Inchiostro scuro sull'accent in entrambi i temi: il bianco si fermava a 3.5:1. */
+  --accent-on:   oklch(0.18 0.02 var(--hue-accent));
 
   /* ═══════════ TIPOGRAFIA ═══════════ */
   --font-sans:    'Epilogue Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -166,10 +170,10 @@
   /* Spring preset (per Motion library — JS, non CSS) */
   /* Esposti come custom property per documentazione, da leggere via JS:
      getComputedStyle(root).getPropertyValue('--spring-gentle') */
-  --spring-subtle:     '{ "type": "spring", "stiffness": 220, "damping": 28 }';
-  --spring-gentle:     '{ "type": "spring", "stiffness": 170, "damping": 22 }';
-  --spring-snappy:     '{ "type": "spring", "stiffness": 380, "damping": 28 }';
-  --spring-expressive: '{ "type": "spring", "stiffness": 260, "damping": 18 }';
+  --spring-subtle:     '{ "type": "spring", "stiffness": 220, "damping": 28, "mass": 0.8 }';
+  --spring-gentle:     '{ "type": "spring", "stiffness": 170, "damping": 22, "mass": 0.9 }';
+  --spring-snappy:     '{ "type": "spring", "stiffness": 380, "damping": 28, "mass": 0.7 }';
+  --spring-expressive: '{ "type": "spring", "stiffness": 260, "damping": 18, "mass": 0.8 }';
 
   /* ═══════════ LAYOUT ═══════════ */
   --max-content: 82rem;

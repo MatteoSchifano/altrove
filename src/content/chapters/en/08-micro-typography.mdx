@@ -4,6 +4,7 @@ translationKey: "chapter-08"
 number: "08"
 title: "Micro-typography"
 excerpt: "Almost everything in an interface is text. And text has a thousand small decisions — the quote mark that curls, the title that leaves no word alone, the line that lasts just long enough — that decide whether the page breathes or holds its breath."
+seoDescription: "Almost everything in an interface is text: the quote mark that curls, the title that leaves no word alone, the line that lasts just long enough."
 date: "May 29, 2026"
 releaseDate: "2026-05-29"
 readMinutes: 12
@@ -31,7 +32,7 @@ The keyboard lies: it gives you a single mark for several different jobs. The st
 <Demo title="Typographic punctuation · language-aware" tag="08.a">
   <SmartPunctuation locale="en" />
   <div slot="note">
-    <p>Type on the left "the rough way" — with straight quotes, double hyphens, three dots — and read the typeset version on the right. The rules are few and honest: <code>...</code> becomes <code>…</code>, <code>--</code> becomes an en dash and <code>---</code> an em dash, an apostrophe between two letters curls into <code>’</code>. Double quotes alternate open/close, and here's the bilingual part: in English they become double curly quotes (<em>"​"</em>), in Italian the guillemets (<em>«»</em>) — because the convention changes with the language, and pretending it's universal is the first mistake.</p>
+    <p>Type on the left "the rough way" — with straight quotes, double hyphens, three dots — and read the typeset version on the right. The rules are few and honest: <code>{"..."}</code> becomes <code>…</code>, <code>{"--"}</code> becomes an en dash and <code>{"---"}</code> an em dash, an apostrophe between two letters curls into <code>’</code>. Double quotes alternate open/close, and here's the bilingual part: in English they become double curly quotes (<em>“​”</em>), in Italian the guillemets (<em>«»</em>) — because the convention changes with the language, and pretending it's universal is the first mistake.</p>
     <p>The typeset sample carries <code>hanging-punctuation: first last</code>: the opening quote "hangs" past the margin, so the left edge of the text stays optically straight instead of looking indented. It only has real support in Safari — and that's perfectly fine: where it isn't supported, the text stays typeset, it just doesn't hang. That's the difference between a progressive enhancement and a promise the browser can't keep.</p>
   </div>
 </Demo>
@@ -67,7 +68,7 @@ A variable font has a continuous weight axis — Epilogue runs from 100 to 900 �
 <Demo title="Variable weight compensated per size" tag="08.d">
   <WeightForSize locale="en" />
   <div slot="note">
-    <p>With the switch off, the title, body and caption all use the same weight (500): watch the title look heavy and a little crude, and the caption thin, almost faded. Switch it on and each size takes its compensated weight — title at 380, body at 460, caption at 540 — via <code>font-variation-settings: 'wght'</code>. The "typographic colour", the average grey the text leaves on the page, becomes even across the three sizes. It's something you feel before you see it.</p>
+    <p>With the switch off, the title, body and caption all use the same weight (500): watch the title look heavy and a little crude, and the caption thin, almost faded. Switch it on and each size takes its compensated weight — title at 380, body at 460, caption at 540 — via <code>{"font-variation-settings: 'wght'"}</code>. The "typographic colour", the average grey the text leaves on the page, becomes even across the three sizes. It's something you feel before you see it.</p>
     <p>It's the kind of finishing that separates typography "just placed there" from typography that's *tuned*. It once required three different cuts of the same typeface (display, text, caption): weights drawn on purpose for each size. Today the variable axis gives it for free, as long as you remember that weight isn't an absolute value but a function of size. The transition between the two states uses the token durations, so with <code>prefers-reduced-motion</code> it switches cleanly, with no morphing.</p>
   </div>
 </Demo>
@@ -76,10 +77,10 @@ A variable font has a continuous weight axis — Epilogue runs from 100 to 900 �
 
 Typography begins long before the choice of typeface: it begins with how long a line is. The "measure" — the number of characters per line — is perhaps the decision that most affects the readability of a long text, and almost no one sets it deliberately. Too long, and the eye struggles to find the start of the next line. Too short, and the constant line breaks shatter the rhythm. The comfortable zone for continuous reading sits between roughly 45 and 75 characters.
 
-<Demo title="Measure in ch · 45–75 is the cozy zone" tag="08.e">
+<Demo title="Measure in ch · 45–75 characters is the cozy zone" tag="08.e">
   <TheMeasure locale="en" />
   <div slot="note">
-    <p>Drag the slider and watch where the text stops being comfortable. The measure is counted in <code>ch</code>, the unit that equals the width of the current font's "0": saying <code>max-inline-size: 64ch</code> means "about 64 characters per line", whatever the font size. It's far more robust than a width in pixels, which changes meaning the moment the text size does. The value in ch is shown with <code>tabular-nums</code>, so it doesn't jitter from 9 to 10 — the lesson of chapter 06.</p>
+    <p>Drag the slider and watch where the text stops being comfortable. The measure is counted in <code>ch</code>, the unit that equals the width of the current font's "0": saying <code>max-inline-size: 64ch</code> means "the width of 64 zeros", which in prose is about 70–75 characters, whatever the font size. It's far more robust than a width in pixels, which changes meaning the moment the text size does. The value in ch is shown with <code>tabular-nums</code>, so it doesn't jitter from 61 to 68 — the lesson of chapter 06.</p>
     <p>Two honest details. First: the leading is tied to the measure — longer lines get a touch more line-height, because the eye needs more help finding the next line when the horizontal jump is wide. Second: the verdict "cozy / too tight / too wide" uses a sober grey out of zone, not an alarm red. The right measure is a <em>range</em>, not a law: 44 characters aren't an error, just a little tight. The system advises, it doesn't scold.</p>
   </div>
 </Demo>
@@ -92,7 +93,7 @@ The last mark is the most misunderstood: justified text. Aligning both margins s
   <HonestHyphenation locale="en" />
   <div slot="note">
     <p>Two switches on the same paragraph. Turn on only <em>Justified</em> and watch the spaces dilate on a narrow measure. Add <em>Hyphenation</em> (<code>hyphens: auto</code>) and the words break where the language allows: the spaces become regular again, the grey of the text grows even. Justification and hyphenation are a pair — the first alone, on narrow columns, does more damage than elegance.</p>
-    <p>And here's the honest point, the most common typographic bug on the web: <code>hyphens: auto</code> works <em>only</em> if the element declares its language with the <code>lang</code> attribute. Without it, the browser doesn't know which hyphenation dictionary to use and simply doesn't hyphenate — silently, with no error. Here the paragraph carries <code>lang="en"</code>, always. And the default position across the whole playground stays ragged right: an uneven right margin with clean spaces is almost always more readable than forced justification.</p>
+    <p>And here's the honest point, the most common typographic bug on the web: <code>hyphens: auto</code> works <em>only</em> if the element declares its language with the <code>lang</code> attribute. Without it, the browser doesn't know which hyphenation dictionary to use and simply doesn't hyphenate — silently, with no error. Here the paragraph carries <code>{'lang="en"'}</code>, always. And the default position across the whole playground stays ragged right: an uneven right margin with clean spaces is almost always more readable than forced justification.</p>
   </div>
 </Demo>
 

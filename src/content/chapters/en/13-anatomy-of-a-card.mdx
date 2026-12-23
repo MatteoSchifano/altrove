@@ -3,7 +3,8 @@ lang: "en"
 translationKey: "chapter-13"
 number: "13"
 title: "The anatomy of a card"
-excerpt: "A card looks like the most innocent component on the web: a rectangle with a border. But that rectangle has to say what order to read in, where you click, how much is underneath, and what's honest to count. Five cards, five different crafts hidden in the same shape."
+excerpt: "A card looks like the most innocent component on the web: a rectangle with a border. But that rectangle has to say what order to read in, where you click, how much is underneath, and what’s honest to count. Five cards, five different crafts hidden in the same shape."
+seoDescription: "A card looks innocent, but it has to say what order to read in, where you click and how much is underneath. Five crafts in one shape."
 date: "July 3, 2026"
 releaseDate: "2026-07-03"
 readMinutes: 11
@@ -30,7 +31,7 @@ The first is the most classic: image, eyebrow, title, lede. It looks like mere l
 <Demo title="Editorial card · hierarchy and derived state with :has()" tag="13.a">
   <EditorialCard locale="en" />
   <div slot="note">
-    <p>The image isn't a file: it's a gradient placeholder with a fixed <code>aspect-ratio</code>. The difference isn't aesthetic, it's honesty toward the layout: the image's <em>shape</em> exists before its content, so when the real photo arrives it won't shove the title down mid-read — none of that sudden jump (the infamous <em>layout shift</em>) that makes you lose your place. Above it, the hierarchy is explicit: a monospaced small-caps eyebrow, a title that carries weight, a lede that explains. The eye knows at once where to start.</p>
+    <p>The image isn't a file: it's a gradient placeholder with a fixed <code>aspect-ratio</code>. The difference isn't aesthetic, it's honesty toward the layout: the image's <em>shape</em> exists before its content, so when the real photo arrives it won't shove the title down mid-read — none of that sudden jump (the infamous <em>layout shift</em>) that makes you lose your place. Above it, the hierarchy is explicit: a monospaced uppercase eyebrow, a title that carries weight, a lede that explains. The eye knows at once where to start.</p>
     <p>The hover state is <em>derived</em>, not glued on. Instead of tying the effect to “<code>:hover</code> on the title” or “<code>:hover</code> on the image” — which would light up in pieces — the card uses <code>:has(.link:hover)</code>: “if you contain the link the pointer is on, light up as a whole.” Title, arrow and border react together, because the card is the target, not its disconnected parts. And with <code>prefers-reduced-motion</code> the transitions collapse: the lighting stays, the journey doesn't.</p>
   </div>
 </Demo>
@@ -39,7 +40,7 @@ The first is the most classic: image, eyebrow, title, lede. It looks like mere l
 
 A card can also just state a figure. When it does, the number is the protagonist — and how it enters the scene is a small test of honesty.
 
-<Demo title="Stat card · honest count-up, data that doesn't inflate" tag="13.b">
+<Demo title="Stat card · honest count-up, data that doesn’t inflate" tag="13.b">
   <StatCard locale="en" />
   <div slot="note">
     <p>The number climbs from zero to the real value when the card enters the viewport: once only, with <em>out</em> easing — fast at the start, calm at the arrival — in about 900ms. Never <em>in-out</em>, which reads as hesitant; never re-animate if the user scrolls away and back. The digits use <code>tabular-nums</code>: they all share the same width, so as they rise they don't flinch and a column of numbers doesn't dance. The count-up gives the figure a moment on stage, it doesn't turn it into a show.</p>
@@ -54,8 +55,8 @@ Third: the action card, the kind in a list of documents or files. We want the wh
 <Demo title="Quick action card · stretched-link and reachable sub-actions" tag="13.c">
   <QuickActionCard locale="en" />
   <div slot="note">
-    <p>The temptation is to wrap the whole card in an <code>&lt;a&gt;</code>. It breaks two things: the text no longer selects, and every sub-action ends up nested inside a link — invalid and inaccessible. The honest technique is the <em>stretched-link</em>: a normal <code>&lt;a&gt;</code> on the title, with an <code>::after</code> that stretches to cover the card. A click on the empty space lands on the link; the text stays selectable, because the overlay is a pseudo-element, not the text. A clickable card that doesn't stop you from copying its name.</p>
-    <p>The sub-actions — share, more options — rise above the overlay with <code>position: relative</code> and <code>z-index</code>: they sit <em>in front of</em> the link that covers everything, so they stay clickable and tabbable. Each is a real <code>&lt;button&gt;</code> with its own <code>aria-label</code>, not a fake button. The rule: one big target for the main action, small independent targets for the secondary ones, and neither eating the other. No JS: it's all browser state.</p>
+    <p>The temptation is to wrap the whole card in an <code>&lt;a&gt;</code>. It breaks two things: the text no longer selects, and every sub-action ends up nested inside a link — invalid and inaccessible. The honest technique is the <em>stretched-link</em>: a normal <code>&lt;a&gt;</code> on the title, with an <code>::after</code> that stretches to cover the card. A click on the empty space lands on the link; the overlay would cover the text too, though, so the detail lines are raised above it and stay selectable (in exchange, a click there doesn't open the card). A clickable card that doesn't stop you from copying its details.</p>
+    <p>The sub-actions — share, more options — rise above the overlay with <code>position: relative</code> and <code>z-index</code>: they sit <em>in front of</em> the link that covers everything, so they stay clickable and tabbable. Each is a real <code>&lt;button&gt;</code> with its own <code>aria-label</code>, not a fake button. The rule: one big target for the main action, small independent targets for the secondary ones, and neither eating the other. The technique needs no JS: it's all browser state.</p>
   </div>
 </Demo>
 
@@ -79,12 +80,12 @@ The last isn't one card: it's three, in a stack. A stack says “there's more un
   <CardStack locale="en" />
   <div slot="note">
     <p>Depth comes from shadow, and here the shadow is built in OKLCH with <code>color-mix</code> on the accent: a warm, perceptually uniform tint, not a flat black that muddies. The cards behind are slightly smaller and lower — the perspective says “they're back there” without hiding them. At rest it's a compact stack; on hover or focus it <em>fans out</em>, the cards opening like a lectern just enough to say “there are three, distinct.” Not a deck exploding: a measured opening.</p>
-    <p>The delicate point of any stack is accessibility. Each card is a real <code>&lt;a&gt;</code>, in the flow, in reading order: the fan is only a <code>transform</code>, it doesn't touch the tab order, so no card stays buried and unreachable. And when a card receives focus the stack opens on its own — <code>:focus-within</code> — because the focused card shouldn't stay hidden under the others. With <code>prefers-reduced-motion</code> the fan disappears: the stack stays still and ordered, and focus shows in the border, not in the movement. Reachable either way.</p>
+    <p>The delicate point of any stack is accessibility. Each card is a real <code>&lt;a&gt;</code>, in the flow, in reading order: the fan is only a <code>transform</code>, it doesn't touch the tab order, so no card stays buried and unreachable. And when a card receives focus the stack opens on its own — <code>:focus-within</code> — because the focused card shouldn't stay hidden under the others. With <code>prefers-reduced-motion</code> the fan opens without the journey: the cards are simply in place, and focus shows in the border, not in the movement. Reachable either way.</p>
   </div>
 </Demo>
 
 ---
 
-Five cards, one discovery: the rectangle is the least of it. What a card does is declare — the reading order, the boundary of the target, the truth of a number, where the extra detail goes, how much lies under the surface. The editorial card orders, the stat card reports without inflating, the quick-action makes itself fully clickable without stealing your text, the expandable grows instead of tearing, the stack promises depth and keeps it even by keyboard. Border and shadow are the last thing you decide. First comes the question of what, really, this card is saying to whoever looks at it.
+Five cards, one discovery: the rectangle is the least of it. What a card does is declare — the reading order, the boundary of the target, the truth of a number, where the extra detail goes, how much lies under the surface. The editorial card orders, the stat card reports without inflating, the quick-action makes itself clickable without stealing your details, the expandable grows instead of tearing, the stack promises depth and keeps it even by keyboard. Border and shadow are the last thing you decide. First comes the question of what, really, this card is saying to whoever looks at it.
 
 The next chapter leaves the objects you touch and looks at the space between them — emptiness as a design material. *Is the silence in a page drawn, or just left to happen?* How white space stops being absence and becomes rhythm, hierarchy, breath.

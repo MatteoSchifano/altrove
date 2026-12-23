@@ -12,46 +12,81 @@
    è fascinoso ma fragile: a bassa banda, su tastiera o su
    reader, smette di significare.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    scroller: 'Storia scorrevole a due colonne',
+    title: 'Un seme, un albero, un bosco',
+    intro: 'Tre passi, tre stati. Scorri per cambiarli.',
+    art: 'Illustrazione che cambia con lo scorrimento',
+    outro: '(Fine. Torna su per ricominciare.)',
+    chips: ['il seme', 'l’albero', 'il bosco'],
+    steps: [
+      ['Il seme',
+        'Tutto comincia in piccolo. Una proprietà CSS, un evento, una transizione di 200 ms. Nessuna di queste cose, da sola, fa una buona interfaccia.',
+        'Ma è da queste briciole che la qualità si compone: la cura del singolo dettaglio, ripetuta cento volte, è quello che il lettore «sente» senza poterlo nominare.'],
+      ['L’albero',
+        'I componenti si combinano in pattern. Una conferma diventa un’azione, un’azione una rotta, una rotta una sezione. La pagina prende forma — diventa abitabile.',
+        'A questo livello la decisione più importante non è «cosa fa», è «come si comporta quando l’utente sbaglia». L’errore gentile è la firma del progettista.'],
+      ['Il bosco',
+        'Quando i pattern si stratificano, nasce una voce. Non è scelta a tavolino: emerge dalle ripetizioni piccole. Le interfacce che hanno una voce sono quelle che chi le usa riconosce a colpo d’occhio.',
+        'Il bosco non è la somma degli alberi. È quello che resta quando i singoli alberi spariscono — il ritmo, il silenzio, l’aria fra una cosa e l’altra.'],
+    ],
+  },
+  en: {
+    scroller: 'Two-column scrollable story',
+    title: 'A seed, a tree, a forest',
+    intro: 'Three steps, three states. Scroll to change them.',
+    art: 'Illustration that changes as you scroll',
+    outro: '(The end. Scroll back up to start again.)',
+    chips: ['the seed', 'the tree', 'the forest'],
+    steps: [
+      ['The seed',
+        'Everything starts small. A CSS property, an event, a 200 ms transition. None of these things, on its own, makes a good interface.',
+        'But quality is built out of these crumbs: care for the single detail, repeated a hundred times, is what the reader “feels” without being able to name it.'],
+      ['The tree',
+        'Components combine into patterns. A confirmation becomes an action, an action a route, a route a section. The page takes shape — it becomes habitable.',
+        'At this level the most important decision isn’t “what does it do”, it’s “how does it behave when the user gets it wrong”. The gentle error is the designer’s signature.'],
+      ['The forest',
+        'When patterns stack up, a voice is born. It isn’t chosen at a desk: it emerges from small repetitions. Interfaces with a voice are the ones their users recognise at a glance.',
+        'The forest isn’t the sum of the trees. It’s what remains when the single trees disappear — the rhythm, the silence, the air between one thing and another.'],
+    ],
+  },
+} as const;
+const c = COPY[locale];
 ---
 
 <div class="ss">
-  <div class="ss__scroller" data-scroller tabindex="0" aria-label="Storia scrollabile a due colonne">
+  <div class="ss__scroller" data-scroller tabindex="0" role="region" aria-label={c.scroller}>
     <div class="ss__grid">
       <div class="ss__text">
         <header class="ss__intro">
-          <h3>Un seme, un albero, un bosco</h3>
-          <p>Tre passi, tre stati. Scorri per cambiarli.</p>
+          <h3>{c.title}</h3>
+          <p>{c.intro}</p>
         </header>
 
-        <section class="ss__step" data-step="0" data-active>
-          <span class="ss__num tabular">01</span>
-          <h4>Il seme</h4>
-          <p>Tutto comincia in piccolo. Una proprietà CSS, un evento, una transizione di 200 ms. Nessuna di queste cose, da sola, fa una buona interfaccia.</p>
-          <p>Ma è da queste briciole che la qualità si compone: la cura del singolo dettaglio, ripetuta cento volte, è quello che il lettore "sente" senza poterlo nominare.</p>
-        </section>
-
-        <section class="ss__step" data-step="1">
-          <span class="ss__num tabular">02</span>
-          <h4>L'albero</h4>
-          <p>I componenti si combinano in pattern. Una conferma diventa un'azione, un'azione una rotta, una rotta una sezione. La pagina prende forma — diventa abitabile.</p>
-          <p>A questo livello la decisione più importante non è "cosa fa", è "come si comporta quando l'utente sbaglia". L'errore gentile è la firma del progettista.</p>
-        </section>
-
-        <section class="ss__step" data-step="2">
-          <span class="ss__num tabular">03</span>
-          <h4>Il bosco</h4>
-          <p>Quando i pattern si stratificano, nasce una voce. Non è scelta a tavolino: emerge dalle ripetizioni piccole. Le interfacce che hanno una voce sono quelle che chi le usa riconosce a colpo d'occhio.</p>
-          <p>Il bosco non è la somma degli alberi. È quello che resta quando i singoli alberi spariscono — il ritmo, il silenzio, l'aria fra una cosa e l'altra.</p>
-        </section>
+        {c.steps.map(([title, first, second], i) => (
+          <section class="ss__step" data-step={i} data-active={i === 0 ? 'true' : undefined}>
+            <span class="ss__num tabular">{String(i + 1).padStart(2, '0')}</span>
+            <h4>{title}</h4>
+            <p>{first}</p>
+            <p>{second}</p>
+          </section>
+        ))}
 
         <footer class="ss__outro">
-          <p>(Fine. Torna su per ricominciare.)</p>
+          <p>{c.outro}</p>
         </footer>
       </div>
 
       <aside class="ss__panel" aria-hidden="true">
         <div class="ss__art">
-          <svg class="ss__stage-art" viewBox="0 0 120 120" role="img" aria-label="Illustrazione che cambia con lo scorrimento">
+          <svg class="ss__stage-art" viewBox="0 0 120 120" role="img" aria-label={c.art}>
             <!-- terreno comune -->
             <line class="ss__ground" x1="10" y1="100" x2="110" y2="100" stroke="currentColor" stroke-width="0.7" />
 
@@ -86,7 +121,7 @@
             </g>
           </svg>
         </div>
-        <div class="ss__chip tabular" data-chip>01 / 03 · il seme</div>
+        <div class="ss__chip tabular" data-chip data-labels={c.chips.join('|')}>01 / 03 · {c.chips[0]}</div>
       </aside>
     </div>
   </div>
@@ -107,7 +142,7 @@
     overscroll-behavior: contain;
     padding: 0;
   }
-  .ss__scroller:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  .ss__scroller:focus-visible { outline-offset: -2px; }
 
   .ss__grid {
     display: grid;
@@ -143,10 +178,18 @@
 
   .ss__step {
     margin-block-end: 60vh; /* respiro lungo, ogni step ha la sua finestra */
-    transition: opacity var(--dur-slow) var(--ease-out-soft);
-    opacity: 0.4;
+    /* attivo/inattivo si distinguono per colore e filetto: il testo resta leggibile */
+    color: var(--ink-muted);
+    padding-inline-start: var(--space-xs);
+    border-inline-start: 2px solid transparent;
+    transition:
+      color var(--dur-slow) var(--ease-out-soft),
+      border-color var(--dur-slow) var(--ease-out-soft);
   }
-  .ss__step[data-active] { opacity: 1; }
+  .ss__step[data-active] {
+    color: var(--ink);
+    border-inline-start-color: var(--accent);
+  }
 
   .ss__step:last-of-type { margin-block-end: var(--space-xl); }
 
@@ -159,10 +202,11 @@
   .ss__step h4 {
     margin: 0.25rem 0 var(--space-2xs);
     font-size: var(--text-sm);
-    color: var(--ink-strong);
+    color: inherit;
     font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-snug);
   }
+  .ss__step[data-active] h4 { color: var(--ink-strong); }
   .ss__step p {
     margin: 0 0 var(--space-sm);
     max-inline-size: 38ch;
@@ -186,14 +230,24 @@
     padding: var(--space-md) 0 var(--space-md);
     /* Su mobile diventa una "card" che precede il testo */
   }
-  @media (max-width: 32rem) {
+  /* Sotto i 32rem il pannello è una card compatta che resta in cima mentre i
+     passi scorrono sotto. Flex e non grid: un figlio sticky di una grid è
+     confinato nella propria area. */
+  @media (width < 32rem) {
+    .ss__grid { display: flex; flex-direction: column; }
     .ss__panel {
-      position: static;
       order: -1;
-      padding: var(--space-md);
+      align-self: stretch;
+      inset-block-start: 0;
+      z-index: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: var(--space-xs) var(--space-md);
       border-block-end: 1px solid var(--border);
       background-color: var(--surface);
     }
+    .ss__panel .ss__art { inline-size: 7rem; flex-shrink: 0; padding: var(--space-2xs); }
   }
 
   .ss__art {
@@ -250,8 +304,6 @@
 </style>
 
 <script>
-  type StepData = { title: string };
-
   function bind() {
     document.querySelectorAll<HTMLElement>('.ss').forEach((el) => {
       if (el.dataset.bound === 'true') return;
@@ -261,12 +313,7 @@
       const steps = Array.from(el.querySelectorAll<HTMLElement>('.ss__step'));
       const arts = Array.from(el.querySelectorAll<HTMLElement>('.ss__art [data-art]'));
       const chip = el.querySelector<HTMLElement>('[data-chip]')!;
-
-      const labels: StepData[] = [
-        { title: 'il seme' },
-        { title: 'l’albero' },
-        { title: 'il bosco' },
-      ];
+      const labels = (chip.dataset.labels ?? '').split('|');
 
       const setActive = (idx: number) => {
         steps.forEach((s, i) => {
@@ -279,28 +326,30 @@
         });
         const n = String(idx + 1).padStart(2, '0');
         const total = String(steps.length).padStart(2, '0');
-        chip.textContent = `${n} / ${total} · ${labels[idx]?.title ?? ''}`;
+        chip.textContent = `${n} / ${total} · ${labels[idx] ?? ''}`;
       };
 
-      // Trigger sullo step "più vicino al centro" del viewport del scroller
+      // Trigger sullo step "più vicino al centro" del viewport del scroller.
+      // I rapporti si ricordano tutti: un callback porta solo chi è cambiato.
+      const ratios = new Map<number, number>();
       const observer = new IntersectionObserver(
         (entries) => {
-          // Trova quello con la maggior intersectionRatio
-          let best: IntersectionObserverEntry | null = null;
           entries.forEach((e) => {
-            if (!e.isIntersecting) return;
-            if (!best || e.intersectionRatio > best.intersectionRatio) best = e;
+            const idx = Number((e.target as HTMLElement).dataset.step);
+            ratios.set(idx, e.isIntersecting ? e.intersectionRatio : 0);
           });
-          if (best && best.target instanceof HTMLElement) {
-            const idx = Number(best.target.dataset.step);
-            if (Number.isFinite(idx)) setActive(idx);
-          }
+          let best = -1;
+          let bestRatio = 0;
+          ratios.forEach((r, i) => { if (r > bestRatio) { bestRatio = r; best = i; } });
+          if (best >= 0) setActive(best);
         },
-        { root: scroller, threshold: [0.35, 0.6, 0.9], rootMargin: '-20% 0px -20% 0px' }
+        // Soglie fitte da zero: sotto la soglia più bassa il browser dà isIntersecting false
+        { root: scroller, threshold: Array.from({ length: 21 }, (_, i) => i / 20), rootMargin: '-20% 0px -20% 0px' }
       );
 
       steps.forEach((s) => observer.observe(s));
       setActive(0);
+      document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
     });
   }
 

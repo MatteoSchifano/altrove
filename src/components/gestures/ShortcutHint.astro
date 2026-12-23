@@ -37,9 +37,6 @@ const COPY = {
     focusMe: 'Mettimi a fuoco, poi premi ? — fuori di qui il tasto non fa nulla',
     typeHere: 'Scrivi qui: “perché?” resta testo, non apre la legenda',
     rows: [
-      { keys: ['j'], desc: 'Elemento successivo' },
-      { keys: ['k'], desc: 'Elemento precedente' },
-      { keys: ['Invio'], desc: 'Apri l’elemento a fuoco' },
       { keys: ['?'], desc: 'Apri / chiudi questa legenda' },
       { keys: ['Esc'], desc: 'Chiudi la legenda' },
     ],
@@ -54,9 +51,6 @@ const COPY = {
     focusMe: 'Focus me, then press ? — outside here the key does nothing',
     typeHere: 'Type here: “why?” stays text, it won’t open the legend',
     rows: [
-      { keys: ['j'], desc: 'Next item' },
-      { keys: ['k'], desc: 'Previous item' },
-      { keys: ['Enter'], desc: 'Open the focused item' },
       { keys: ['?'], desc: 'Open / close this legend' },
       { keys: ['Esc'], desc: 'Close the legend' },
     ],
@@ -66,7 +60,7 @@ const COPY = {
 const c = COPY[locale];
 ---
 
-<div class="sh" tabindex="-1" aria-label={c.label}>
+<div class="shortcut-hint" tabindex="-1" role="group" aria-label={c.label}>
   <div class="sh__bar">
     <button type="button" class="sh__focusable" data-role="focusable">{c.focusMe}</button>
     <button type="button" class="sh__open" data-action="open">
@@ -102,7 +96,7 @@ const c = COPY[locale];
 </div>
 
 <style>
-  .sh {
+  .shortcut-hint {
     inline-size: min(28rem, 100%);
     display: flex;
     flex-direction: column;
@@ -112,7 +106,7 @@ const c = COPY[locale];
     border: 1px solid var(--border);
     background-color: var(--surface-raised);
   }
-  .sh:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .shortcut-hint:focus-visible { box-shadow: var(--halo-focus); }
 
   .sh__bar {
     display: flex;
@@ -136,7 +130,7 @@ const c = COPY[locale];
     transition: border-color var(--dur-fast) var(--ease-out-soft);
   }
   .sh__focusable:hover { border-color: var(--border-strong); }
-  .sh__focusable:focus-visible { outline: none; box-shadow: var(--halo-focus); border-color: var(--border-strong); }
+  .sh__focusable:focus-visible { box-shadow: var(--halo-focus); border-color: var(--border-strong); }
 
   .sh__open {
     flex: 0 0 auto;
@@ -156,7 +150,7 @@ const c = COPY[locale];
   }
   .sh__open:hover { transform: translateY(-1px); }
   .sh__open:active { transform: translateY(0); }
-  .sh__open:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .sh__open:focus-visible { box-shadow: var(--halo-focus); }
 
   .sh__field {
     padding: 0.5rem 0.75rem;
@@ -167,7 +161,7 @@ const c = COPY[locale];
     font-family: inherit;
     font-size: var(--text-xs);
   }
-  .sh__field:focus { outline: none; border-color: var(--border-strong); box-shadow: var(--halo-focus); }
+  .sh__field:focus { border-color: var(--border-strong); box-shadow: var(--halo-focus); }
 
   .sh__hint { margin: 0; font-size: var(--text-2xs); color: var(--ink-subtle); }
 
@@ -243,7 +237,7 @@ const c = COPY[locale];
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
   .sh__close:hover { background-color: var(--surface-sunken); color: var(--ink); }
-  .sh__close:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .sh__close:focus-visible { box-shadow: var(--halo-focus); }
   .sh__close svg { inline-size: 0.85rem; block-size: 0.85rem; }
 
   .sh__list { display: grid; gap: 0.35rem; margin: 0; }
@@ -274,7 +268,7 @@ const c = COPY[locale];
   };
 
   function bind() {
-    document.querySelectorAll<HTMLElement>('.sh').forEach((root) => {
+    document.querySelectorAll<HTMLElement>('.shortcut-hint').forEach((root) => {
       if (root.dataset.bound === 'true') return;
       root.dataset.bound = 'true';
 
@@ -304,7 +298,7 @@ const c = COPY[locale];
       dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
 
       // `?` SCOPED: ascolta sul componente, non su document.
-      // Agisce solo se il focus è dentro .sh e non in un campo di testo.
+      // Agisce solo se il focus è dentro il pannello e non in un campo di testo.
       root.addEventListener('keydown', (e) => {
         if (e.key !== '?') return;
         if (isEditable(e.target)) return; // chi scrive "perché?" vuole il ?

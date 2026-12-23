@@ -234,7 +234,7 @@ const c = COPY[locale];
   }
   .spos__btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
   .spos__btn:active { transform: translateY(0); }
-  .spos__btn:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .spos__btn:focus-visible { box-shadow: var(--halo-focus); }
   .spos__btn--ghost { background: transparent; color: var(--ink-muted); border-color: var(--border); }
   .spos__btn--ghost:hover { color: var(--ink-strong); box-shadow: none; }
 
@@ -289,6 +289,8 @@ const c = COPY[locale];
       root.querySelectorAll<HTMLButtonElement>('[data-fire]').forEach((btn) => {
         btn.addEventListener('click', () => fire(btn.dataset.fire!));
       });
+
+      document.addEventListener('astro:before-swap', () => timers.forEach((id) => clearTimeout(id)), { once: true });
     });
   }
 

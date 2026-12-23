@@ -3,7 +3,8 @@ lang: "it"
 translationKey: "chapter-24"
 number: "24"
 title: "La timeline"
-excerpt: "Una tabella di date si legge una riga alla volta; una timeline si legge con l'occhio. Trasformare il tempo in un oggetto visuale — una linea, un percorso, una barra, un nastro da riavvolgere — non è decorazione: è dare allo scorrere una forma che il cervello capisce prima di leggere."
+excerpt: "Una tabella di date si legge una riga alla volta; una timeline si legge con l’occhio. Trasformare il tempo in un oggetto visuale — una linea, un percorso, una barra, un nastro da riavvolgere — non è decorazione: è dare allo scorrere una forma che il cervello capisce prima di leggere."
+seoDescription: "Una tabella di date si legge una riga alla volta; una timeline si legge con l’occhio. Trasformare il tempo in oggetto visuale non è decorazione."
 date: "18 settembre 2026"
 releaseDate: "2026-09-18"
 readMinutes: 11
@@ -27,7 +28,7 @@ Cinque dimostrazioni, cinque modi di dare forma allo scorrere — la linea che s
 
 Il primo è la timeline nella sua forma più pura: un registro di eventi che scende, in stile commit-log. Una spina dorsale verticale collega i nodi, e ogni nodo porta una data e una riga di cosa è successo.
 
-<Demo title="Storico eventi · nodo, linea, ⟨time⟩, descrizione" tag="24.a">
+<Demo title="Storico eventi · nodo, linea, <time>, descrizione" tag="24.a">
   <EventTimeline locale="it" />
   <div slot="note">
     <p>La linea verticale fa un lavoro che nessuna colonna «data» farebbe: dice, prima ancora che tu legga, che gli eventi sono in sequenza e che il sopra viene prima del sotto. È un <code>&lt;ol&gt;</code>, non una pila di <code>&lt;div&gt;</code> — così lo screen reader conta «elemento 1 di 5» e l'ordine diventa semantica, non solo grafica. Le date sono <code>&lt;time datetime&gt;</code>: leggibili dalla macchina, senza ambiguità di fuso o di lingua. Il deploy ha il nodo pieno d'accento, gli altri sono cerchi vuoti: forma più colore, mai colore da solo.</p>
@@ -43,7 +44,7 @@ Spostiamo il registro su un asse orizzontale e cambiamo il significato: non più
   <ProgressTimeline locale="it" />
   <div slot="note">
     <p>«Sei al 60%» non dice nulla; «spedito, in transito, in consegna» dice tutto. Una percentuale è un numero astratto, una tappa è un *luogo* — e il cervello orienta meglio nei luoghi che nei numeri. Per questo lo stato corrente non è una barra che si riempie, è un nodo con un anello: il «tu sei qui» di una mappa. I tre stati si leggono senza colore: completato porta una spunta <code>✓</code> dentro il nodo, corrente ha l'anello e l'etichetta in grassetto marcata «· in corso», pendente è un cerchio vuoto e attenuato. Il colore è il terzo segnale, mai il primo.</p>
-    <p>La tappa corrente ha <code>aria-current="step"</code> — l'attributo esiste esattamente per questo: «lo step corrente in un insieme di step». Senza, uno screen reader leggerebbe cinque voci tutte uguali e l'utente dovrebbe indovinare dove si trova; con, sente «passo corrente» e l'ambiguità sparisce. Su schermo stretto la fila orizzontale ruota in colonna leggibile invece di stringersi fino all'illeggibile: la forma si adatta, la semantica resta identica.</p>
+    <p>La tappa corrente ha <code>{'aria-current="step"'}</code> — l'attributo esiste esattamente per questo: «lo step corrente in un insieme di step». Senza, uno screen reader leggerebbe cinque voci tutte uguali e l'utente dovrebbe indovinare dove si trova; con, sente «passo corrente» e l'ambiguità sparisce. Su schermo stretto la fila orizzontale ruota in colonna leggibile invece di stringersi fino all'illeggibile: la forma si adatta, la semantica resta identica.</p>
   </div>
 </Demo>
 
@@ -55,7 +56,7 @@ Terza forma, la più letterale: il Gantt. Qui l'asse orizzontale *è* il calenda
   <MiniGantt locale="it" />
   <div slot="note">
     <p>Il trucco è che non serve una libreria: CSS Grid <em>è già</em> una griglia temporale. Una colonna per giorno, una riga per task, e ogni barra dichiara la sua campata con <code>grid-column: inizio / fine</code>. Lo spazio fa da matematica — la lunghezza della barra è letteralmente la durata, e la sovrapposizione fra task si vede perché due barre stanno sulle stesse colonne. Niente SVG da calcolare, niente <code>new Date()</code>: la griglia di date è un array fisso di campioni, e le barre dicono la durata vera, non una lunghezza «che sta bene».</p>
-    <p>La barra colorata da sola è muta per chi non la vede: per questo ogni task porta uno <code>&lt;span&gt;</code> visivamente nascosto che descrive la campata a parole — «Design: dal 14 al 16 set». La barra dipinta è il canale visivo, la frase è il canale per lo screen reader, e gli estremi sono <code>&lt;time&gt;</code>. I task si distinguono per tinta e per tratto (pieno, scuro, tratteggiato), non per colore soltanto. Sotto reduced motion le barre non crescono da zero: sono già alla loro lunghezza, perché la lunghezza <em>è</em> il dato, non un effetto.</p>
+    <p>La barra colorata da sola è muta per chi non la vede: per questo ogni task porta uno <code>&lt;span&gt;</code> visivamente nascosto che descrive la campata a parole — «Design: dal 14 al 16 set». La barra dipinta è il canale visivo, la frase è il canale per lo screen reader, e nomina entrambi gli estremi. I task si distinguono per tinta e per tratto (pieno, scuro, tratteggiato), non per colore soltanto. Sotto reduced motion le barre non crescono da zero: sono già alla loro lunghezza, perché la lunghezza <em>è</em> il dato, non un effetto.</p>
   </div>
 </Demo>
 
@@ -75,10 +76,10 @@ Quarta forma, e cambia registro: dal mostrare il passato al segnalare il present
 
 L'ultima forma rovescia il verbo: la timeline non si guarda, si *manovra*. Uno slider per «scrubbing» temporale — trascini il cursore e rivedi lo stato del sistema a quell'istante. Il tempo diventa una dimensione che hai in mano.
 
-<Demo title="Scrubber di replay · ⟨input type=range⟩ con aria-valuetext leggibile" tag="24.e">
+<Demo title="Scrubber di replay · <input type=range> con aria-valuetext leggibile" tag="24.e">
   <ReplayScrubber locale="it" />
   <div slot="note">
-    <p>È la differenza fra leggere un log e riavvolgere un nastro. Il cuore è un <code>&lt;input type="range"&gt;</code> vero, non un <code>&lt;div&gt;</code> con dei listener: così le frecce <kbd>←</kbd>/<kbd>→</kbd> scrubbano di uno step, <kbd>Home</kbd>/<kbd>End</kbd> saltano agli estremi, e trascinamento, touch e focus arrivano gratis dal browser. Basta dichiarare <code>min</code>, <code>max</code>, <code>step</code> e la semantica c'è. Trascinando, il fotogramma in alto cambia: data, esito, una riga di cosa stava succedendo — uno stato di campione vero per ogni istante, non un riempitivo.</p>
+    <p>È la differenza fra leggere un log e riavvolgere un nastro. Il cuore è un <code>{'<input type="range">'}</code> vero, non un <code>&lt;div&gt;</code> con dei listener: così le frecce <kbd>←</kbd>/<kbd>→</kbd> scrubbano di uno step, <kbd>Home</kbd>/<kbd>End</kbd> saltano agli estremi, e trascinamento, touch e focus arrivano gratis dal browser. Basta dichiarare <code>min</code>, <code>max</code>, <code>step</code> e la semantica c'è. Trascinando, il fotogramma in alto cambia: data, esito, una riga di cosa stava succedendo — uno stato di campione vero per ogni istante, non un riempitivo.</p>
     <p>Ma uno slider che racconta il tempo ha un problema di accessibilità sottile: senza aiuto, lo screen reader legge «3 di 5», un numero muto. La cura è <code>aria-valuetext</code>, aggiornato a ogni passo: legge «16 set, build verde» — il <em>significato</em> di quel momento, non il suo indice. L'esito non è affidato al colore: ogni fotogramma porta un glifo (<code>✓</code> / <code>✕</code> / <code>◔</code>) accanto alla parola. E poiché lo scrubbing è guidato dall'utente, non è un'auto-animazione: non c'è nulla da «togliere» sotto reduced motion, solo la breve evidenziazione del frame che collassa a 1ms. Il movimento qui lo fa il dito, e il dito ha sempre ragione.</p>
   </div>
 </Demo>

@@ -3,7 +3,8 @@ lang: "it"
 translationKey: "chapter-07"
 number: "07"
 title: "Anatomia di un input"
-excerpt: "Un campo da compilare è il momento in cui un sito chiede qualcosa all'utente — e in quel momento si vede subito che voce ha. Lo apriamo qui, dalla label che non mente alla validazione che ascolta."
+excerpt: "Un campo da compilare è il momento in cui un sito chiede qualcosa all’utente — e in quel momento si vede subito che voce ha. Lo apriamo qui, dalla label che non mente alla validazione che ascolta."
+seoDescription: "Un campo da compilare è il momento in cui un sito chiede qualcosa all’utente. Lo apriamo, dalla label che non mente alla validazione che ascolta."
 date: "22 maggio 2026"
 releaseDate: "2026-05-22"
 readMinutes: 11
@@ -32,7 +33,7 @@ La prima cosa che un input deve fare è *farsi notare come un input*. Non come u
   <SoftInputField />
   <div slot="note">
     <p>La label è una vera <code>&lt;label&gt;</code> legata all'input via <code>for</code>/<code>id</code> — cliccarla mette a fuoco il campo, è una conquista di accessibilità che non costa nulla. Sta sopra, non dentro: un *placeholder* che si comporta da label scompare proprio quando l'utente comincia a scrivere e perde il contesto della domanda. Il placeholder qui resta un esempio (<em>"es. Anna Bianchi"</em>), non un'istruzione.</p>
-    <p>Il focus produce due cose insieme: il bordo diventa accent, e attorno appare un <code>box-shadow</code> di 3px con il colore dell'accent al 40% di opacità — l'halo. Una sola di queste due cose non basterebbe: il bordo da solo si confonde con lo stato di hover, l'halo da solo sembra un errore. Insieme, l'attenzione del sistema è esplicita. L'hint sotto è collegato via <code>aria-describedby</code>: lo screen reader lo legge subito dopo il nome del campo, come una nota in voce bassa.</p>
+    <p>Il focus produce due cose insieme: il bordo diventa accent, e attorno appare un anello accent pieno di 2px — l'halo — staccato dal campo di altri 2px: pieno perché al 40% di opacità non si vedrebbe abbastanza, staccato perché non si confonda col bordo. Una sola di queste due cose non basterebbe: il bordo da solo si confonde con lo stato di hover, l'halo da solo sembra un errore. Insieme, l'attenzione del sistema è esplicita. L'hint sotto è collegato via <code>aria-describedby</code>: lo screen reader lo legge subito dopo il nome del campo, come una nota in voce bassa.</p>
   </div>
 </Demo>
 
@@ -44,7 +45,7 @@ Il difetto più comune nei form non è la validazione assente: è la validazione
   <GentleValidation />
   <div slot="note">
     <p>Prova a scrivere "ciao" e a uscire dal campo: l'errore scivola sotto, con il bordo che si tinge di rosso e un'icona che lo precede in lettura. Prova invece a digitare senza mai uscire dal campo: nessun errore, perché <code>:user-invalid</code> aspetta che l'interazione sia "conclusa" (blur o submit). È la versione CSS-only di quello che prima si faceva con un sacco di JS che ascoltava ogni keystroke per decidere quando "era il momento" di mostrare l'errore. Il browser lo sa già.</p>
-    <p>L'errore è connesso all'input via <code>aria-describedby</code> e usa <code>role="status"</code> con annuncio polite — gli screen reader lo leggono dopo, non interrompono. Sul submit, se ci sono campi invalidi, il focus va al primo problematico e viene fatto scattare un evento di blur sintetico per attivare <code>:user-invalid</code> anche su chi non l'aveva ancora visitato. Il bottone non sgrida — semplicemente non manda. La validazione gentile non è permissiva: è solo a tempo debito.</p>
+    <p>L'errore è connesso all'input via <code>aria-describedby</code> e usa <code>{'role="status"'}</code> con annuncio polite — gli screen reader lo leggono dopo, non interrompono. Sul submit, se ci sono campi invalidi, il focus va al primo problematico e il tentativo di invio basta da solo ad attivare <code>:user-invalid</code> anche sui campi mai visitati. Il bottone non sgrida — semplicemente non manda. La validazione gentile non è permissiva: è solo a tempo debito.</p>
   </div>
 </Demo>
 
@@ -55,7 +56,7 @@ Un campo "quantità" — il numero di persone a tavola, di pezzi nel carrello, d
 <Demo title="Stepper · digita, clicca, freccia" tag="07.c">
   <QuantityStepper />
   <div slot="note">
-    <p>I bottoni − e + sono <code>&lt;button type="button"&gt;</code> con <code>aria-label</code> esplicito — non basta l'icona, lo screen reader deve sentire "Aumenta di uno". Quando il valore tocca il minimo, il bottone "−" si disabilita; lo stesso per il massimo. La cifra centrale usa <code>tabular-nums</code> per non sussultare al passaggio da "9" a "10" (è la lezione del cap. 06). L'input ha <code>inputmode="numeric"</code> per richiamare la tastiera numerica su mobile, ma resta <code>type="text"</code> con <code>pattern="[0-9]*"</code>: <code>type="number"</code> ha troppi comportamenti strani fra browser per essere affidabile in produzione.</p>
+    <p>I bottoni − e + sono <code>{'<button type="button">'}</code> con <code>aria-label</code> esplicito — non basta l'icona, lo screen reader deve sentire "Aumenta di uno". Quando il valore tocca il minimo, il bottone “−” si disabilita; lo stesso per il massimo. La cifra centrale usa <code>tabular-nums</code> per non sussultare passando da "11" a "18" (è la lezione del cap. 06), e ha una colonna tutta sua: anche da "9" a "10" i pulsanti restano fermi. L'input ha <code>{'inputmode="numeric"'}</code> per richiamare la tastiera numerica su mobile, ma resta <code>{'type="text"'}</code> con <code>{'pattern="[0-9]*"'}</code>: <code>{'type="number"'}</code> ha troppi comportamenti strani fra browser per essere affidabile in produzione.</p>
     <p>Da tastiera, ArrowUp e ArrowDown regolano il valore senza spostare il focus. Mentre l'utente digita, vengono filtrati i non-numeri ma <em>non si clamp-a</em> il valore: se sto scrivendo "10", la tappa intermedia "1" non dev'essere forzata al minimo. Il clamping avviene al blur. È la differenza tra un sistema che ti corregge mentre parli e un sistema che ti lascia finire la frase.</p>
   </div>
 </Demo>
@@ -67,8 +68,8 @@ Quando un utente compila un campo password, una sola pressione di tasto sbagliat
 <Demo title="Password con reveal e forza onesta" tag="07.d">
   <PasswordReveal />
   <div slot="note">
-    <p>Il toggle è un <code>&lt;button type="button"&gt;</code> con <code>aria-pressed</code> che alterna fra <em>false</em> e <em>true</em>; l'<code>aria-label</code> cambia di conseguenza ("Mostra la password" / "Nascondi la password"). Cambia anche il <code>type</code> dell'input fra "password" e "text". Quattro barre sotto formano un indicatore di forza con quattro stati: debole (rosso), media (ambra), buona (giallo-verde), forte (verde) — colori in OKLCH per restare percettivamente equilibrati.</p>
-    <p>L'euristica è semplice e onesta: si combinano lunghezza e classi di caratteri usate (minuscole, maiuscole, cifre, simboli). Non vuole essere zxcvbn — vuole essere leggibile in trenta righe e dare un segnale ragionevole. Il messaggio testuale "Forza: <em>buona</em>" usa <code>aria-live="polite"</code>, quindi viene annunciato senza interrompere il typing. L'attributo <code>autocomplete="new-password"</code> dice al password manager: <em>genera una nuova</em>, non riempire con una esistente — è il token corretto per registrazione o cambio password.</p>
+    <p>Il toggle è un <code>{'<button type="button">'}</code> con <code>aria-pressed</code> che alterna fra <em>false</em> e <em>true</em>; l'<code>aria-label</code> resta "Mostra la password", perché lo stato lo dice già <code>aria-pressed</code>. Cambia invece il <code>type</code> dell'input fra "password" e "text". Quattro barre sotto formano un indicatore di forza con quattro stati: debole (rosso), media (ambra), buona (giallo-verde), forte (verde) — colori in OKLCH per restare percettivamente equilibrati.</p>
+    <p>L'euristica è semplice e onesta: si combinano lunghezza e classi di caratteri usate (minuscole, maiuscole, cifre, simboli). Non vuole essere zxcvbn — vuole essere leggibile in trenta righe e dare un segnale ragionevole. Il messaggio testuale "Forza: <em>buona</em>" usa <code>{'aria-live="polite"'}</code>, quindi viene annunciato senza interrompere il typing. L'attributo <code>{'autocomplete="new-password"'}</code> dice al password manager: <em>genera una nuova</em>, non riempire con una esistente — è il token corretto per registrazione o cambio password.</p>
   </div>
 </Demo>
 
@@ -79,7 +80,7 @@ Il password manager moderno (1Password, il keychain del sistema, l'autofill del 
 <Demo title="Form indirizzo · autocomplete completo" tag="07.e">
   <AutofillForm />
   <div slot="note">
-    <p>Ogni campo ha il token <code>autocomplete</code> esatto: <code>given-name</code>, <code>family-name</code>, <code>street-address</code>, <code>address-level2</code> (la città in molti paesi), <code>postal-code</code>, <code>email</code>, <code>tel</code>. Sul telefono e sul CAP, <code>inputmode="numeric"</code> e <code>"tel"</code> richiamano la tastiera giusta su mobile. Il <code>&lt;fieldset&gt;</code> con <code>&lt;legend&gt;</code> raggruppa l'indirizzo: per uno screen reader la prima cosa che si sente entrando nel primo campo è "Indirizzo di spedizione, Nome".</p>
+    <p>Ogni campo ha il token <code>autocomplete</code> esatto: <code>given-name</code>, <code>family-name</code>, <code>street-address</code>, <code>address-level2</code> (la città in molti paesi), <code>postal-code</code>, <code>email</code>, <code>tel</code>. Sul telefono e sul CAP, <code>{'inputmode="numeric"'}</code> e <code>{'"tel"'}</code> richiamano la tastiera giusta su mobile. Il <code>&lt;fieldset&gt;</code> con <code>&lt;legend&gt;</code> raggruppa l'indirizzo: per uno screen reader la prima cosa che si sente entrando nel primo campo è "Indirizzo di spedizione, Nome".</p>
     <p>Quando un campo viene compilato dall'autofill, la regola <code>:autofill</code> applica un'ombra interna di accent al 8%: una sfumatura tenue che dice <em>questo è stato riempito dal browser, controllalo se vuoi</em>. È la stessa cura che si avrebbe stampando un foglio prima di firmarlo. Se vuoi vedere l'effetto, abilita un autofill nel browser, ricarica la pagina e clicca su Nome.</p>
   </div>
 </Demo>
@@ -92,7 +93,7 @@ L'ultimo dettaglio è il più giovane. Per anni l'unico modo di far crescere una
   <GrowingTextarea />
   <div slot="note">
     <p>Scrivi due righe, poi venti. Il campo cresce fino a 14rem, poi smette e attiva lo scroll interno — il limite c'è, ma non sembra un muro. Il contatore in alto a destra cambia colore a due soglie: a 192 caratteri (80% di 240) diventa ambra come pre-avviso, a 240 diventa rosso e in grassetto. <code>maxlength</code> blocca a livello browser, quindi non si può sforare; il contatore è solo un feedback visivo, non un guardiano.</p>
-    <p>Il fallback JS per i pochi browser che ancora non supportano <code>field-sizing</code> è leggero (otto righe) e si attiva solo se <code>CSS.supports('field-sizing', 'content')</code> torna falso — niente penalità per chi sta su un browser moderno. <code>aria-live="polite"</code> sul contatore lo rende leggibile dagli screen reader nelle pause del typing, senza interrompere. È un esempio di come la piattaforma stia recuperando, una proprietà alla volta, i pattern che fino a ieri richiedevano una libreria.</p>
+    <p>Il fallback JS per i pochi browser che ancora non supportano <code>field-sizing</code> è leggero (otto righe) e si attiva solo se <code>{"CSS.supports('field-sizing', 'content')"}</code> torna falso — niente penalità per chi sta su un browser moderno. Il contatore è collegato al campo con <code>aria-describedby</code>, e una regione <code>{'aria-live="polite"'}</code> annuncia solo le due soglie, senza interrompere. È un esempio di come la piattaforma stia recuperando, una proprietà alla volta, i pattern che fino a ieri richiedevano una libreria.</p>
   </div>
 </Demo>
 

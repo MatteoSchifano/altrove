@@ -11,8 +11,8 @@
      • usare le frecce su/giù della tastiera.
 
    La cifra al centro usa font-variant-numeric: tabular-nums
-   perché passando da "9" a "10" non vogliamo che il layout
-   tremi (richiamo del cap. 06).
+   (da "11" a "18" non si muove, richiamo del cap. 06) e ha una
+   colonna propria: anche da "9" a "10" i pulsanti restano fermi.
 
    I limiti si rispettano "morbidamente": il bottone si disabilita
    al raggiungimento dell'estremo, non blocca l'utente con un alert.
@@ -21,6 +21,7 @@
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
+  locale?: 'it' | 'en';
   initial?: number;
   min?: number;
   max?: number;
@@ -28,23 +29,40 @@ interface Props {
   id?: string;
 }
 
+const COPY = {
+  it: {
+    label: 'Quantità · invitati al tavolo',
+    dec: 'Diminuisci di uno',
+    inc: 'Aumenta di uno',
+    keys: 'frecce ↑↓ per regolare da tastiera.',
+  },
+  en: {
+    label: 'Quantity · guests at the table',
+    dec: 'Decrease by one',
+    inc: 'Increase by one',
+    keys: 'use ↑↓ to adjust from the keyboard.',
+  },
+} as const;
+
 const {
+  locale = 'it',
   initial = 2,
   min = 0,
   max = 20,
-  label = 'Quantità · invitati al tavolo',
+  label,
   id = 'qty-guests',
 } = Astro.props;
+const c = COPY[locale];
 ---
 
 <div class="qty">
-  <label class="qty__label" for={id}>{label}</label>
+  <label class="qty__label" id={`${id}-label`} for={id}>{label ?? c.label}</label>
   <div class="qty__group" role="group" aria-labelledby={`${id}-label`}>
     <button
       type="button"
       class="qty__btn"
       data-step="-1"
-      aria-label="Diminuisci di uno"
+      aria-label={c.dec}
     >
       <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
         <path d="M3.5 8h9" />
@@ -65,7 +83,7 @@ const {
       type="button"
       class="qty__btn"
       data-step="1"
-      aria-label="Aumenta di uno"
+      aria-label={c.inc}
     >
       <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
         <path d="M8 3.5v9M3.5 8h9" />
@@ -73,7 +91,7 @@ const {
     </button>
   </div>
   <p class="qty__hint">
-    <span class="tabular">min {min} · max {max}</span> — frecce ↑↓ per regolare da tastiera.
+    <span class="tabular">min {min} · max {max}</span> — {c.keys}
   </p>
 </div>
 
@@ -94,7 +112,8 @@ const {
 
   .qty__group {
     display: inline-grid;
-    grid-template-columns: auto 1fr auto;
+    /* la cifra ha una colonna propria: passando da 9 a 10 i pulsanti non si muovono */
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: stretch;
     border-radius: var(--radius-md);
     background-color: var(--surface-raised);
@@ -124,22 +143,22 @@ const {
       color var(--dur-fast) var(--ease-out-soft);
   }
 
-  .qty__btn:hover:not(:disabled) {
+  .qty__btn:hover:not([aria-disabled='true']) {
     background-color: color-mix(in oklab, var(--accent) 8%, transparent);
     color: var(--ink-strong);
   }
 
-  .qty__btn:active:not(:disabled) {
+  .qty__btn:active:not([aria-disabled='true']) {
     background-color: color-mix(in oklab, var(--accent) 14%, transparent);
   }
 
   .qty__btn:focus-visible {
-    outline: none;
+    outline-offset: -2px;
     background-color: color-mix(in oklab, var(--accent) 12%, transparent);
     color: var(--ink-strong);
   }
 
-  .qty__btn:disabled {
+  .qty__btn[aria-disabled='true'] {
     opacity: 0.4;
     cursor: not-allowed;
   }
@@ -165,7 +184,7 @@ const {
   }
 
   .qty__input:focus-visible {
-    outline: none;
+    outline-offset: -2px;
     background-color: color-mix(in oklab, var(--accent) 5%, transparent);
   }
 
@@ -202,7 +221,8 @@ const {
         const v = Number(input.value || 0);
         btns.forEach((b) => {
           const step = Number(b.dataset.step ?? 0);
-          b.disabled = (step < 0 && v <= min) || (step > 0 && v >= max);
+          // aria-disabled e non disabled: il focus resta sul pulsante
+          b.setAttribute('aria-disabled', String((step < 0 && v <= min) || (step > 0 && v >= max)));
         });
       };
 
@@ -214,7 +234,9 @@ const {
 
       btns.forEach((b) => {
         const step = Number(b.dataset.step ?? 0);
-        b.addEventListener('click', () => set(Number(input.value || 0) + step));
+        b.addEventListener('click', () => {
+          if (b.getAttribute('aria-disabled') !== 'true') set(Number(input.value || 0) + step);
+        });
       });
 
       input.addEventListener('input', () => {

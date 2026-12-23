@@ -69,11 +69,11 @@ const items = ITEMS[locale];
     ))}
   </ol>
 
-  <p class="pun__empty" data-empty hidden>{c.empty}</p>
+  <p class="pun__empty" data-empty tabindex="-1" hidden>{c.empty}</p>
 
   <p class="pun__live sr-only" aria-live="polite" data-live></p>
 
-  <div class="pun__toast" data-toast hidden role="status">
+  <div class="pun__toast" data-toast hidden>
     <div class="pun__toast-row">
       <span class="pun__toast-text" data-toast-text></span>
       <button class="pun__undo" type="button" data-undo>{c.undo}</button>
@@ -144,7 +144,7 @@ const items = ITEMS[locale];
   }
   .pun__archive:hover { border-color: var(--border-strong); }
   .pun__archive:active { transform: scale(0.97); }
-  .pun__archive:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .pun__archive:focus-visible { box-shadow: var(--halo-focus); }
 
   .pun__empty {
     margin: 0;
@@ -208,7 +208,8 @@ const items = ITEMS[locale];
   }
   .pun__undo:hover { background-color: color-mix(in oklab, var(--bg) 14%, transparent); }
   .pun__undo:active { transform: scale(0.97); }
-  .pun__undo:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--bg) 45%, transparent); }
+  /* sul toast scuro l’anello globale non si vedrebbe: stesso anello, in chiaro */
+  .pun__undo:focus-visible { outline: 2px solid var(--bg); outline-offset: 2px; }
 
   .pun__bar {
     inline-size: 100%;
@@ -263,6 +264,7 @@ const items = ITEMS[locale];
 
       let pending: Snapshot | null = null;
       let commitTimer: number | undefined;
+      let hideTimer: number | undefined;
 
       const refreshEmpty = () => {
         const anyVisible = !!list.querySelector('.pun__item:not([data-archiving="true"])');
@@ -271,17 +273,25 @@ const items = ITEMS[locale];
 
       const hideToast = () => {
         toast.dataset.shown = 'false';
-        setTimeout(() => { toast.hidden = true; }, 280);
+        clearTimeout(hideTimer);
+        hideTimer = window.setTimeout(() => { toast.hidden = true; }, 280);
       };
 
       const commit = () => {
         if (commitTimer !== undefined) { clearTimeout(commitTimer); commitTimer = undefined; }
+        const hadFocus = document.activeElement === undoBtn;
         if (pending) { pending.node.remove(); pending = null; }
         hideToast();
         refreshEmpty();
+        // finestra chiusa col focus su "Annulla": non lo lasciamo cadere nel vuoto
+        if (hadFocus) {
+          const nextBtn = list.querySelector<HTMLElement>('.pun__item:not([data-archiving="true"]) .pun__archive');
+          (nextBtn ?? emptyMsg).focus({ preventScroll: true });
+        }
       };
 
       const startToast = (title: string) => {
+        clearTimeout(hideTimer); // un nascondi in sospeso cancellerebbe il nuovo toast
         toastText.textContent = T.archived(title);
         live.textContent = T.archived(title);
         toast.hidden = false;
@@ -308,8 +318,10 @@ const items = ITEMS[locale];
 
           pending = { node: item, next: item.nextElementSibling as HTMLElement | null };
           item.dataset.archiving = 'true';
+          item.inert = true; // invisibile: né Tab né Invio
           refreshEmpty();
           startToast(title);
+          undoBtn.focus();
         });
       });
 
@@ -318,12 +330,14 @@ const items = ITEMS[locale];
         if (pending) {
           const { node, next } = pending;
           delete node.dataset.archiving;
+          node.inert = false;
           const title = node.querySelector('.pun__item-title')?.textContent ?? '';
           // ripristina nella posizione originale
           if (next && next.parentElement === list) list.insertBefore(node, next);
           else list.appendChild(node);
           live.textContent = T.restored(title);
           pending = null;
+          node.querySelector<HTMLElement>('.pun__archive')?.focus();
         }
         hideToast();
         refreshEmpty();

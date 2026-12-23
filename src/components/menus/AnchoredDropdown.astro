@@ -17,10 +17,10 @@
        il pannello si posiziona rispetto al trigger via CSS puro,
        senza un solo getBoundingClientRect in un loop di scroll.
 
-   Fallback dignitoso: dove l’anchor positioning non c’è, un piccolo
-   @supports lascia il pannello in flusso assoluto sotto il bottone
-   (position: absolute nel wrapper relativo). Stesso esito, una riga
-   di CSS in meno di magia.
+   Fallback dignitoso: dove l’anchor positioning non c’è, poche
+   righe di JS misurano il bottone a ogni apertura e mettono il
+   pannello lì sotto (position: fixed, perché sta nel top layer).
+   Scroll e resize lo chiudono, così non resta staccato.
 
    A11y: il trigger è aria-expanded/aria-haspopup; il menu ha
    role="menu" coi suoi role="menuitem". Esc chiude (gestito dalla
@@ -76,20 +76,19 @@ const panelId = `adrop-panel-${locale}`;
 
   <div class="adrop__panel" id={panelId} popover="auto" role="menu" aria-label={c.trigger}>
     {c.items.map((it) => (
-      <button class="adrop__item" type="button" role="menuitem" data-label={it.label}>
+      <button class="adrop__item" type="button" role="menuitem" data-done={c.done(it.label)}>
         {it.label}
       </button>
     ))}
   </div>
 
   <p class="adrop__hint">{c.hint}</p>
-  <p class="adrop__live sr-only" aria-live="polite"></p>
+  <p class="adrop__live" role="status"></p>
 </div>
 
 <style>
   .adrop {
     inline-size: min(22rem, 100%);
-    position: relative; /* àncora del fallback non-anchor */
     display: flex;
     flex-direction: column;
     gap: var(--space-2xs);
@@ -115,7 +114,7 @@ const panelId = `adrop-panel-${locale}`;
     anchor-name: --adrop-anchor;
   }
   .adrop__trigger:hover { background-color: var(--surface); border-color: var(--border-strong); }
-  .adrop__trigger:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .adrop__trigger:focus-visible { box-shadow: var(--halo-focus); }
   .adrop__trigger[aria-expanded='true'] { border-color: var(--border-strong); background-color: var(--surface); }
   .adrop__chev {
     inline-size: 0.8rem;
@@ -152,15 +151,7 @@ const panelId = `adrop-panel-${locale}`;
       margin-block-start: 0.4rem;
     }
   }
-  /* Fallback: nessun anchor positioning → posizione assoluta nel
-     wrapper relativo, comunque sotto il trigger. */
-  @supports not (position-anchor: --x) {
-    .adrop__panel {
-      position: absolute;
-      inset-block-start: 3rem;
-      inset-inline-start: 0;
-    }
-  }
+  /* Senza anchor positioning top/left li scrive lo script. */
 
   /* Entrata ~220ms / uscita gestita dall’hide istantaneo del popover.
      Animiamo solo l’apertura, che è quando l’occhio cerca la nuova
@@ -188,7 +179,7 @@ const panelId = `adrop-panel-${locale}`;
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
   .adrop__item:hover { background-color: var(--surface-sunken); }
-  .adrop__item:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .adrop__item:focus-visible { box-shadow: var(--halo-focus); }
 
   .adrop__hint {
     margin: 0;
@@ -197,11 +188,11 @@ const panelId = `adrop-panel-${locale}`;
     letter-spacing: var(--tracking-wide);
   }
 
-  .sr-only {
-    position: absolute;
-    inline-size: 1px; block-size: 1px;
-    margin: -1px; padding: 0; border: 0;
-    overflow: hidden; clip-path: inset(50%);
+  .adrop__live {
+    margin: 0;
+    min-block-size: 1lh;
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -221,20 +212,49 @@ const panelId = `adrop-panel-${locale}`;
       const items = Array.from(root.querySelectorAll<HTMLButtonElement>('.adrop__item'));
       const live = root.querySelector<HTMLElement>('.adrop__live')!;
 
+      // Senza anchor positioning il pannello va messo a mano sotto il
+      // bottone, a ogni apertura.
+      const place = () => {
+        const r = trigger.getBoundingClientRect();
+        Object.assign(panel.style, {
+          position: 'fixed',
+          inset: 'auto',
+          top: `${r.bottom + 6}px`,
+          left: `${r.left}px`,
+        });
+      };
+      let listeners: AbortController | null = null;
+      let clearTimer: number | undefined;
+
       // La Popover API emette `toggle` con newState 'open'|'closed':
       // ci sincronizziamo aria-expanded e il focus.
       panel.addEventListener('toggle', (e) => {
         const ev = e as ToggleEvent;
         const open = ev.newState === 'open';
         trigger.setAttribute('aria-expanded', String(open));
+        listeners?.abort();
+        if (open && !CSS.supports('position-anchor: --x')) {
+          place();
+          listeners = new AbortController();
+          const { signal } = listeners;
+          const close = () => panel.hidePopover();
+          window.addEventListener('scroll', close, { signal, passive: true, capture: true });
+          window.addEventListener('resize', close, { signal });
+        }
         if (open) {
           // focus al primo voce per la tastiera
-          requestAnimationFrame(() => items[0]?.focus());
+          requestAnimationFrame(() => items[0]?.focus({ preventScroll: true }));
         }
       });
 
       // Frecce per scorrere le voci, Home/End ai capi.
       panel.addEventListener('keydown', (e) => {
+        // Tab chiude il menu: si riparte dal bottone e il browser va oltre.
+        if (e.key === 'Tab') {
+          trigger.focus();
+          panel.hidePopover();
+          return;
+        }
         const idx = items.indexOf(document.activeElement as HTMLButtonElement);
         if (idx === -1) return;
         let next = idx;
@@ -251,11 +271,18 @@ const panelId = `adrop-panel-${locale}`;
       // al trigger esplicitamente, così non si perde dopo la scelta.
       items.forEach((item) => {
         item.addEventListener('click', () => {
-          live.textContent = item.dataset.label ?? '';
+          live.textContent = item.dataset.done ?? '';
+          clearTimeout(clearTimer);
+          clearTimer = window.setTimeout(() => { live.textContent = ''; }, 2500);
           panel.hidePopover();
           trigger.focus();
         });
       });
+
+      document.addEventListener('astro:before-swap', () => {
+        listeners?.abort();
+        clearTimeout(clearTimer);
+      }, { once: true });
     });
   }
 

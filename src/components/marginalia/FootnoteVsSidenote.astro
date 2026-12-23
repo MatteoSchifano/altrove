@@ -26,6 +26,7 @@
    presente in entrambe le modalità.
    ───────────────────────────────────────────────────────────── */
 
+
 interface Props {
   locale?: 'it' | 'en';
 }
@@ -39,10 +40,10 @@ const COPY = {
     before: 'La giustezza ideale di una riga si aggira sui 66 caratteri',
     after: ', spazi inclusi: abbastanza per non spezzare il pensiero, non così tanta da perdere il rigo successivo tornando a capo.',
     noteLabel: 'Nota',
-    note: 'Il numero esatto varia per lingua e carattere; 45–75 è l’intervallo accettato. Bringhurst lo chiama il punto in cui l’occhio non fatica.',
+    note: 'Il numero esatto varia per lingua e carattere. Bringhurst considera soddisfacente 45–75 e ideale 66.',
     backToText: 'Torna al testo',
     hintFoot: 'Il numero è un link: porta giù alla nota, con ritorno.',
-    hintSide: 'La nota resta accanto: nessun salto, nessuna pagina da scorrere.',
+    hintSide: 'La nota resta vicina alla frase: nessun salto, nessuna pagina da scorrere.',
   },
   en: {
     legend: 'Annotation mode',
@@ -51,15 +52,16 @@ const COPY = {
     before: 'The ideal line length sits around 66 characters',
     after: ', spaces included: enough not to chop the thought, not so much that you lose the next line on the way back.',
     noteLabel: 'Note',
-    note: 'The exact number varies by language and typeface; 45–75 is the accepted range. Bringhurst calls it the point where the eye stops straining.',
+    note: 'The exact number varies by language and typeface. Bringhurst calls 45–75 satisfactory and 66 ideal.',
     backToText: 'Back to text',
     hintFoot: 'The number is a link: it jumps down to the note, with a way back.',
-    hintSide: 'The note stays alongside: no jump, no page to scroll.',
+    hintSide: 'The note stays close to the sentence: no jump, no page to scroll.',
   },
 } as const;
 const c = COPY[locale];
 const refId = 'fvs-ref';
 const noteId = 'fvs-foot';
+const sideId = 'fvs-side';
 ---
 
 <div class="fvs" data-mode="foot">
@@ -83,7 +85,7 @@ const noteId = 'fvs-foot';
     </p>
 
     <!-- SIDENOTE: vive a margine, alla stessa altezza, sempre visibile -->
-    <aside class="fvs__sidenote" aria-label={c.noteLabel}>
+    <aside class="fvs__sidenote" id={sideId} aria-label={c.noteLabel}>
       <span class="fvs__sidenote-num" aria-hidden="true">1</span>
       <p class="fvs__sidenote-text">{c.note}</p>
     </aside>
@@ -153,7 +155,6 @@ const noteId = 'fvs-foot';
     color: var(--ink-strong);
   }
   .fvs__mode:has(input:focus-visible) {
-    outline: none;
     box-shadow: var(--halo-focus);
   }
 
@@ -182,7 +183,7 @@ const noteId = 'fvs-foot';
     padding: 0 0.1em;
     border-radius: var(--radius-xs);
   }
-  .fvs__ref a:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .fvs__ref a:focus-visible { box-shadow: var(--halo-focus); }
 
   /* La sidenote: nascosta in modalità footnote, a margine in modalità side. */
   .fvs__sidenote {
@@ -232,7 +233,8 @@ const noteId = 'fvs-foot';
     /* la linea sottile sopra è il segno tipografico del "piede" */
     border-block-start: 1px solid var(--border-strong);
   }
-  .fvs__footlist { margin: 0; padding: 0; list-style: none; }
+  /* Tre classi: vince sul padding degli <ol> del capitolo. */
+  .fvs .fvs__feet .fvs__footlist { margin: 0; padding: 0; list-style: none; }
   .fvs__footnote {
     display: grid;
     grid-template-columns: auto 1fr;
@@ -262,7 +264,7 @@ const noteId = 'fvs-foot';
     margin-inline-start: 0.25em;
     border-radius: var(--radius-xs);
   }
-  .fvs__backlink:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .fvs__backlink:focus-visible { box-shadow: var(--halo-focus); }
   /* In modalità side il piede non serve: la nota è già a margine. */
   .fvs[data-mode='side'] .fvs__feet { display: none; }
   .fvs[data-mode='side'] .fvs__doc { border-radius: var(--radius-lg); border-block-end: 1px solid var(--border); }
@@ -287,19 +289,20 @@ const noteId = 'fvs-foot';
       const hintFoot = hint?.dataset.hintFoot ?? '';
       const hintSide = hint?.dataset.hintSide ?? '';
 
+      const ref = root.querySelector<HTMLAnchorElement>('.fvs__ref a');
+
       const sync = () => {
         const mode = [...radios].find((r) => r.checked)?.value ?? 'foot';
         root.dataset.mode = mode;
+        // Il richiamo punta sempre alla nota che si vede.
+        const target = mode === 'side' ? 'fvs-side' : 'fvs-foot';
+        ref?.setAttribute('href', `#${target}`);
+        ref?.setAttribute('aria-describedby', target);
         if (hint) hint.textContent = mode === 'side' ? hintSide : hintFoot;
       };
 
-      const onChange = () => sync();
-      radios.forEach((r) => r.addEventListener('change', onChange));
+      radios.forEach((r) => r.addEventListener('change', sync));
       sync();
-
-      root.addEventListener('astro:before-swap', () => {
-        radios.forEach((r) => r.removeEventListener('change', onChange));
-      }, { once: true });
     });
   }
 

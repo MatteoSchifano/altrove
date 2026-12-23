@@ -1,0 +1,44 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   ChapterHeading — l'h2 dei capitoli, linkabile.
+
+   Sostituisce solo gli h2 scritti in Markdown (mappa `components`
+   di <Content />): quelli dentro le demo restano com'erano. Il
+   titolo intero è il link a se stesso, così il nome accessibile è
+   già quello giusto; il "#" è un segno che appare a hover e focus.
+   ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  id?: string;
+}
+const { id } = Astro.props;
+---
+
+<h2 id={id}><a class="chapter-anchor" href={`#${id}`}><slot /></a></h2>
+
+<style>
+  h2 {
+    position: relative;
+  }
+
+  .chapter-anchor {
+    text-decoration: none;
+  }
+
+  /* Appeso nel margine: non sposta né spezza il titolo. */
+  .chapter-anchor::before {
+    content: '#';
+    content: '#' / '';
+    position: absolute;
+    inset-inline-start: -0.7em;
+    color: var(--accent-ink);
+    font-weight: var(--weight-regular);
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out-soft);
+  }
+
+  .chapter-anchor:hover::before,
+  .chapter-anchor:focus-visible::before {
+    opacity: 1;
+  }
+</style>

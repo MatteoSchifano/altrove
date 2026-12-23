@@ -129,7 +129,7 @@ const c = COPY[locale];
   }
   .sva__btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
   .sva__btn:active { transform: translateY(0); }
-  .sva__btn:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .sva__btn:focus-visible { box-shadow: var(--halo-focus); }
   .sva__btn--strong { background-color: var(--accent); border-color: var(--accent); color: var(--accent-on); }
 
   .sva__role {
@@ -164,9 +164,20 @@ const c = COPY[locale];
     box-shadow: var(--shadow-sm);
     opacity: 0;
     transform: translateY(6px);
-    transition: opacity var(--dur-normal) var(--ease-out-soft), transform var(--dur-normal) var(--ease-out-snug);
+    visibility: hidden;
+    transition:
+      opacity var(--dur-normal) var(--ease-out-soft),
+      transform var(--dur-normal) var(--ease-out-snug),
+      visibility 0s linear var(--dur-normal);
   }
-  .sva__toast[data-state='shown'] { opacity: 1; transform: translateY(0); }
+  .sva__toast[data-state='shown'] {
+    opacity: 1;
+    transform: translateY(0);
+    visibility: visible;
+    transition:
+      opacity var(--dur-normal) var(--ease-out-soft),
+      transform var(--dur-normal) var(--ease-out-snug);
+  }
   .sva__toast[data-state='hidden'] { pointer-events: none; }
 
   .sva__toast--polite    { --tone: oklch(0.62 0.13 240); }
@@ -223,6 +234,8 @@ const c = COPY[locale];
       root.querySelectorAll<HTMLButtonElement>('[data-fire]').forEach((btn) => {
         btn.addEventListener('click', () => fire(btn.dataset.fire!));
       });
+
+      document.addEventListener('astro:before-swap', () => timers.forEach((id) => clearTimeout(id)), { once: true });
     });
   }
 

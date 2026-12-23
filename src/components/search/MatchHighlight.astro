@@ -28,6 +28,8 @@
    stato, non un movimento.
    ───────────────────────────────────────────────────────────── */
 
+import { listChapters } from '../bookindex/chapterData';
+
 interface Props {
   locale?: 'it' | 'en';
 }
@@ -37,7 +39,8 @@ const COPY = {
   it: {
     label: 'Evidenzia le corrispondenze',
     placeholder: 'prova «anat», «scrol», «numer»…',
-    hint: 'Le porzioni in giallo dicono perché il risultato è lì.',
+    hint: 'Le porzioni evidenziate dicono perché il risultato è lì.',
+    listAria: 'Risultati',
     empty: 'Scrivi per vedere le corrispondenze evidenziate.',
     none: 'Nessuna corrispondenza — prova meno lettere.',
     countOne: 'risultato',
@@ -47,6 +50,7 @@ const COPY = {
     label: 'Highlight the matches',
     placeholder: 'try “anat”, “scrol”, “numb”…',
     hint: 'The highlighted parts say why each result is here.',
+    listAria: 'Results',
     empty: 'Type to see the matches highlighted.',
     none: 'No match — try fewer letters.',
     countOne: 'result',
@@ -55,15 +59,9 @@ const COPY = {
 } as const;
 const c = COPY[locale];
 
-const DATA = [
-  'Anatomia di un toggle',
-  'La ricerca as-you-type',
-  'Lo scroll che racconta',
-  'I numeri che non sussultano',
-  'Lo stato vuoto che accoglie',
-  'Le città e i loro nomi accentati',
-  'Il bottone che risponde prima della rete',
-];
+/* I titoli veri dei capitoli, più una parola con l’accento (nessun
+   titolo ne ha) per provare che «citta» trova «città». */
+const DATA = [...(await listChapters(locale)).map((ch) => ch.title), 'città'];
 ---
 
 <div class="mhl">
@@ -83,6 +81,7 @@ const DATA = [
 
   <ul
     class="mhl__list"
+    aria-label={c.listAria}
     data-empty={c.empty}
     data-none={c.none}
     data-one={c.countOne}
@@ -125,7 +124,6 @@ const DATA = [
   .mhl__input::placeholder { color: var(--ink-subtle); opacity: 1; }
   .mhl__input:hover { border-color: var(--border-strong); }
   .mhl__input:focus-visible {
-    outline: none;
     border-color: var(--accent);
     box-shadow: var(--halo-focus);
   }
@@ -151,6 +149,8 @@ const DATA = [
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    max-block-size: 16rem;
+    overflow-y: auto;
   }
 
   .mhl__item {
@@ -164,13 +164,17 @@ const DATA = [
 
   /* <mark>: il colore è il secondo canale; il peso e il tag sono il
      primo. Sfondo morbido sull’accento, testo che resta leggibile. */
-  .mhl__item :global(mark) {
+  .mhl__item mark {
     background-color: var(--accent-soft);
     color: var(--accent-ink);
     font-weight: var(--weight-semibold);
     border-radius: var(--radius-xs);
     padding-inline: 0.1em;
   }
+
+  /* Le regole di lista del testo del capitolo non valgono per la demo */
+  .mhl .mhl__list[class] { margin-block-end: 0; padding-inline-start: 0; }
+  .mhl .mhl__list[class] li { margin-block-end: 0; }
 </style>
 
 <script>
@@ -179,7 +183,7 @@ const DATA = [
   // Toglie i diacritici per il *confronto*, mai per la visualizzazione.
   // Così «citta» fa match su «città», ma a schermo resta «città».
   const fold = (s: string) =>
-    s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+    s.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/’/g, '\'').toLowerCase();
 
   function bind() {
     document.querySelectorAll<HTMLElement>('.mhl').forEach((root) => {
@@ -205,6 +209,7 @@ const DATA = [
       const buildItem = (text: string, needle: string): HTMLLIElement => {
         const li = document.createElement('li');
         li.className = 'mhl__item';
+        if (text === 'città') li.lang = 'it';
 
         const foldedText = fold(text);
         const foldedNeedle = fold(needle);
@@ -238,6 +243,7 @@ const DATA = [
       const render = () => {
         const q = input.value.trim();
         list.replaceChildren();
+        list.tabIndex = -1;
 
         if (q === '') {
           status.textContent = tEmpty;
@@ -255,6 +261,7 @@ const DATA = [
         const frag = document.createDocumentFragment();
         for (const r of results) frag.appendChild(buildItem(r, q));
         list.appendChild(frag);
+        list.tabIndex = list.scrollHeight > list.clientHeight ? 0 : -1;
 
         const noun = results.length === 1 ? tOne : tMany;
         status.textContent = `${results.length} ${noun}`;

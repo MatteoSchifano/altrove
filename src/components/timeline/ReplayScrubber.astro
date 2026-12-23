@@ -188,7 +188,8 @@ const init = c.frames[initial];
   }
 
   /* La pista di segni: un puntino per fotogramma, allineato allo slider. */
-  .sc__ticks {
+  /* due classi: i segni devono restare allineati allo slider */
+  .sc .sc__ticks {
     list-style: none;
     margin: 0 0 0.3rem;
     padding: 0 0.6rem;
@@ -222,7 +223,6 @@ const init = c.frames[initial];
     cursor: pointer;
   }
   .sc__range:focus-visible {
-    outline: none;
     border-radius: var(--radius-pill);
     box-shadow: var(--halo-focus);
   }

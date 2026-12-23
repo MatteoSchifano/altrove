@@ -120,7 +120,7 @@ const initial = 0;
     gap: 0.1rem;
   }
   /* Il focus reale resta sul contenitore: l’anello va lì. */
-  .lbx__list:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .lbx__list:focus-visible { box-shadow: var(--halo-focus); }
 
   .lbx__opt {
     display: flex;
@@ -155,6 +155,13 @@ const initial = 0;
       transform var(--dur-fast) var(--ease-out-snug);
   }
   .lbx__check svg { inline-size: 0.9rem; block-size: 0.9rem; }
+  /* La spunta si disegna: trattino lungo quanto il tracciato */
+  .lbx__check path {
+    stroke-dasharray: 15;
+    stroke-dashoffset: 15;
+    transition: stroke-dashoffset var(--dur-normal) var(--ease-out-soft);
+  }
+  .lbx__opt[aria-selected='true'] .lbx__check path { stroke-dashoffset: 0; }
   /* La selezione: spunta + peso. Doppio canale, non il solo colore. */
   .lbx__opt[aria-selected='true'] { color: var(--ink-strong); font-weight: var(--weight-medium); }
   .lbx__opt[aria-selected='true'] .lbx__check { opacity: 1; transform: scale(1); }
@@ -225,14 +232,13 @@ const initial = 0;
               typed += e.key.toLowerCase();
               window.clearTimeout(typedTimer);
               typedTimer = window.setTimeout(() => { typed = ''; }, 600);
-              const match = options.findIndex((o, j) =>
-                j > active && (o.dataset.label ?? '').toLowerCase().startsWith(typed)
-              );
-              const wrap = options.findIndex((o) =>
-                (o.dataset.label ?? '').toLowerCase().startsWith(typed)
-              );
-              const target = match >= 0 ? match : wrap;
-              if (target >= 0) setActive(target);
+              // Un solo carattere parte dalla voce dopo; continuando a
+              // scrivere si parte da quella attiva, che può già bastare.
+              const from = typed.length > 1 ? active : active + 1;
+              const target = options
+                .map((_, k) => (from + k) % options.length)
+                .find((j) => (options[j]!.dataset.label ?? '').toLowerCase().startsWith(typed));
+              if (target !== undefined) setActive(target);
             }
         }
       });

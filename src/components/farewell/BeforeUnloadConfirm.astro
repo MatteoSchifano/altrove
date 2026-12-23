@@ -156,7 +156,7 @@ const c = COPY[locale];
     font-size: var(--text-sm);
     line-height: var(--leading-relaxed);
   }
-  .buc__field:focus-visible { outline: none; box-shadow: var(--halo-focus); border-color: var(--border-strong); }
+  .buc__field:focus-visible { box-shadow: var(--halo-focus); border-color: var(--border-strong); }
 
   .buc__bar {
     display: flex;
@@ -182,7 +182,7 @@ const c = COPY[locale];
   }
   .buc__save:hover { opacity: 0.92; }
   .buc__save:active { transform: scale(0.97); }
-  .buc__save:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .buc__save:focus-visible { box-shadow: var(--halo-focus); }
   .buc__save:disabled { opacity: 0.4; cursor: default; }
 
   .buc__exit {
@@ -192,7 +192,7 @@ const c = COPY[locale];
   }
   .buc__exit:hover { border-color: var(--border-strong); }
   .buc__exit:active { transform: scale(0.97); }
-  .buc__exit:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .buc__exit:focus-visible { box-shadow: var(--halo-focus); }
 
   .buc__gone {
     display: flex;
@@ -218,7 +218,7 @@ const c = COPY[locale];
   }
   .buc__reopen:hover { border-color: var(--border-strong); }
   .buc__reopen:active { transform: scale(0.97); }
-  .buc__reopen:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .buc__reopen:focus-visible { box-shadow: var(--halo-focus); }
 
   .sr-only {
     position: absolute;
@@ -297,14 +297,14 @@ const c = COPY[locale];
     border: 1px solid var(--ink-strong);
   }
   .buc__stay:hover { opacity: 0.92; }
-  .buc__stay:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .buc__stay:focus-visible { box-shadow: var(--halo-focus); }
   .buc__leave {
     background: transparent;
     color: oklch(0.55 0.18 22);
     border: 1px solid var(--border);
   }
   .buc__leave:hover { border-color: oklch(0.55 0.18 22); background-color: color-mix(in oklab, oklch(0.55 0.18 22) 8%, transparent); }
-  .buc__leave:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .buc__leave:focus-visible { box-shadow: var(--halo-focus); }
   .buc__leave:active { transform: scale(0.97); }
 
   @media (prefers-reduced-motion: reduce) {
@@ -354,13 +354,15 @@ const c = COPY[locale];
         saveBtn.disabled = !dirty;
       };
 
-      const closeDialog = () => {
-        if (!dialog.open) return;
+      // `then` corre dopo close(): prima il browser ridà il focus a chi ha aperto il dialog.
+      const closeDialog = (then?: () => void) => {
+        if (!dialog.open || dialog.dataset.closing) return;
         dialog.dataset.closing = 'true';
         const onEnd = () => {
           dialog.removeEventListener('animationend', onEnd);
           dialog.close();
           delete dialog.dataset.closing;
+          then?.();
         };
         dialog.addEventListener('animationend', onEnd);
         setTimeout(() => { if (dialog.dataset.closing) onEnd(); }, 220);
@@ -384,6 +386,7 @@ const c = COPY[locale];
       saveBtn.addEventListener('click', () => {
         setDirty(false);
         live.textContent = T.saved;
+        field.focus(); // "Salva" si è appena disattivato
       });
 
       // l’onestà del pattern: chiediamo SOLO se c’è qualcosa da perdere
@@ -395,11 +398,8 @@ const c = COPY[locale];
         }
       });
 
-      stayBtn.addEventListener('click', closeDialog);
-      leaveBtn.addEventListener('click', () => {
-        closeDialog();
-        leave(true);
-      });
+      stayBtn.addEventListener('click', () => closeDialog());
+      leaveBtn.addEventListener('click', () => closeDialog(() => leave(true)));
 
       dialog.addEventListener('cancel', (e) => {
         e.preventDefault(); // Esc = resta (default sicuro)

@@ -13,8 +13,13 @@
    toast diventa rumore che non se ne va. Il countdown è onesto:
    mostra esattamente quanto tempo resta, non finge urgenza.
 
-   - role="status" + aria-live="polite": annuncia l’azione e
-     l’opzione di annullare senza strappare il focus.
+   - role="status" (regione a parte, sempre presente): annuncia
+     l’azione e il ripristino. Il toast nascosto è fuori anche per
+     lo screen reader.
+   - Il focus segue ciò che resta visibile: su «Annulla» dopo
+     l’archiviazione, di nuovo su «Archivia» dopo il ripristino.
+   - Scaduta la finestra l’azione resta fatta; la demo offre di
+     ricominciare.
    - La barra è progresso reale: anche con reduced motion resta,
      ma salta a step invece di scorrere — dice "quanto manca".
    - Esc annulla finché la finestra è aperta.
@@ -32,6 +37,7 @@ const COPY = {
     archived: 'Conversazione archiviata',
     undo: 'Annulla',
     restored: 'Ripristinata — niente è andato perso.',
+    reset: 'Ricomincia la demo',
   },
   en: {
     archiveLabel: 'Conversation with Anna',
@@ -39,22 +45,28 @@ const COPY = {
     archived: 'Conversation archived',
     undo: 'Undo',
     restored: 'Restored — nothing was lost.',
+    reset: 'Restart the demo',
   },
 } as const;
 const c = COPY[locale];
 ---
 
-<div class="undo">
-  <div class="undo__card" data-card>
-    <span class="undo__card-text">{c.archiveLabel}</span>
-    <button type="button" class="undo__archive" data-archive>{c.archive}</button>
+<div class="undo" data-restored={c.restored}>
+  <div class="undo__slot">
+    <div class="undo__card" data-card>
+      <span class="undo__card-text">{c.archiveLabel}</span>
+      <button type="button" class="undo__archive" data-archive>{c.archive}</button>
+    </div>
+    <button type="button" class="undo__archive undo__reset" data-reset hidden>{c.reset}</button>
   </div>
 
-  <div class="undo__toast" role="status" aria-live="polite" data-toast data-state="hidden">
+  <div class="undo__toast" data-toast data-state="hidden">
     <span class="undo__msg" data-msg>{c.archived}</span>
     <button type="button" class="undo__undo" data-undo>{c.undo}</button>
     <span class="undo__track" aria-hidden="true"><span class="undo__fill" data-fill></span></span>
   </div>
+
+  <p class="sr-only" role="status" data-live></p>
 </div>
 
 <style>
@@ -63,6 +75,15 @@ const c = COPY[locale];
     display: flex;
     flex-direction: column;
     gap: var(--space-md);
+  }
+
+  .undo__slot { position: relative; }
+  .undo__reset {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: max-content;
+    block-size: max-content;
   }
 
   .undo__card {
@@ -82,6 +103,11 @@ const c = COPY[locale];
     opacity: 0;
     transform: translateX(-8px);
     pointer-events: none;
+    visibility: hidden;
+    transition:
+      opacity var(--dur-normal) var(--ease-out-soft),
+      transform var(--dur-normal) var(--ease-out-soft),
+      visibility 0s linear var(--dur-normal);
   }
   .undo__card-text {
     font-size: var(--text-sm);
@@ -103,7 +129,7 @@ const c = COPY[locale];
       border-color var(--dur-fast) var(--ease-out-soft);
   }
   .undo__archive:hover { color: var(--ink-strong); border-color: var(--border-strong); }
-  .undo__archive:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .undo__archive:focus-visible { box-shadow: var(--halo-focus); }
 
   .undo__toast {
     position: relative;
@@ -118,11 +144,20 @@ const c = COPY[locale];
     box-shadow: var(--shadow-md);
     opacity: 0;
     transform: translateY(6px);
+    visibility: hidden;
+    transition:
+      opacity var(--dur-normal) var(--ease-out-soft),
+      transform var(--dur-normal) var(--ease-out-snug),
+      visibility 0s linear var(--dur-normal);
+  }
+  .undo__toast[data-state='shown'] {
+    opacity: 1;
+    transform: translateY(0);
+    visibility: visible;
     transition:
       opacity var(--dur-normal) var(--ease-out-soft),
       transform var(--dur-normal) var(--ease-out-snug);
   }
-  .undo__toast[data-state='shown'] { opacity: 1; transform: translateY(0); }
   .undo__toast[data-state='hidden'] { pointer-events: none; }
 
   .undo__msg {
@@ -146,7 +181,7 @@ const c = COPY[locale];
     transition: opacity var(--dur-fast) var(--ease-out-soft);
   }
   .undo__undo:hover { opacity: 0.8; }
-  .undo__undo:focus-visible { outline: none; box-shadow: var(--halo-focus); border-radius: var(--radius-sm); }
+  .undo__undo:focus-visible { outline-color: currentColor; box-shadow: var(--halo-focus); border-radius: var(--radius-sm); }
 
   /* Barra di countdown: progresso che si svuota nel tempo */
   .undo__track {
@@ -160,7 +195,7 @@ const c = COPY[locale];
     display: block;
     block-size: 100%;
     inline-size: 100%;
-    transform-origin: inline-start;
+    transform-origin: left center;
     background-color: var(--accent);
   }
   /* shrink: l’animazione di svuotamento, durata impostata via JS */
@@ -199,6 +234,8 @@ const c = COPY[locale];
       const msg = root.querySelector<HTMLElement>('[data-msg]')!;
       const undoBtn = root.querySelector<HTMLButtonElement>('[data-undo]')!;
       const fill = root.querySelector<HTMLElement>('[data-fill]')!;
+      const resetBtn = root.querySelector<HTMLButtonElement>('[data-reset]')!;
+      const live = root.querySelector<HTMLElement>('[data-live]')!;
 
       const WINDOW = 5000;
       const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -224,18 +261,31 @@ const c = COPY[locale];
         fill.style.removeProperty('transform');
       };
 
+      // L’azione era reale e la finestra è scaduta: resta archiviata.
       const commit = () => {
+        const hadFocus = toast.contains(document.activeElement);
         hideToast();
-        // L’azione era reale e la finestra è scaduta: resta archiviata.
+        resetBtn.hidden = false;
+        if (hadFocus) resetBtn.focus({ preventScroll: true });
       };
 
       const undo = () => {
+        const hadFocus = toast.contains(document.activeElement);
         teardown();
         card.removeAttribute('data-gone');
         msg.textContent = restoredMsg;
+        live.textContent = restoredMsg;
         toast.dataset.tone = 'restored';
+        if (hadFocus) archiveBtn.focus({ preventScroll: true });
         timer = window.setTimeout(hideToast, 1600);
       };
+
+      resetBtn.addEventListener('click', () => {
+        resetBtn.hidden = true;
+        card.removeAttribute('data-gone');
+        live.textContent = '';
+        archiveBtn.focus({ preventScroll: true });
+      });
 
       const startCountdown = () => {
         fill.style.removeProperty('transform');
@@ -261,10 +311,13 @@ const c = COPY[locale];
 
       archiveBtn.addEventListener('click', () => {
         teardown();
+        const hadFocus = document.activeElement === archiveBtn;
         card.dataset.gone = 'true';
         msg.textContent = archivedMsg;
+        live.textContent = `${archivedMsg}. ${undoBtn.textContent?.trim()}: Esc`;
         toast.removeAttribute('data-tone');
         toast.dataset.state = 'shown';
+        if (hadFocus) undoBtn.focus({ preventScroll: true });
         startCountdown();
 
         escHandler = (e: KeyboardEvent) => {
@@ -277,6 +330,7 @@ const c = COPY[locale];
       });
 
       undoBtn.addEventListener('click', undo);
+      document.addEventListener('astro:before-swap', teardown, { once: true });
     });
   }
 

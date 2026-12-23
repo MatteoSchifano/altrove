@@ -3,7 +3,8 @@ lang: "en"
 translationKey: "chapter-21"
 number: "21"
 title: "Drag and drop"
-excerpt: "Dragging is the most direct gesture and the most excluding: born for the mouse, it leaves out anyone on a keyboard. This chapter builds five drag-and-drops and stitches a keyboard twin onto each, with spoken announcements — because an object in flight must be catchable without a hand too."
+excerpt: "Dragging is the most direct gesture and the most excluding: born for the mouse, it leaves out anyone on a keyboard. This chapter builds five drag-and-drops and stitches a keyboard twin onto each one that really changes something, with spoken announcements — because an object in flight must be catchable without a hand too."
+seoDescription: "Dragging is the most direct gesture and the most excluding: born for the mouse, yet an object in flight must be catchable without a hand too."
 date: "August 28, 2026"
 releaseDate: "2026-08-28"
 readMinutes: 12
@@ -21,7 +22,7 @@ There's a question drag-and-drop has always carried: how do you hold an object i
 
 Because dragging is, at once, the most direct gesture and the most excluding we have. Direct because there's nothing to explain: you pick up and move, like in the world. Excluding because it's born for the mouse, and if you stop there, anyone navigating by keyboard, anyone using a screen reader, anyone with a tremor or reduced motor control is simply left out. A mouse-only kanban column isn't "hard" for them to use: it's impossible. It's the most common accessibility chasm on the web, and it almost always opens out of carelessness, not malice.
 
-The thesis of this chapter is that it isn't fate. Every single interaction here has a complete keyboard twin — not a fallback, a real alternative — and an `aria-live` region that announces pick-up, move, and drop, because someone who can't see the object fly must be able to *hear* it. Five demos, and no libraries: just Pointer Events for the hand and key handling for the keyboard, with the usual rule — colour is never the only signal, and motion is removed when someone asks for less of it.
+The thesis of this chapter is that it isn't fate. Every interaction here that changes something has a complete keyboard twin — not a fallback, a real alternative — and an `aria-live` region that announces pick-up, move, and drop, because someone who can't see the object fly must be able to *hear* it. Five demos, and no libraries: just Pointer Events for the hand and key handling for the keyboard, with the usual rule — colour is never the only signal, and motion is removed when someone asks for less of it.
 
 ## The list that reorders
 
@@ -67,7 +68,7 @@ Now the acid test. Let's remove the pointer entirely and keep only the keyboard 
   <KeyboardReorder locale="en" />
   <div slot="note">
     <p>The model is the <em>explicit grab</em>, the same one serious accessible reorders use. <kbd>Tab</kbd> brings focus to a stop; <kbd>Space</kbd> <em>grabs</em> it and enters move mode; <kbd>↑</kbd>/<kbd>↓</kbd> move it one position; <kbd>Space</kbd> drops it, <kbd>Esc</kbd> cancels and returns it where it was. The mode matters: it tells the screen reader and the user <em>when</em> the arrows move instead of navigate. Without that “grabbed moment”, the arrows would be ambiguous — am I scrolling the list or dragging the item?</p>
-    <p>Every step has its voice: “Lisbon grabbed, position 1 of 5”, “moved to position 2 of 5”, “dropped at position 2 of 5”. And the “moving” state isn't left to colour alone — there's <code>aria-grabbed</code>, a visible label and a solid border, three channels for the same information. It's the explicit proof that drag-and-drop doesn't <em>require</em> the drag: it requires a model of grab, move and drop, and that model expresses itself just as well with five keys. The mouse is an option, not a prerequisite.</p>
+    <p>Every step has its voice: “Lisbon grabbed, position 1 of 5”, “moved to position 2 of 5”, “dropped at position 2 of 5”. And the “moving” state isn't left to colour alone — there's the spoken announcement, a visible label and a solid border, three channels for the same information. It's the explicit proof that drag-and-drop doesn't <em>require</em> the drag: it requires a model of grab, move and drop, and that model expresses itself just as well with five keys. The mouse is an option, not a prerequisite.</p>
   </div>
 </Demo>
 

@@ -3,7 +3,8 @@ lang: "it"
 translationKey: "chapter-20"
 number: "20"
 title: "Le immagini in editoria"
-excerpt: "Un'immagine a volte porta informazione e a volte è solo respiro, e quasi tutto il lavoro sta nel non confondere i due casi: dove la foto dice qualcosa la si annota e la si apre, dove serve a far prendere fiato la si lascia muta."
+excerpt: "Un’immagine a volte porta informazione e a volte è solo respiro, e quasi tutto il lavoro sta nel non confondere i due casi: dove la foto dice qualcosa la si annota e la si apre, dove serve a far prendere fiato la si lascia muta."
+seoDescription: "Un’immagine a volte porta informazione e a volte è solo respiro: dove dice qualcosa la si annota e la si apre, dove fa prendere fiato resta muta."
 date: "21 agosto 2026"
 releaseDate: "2026-08-21"
 readMinutes: 11
@@ -55,7 +56,7 @@ Quando un dettaglio va guardato da vicino serve un lightbox. Ma un lightbox ones
   <HonestLightbox locale="it" />
   <div slot="note">
     <p>Cliccando, la miniatura non viene sostituita da un modal: <em>diventa</em> l'immagine grande. Lo facciamo con la View Transitions API — stesso <code>view-transition-name</code> sulla miniatura e sull'immagine a tutto schermo, e il browser interpola il morph fra le due posizioni. La scatola dentro cui atterra è un <code>&lt;dialog&gt;</code> nativo, che regala gratis il focus trap e la chiusura con <kbd>Esc</kbd>. Alla chiusura il morph va all'indietro: la finestra ridiventa miniatura, l'occhio la riaccompagna dov'era.</p>
-    <p>Il morph è un <em>miglioramento progressivo</em>, non un requisito: dove l'API non c'è, o sotto reduced motion, il dialog si apre comunque — solo senza la crescita, con un fade misurato (entrata ~280ms, uscita più rapida, perché le cose se ne vanno più in fretta di quanto entrino). Stesso stato finale, con o senza viaggio. E sopra tutto c'è il dettaglio che si dimentica sempre: alla chiusura il focus <strong>torna sul pulsante</strong> che ha aperto il lightbox, non si perde all'inizio del documento. Aprire qualcosa è metà del lavoro; rimettere a posto l'attenzione quando si chiude è l'altra metà.</p>
+    <p>Il morph è un <em>miglioramento progressivo</em>, non un requisito: dove l'API non c'è il dialog si apre comunque, senza la crescita ma con un fade misurato (entrata ~280ms, uscita più rapida, perché le cose se ne vanno più in fretta di quanto entrino); sotto reduced motion si apre all'istante. Stesso stato finale, con o senza viaggio. E sopra tutto c'è il dettaglio che si dimentica sempre: alla chiusura il focus <strong>torna sul pulsante</strong> che ha aperto il lightbox, non si perde all'inizio del documento. Aprire qualcosa è metà del lavoro; rimettere a posto l'attenzione quando si chiude è l'altra metà.</p>
   </div>
 </Demo>
 
@@ -66,7 +67,7 @@ A volte la didascalia è una *trama*, non una nota: il perché dietro lo scatto,
 <Demo title="Didascalia che si scopre · al hover e al focus, mai solo al hover" tag="20.d">
   <FigureCaptionHover locale="it" />
   <div slot="note">
-    <p>La distinzione che salva tutto è fra «nascosto agli occhi» e «nascosto all'accessibilità». Qui la didascalia è nascosta <em>visivamente</em> — <code>opacity</code> e <code>transform</code>, mai <code>display:none</code> né <code>visibility:hidden</code> — quindi resta nel DOM e lo screen reader la legge sempre, hover o no. Riappare in tre modi, non uno: al passaggio del mouse, al <code>:focus-within</code> (entri nella figura con la tastiera e la trama compare), e con un pulsante esplicito che la apre e la tiene aperta — l'unica via che funziona davvero su touch, dove l'hover non esiste.</p>
+    <p>La distinzione che salva tutto è fra «nascosto agli occhi» e «nascosto all'accessibilità». Qui la didascalia è nascosta <em>visivamente</em> — <code>opacity</code> e <code>transform</code>, mai <code>display:none</code> né <code>visibility:hidden</code> — quindi resta nel DOM e lo screen reader la legge sempre, hover o no. Riappare in tre modi, non uno: al passaggio del mouse, al focus da tastiera (raggiungi il pulsante con <kbd>Tab</kbd> e la trama compare), e con un pulsante esplicito che la apre e la tiene aperta — l'unica via che funziona davvero su touch, dove l'hover non esiste.</p>
     <p>Quel pulsante non è una ridondanza: è <em>la</em> via accessibile, con hover e focus come comodità in più per chi può usarli. Ha <code>aria-expanded</code> che dice se la trama è aperta, e l'etichetta cambia fra «mostra» e «nascondi» così lo stato è leggibile anche senza vedere l'animazione. La regola, identica al resto del playground: un effetto grazioso non può togliere informazione a nessuno. Se la trama vive solo nell'hover, per metà delle persone semplicemente non esiste.</p>
   </div>
 </Demo>

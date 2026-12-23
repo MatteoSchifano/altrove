@@ -81,7 +81,7 @@ const c = COPY[locale];
         </span>
         <span class="pva__body">
           <span class="pva__tag">{c.persistTag}</span>
-          <span class="pva__text">{c.persistMsg}</span>
+          <span class="pva__text" data-text={c.persistMsg}>{c.persistMsg}</span>
         </span>
         <button type="button" class="pva__close" data-close aria-label={c.close}>
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
@@ -113,7 +113,7 @@ const c = COPY[locale];
         </span>
         <span class="pva__body">
           <span class="pva__tag">{c.autoTag}</span>
-          <span class="pva__text">{c.autoMsg}</span>
+          <span class="pva__text" data-text={c.autoMsg}>{c.autoMsg}</span>
         </span>
       </div>
     </div>
@@ -167,7 +167,7 @@ const c = COPY[locale];
   }
   .pva__btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
   .pva__btn:active { transform: translateY(0); }
-  .pva__btn:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .pva__btn:focus-visible { box-shadow: var(--halo-focus); }
 
   .pva__slot { min-block-size: 5.5rem; }
 
@@ -183,14 +183,16 @@ const c = COPY[locale];
     box-shadow: var(--shadow-sm);
     opacity: 0;
     transform: translateY(6px);
+    visibility: hidden;
     transition:
       opacity var(--dur-normal) var(--ease-out-soft),
       transform var(--dur-normal) var(--ease-out-snug);
   }
-  .pva__toast[data-state='shown'] { opacity: 1; transform: translateY(0); }
+  .pva__toast[data-state='shown'] { opacity: 1; transform: translateY(0); visibility: visible; }
   .pva__toast[data-state='leaving'] {
     opacity: 0;
     transform: translateY(-4px);
+    visibility: visible;
     transition:
       opacity var(--dur-fast) var(--ease-in),
       transform var(--dur-fast) var(--ease-in);
@@ -237,7 +239,7 @@ const c = COPY[locale];
     transition: color var(--dur-fast) var(--ease-out-soft), background-color var(--dur-fast) var(--ease-out-soft);
   }
   .pva__close:hover { color: var(--ink-strong); background-color: var(--surface-sunken); }
-  .pva__close:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .pva__close:focus-visible { box-shadow: var(--halo-focus); }
   .pva__close svg { inline-size: 0.7rem; block-size: 0.7rem; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -259,24 +261,31 @@ const c = COPY[locale];
 
       let autoTimer: number | null = null;
       const AUTO_LIFE = 3500;
+      const leaving = new Map<HTMLElement, number>();
 
       const show = (toast: HTMLElement) => {
+        clearTimeout(leaving.get(toast));
+        const text = toast.querySelector<HTMLElement>('[data-text]')!;
         // Re-trigger pulito: torna a hidden, reflow, poi shown.
         toast.dataset.state = 'hidden';
         void toast.offsetWidth;
         toast.dataset.state = 'shown';
+        // Il testo si reinserisce: è la mutazione che lo screen reader annuncia.
+        text.textContent = '';
+        requestAnimationFrame(() => { text.textContent = text.dataset.text ?? ''; });
       };
 
       const leave = (toast: HTMLElement) => {
         toast.dataset.state = 'leaving';
-        const done = () => { toast.dataset.state = 'hidden'; };
-        toast.addEventListener('transitionend', done, { once: true });
-        window.setTimeout(done, 200);
+        leaving.set(toast, window.setTimeout(() => { toast.dataset.state = 'hidden'; }, 200));
       };
 
       // Persistente: appare e RESTA. Si chiude solo a mano.
       persistBtn.addEventListener('click', () => show(persistToast));
-      closeBtn.addEventListener('click', () => leave(persistToast));
+      closeBtn.addEventListener('click', () => {
+        persistBtn.focus({ preventScroll: true });
+        leave(persistToast);
+      });
 
       // Auto: appare e se ne va da solo dopo AUTO_LIFE.
       autoBtn.addEventListener('click', () => {
@@ -284,6 +293,11 @@ const c = COPY[locale];
         show(autoToast);
         autoTimer = window.setTimeout(() => leave(autoToast), AUTO_LIFE);
       });
+
+      document.addEventListener('astro:before-swap', () => {
+        if (autoTimer) clearTimeout(autoTimer);
+        leaving.forEach((id) => clearTimeout(id));
+      }, { once: true });
     });
   }
 

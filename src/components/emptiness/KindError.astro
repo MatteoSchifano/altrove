@@ -11,9 +11,38 @@
    Il titolo è in role="alert" + aria-live="assertive" — un
    sussurro forte per screen reader, ma in una sola frase.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    title: 'Sincronizzazione note',
+    sub: '12 voci · ultimo aggiornamento alle 14:31',
+    sync: 'Sincronizza ora',
+    body: 'È probabile un problema di connessione temporaneo. Le note locali sono al sicuro.',
+    last: 'Ultimo tentativo:',
+    retry: 'Riprova',
+    details: 'Dettagli tecnici',
+    js: { busy: 'Sincronizzo…', error: 'Non riesco a parlare con il server' },
+  },
+  en: {
+    title: 'Notes sync',
+    sub: '12 items · last updated at 14:31',
+    sync: 'Sync now',
+    body: 'It’s probably a temporary connection problem. Your local notes are safe.',
+    last: 'Last attempt:',
+    retry: 'Retry',
+    details: 'Technical details',
+    js: { busy: 'Syncing…', error: 'I can’t reach the server right now' },
+  },
+} as const;
+const c = COPY[locale];
 ---
 
-<div class="kerr" data-state="idle">
+<div class="kerr" data-state="idle" data-copy={JSON.stringify(c.js)}>
   <header class="kerr__head">
     <span class="kerr__icon" data-state-icon aria-hidden="true">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
@@ -22,32 +51,34 @@
       </svg>
     </span>
     <div>
-      <h4 class="kerr__title">Sincronizzazione note</h4>
-      <p class="kerr__sub">12 voci · ultimo aggiornamento alle 14:31</p>
+      <h4 class="kerr__title">{c.title}</h4>
+      <p class="kerr__sub">{c.sub}</p>
     </div>
   </header>
 
   {/* Stato idle / busy */}
   <div class="kerr__body">
-    <button class="kerr__sync" type="button">Sincronizza ora</button>
+    <button class="kerr__sync" type="button">{c.sync}</button>
   </div>
 
   {/* Stato errore */}
-  <output class="kerr__error" role="alert" aria-live="assertive">
-    <p class="kerr__err-title">Non riesco a parlare con il server</p>
-    <p class="kerr__err-body">È probabile un problema di connessione temporaneo. Le note locali sono al sicuro.</p>
-    <p class="kerr__err-meta tabular">Ultimo tentativo: <time data-time>—</time></p>
+  {/* Sempre nel DOM, vuoto: il testo entra quando l'errore succede */}
+  <p class="kerr__err-title" role="alert" aria-live="assertive"></p>
+
+  <div class="kerr__error">
+    <p class="kerr__err-body">{c.body}</p>
+    <p class="kerr__err-meta tabular">{c.last} <time data-time>—</time></p>
     <div class="kerr__err-actions">
-      <button class="kerr__retry" type="button">Riprova</button>
+      <button class="kerr__retry" type="button">{c.retry}</button>
       <details class="kerr__details">
-        <summary class="kerr__details-summary">Dettagli tecnici</summary>
+        <summary class="kerr__details-summary">{c.details}</summary>
         <pre class="kerr__pre" aria-live="polite"><code>NetworkError: fetch failed
   at sync.ts:42:12
   at handleSyncTick
   status: 0 (offline?)</code></pre>
       </details>
     </div>
-  </output>
+  </div>
 </div>
 
 <style>
@@ -133,13 +164,13 @@
       border-color var(--dur-fast) var(--ease-out-soft);
   }
   .kerr__sync:hover { background-color: var(--surface-raised); border-color: var(--border-strong); }
-  .kerr__sync:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .kerr__sync:focus-visible { box-shadow: var(--halo-focus); }
   .kerr[data-state='busy'] .kerr__sync { opacity: 0.7; cursor: progress; }
 
   /* ─── Error block ─── */
   .kerr__error {
     display: none;
-    padding-block-start: var(--space-md);
+    padding-block-start: 0.4rem;
   }
   .kerr[data-state='error'] .kerr__error {
     display: flex;
@@ -147,7 +178,8 @@
     gap: 0.4rem;
   }
 
-  .kerr__err-title {
+  .kerr[data-state='error'] .kerr__err-title { padding-block-start: var(--space-md); }
+  .kerr .kerr__err-title {
     margin: 0;
     color: var(--ink-strong);
     font-size: var(--text-sm);
@@ -188,7 +220,7 @@
   }
   .kerr__retry:hover { transform: translateY(-1px); }
   .kerr__retry:active { transform: translateY(0); }
-  .kerr__retry:focus-visible { outline: none; box-shadow: var(--halo-focus), var(--shadow-xs); }
+  .kerr__retry:focus-visible { box-shadow: var(--halo-focus), var(--shadow-xs); }
 
   .kerr__details summary {
     list-style: none;
@@ -204,7 +236,7 @@
   }
   .kerr__details summary::-webkit-details-marker { display: none; }
   .kerr__details summary:hover { color: var(--ink); border-color: var(--border-strong); }
-  .kerr__details summary:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .kerr__details summary:focus-visible { box-shadow: var(--halo-focus); }
   .kerr__details[open] summary {
     color: var(--ink-strong);
     border-color: var(--border-strong);
@@ -237,7 +269,10 @@
 
       const syncBtn = el.querySelector<HTMLButtonElement>('.kerr__sync')!;
       const retryBtn = el.querySelector<HTMLButtonElement>('.kerr__retry')!;
+      const title = el.querySelector<HTMLElement>('.kerr__err-title')!;
       const time = el.querySelector<HTMLElement>('[data-time]')!;
+      const copy = JSON.parse(el.dataset.copy!);
+      const syncLabel = syncBtn.textContent!;
 
       const stamp = () => {
         const d = new Date();
@@ -249,13 +284,23 @@
       };
 
       const attempt = async () => {
+        if (el.dataset.state === 'busy') return;
+        const hadFocus = el.contains(document.activeElement);
         el.dataset.state = 'busy';
-        syncBtn.textContent = 'Sincronizzo…';
+        title.textContent = '';
+        syncBtn.textContent = copy.busy;
+        syncBtn.setAttribute('aria-disabled', 'true');
+        // "Riprova" sta per sparire: il focus torna al bottone visibile
+        if (hadFocus) syncBtn.focus();
         await new Promise((r) => setTimeout(r, 900));
         // Demo deterministica: fallisce sempre
         stamp();
+        const stillHere = document.activeElement === syncBtn;
         el.dataset.state = 'error';
-        syncBtn.textContent = 'Sincronizza ora';
+        title.textContent = copy.error;
+        syncBtn.textContent = syncLabel;
+        syncBtn.removeAttribute('aria-disabled');
+        if (stillHere) retryBtn.focus();
       };
 
       syncBtn.addEventListener('click', attempt);

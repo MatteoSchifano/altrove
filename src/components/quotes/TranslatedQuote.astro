@@ -61,12 +61,12 @@ const c = COPY[locale];
 <figure class="tq" data-primary="orig">
   <div class="tq__pair">
     <blockquote class="tq__block tq__block--orig" lang={c.origLang}>
-      <span class="tq__cap">{c.origCap}</span>
+      <span class="tq__cap" lang={locale}>{c.origCap}</span>
       <p class="tq__text">{c.orig}</p>
     </blockquote>
 
     <blockquote class="tq__block tq__block--trans" lang={c.transLang}>
-      <span class="tq__cap">{c.transCap}</span>
+      <span class="tq__cap" lang={locale}>{c.transCap}</span>
       <p class="tq__text">{c.trans}</p>
     </blockquote>
   </div>
@@ -103,7 +103,6 @@ const c = COPY[locale];
        Forma (dimensione) + opacità: non solo colore. */
     transition:
       font-size var(--dur-normal) var(--ease-out-soft),
-      opacity var(--dur-normal) var(--ease-out-soft),
       border-color var(--dur-fast) var(--ease-out-soft);
   }
 
@@ -112,7 +111,7 @@ const c = COPY[locale];
     font-size: var(--text-2xs);
     text-transform: uppercase;
     letter-spacing: var(--tracking-wider);
-    color: var(--ink-subtle);
+    color: var(--ink-muted);
     margin-block-end: var(--space-3xs);
   }
 
@@ -122,12 +121,13 @@ const c = COPY[locale];
     letter-spacing: var(--tracking-snug);
     color: var(--ink-strong);
     /* Virgolette curve coerenti con la lingua del blocco. */
-    quotes: '«' '»' '‘' '’';
+    quotes: '«' '»' '“' '”';
     text-wrap: pretty;
     hyphens: auto;
+    transition: opacity var(--dur-normal) var(--ease-out-soft);
   }
   .tq__block[lang='en'] .tq__text { quotes: '“' '”' '‘' '’'; }
-  .tq__block[lang='fr'] .tq__text { quotes: '«\00a0' '\00a0»' '‘' '’'; }
+  .tq__block[lang='fr'] .tq__text { quotes: '«\202f' '\202f»' '‘' '’'; }
 
   .tq__text::before { content: open-quote; }
   .tq__text::after  { content: close-quote; }
@@ -137,14 +137,15 @@ const c = COPY[locale];
   .tq[data-primary='orig'] .tq__block--orig,
   .tq[data-primary='trans'] .tq__block--trans {
     font-size: var(--text-md);
-    opacity: 1;
     border-inline-start-color: var(--accent);
   }
   .tq[data-primary='orig'] .tq__block--trans,
   .tq[data-primary='trans'] .tq__block--orig {
     font-size: var(--text-sm);
-    opacity: 0.72;
   }
+  /* L’attenuazione tocca solo la citazione: l’etichetta resta leggibile. */
+  .tq[data-primary='orig'] .tq__block--trans .tq__text,
+  .tq[data-primary='trans'] .tq__block--orig .tq__text { opacity: 0.72; }
   /* In ordine sorgente l’originale è primo; quando il primario è la
      traduzione, la portiamo sopra otticamente con l’ordine flex. */
   .tq[data-primary='trans'] .tq__block--orig { order: 2; }
@@ -175,7 +176,6 @@ const c = COPY[locale];
   }
   .tq__swap:hover { border-color: var(--border-strong); color: var(--ink-strong); }
   .tq__swap:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
   }
   .tq__swap-icon {

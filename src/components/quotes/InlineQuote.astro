@@ -12,7 +12,7 @@
 
    2. La LINGUA. Quali segni metta il browser dipende dalla proprietà
       CSS `quotes`, che cambia con la lingua:
-        • italiano: «… ‘…’ …»  — caporali fuori, curve singole dentro
+        • italiano: «… “…” …»  — caporali fuori, doppie curve dentro
         • inglese:  “… ‘…’ …”  — doppie curve fuori, singole dentro
       Senza dichiarare la convenzione giusta, <q> userebbe quella di
       default del browser — spesso quella inglese, anche su testo
@@ -64,9 +64,9 @@ const c = COPY[locale];
   }
 
   /* La convenzione italiana: due livelli.
-     1° livello → caporali «»  ·  2° livello → curve singole ‘’ */
+     1° livello → caporali «»  ·  2° livello → doppie curve “” */
   .iq {
-    quotes: '«' '»' '‘' '’';
+    quotes: '«' '»' '“' '”';
   }
   /* La convenzione inglese: doppie curve fuori, singole dentro. */
   .iq[lang='en'] {

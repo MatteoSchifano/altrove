@@ -3,7 +3,8 @@ lang: "en"
 translationKey: "chapter-16"
 number: "16"
 title: "The editorial grid"
-excerpt: "A page looks elegant before it's beautiful, and almost always for one reason: every block rests on the same line. Five ways to build and break the grid with CSS — named lines, subgrid, full-bleed, container queries — without a single image file."
+excerpt: "A page looks elegant before it’s beautiful, and almost always for one reason: every block rests on the same line. Five ways to build and break the grid with CSS — named lines, subgrid, full-bleed, container queries — without a single image file."
+seoDescription: "A page looks elegant before it’s beautiful: five ways to build and break the grid with CSS, without a single image file."
 date: "July 24, 2026"
 releaseDate: "2026-07-24"
 readMinutes: 12
@@ -30,8 +31,8 @@ The first gesture is building the cage. Twelve fluid columns are the editorial s
 <Demo title="Twelve fluid columns · named lines + overlay" tag="16.a">
   <TwelveColumnGrid locale="en" />
   <div slot="note">
-    <p>The blocks don't count the columns, they <em>name</em> them: the title runs from <code>[col-1]</code> to <code>[col-9]</code>, the meta from <code>[col-9]</code> to <code>[col-13]</code>. That's the difference between «from the fourth to the seventh» (fragile: add a column and it all jumps) and a line that has a name. The layout becomes a readable language, and when you reread it in six months you immediately understand what each thing rests on.</p>
-    <p>The overlay that reveals the columns is pure scaffolding: it's for whoever <em>designs</em>, not whoever reads. That's why it's <code>aria-hidden</code> — diagnostic decoration — and the real blocks stay in the flow, legible even with the overlay off. A native switch turns it on (<code>button role="switch"</code>): keyboard and announced state come for free. And on a narrow screen, where twelve tiny columns would be illegible, the blocks collapse to full width in reading order — the grid serves the reading, not the other way round.</p>
+    <p>The blocks don't count the columns, they <em>name</em> them: the title runs from <code>[col-1]</code> to <code>[col-9]</code>, the meta from <code>[col-9]</code> to <code>[col-13]</code>. That's the difference between “from the fourth to the seventh” (fragile: add a column and it all jumps) and a line that has a name. The layout becomes a readable language, and when you reread it in six months you immediately understand what each thing rests on.</p>
+    <p>The overlay that reveals the columns is pure scaffolding: it's for whoever <em>designs</em>, not whoever reads. That's why it's <code>aria-hidden</code> — diagnostic decoration — and the real blocks stay in the flow, legible even with the overlay off. A native switch turns it on (<code>{'button role="switch"'}</code>): keyboard and announced state come for free. And on a narrow screen, where twelve tiny columns would be illegible, the blocks collapse to full width in reading order — the grid serves the reading, not the other way round.</p>
   </div>
 </Demo>
 
@@ -42,7 +43,7 @@ With the cage built, two columns rest on it that must stay aligned row by row: t
 <Demo title="Sidenote · aligned with subgrid" tag="16.b">
   <SidenotePattern locale="en" />
   <div slot="note">
-    <p>The note must begin <em>exactly</em> at the height of the paragraph it comments on, not float at random. With <code>subgrid</code> the main column and the subsidiary one share the parent grid's rows: each paragraph and its note rest on the same horizontal line, with no hand-calculated margins that break at the first change in text length. It's the oldest pattern in publishing — the comment <em>beside</em> the text, never at the foot of the page — finally easy to do well.</p>
+    <p>The note must begin <em>exactly</em> at the height of the paragraph it comments on, not float at random. With <code>subgrid</code> the main column and the subsidiary one share the parent grid's columns: each row sets paragraph and note side by side, top-aligned, and every note falls on the same vertical line, with no hand-calculated margins that break at the first change in text length. It's the oldest pattern in publishing — the comment <em>beside</em> the text, never at the foot of the page — finally easy to do well.</p>
     <p>The note is an <code>&lt;aside&gt;</code> and stays <em>after</em> its paragraph in DOM order, so a screen reader reads it at the right point in the argument: the two-column layout is purely visual. On a narrow container the columns collapse and the note slides <em>under</em> the paragraph, indented and with an accent rule — it stays recognisable as a note, not confused with the body. Colour isn't the only signal: there's the indent and the little number too. No animation: it's a change of structure, not an effect to sell.</p>
   </div>
 </Demo>
@@ -66,8 +67,8 @@ Full-bleed is the gesture of breathing: an image that touches both edges and giv
 <Demo title="Full-bleed figure · gradient, then the text returns" tag="16.d">
   <FullBleedFigure locale="en" />
   <div slot="note">
-    <p>The figure rests on the <code>[full]</code> line and overrides the margins; right after, the text returns to its reading measure. That «out and then in» is the editorial rhythm that makes a page feel composed: the prose never stretches to full width, because a line that's too long is tiring — the eye struggles to find the start of the next one. The figure widens, the text comes back in, and the page breathes without losing legibility.</p>
-    <p>No image file: the «media» is a CSS gradient with a fixed <code>aspect-ratio</code>, so the figure already has a shape and there's no reflow when an asset arrives — it's the <em>honest</em> placeholder, occupying exactly the space the real photo would. The block is a <code>&lt;figure&gt;</code> with a real <code>&lt;figcaption&gt;</code>, text in the flow; the gradient panel is decoration (<code>aria-hidden</code>). The caption returns to the reading width, aligned with the text: even when the image shouts, the words come back composed.</p>
+    <p>The figure rests on the <code>[full]</code> line and overrides the margins; right after, the text returns to its reading measure. That “out and then in” is the editorial rhythm that makes a page feel composed: the prose never stretches to full width, because a line that's too long is tiring — the eye struggles to find the start of the next one. The figure widens, the text comes back in, and the page breathes without losing legibility.</p>
+    <p>No image file: the “media” is a CSS gradient with a fixed <code>aspect-ratio</code>, so the figure already has a shape and there's no reflow when an asset arrives — it's the <em>honest</em> placeholder, occupying exactly the space the real photo would. The block is a <code>&lt;figure&gt;</code> with a real <code>&lt;figcaption&gt;</code>, text in the flow; the gradient panel is decoration (<code>aria-hidden</code>). The caption returns to the reading width, aligned with the text: even when the image shouts, the words come back composed.</p>
   </div>
 </Demo>
 
@@ -75,11 +76,11 @@ Full-bleed is the gesture of breathing: an image that touches both edges and giv
 
 The last demo overturns the opening question. For years we decided the layout by watching the *window*. But a component doesn't live in the window: it lives in a slot, and the same component can be wide in one spot and narrow in another on the same page.
 
-<Demo title="Container query · recomposes on the container's width" tag="16.e">
+<Demo title="Container query · recomposes on the container’s width" tag="16.e">
   <ContainerRecompose locale="en" />
   <div slot="note">
-    <p>The media query asks «how wide is the page?». The container query overturns it and asks «how much room do <em>I</em> have?». The card recomposes based on the width of its container — from horizontal (media on the left, text on the right) to vertical (media on top, text below) — <strong>independently of the window</strong>. It's the end of an era of components that guessed their space: now they measure it.</p>
-    <p>To demonstrate it without resizing the browser, a native <code>&lt;input type="range"&gt;</code> narrows the container: keyboard, dragging and value come for free, and <code>aria-valuetext</code> states the value in words («wide»/«narrow»), not just as an abstract number — two channels, not one. The card inside knows nothing of the slider: it reacts only to the width left to it, and that's exactly the point. The reflow is a change of <em>structure</em>, not an animation: the width transitions while you drag, but under <code>prefers-reduced-motion</code> it collapses to the final state without the slide.</p>
+    <p>The media query asks “how wide is the page?”. The container query overturns it and asks “how much room do <em>I</em> have?”. The card recomposes based on the width of its container — from horizontal (media on the left, text on the right) to vertical (media on top, text below) — <strong>independently of the window</strong>. It's the end of an era of components that guessed their space: now they measure it.</p>
+    <p>To demonstrate it without resizing the browser, a native <code>{'<input type="range">'}</code> narrows the container: keyboard, dragging and value come for free, and <code>aria-valuetext</code> states the value in words (“wide”/“narrow”), not just as an abstract number — two channels, not one. The card inside knows nothing of the slider: it reacts only to the width left to it, and that's exactly the point. The reflow is a change of <em>structure</em>, not an animation: the width transitions while you drag, but under <code>prefers-reduced-motion</code> it collapses to the final state without the slide.</p>
   </div>
 </Demo>
 

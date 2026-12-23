@@ -23,6 +23,9 @@ const chapters = defineCollection({
     number: z.string(),
     title: z.string(),
     excerpt: z.string(),
+    /** Descrizione breve (max 160 caratteri) per meta, Open Graph e
+        Twitter. L'excerpt visibile resta quello; assente = si usa l'excerpt. */
+    seoDescription: z.string().max(160).optional(),
     date: z.string().optional(),
     /** Data di rilascio in produzione (ISO "YYYY-MM-DD"). In dev tutti i
         capitoli sono visibili; in produzione un capitolo compare solo

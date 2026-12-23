@@ -4,6 +4,7 @@ translationKey: "chapter-23"
 number: "23"
 title: "Il calendario"
 excerpt: "Chiedere una data è uno dei modi più facili per far odiare un form: tre menu a tendina, un fuso orario taciuto, un «fra 3 giorni» che non dice quale. Cinque modi per chiederla con rispetto — tastiera-first, fusi espliciti, linguaggio naturale onesto."
+seoDescription: "Chiedere una data è uno dei modi più facili per far odiare un form. Cinque modi per chiederla con rispetto: tastiera-first e fusi espliciti."
 date: "11 settembre 2026"
 releaseDate: "2026-09-11"
 readMinutes: 12
@@ -30,8 +31,8 @@ Un calendario è una griglia, e una griglia ha una tastiera precisa. Il primo er
 <Demo title="Calendario tastiera-first · role=grid, frecce e PageUp/PageDown" tag="23.a">
   <KeyboardCalendar locale="it" />
   <div slot="note">
-    <p>Dai il focus a un giorno e muoviti: le frecce spostano di un giorno, <kbd>PagSu</kbd>/<kbd>PagGiù</kbd> di un mese, <kbd>Home</kbd>/<kbd>Fine</kbd> all'inizio e alla fine della settimana, <kbd>Invio</kbd> seleziona. È la tastiera che l'utente già conosce da Excel e da Google Calendar: non la inventiamo, la rispettiamo. Il segreto tecnico è il <em>roving tabindex</em> — una sola cella è tabbabile alla volta, così il <kbd>Tab</kbd> entra ed esce dalla griglia in un colpo, e dentro si naviga con le frecce. Il giorno selezionato viene annunciato a voce in un live region; «oggi» porta <code>aria-current="date"</code>.</p>
-    <p>Tutti i nomi — mesi, giorni della settimana — arrivano da <code>Intl.DateTimeFormat</code>, mai da array scritti a mano: così la settimana parte di lunedì in italiano e di domenica in inglese senza un solo `if` cablato, e «settembre» è «settembre» nella lingua giusta. Il colore non è l'unico segnale: «oggi» è un anello, il selezionato è un riempimento pieno, e comunque la verità completa è nell'etichetta annunciata («mercoledì 16 settembre 2026»). Il cambio di mese non è uno spettacolo: la griglia si ridisegna e basta, perché un calendario che fa acrobazie a ogni mese stanca alla terza navigazione.</p>
+    <p>Dai il focus a un giorno e muoviti: le frecce spostano di un giorno, <kbd>PagSu</kbd>/<kbd>PagGiù</kbd> di un mese, <kbd>Home</kbd>/<kbd>Fine</kbd> all'inizio e alla fine della settimana, <kbd>Invio</kbd> seleziona. È la tastiera che l'utente già conosce da Excel e da Google Calendar: non la inventiamo, la rispettiamo. Il segreto tecnico è il <em>roving tabindex</em> — una sola cella è tabbabile alla volta, così il <kbd>Tab</kbd> entra ed esce dalla griglia in un colpo, e dentro si naviga con le frecce. Il giorno selezionato viene annunciato a voce in un live region; «oggi» porta <code>{'aria-current="date"'}</code>.</p>
+    <p>Tutti i nomi — mesi, giorni della settimana — arrivano da <code>Intl.DateTimeFormat</code>, mai da array scritti a mano: così la settimana parte di lunedì in italiano e di domenica in inglese con una sola riga che decide il primo giorno in base alla lingua, e «settembre» è «settembre» nella lingua giusta. Il colore non è l'unico segnale: «oggi» è un anello, il selezionato è un riempimento pieno, e comunque la verità completa è nell'etichetta annunciata («mercoledì 16 settembre 2026»). Il cambio di mese non è uno spettacolo: la griglia si ridisegna e basta, perché un calendario che fa acrobazie a ogni mese stanca alla terza navigazione.</p>
   </div>
 </Demo>
 
@@ -51,11 +52,11 @@ Selezionare «dal 12 al 19» non è un gesto, sono due — e l'errore più comun
 
 «Pubblicato il 2026-09-11T07:30:00Z» è preciso e gelido: per capire «quanto fa» il cervello deve sottrarre da solo. «Un'ora e mezza fa» lo capisce a colpo d'occhio. Ma il relativo da solo è una mezza verità — per questo l'assoluto non sparisce mai.
 
-<Demo title="Durata relativa · Intl.RelativeTimeFormat con l'assoluto sempre a portata" tag="23.c">
+<Demo title="Durata relativa · Intl.RelativeTimeFormat con l’assoluto sempre a portata" tag="23.c">
   <RelativeDuration locale="it" />
   <div slot="note">
-    <p><code>Intl.RelativeTimeFormat</code> genera «fra 3 giorni», «2 ore fa», «ieri» — nella lingua giusta e con le forme corrette (con <code>numeric: "auto"</code> dice «ieri», non «1 giorno fa»). Il codice sceglie l'unità più leggibile per ogni distanza: minuti finché contano, poi ore, poi giorni — mai «2880 minuti fa». È la scorciatoia per gli occhi, quella che fa rispondere subito a «mi serve agire ora?».</p>
-    <p>Ma «fra 3 giorni» non dice <em>quale</em> giorno, e a mezzanotte cambia significato: il relativo, da solo, mente per omissione. Per questo la data assoluta resta <strong>sempre</strong> raggiungibile — nel <code>title</code> (tooltip al passaggio), nell'attributo <code>datetime</code> dell'elemento <code>&lt;time&gt;</code> (la forma che leggono le macchine e gli screen reader) e stampata in piccolo sotto. Il relativo è la voce amichevole; l'assoluto è la fonte di verità, e non si butta mai via in nome della leggibilità.</p>
+    <p><code>Intl.RelativeTimeFormat</code> genera «fra 3 giorni», «2 ore fa», «ieri» — nella lingua giusta e con le forme corrette (con <code>{'numeric: "auto"'}</code> dice «ieri», non «1 giorno fa»). Il codice sceglie l'unità più leggibile per ogni distanza: minuti finché contano, poi ore, poi giorni — mai «2880 minuti fa». È la scorciatoia per gli occhi, quella che fa rispondere subito a «mi serve agire ora?».</p>
+    <p>Ma «fra 3 giorni» non dice <em>quale</em> giorno, e a mezzanotte cambia significato: il relativo, da solo, mente per omissione. Per questo la data assoluta resta <strong>sempre</strong> raggiungibile — nel <code>title</code> (tooltip al passaggio), nell'attributo <code>datetime</code> dell'elemento <code>&lt;time&gt;</code> (la forma che leggono le macchine) e stampata in piccolo sotto. Il relativo è la voce amichevole; l'assoluto è la fonte di verità, e non si butta mai via in nome della leggibilità.</p>
   </div>
 </Demo>
 

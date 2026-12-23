@@ -12,42 +12,64 @@
    e basta — l'utente che ha chiesto meno motion riceve la stessa
    informazione, senza la decorazione.
 
-   `aria-live="polite"` su una regione gemella, accessibile, che
-   annuncia "valore di X aggiornato" — senza interrompere.
+   `aria-live="polite"` su una regione gemella, che parla solo
+   quando si mette in pausa o si riprende: annunciare ogni tick
+   sommergerebbe lo screen reader.
    ───────────────────────────────────────────────────────────── */
 
 interface Metric { key: string; label: string; start: number; range: [number, number]; unit?: string; }
 
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    title: 'live · ultimi 2s',
+    pause: 'pausa',
+    resume: 'riprendi',
+    paused: 'Aggiornamento in pausa',
+    resumed: 'Aggiornamento ripreso',
+    labels: ['visitatori attivi', 'richieste · al sec', 'latenza p50', 'coda · in attesa'],
+  },
+  en: {
+    title: 'live · last 2s',
+    pause: 'pause',
+    resume: 'resume',
+    paused: 'Updates paused',
+    resumed: 'Updates resumed',
+    labels: ['active visitors', 'requests · per sec', 'p50 latency', 'queue · waiting'],
+  },
+} as const;
+const c = COPY[locale];
+
 const metrics: Metric[] = [
-  { key: 'visitors',  label: 'visitatori attivi', start: 38,    range: [-3, 4],  unit: '' },
-  { key: 'requests',  label: 'richieste · al sec', start: 124,   range: [-12, 16], unit: '/s' },
-  { key: 'latency',   label: 'latenza p50',       start: 87,    range: [-6, 8],  unit: ' ms' },
-  { key: 'queue',     label: 'coda · in attesa',  start: 4,     range: [-1, 2],  unit: '' },
+  { key: 'visitors', label: c.labels[0], start: 38,  range: [-3, 4],   unit: '' },
+  { key: 'requests', label: c.labels[1], start: 124, range: [-12, 16], unit: '/s' },
+  { key: 'latency',  label: c.labels[2], start: 87,  range: [-6, 8],   unit: ' ms' },
+  { key: 'queue',    label: c.labels[3], start: 4,   range: [-1, 2],   unit: '' },
 ];
 ---
 
-<div class="lt">
+<div class="lt" data-pause={c.pause} data-resume={c.resume} data-paused-msg={c.paused} data-resumed-msg={c.resumed}>
   <div class="lt__head">
     <span class="lt__dot" aria-hidden="true"></span>
-    <span class="lt__title">live · ultimi 2s</span>
-    <button type="button" class="lt__pause" data-paused="false" aria-label="Metti in pausa l'aggiornamento">pausa</button>
+    <span class="lt__title">{c.title}</span>
+    <button type="button" class="lt__pause" data-paused="false">{c.pause}</button>
   </div>
 
   <ul role="list" class="lt__grid">
     {metrics.map((m) => (
       <li class="lt__cell">
         <span class="lt__label">{m.label}</span>
-        <span class="lt__num tabular" data-key={m.key} data-value={String(m.start)} data-unit={m.unit ?? ''}>{m.start}{m.unit ?? ''}</span>
+        <span class="lt__num tabular" data-value={m.start} data-min={m.range[0]} data-max={m.range[1]} data-unit={m.unit ?? ''}>{m.start}{m.unit ?? ''}</span>
       </li>
     ))}
   </ul>
 
   <p class="lt__live sr-only" aria-live="polite"></p>
 </div>
-
-<script define:vars={{ metrics }}>
-  window.__LT_METRICS__ = metrics;
-</script>
 
 <style>
   .lt {
@@ -108,8 +130,7 @@ const metrics: Metric[] = [
       border-color var(--dur-fast) var(--ease-out-soft);
   }
   .lt__pause:hover { color: var(--ink-strong); border-color: var(--border-strong); }
-  .lt__pause[data-paused='true'] { color: var(--accent); border-color: var(--accent); }
-  .lt__pause:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .lt__pause[data-paused='true'] { color: var(--accent-ink); border-color: var(--accent); }
 
   .lt__grid {
     display: grid;
@@ -154,10 +175,6 @@ const metrics: Metric[] = [
 </style>
 
 <script>
-  type Metric = { key: string; label: string; start: number; range: [number, number]; unit?: string; };
-
-  function clamp(n: number, lo: number, hi: number) { return Math.max(lo, Math.min(hi, n)); }
-
   function bind() {
     document.querySelectorAll<HTMLElement>('.lt').forEach((root) => {
       if (root.dataset.bound === 'true') return;
@@ -165,34 +182,31 @@ const metrics: Metric[] = [
 
       const live = root.querySelector<HTMLElement>('.lt__live')!;
       const pauseBtn = root.querySelector<HTMLButtonElement>('.lt__pause')!;
-      const metricsCfg = (window as any).__LT_METRICS__ as Metric[];
-
-      const state = new Map<string, number>();
-      metricsCfg.forEach((m) => state.set(m.key, m.start));
+      const nums = Array.from(root.querySelectorAll<HTMLElement>('.lt__num'));
 
       let paused = false;
 
       const tick = () => {
         if (paused) return;
-        for (const m of metricsCfg) {
-          const prev = state.get(m.key)!;
-          const delta = m.range[0] + Math.random() * (m.range[1] - m.range[0]);
-          const next = Math.max(0, Math.round(prev + delta));
-          state.set(m.key, next);
-          const el = root.querySelector<HTMLElement>(`[data-key="${m.key}"]`)!;
+        for (const el of nums) {
+          const lo = Number(el.dataset.min);
+          const hi = Number(el.dataset.max);
+          const delta = lo + Math.random() * (hi - lo);
+          const next = Math.max(0, Math.round(Number(el.dataset.value) + delta));
+          el.dataset.value = String(next);
           el.textContent = `${next}${el.dataset.unit ?? ''}`;
           el.dataset.flash = 'true';
           setTimeout(() => delete el.dataset.flash, 280);
         }
-        // annuncio compatto — uno solo, per non sommergere lo screen reader
-        live.textContent = `Metriche aggiornate`;
       };
 
       const id = window.setInterval(tick, 2000);
       pauseBtn.addEventListener('click', () => {
         paused = !paused;
         pauseBtn.dataset.paused = String(paused);
-        pauseBtn.textContent = paused ? 'riprendi' : 'pausa';
+        pauseBtn.textContent = (paused ? root.dataset.resume : root.dataset.pause) ?? '';
+        // si annuncia solo il cambio di stato, non ogni aggiornamento
+        live.textContent = (paused ? root.dataset.pausedMsg : root.dataset.resumedMsg) ?? '';
       });
 
       document.addEventListener('astro:before-swap', () => clearInterval(id), { once: true });

@@ -17,8 +17,9 @@
      finta disclosure JS si perderebbe quel testo.
    - Funziona anche senza JS: è HTML che fa quello che promette.
 
-   Il nostro unico tocco JS è il marker che ruota: ascoltiamo l’evento
-   nativo "toggle" — non reinventiamo lo stato, lo riflettiamo. E se
+   Il marker ruota in puro CSS; il nostro unico tocco JS è
+   l’etichetta: ascoltiamo l’evento nativo "toggle" — non
+   reinventiamo lo stato, lo riflettiamo. E se
    l’utente preferisce meno motion, il marker non ruota animando: si
    trova già nella posizione giusta (durata-token a 1ms).
 
@@ -26,6 +27,7 @@
    accanto c’è sempre la parola "Approfondisci"/"Chiudi", che cambia
    con lo stato.
    ───────────────────────────────────────────────────────────── */
+
 
 interface Props {
   locale?: 'it' | 'en';
@@ -74,27 +76,33 @@ const c = COPY[locale];
 ---
 
 <div class="dm">
-  <p class="dm__body">{c.body}</p>
+  <div class="dm__layout">
+    <p class="dm__body">{c.body}</p>
 
-  <div class="dm__notes">
-    {c.notes.map((n) => (
-      <details class="dm__note" data-open={n.summaryOpen} data-closed={n.summaryClosed}>
-        <summary class="dm__summary">
-          <svg class="dm__marker" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M6 4l4 4-4 4" />
-          </svg>
-          <span class="dm__summary-label">{n.summaryClosed}</span>
-        </summary>
-        <p class="dm__note-text">{n.text}</p>
-      </details>
-    ))}
+    <div class="dm__notes">
+      {c.notes.map((n) => (
+        <details class="dm__note" data-open={n.summaryOpen} data-closed={n.summaryClosed}>
+          <summary class="dm__summary">
+            <svg class="dm__marker" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 4l4 4-4 4" />
+            </svg>
+            <span class="dm__summary-label">{n.summaryClosed}</span>
+          </summary>
+          <p class="dm__note-text">{n.text}</p>
+        </details>
+      ))}
+    </div>
   </div>
 </div>
 
 <style>
+  /* .dm è il contenitore misurato, .dm__layout ciò che cambia:
+     @container non può stilare il contenitore stesso. */
   .dm {
-    inline-size: min(36rem, 100%);
+    inline-size: min(40rem, 100%);
     container-type: inline-size;
+  }
+  .dm__layout {
     display: grid;
     gap: var(--space-md);
   }
@@ -113,7 +121,7 @@ const c = COPY[locale];
   }
   /* Largo: le note vivono in colonna a margine, accanto al testo. */
   @container (min-width: 32rem) {
-    .dm { grid-template-columns: 1fr 13rem; align-items: start; }
+    .dm__layout { grid-template-columns: 1fr 13rem; align-items: start; }
     .dm__notes { grid-column: 2; }
   }
 
@@ -139,7 +147,7 @@ const c = COPY[locale];
   }
   .dm__summary::-webkit-details-marker { display: none; }
   .dm__summary:focus-visible {
-    outline: none;
+    outline-offset: -2px;
     box-shadow: var(--halo-focus);
     border-radius: var(--radius-sm);
   }
@@ -194,10 +202,6 @@ const c = COPY[locale];
         label.textContent = note.open ? open : closed;
       };
       note.addEventListener('toggle', onToggle);
-
-      note.addEventListener('astro:before-swap', () => {
-        note.removeEventListener('toggle', onToggle);
-      }, { once: true });
     });
   }
 

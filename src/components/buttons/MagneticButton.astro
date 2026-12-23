@@ -17,9 +17,16 @@
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
+  locale?: 'it' | 'en';
   label?: string;
 }
-const { label = 'Iscriviti' } = Astro.props;
+const { locale = 'it', label } = Astro.props;
+
+const COPY = {
+  it: { label: 'Iscriviti' },
+  en: { label: 'Subscribe' },
+} as const;
+const c = COPY[locale];
 ---
 
 <button
@@ -31,7 +38,7 @@ const { label = 'Iscriviti' } = Astro.props;
 >
   <span class="magnetic-btn__halo" aria-hidden="true"></span>
   <span class="magnetic-btn__face">
-    <span>{label}</span>
+    <span>{label ?? c.label}</span>
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M3 8h10M9 4l4 4-4 4" />
     </svg>

@@ -4,6 +4,7 @@ translationKey: "chapter-26"
 number: "26"
 title: "The farewell"
 excerpt: "For almost the whole book we worked to make the user stay. This chapter asks the opposite: how do you let someone go without holding them by force, without punishing them, without making them feel that leaving is a mistake."
+seoDescription: "How do you let someone go without holding them by force, without punishing them, without making them feel that leaving is a mistake?"
 date: "October 2, 2026"
 releaseDate: "2026-10-02"
 readMinutes: 12
@@ -27,7 +28,7 @@ Five demos, one for each shape of the farewell. And a technical caveat that is a
 
 The browser's real `beforeunload` is honest by construction: it fires only if the page arms it explicitly. The abuse is arming it *always*, so every tab close becomes a "do you really want to leave?" — even when there isn't a comma of unsaved work. That's manufactured friction, and you feel it.
 
-<Demo title="Exit confirmation · only if there's something to lose" tag="26.a">
+<Demo title="Exit confirmation · only if there’s something to lose" tag="26.a">
   <BeforeUnloadConfirm locale="en" />
   <div slot="note">
     <p>Press "Exit" with the draft empty: you just leave, no question — because there's nothing to lose, and asking would only be a toll. Now type something: the status flips to "unsaved changes", and <em>only then</em> does "Exit" open the confirmation. It's the whole rule in one gesture: the guard appears when it protects something real, and vanishes when it has nothing to protect. An empty "are you sure?" protects no one: it only trains the user to click it away without reading.</p>
@@ -54,7 +55,7 @@ Almost every expiring session announces it as a threat: a red countdown, a "you'
 <Demo title="Session expiry · gentle countdown, not a threat" tag="26.c">
   <SessionExpireWarning locale="en" />
   <div slot="note">
-    <p>Start the fake session: for a few seconds all is calm, then the warning appears with a countdown rendered in tabular figures (so it doesn't jitter going from 10 to 9 — the lesson from the chapter on numbers). The tone doesn't shout: "it'll close in N seconds… no rush, one tap keeps you here". "Stay signed in" resets the wait, and focus starts right there, because it's the action the user will almost always want. The warning lives in an <code>aria-live="polite"</code>: it informs without interrupting, explains without yelling.</p>
+    <p>Start the fake session: for a few seconds all is calm, then the warning appears with a countdown rendered in tabular figures (so it doesn't jitter going from 5 to 4 — the lesson from the chapter on numbers). The tone doesn't shout: "it'll close in N seconds… no rush: one tap keeps you here". "Stay signed in" resets the wait, and focus starts right there, because it's the action the user will almost always want. The warning lives in an <code>{'aria-live="polite"'}</code>: it informs without interrupting, explains without yelling.</p>
     <p>And if the session really does expire, it's neither a dead end nor a reproach: "session closed, calmly — your data is safe, pick up whenever you like". A sign-out for inactivity is a safety measure, not the user's fault, and the farewell says so in the body of the message before the words even land. The bar that empties is an <em>honest</em> countdown: it really does say how much is left, which is why it keeps moving even under reduced motion — it's information, not decoration.</p>
   </div>
 </Demo>

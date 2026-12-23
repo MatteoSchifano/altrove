@@ -12,33 +12,54 @@
    doppi sticky che si "scavalcano".
    ───────────────────────────────────────────────────────────── */
 
-const sections = [
-  { id: 'a', label: 'Il primo respiro' },
-  { id: 'b', label: 'La pausa' },
-  { id: 'c', label: 'La ripresa' },
-  { id: 'd', label: 'Il commiato' },
-];
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    scroller: 'Articolo con titolo di sezione fisso',
+    eyebrow: 'In lettura',
+    labels: ['Il primo respiro', 'La pausa', 'La ripresa', 'Il commiato'],
+    paragraphs: [
+      'Una sezione esiste perché l’occhio sa dove sta. Quando il titolo lavora per chi legge, la lettura cambia ritmo da sola — non serve dire «torna su per ricordartelo».',
+      'Lo sticky della testata fa un solo lavoro: dirti, nella periferia della vista, dove sei. Non fa ombra, non si gonfia, non chiede attenzione. È un dettaglio tipografico, non un componente.',
+      'Il cross-fade del titolo dura 280 ms. Basta. Più lungo si trasformerebbe in un’animazione celebrativa; più corto sembrerebbe un salto. La distanza fra «movimento» e «rumore» è di poche decine di millisecondi.',
+      'Continuiamo. La prossima sezione arriva da sola.',
+    ],
+  },
+  en: {
+    scroller: 'Article with a fixed section title',
+    eyebrow: 'Reading',
+    labels: ['The first breath', 'The pause', 'The return', 'The farewell'],
+    paragraphs: [
+      'A section exists because the eye knows where it is. When the title works for the reader, reading changes pace on its own — no need to say “scroll back up to remember”.',
+      'The sticky header has one job: to tell you, at the edge of your vision, where you are. It casts no shadow, it doesn’t swell, it asks for no attention. It’s a typographic detail, not a component.',
+      'The title cross-fade lasts 280 ms. That’s enough. Longer would turn into a celebratory animation; shorter would feel like a jump. The distance between “movement” and “noise” is a few dozen milliseconds.',
+      'Let’s go on. The next section arrives on its own.',
+    ],
+  },
+} as const;
+const c = COPY[locale];
 ---
 
-<div class="sh">
-  <div class="sh__scroller" data-scroller tabindex="0" aria-label="Articolo con titolo di sezione fisso">
-    <header class="sh__sticky" aria-hidden="true">
-      <span class="sh__eyebrow tabular">In lettura</span>
-      <span class="sh__title" data-title>
-        <span class="sh__title-current" data-current>{sections[0].label}</span>
-        <span class="sh__title-incoming" data-incoming aria-hidden="true"></span>
+<div class="sth" data-sticky-heading>
+  <div class="sth__scroller" data-scroller tabindex="0" role="region" aria-label={c.scroller}>
+    <header class="sth__sticky" aria-hidden="true">
+      <span class="sth__eyebrow tabular">{c.eyebrow}</span>
+      <span class="sth__title" data-title>
+        <span class="sth__title-current" data-current>{c.labels[0]}</span>
+        <span class="sth__title-incoming" data-incoming></span>
       </span>
-      <span class="sh__progress tabular" data-progress>1 / {sections.length}</span>
+      <span class="sth__progress tabular" data-progress>1 / {c.labels.length}</span>
     </header>
 
-    <article class="sh__article">
-      {sections.map((s, i) => (
-        <section class="sh__section" data-section={s.id} data-index={i} data-label={s.label}>
-          <h3 class="sh__h">{s.label}</h3>
-          <p>Una sezione esiste perché l'occhio sa dove sta. Quando il titolo lavora per chi legge, la lettura cambia ritmo da sola — non serve dire "torna su per ricordartelo".</p>
-          <p>Lo sticky della testata fa un solo lavoro: dirti, nella periferia della vista, dove sei. Non fa ombra, non si gonfia, non chiede attenzione. È un dettaglio tipografico, non un componente.</p>
-          <p>Il cross-fade del titolo dura 260 ms. Basta. Più lungo si trasformerebbe in un'animazione celebrativa; più corto sembrerebbe un salto. La distanza fra "movimento" e "rumore" è di poche decine di millisecondi.</p>
-          <p>Continuiamo. La prossima sezione arriva da sola.</p>
+    <article class="sth__article">
+      {c.labels.map((label, i) => (
+        <section class="sth__section" data-index={i} data-label={label}>
+          <h3 class="sth__h">{label}</h3>
+          {c.paragraphs.map((text) => <p>{text}</p>)}
         </section>
       ))}
     </article>
@@ -46,7 +67,7 @@ const sections = [
 </div>
 
 <style>
-  .sh {
+  .sth {
     inline-size: min(32rem, 100%);
     border-radius: var(--radius-lg);
     background-color: var(--surface-raised);
@@ -54,16 +75,18 @@ const sections = [
     overflow: hidden;
   }
 
-  .sh__scroller {
+  .sth__scroller {
     block-size: 24rem;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scroll-behavior: smooth;
     position: relative;
   }
-  .sh__scroller:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  .sth__scroller:focus-visible { outline-offset: -2px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .sth__scroller { scroll-behavior: smooth; }
+  }
 
-  .sh__sticky {
+  .sth__sticky {
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
@@ -77,7 +100,7 @@ const sections = [
     border-block-end: 1px solid var(--border);
   }
 
-  .sh__eyebrow {
+  .sth__eyebrow {
     color: var(--ink-subtle);
     font-size: var(--text-2xs);
     font-family: var(--font-mono);
@@ -85,7 +108,7 @@ const sections = [
     text-transform: uppercase;
   }
 
-  .sh__title {
+  .sth__title {
     position: relative;
     display: inline-block;
     color: var(--ink-strong);
@@ -95,29 +118,35 @@ const sections = [
     min-block-size: 1.25em;
   }
 
-  .sh__title-current,
-  .sh__title-incoming {
+  .sth__title-current,
+  .sth__title-incoming {
     position: relative;
     display: inline-block;
     will-change: transform, opacity;
+  }
+
+  /* La transizione vive solo durante il cambio: al commit si torna fermi di colpo,
+     senza che il titolo appena scritto sfumi di nuovo da zero */
+  .sth__title[data-transitioning='true'] .sth__title-current,
+  .sth__title[data-transitioning='true'] .sth__title-incoming {
     transition:
       opacity var(--dur-normal) var(--ease-out-soft),
       transform var(--dur-normal) var(--ease-out-soft);
   }
 
   /* Stato "in transizione": il vecchio sale e svanisce, il nuovo sale ed entra */
-  .sh__title[data-transitioning='true'] .sh__title-current {
+  .sth__title[data-transitioning='true'] .sth__title-current {
     opacity: 0;
     transform: translateY(-4px);
   }
-  .sh__title[data-transitioning='true'] .sh__title-incoming {
+  .sth__title[data-transitioning='true'] .sth__title-incoming {
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 0;
     opacity: 1;
     transform: translateY(0);
   }
-  .sh__title-incoming {
+  .sth__title-incoming {
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 0;
@@ -125,77 +154,75 @@ const sections = [
     transform: translateY(4px);
   }
 
-  .sh__progress {
+  .sth__progress {
     color: var(--ink-subtle);
     font-size: var(--text-2xs);
     font-family: var(--font-mono);
   }
 
-  .sh__article {
+  .sth__article {
     padding: var(--space-md) var(--space-md) var(--space-xl);
     color: var(--ink);
     font-size: var(--text-sm);
     line-height: var(--leading-relaxed);
   }
 
-  .sh__section {
+  .sth__section {
     margin-block-end: var(--space-xl);
   }
 
-  .sh__h {
+  .sth__h {
     margin: 0 0 var(--space-sm);
     color: var(--ink-strong);
     font-size: var(--text-md);
     font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-snug);
   }
-  .sh__section p {
+  .sth__section p {
     margin: 0 0 var(--space-sm);
     max-inline-size: 38ch;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .sh__scroller { scroll-behavior: auto; }
-    .sh__title-current,
-    .sh__title-incoming { transition: none; }
+    .sth__title[data-transitioning='true'] .sth__title-current,
+    .sth__title[data-transitioning='true'] .sth__title-incoming { transition: none; }
   }
 </style>
 
 <script>
   function bind() {
-    document.querySelectorAll<HTMLElement>('.sh').forEach((el) => {
+    document.querySelectorAll<HTMLElement>('[data-sticky-heading]').forEach((el) => {
       if (el.dataset.bound === 'true') return;
       el.dataset.bound = 'true';
 
       const scroller = el.querySelector<HTMLElement>('[data-scroller]')!;
-      const sections = Array.from(el.querySelectorAll<HTMLElement>('.sh__section'));
+      const sections = Array.from(el.querySelectorAll<HTMLElement>('.sth__section'));
       const titleBox = el.querySelector<HTMLElement>('[data-title]')!;
       const currentSlot = el.querySelector<HTMLElement>('[data-current]')!;
       const incomingSlot = el.querySelector<HTMLElement>('[data-incoming]')!;
       const progress = el.querySelector<HTMLElement>('[data-progress]')!;
 
       let activeIndex = 0;
+      let timer = 0;
 
       const swap = (toIndex: number) => {
         if (toIndex === activeIndex) return;
         const target = sections[toIndex];
         if (!target) return;
+        // Lo stato si aggiorna subito: un ritorno rapido non va perso
+        activeIndex = toIndex;
         const newLabel = target.dataset.label ?? '';
+        progress.textContent = `${toIndex + 1} / ${sections.length}`;
         incomingSlot.textContent = newLabel;
         titleBox.dataset.transitioning = 'true';
 
-        // Aspetta la fine della transizione, poi commetti il nuovo come "current"
-        const finish = () => {
+        // A transizione finita il nuovo diventa "current" (--dur-normal: 280 ms)
+        clearTimeout(timer);
+        timer = window.setTimeout(() => {
           currentSlot.textContent = newLabel;
           incomingSlot.textContent = '';
           delete titleBox.dataset.transitioning;
-          activeIndex = toIndex;
-          progress.textContent = `${toIndex + 1} / ${sections.length}`;
-          incomingSlot.removeEventListener('transitionend', finish);
-        };
-        incomingSlot.addEventListener('transitionend', finish, { once: true });
-        // Sicurezza nel caso reduced-motion non emetta transitionend
-        setTimeout(() => { if (titleBox.dataset.transitioning) finish(); }, 320);
+        }, 300);
       };
 
       const ratios = new Map<number, number>();
@@ -210,9 +237,15 @@ const sections = [
           ratios.forEach((r, i) => { if (r > bestR) { bestR = r; bestIdx = i; } });
           if (bestR > 0) swap(bestIdx);
         },
-        { root: scroller, threshold: [0.2, 0.5, 0.8], rootMargin: '-15% 0px -55% 0px' }
+        // Soglie fitte da zero: sotto la soglia più bassa il browser dà isIntersecting
+        // false, e una sezione alta non arriva mai al 20% dentro la linea di lettura
+        { root: scroller, threshold: Array.from({ length: 21 }, (_, i) => i / 20), rootMargin: '-15% 0px -55% 0px' }
       );
       sections.forEach((s) => observer.observe(s));
+      document.addEventListener('astro:before-swap', () => {
+        observer.disconnect();
+        clearTimeout(timer);
+      }, { once: true });
     });
   }
 

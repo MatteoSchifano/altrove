@@ -97,8 +97,8 @@ const c = COPY[locale];
     box-shadow: var(--shadow-sm);
     touch-action: pan-y; /* il drag orizzontale non ruba lo scroll verticale */
     user-select: none;
-    /* --x: spostamento orizzontale guidato dal dito; --gone: 1 quando esce */
-    transform: translateX(var(--x, 0)) rotate(calc(var(--x, 0px) * 0.02));
+    /* --x: spostamento orizzontale guidato dal dito; --r: l'inclinazione che ne segue; --gone: 1 quando esce */
+    transform: translateX(var(--x, 0px)) rotate(var(--r, 0deg));
     opacity: calc(1 - var(--gone, 0));
   }
   /* Ritorno elastico e uscita: animati solo quando NON si trascina */
@@ -146,7 +146,7 @@ const c = COPY[locale];
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
   .swipe__dismiss:hover { background-color: var(--surface-sunken); }
-  .swipe__dismiss:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .swipe__dismiss:focus-visible { box-shadow: var(--halo-focus); }
 
   .swipe__placeholder {
     grid-area: 1 / 1;
@@ -178,7 +178,7 @@ const c = COPY[locale];
   }
   .swipe__restore:hover { transform: translateY(-1px); }
   .swipe__restore:active { transform: translateY(0); }
-  .swipe__restore:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .swipe__restore:focus-visible { box-shadow: var(--halo-focus); }
 
   .swipe__hint {
     margin: 0;
@@ -221,12 +221,15 @@ const c = COPY[locale];
       let dx = 0;
       let pointerId: number | null = null;
 
-      const setX = (v: number) => card.style.setProperty('--x', `${v}px`);
+      const setX = (v: number) => {
+        card.style.setProperty('--x', `${v}px`);
+        card.style.setProperty('--r', `${v * 0.02}deg`);
+      };
 
       const dismiss = (direction: number) => {
         // direction: -1 sinistra, +1 destra. Esce dal lato del gesto.
         const off = direction * (card.offsetWidth + 80);
-        card.style.setProperty('--x', `${off}px`);
+        setX(off);
         card.style.setProperty('--gone', '1');
         root.dataset.state = 'gone';
         placeholderText.textContent = goneMsg;
@@ -238,7 +241,7 @@ const c = COPY[locale];
       };
 
       const restore = () => {
-        card.style.setProperty('--x', '0px');
+        setX(0);
         card.style.setProperty('--gone', '0');
         root.dataset.state = 'present';
         placeholder.hidden = true;

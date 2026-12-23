@@ -37,6 +37,7 @@ const COPY = {
       { id: 'export', label: 'Salva ed esporta' },
     ],
     didPrimary: 'Salvato',
+    done: (l: string) => `Azione: ${l}`,
   },
   en: {
     primary: 'Save',
@@ -47,6 +48,7 @@ const COPY = {
       { id: 'export', label: 'Save and export' },
     ],
     didPrimary: 'Saved',
+    done: (l: string) => `Action: ${l}`,
   },
 } as const;
 const c = COPY[locale];
@@ -72,15 +74,15 @@ const menuId = `split-menu-${locale}`;
     </button>
   </div>
 
-  <div class="split__menu" id={menuId} role="menu" aria-label={c.moreLabel} data-state="closed">
+  <div class="split__menu" id={menuId} role="menu" aria-label={c.moreLabel} data-state="closed" inert>
     {c.items.map((it) => (
-      <button class="split__item" type="button" role="menuitem" data-label={it.label}>
+      <button class="split__item" type="button" role="menuitem" data-done={c.done(it.label)}>
         {it.label}
       </button>
     ))}
   </div>
 
-  <p class="split__live sr-only" aria-live="polite"></p>
+  <p class="split__live" role="status"></p>
 </div>
 
 <style>
@@ -132,7 +134,7 @@ const menuId = `split-menu-${locale}`;
   .split__primary:hover,
   .split__more:hover { background-color: color-mix(in oklab, oklch(0 0 0) 10%, transparent); }
   .split__primary:focus-visible,
-  .split__more:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .split__more:focus-visible { box-shadow: var(--halo-focus); }
 
   .split__menu {
     position: absolute;
@@ -152,14 +154,18 @@ const menuId = `split-menu-${locale}`;
     transform: translateY(-0.35rem) scale(0.97);
     transform-origin: top right;
     pointer-events: none;
+    /* l’uscita è più rapida dell’entrata */
     transition:
-      opacity var(--dur-fast) var(--ease-out-soft),
-      transform var(--dur-normal) var(--ease-out-snug);
+      opacity 140ms var(--ease-in),
+      transform 140ms var(--ease-in);
   }
   .split__menu[data-state='open'] {
     opacity: 1;
     transform: translateY(0) scale(1);
     pointer-events: auto;
+    transition:
+      opacity 220ms var(--ease-out-soft),
+      transform 220ms var(--ease-out-snug);
   }
 
   .split__item {
@@ -177,17 +183,24 @@ const menuId = `split-menu-${locale}`;
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
   .split__item:hover { background-color: var(--surface-sunken); }
-  .split__item:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .split__item:focus-visible { box-shadow: var(--halo-focus); }
 
-  .sr-only {
+  /* Esito visibile, fuori dal flusso: non allarga il gruppo */
+  .split__live {
     position: absolute;
-    inline-size: 1px; block-size: 1px;
-    margin: -1px; padding: 0; border: 0;
-    overflow: hidden; clip-path: inset(50%);
+    inset-block-start: calc(100% + 0.4rem);
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    margin: 0;
+    min-block-size: 1lh;
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .split__menu { transition-duration: 1ms; transform: none; }
+    .split__menu,
+    .split__menu[data-state='open'] { transition-duration: 1ms; transform: none; }
     .split__more svg { transition-duration: 1ms; }
   }
 </style>
@@ -204,8 +217,17 @@ const menuId = `split-menu-${locale}`;
       const items = Array.from(root.querySelectorAll<HTMLButtonElement>('.split__item'));
       const live = root.querySelector<HTMLElement>('.split__live')!;
 
+      let clearTimer: number | undefined;
+      const report = (text: string) => {
+        live.textContent = text;
+        clearTimeout(clearTimer);
+        clearTimer = window.setTimeout(() => { live.textContent = ''; }, 2500);
+      };
+
       const open = () => {
+        report('');
         menu.dataset.state = 'open';
+        menu.inert = false;
         more.setAttribute('aria-expanded', 'true');
         requestAnimationFrame(() => items[0]?.focus());
       };
@@ -214,11 +236,12 @@ const menuId = `split-menu-${locale}`;
         menu.dataset.state = 'closed';
         more.setAttribute('aria-expanded', 'false');
         if (restore) more.focus();
+        menu.inert = true;
       };
 
       // L’azione primaria NON apre il menu — fa la sua cosa.
       primary.addEventListener('click', () => {
-        live.textContent = primary.dataset.done ?? '';
+        report(primary.dataset.done ?? '');
       });
 
       more.addEventListener('click', () => {
@@ -231,6 +254,8 @@ const menuId = `split-menu-${locale}`;
 
       menu.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+        // Tab: si riparte dalla freccia e il browser prosegue da lì.
+        if (e.key === 'Tab') { close(); return; }
         const idx = items.indexOf(document.activeElement as HTMLButtonElement);
         if (idx === -1) return;
         let next = idx;
@@ -245,16 +270,27 @@ const menuId = `split-menu-${locale}`;
 
       items.forEach((item) => {
         item.addEventListener('click', () => {
-          live.textContent = item.dataset.label ?? '';
+          report(item.dataset.done ?? '');
           close();
         });
       });
 
+      // Il focus esce dal menu (e non torna alla freccia): si chiude.
+      root.addEventListener('focusout', (e) => {
+        const next = e.relatedTarget as Node | null;
+        if (next && next !== more && !menu.contains(next)) close(false);
+      });
+
+      const listeners = new AbortController();
       document.addEventListener('pointerdown', (e) => {
         if (menu.dataset.state !== 'open') return;
         if (root.contains(e.target as Node)) return;
         close(false);
-      });
+      }, { signal: listeners.signal });
+      document.addEventListener('astro:before-swap', () => {
+        listeners.abort();
+        clearTimeout(clearTimer);
+      }, { once: true });
     });
   }
 

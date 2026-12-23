@@ -1,5 +1,6 @@
 ---
 /* SiteFooter — la chiusura, la stessa in tutto il sito. */
+import { AUTHOR } from '../data/author';
 import { t, localizedPath, type Locale } from '../lib/i18n';
 
 interface Props {
@@ -10,11 +11,14 @@ const { locale } = Astro.props;
 
 <footer class="site-footer">
   <div class="container site-footer__row">
-    <p>{t('footer.signature', locale)}</p>
-    <ul role="list" class="site-footer__links">
-      <li><a href="https://github.com/MatteoSchifano/altrove" rel="noopener">GitHub</a></li>
-      <li><a href={localizedPath('/rss.xml', locale)}>RSS</a></li>
-    </ul>
+    <p>{t('footer.signature', locale)} <a href={AUTHOR.url} rel="author me">{AUTHOR.name}</a>.</p>
+    <nav aria-label={t('footer.linksLabel', locale)}>
+      <ul role="list" class="site-footer__links">
+        <li><a href="https://github.com/MatteoSchifano/altrove" rel="noopener">GitHub</a></li>
+        <li><a href={localizedPath('/rss.xml', locale)}>RSS</a></li>
+        <li><a href={localizedPath('/#skill', locale)}>{t('home.skillEyebrow', locale)}</a></li>
+      </ul>
+    </nav>
     <p class="tabular">{t('footer.year', locale)}</p>
   </div>
 </footer>
@@ -42,9 +46,15 @@ const { locale } = Astro.props;
     list-style: none;
     padding: 0;
   }
-  .site-footer__links a {
+  .site-footer__row a {
     color: var(--ink-muted);
     transition: color var(--dur-fast) var(--ease-out-soft);
   }
-  .site-footer__links a:hover { color: var(--ink-strong); }
+  .site-footer__row a:hover { color: var(--ink-strong); }
+
+  /* Il lancio della chat sta in basso a destra: su mobile, in fondo alla
+     pagina, coprirebbe l'ultima riga. */
+  @media (max-width: 40rem) {
+    .site-footer { padding-block-end: calc(6rem + env(safe-area-inset-bottom, 0px)); }
+  }
 </style>
