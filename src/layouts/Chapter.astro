@@ -109,7 +109,7 @@ const indexHref = localizedPath(`/#cap-${number}`, locale);
         <header class="rail-grid chapter__head">
           <div class="chapter__meta tabular">
             <p class="chapter__number">{t('chapter.chapter', locale)} {number} {t('chapter.of', locale)} {total}</p>
-            <p>{t('chapter.by', locale)} <a href={AUTHOR.sameAs[0]} rel="author">{AUTHOR.name}</a></p>
+            <p>{t('chapter.by', locale)} <a href={AUTHOR.url} rel="author">{AUTHOR.name}</a></p>
             {date && <time datetime={releaseDate}>{date}</time>}
             {readMinutes && <p>{readMinutes} {t('chapter.readingTime', locale)}</p>}
           </div>

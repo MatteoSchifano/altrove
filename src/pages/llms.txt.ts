@@ -7,6 +7,7 @@
    ───────────────────────────────────────────────────────────── */
 
 import type { APIContext } from 'astro';
+import { AUTHOR } from '../data/author';
 import { getReleasedChapters } from '../lib/chapters';
 import { localizedPath, type Locale } from '../lib/i18n';
 
@@ -39,6 +40,8 @@ Altrove è un laboratorio personale in cui ogni capitolo è un esperimento
 finito — un pattern di interazione, una famiglia di componenti, una
 domanda sull'esperienza utente con la sua risposta articolata. Costruito
 con Astro 6, CSS nativo (no Tailwind), Motion e View Transitions.
+
+Autore · Author: [${AUTHOR.name}](${AUTHOR.url})
 
 ## Capitoli (italiano)
 

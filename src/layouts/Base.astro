@@ -83,9 +83,11 @@ const secondaryRss = locale === 'en' ? rssIt : rssEn;
 /* ─── JSON-LD: WebSite sulle home, BlogPosting + briciole sui capitoli. ─ */
 const personSchema = {
   '@type': 'Person',
+  '@id': AUTHOR.id,
   name: AUTHOR.name,
   url: AUTHOR.url,
   jobTitle: AUTHOR.jobTitle,
+  worksFor: { '@type': 'Organization', ...AUTHOR.worksFor },
   knowsAbout: [...AUTHOR.knowsAbout],
   sameAs: [...AUTHOR.sameAs],
 };
@@ -154,6 +156,7 @@ const breadcrumbSchema =
     <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0d0d0c" media="(prefers-color-scheme: dark)" />
     <meta name="author" content={AUTHOR.name} />
+    <link rel="author" href={AUTHOR.url} />
 
     {/* Proprietà del sito in Google Search Console: se si toglie, la verifica decade. */}
     <meta name="google-site-verification" content="3DcL1CKXVZuOoatwzB7dHLW9NtIbVtjs73SbYkLtuh0" />
@@ -190,7 +193,7 @@ const breadcrumbSchema =
       <meta property="article:published_time" content={pubDate} />
     )}
     {type === 'article' && (
-      <meta property="article:author" content={AUTHOR.name} />
+      <meta property="article:author" content={AUTHOR.url} />
     )}
     {type === 'article' && tags && tags.map((tag) => (
       <meta property="article:tag" content={tag} />

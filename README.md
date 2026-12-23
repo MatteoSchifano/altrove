@@ -187,7 +187,7 @@ L'ordine non è un contratto. È una mappa che riflette l'autore di oggi, non qu
 Altrove è un viaggio personale, ma non solitario.
 
 - **Segnalazioni** di bug d'accessibilità o errori di traduzione: [apri un'issue](https://github.com/MatteoSchifano/altrove/issues)
-- **Idee, critiche, conversazioni**: [@MatteoSchifano](https://github.com/MatteoSchifano)
+- **Idee, critiche, conversazioni**: [matteoschifano.it](https://matteoschifano.it) · [@MatteoSchifano](https://github.com/MatteoSchifano)
 
 Le pull request feature non sono accettate per scelta: il progetto vive nella selezione consapevole di chi scrive, non nella crescita per accumulazione.
 
