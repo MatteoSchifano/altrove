@@ -1,0 +1,97 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   SiteHeader — la testata, la stessa in tutto il sito.
+   Marchio a sinistra; a destra la via per l'indice, lingua e tema.
+   ───────────────────────────────────────────────────────────── */
+
+import ThemeToggle from './ThemeToggle.astro';
+import LanguageToggle from './LanguageToggle.astro';
+import { t, localizedPath, type Locale } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  alternateLocale: Locale;
+  alternateHref: string;
+}
+const { locale, alternateLocale, alternateHref } = Astro.props;
+const homeHref = localizedPath('/', locale);
+---
+
+<header class="site-header">
+  <div class="container site-header__row">
+    <a class="wordmark" href={homeHref} aria-label={t('header.homeLabel', locale)}>
+      Altrove<span class="wordmark__dot" aria-hidden="true"></span>
+    </a>
+    <nav class="site-nav">
+      <a class="site-nav__link" href={`${homeHref}#capitoli`}>{t('header.indexLink', locale)}</a>
+      <LanguageToggle
+        currentLocale={locale}
+        alternateLocale={alternateLocale}
+        alternateHref={alternateHref}
+      />
+      <ThemeToggle />
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-overlay);
+    background-color: var(--surface-overlay);
+    backdrop-filter: blur(12px) saturate(1.2);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    border-block-end: 1px solid var(--border);
+  }
+
+  .site-header__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    block-size: var(--header-h);
+  }
+
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+
+  .site-nav__link {
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-pill);
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+    transition: color var(--dur-fast) var(--ease-out-soft);
+  }
+  .site-nav__link:hover { color: var(--ink-strong); }
+
+  .wordmark {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.12em;
+    color: var(--ink-strong);
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    text-decoration: none;
+  }
+
+  .wordmark__dot {
+    inline-size: 0.3em;
+    block-size: 0.3em;
+    border-radius: 50%;
+    background-color: var(--accent);
+    transition: transform var(--dur-normal) var(--ease-out-snug);
+  }
+  /* Il punto è altrove: al passaggio si stacca dalla parola. */
+  .wordmark:hover .wordmark__dot { transform: translateX(0.4em); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wordmark:hover .wordmark__dot { transform: none; }
+  }
+</style>

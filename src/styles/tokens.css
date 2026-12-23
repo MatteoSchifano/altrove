@@ -118,49 +118,35 @@
   --radius-pill: 999px;
 
   /* ═══════════ OMBRE — soft & tactile ═══════════ */
-  /* Le ombre sono più scure ma meno opache nel dark mode */
-  --shadow-xs: light-dark(
-    0 1px 2px oklch(0 0 0 / 0.04),
-    0 1px 2px oklch(0 0 0 / 0.4)
-  );
-  --shadow-sm: light-dark(
-    0 1px 2px oklch(0 0 0 / 0.05),
-    0 2px 4px oklch(0 0 0 / 0.4)
-  );
-  --shadow-md: light-dark(
-    0 4px 12px -2px oklch(0 0 0 / 0.06),
-    0 1px 3px oklch(0 0 0 / 0.04),
-    0 6px 16px -2px oklch(0 0 0 / 0.45),
-    0 2px 4px -1px oklch(0 0 0 / 0.3)
-  );
-  --shadow-lg: light-dark(
-    0 14px 28px -10px oklch(0 0 0 / 0.1),
-    0 4px 10px -3px oklch(0 0 0 / 0.05),
-    0 20px 40px -12px oklch(0 0 0 / 0.55),
-    0 8px 16px -4px oklch(0 0 0 / 0.35)
-  );
-  --shadow-xl: light-dark(
-    0 28px 56px -20px oklch(0 0 0 / 0.14),
-    0 10px 20px -6px oklch(0 0 0 / 0.06),
-    0 36px 72px -20px oklch(0 0 0 / 0.6),
-    0 14px 28px -10px oklch(0 0 0 / 0.4)
-  );
+  /* Le ombre sono più scure nel dark mode, dove il nero si vede meno.
+     light-dark() accetta SOLO colori: avvolgere l'ombra intera
+     (offset + blur + colore) rende il valore invalido e l'ombra sparisce
+     in silenzio, portandosi via anche gli altri strati della stessa
+     dichiarazione, halo di focus compreso. Quindi: geometria fuori,
+     colore dentro. */
+  --shadow-ink-1: light-dark(oklch(0 0 0 / 0.05), oklch(0 0 0 / 0.40));
+  --shadow-ink-2: light-dark(oklch(0 0 0 / 0.07), oklch(0 0 0 / 0.45));
+  --shadow-ink-3: light-dark(oklch(0 0 0 / 0.11), oklch(0 0 0 / 0.55));
+  --shadow-ink-4: light-dark(oklch(0 0 0 / 0.15), oklch(0 0 0 / 0.60));
+
+  --shadow-xs: 0 1px 2px var(--shadow-ink-1);
+  --shadow-sm: 0 1px 3px var(--shadow-ink-2);
+  --shadow-md: 0 4px 12px -2px var(--shadow-ink-2), 0 1px 3px var(--shadow-ink-1);
+  --shadow-lg: 0 14px 28px -10px var(--shadow-ink-3), 0 4px 10px -3px var(--shadow-ink-1);
+  --shadow-xl: 0 28px 56px -20px var(--shadow-ink-4), 0 10px 20px -6px var(--shadow-ink-2);
 
   /* Pressed — inset per stato premuto */
-  --shadow-pressed: light-dark(
-    inset 0 1px 2px oklch(0 0 0 / 0.08),
-    inset 0 1px 3px oklch(0 0 0 / 0.45)
-  );
+  --shadow-pressed: inset 0 1px 3px var(--shadow-ink-3);
 
   /* Halo — anello per focus/hover sull'accent */
   --halo-accent: 0 0 0 4px light-dark(
     oklch(0.64 0.17 var(--hue-accent) / 0.18),
     oklch(0.74 0.16 var(--hue-accent) / 0.22)
   );
-  --halo-focus: 0 0 0 3px light-dark(
-    oklch(0.64 0.17 var(--hue-accent) / 0.4),
-    oklch(0.74 0.16 var(--hue-accent) / 0.45)
-  );
+  /* Due strati: uno stacco del colore di pagina e l'anello in accent pieno.
+     Al 40% l'anello stava a 1,6:1 sul fondo chiaro, sotto il 3:1 che serve
+     per vederlo; e sugli elementi già in accent spariva. */
+  --halo-focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
 
   /* ═══════════ MOTION ═══════════ */
   /* Curve nominate — usa solo queste, mai bezier custom inline */
@@ -186,10 +172,12 @@
   --spring-expressive: '{ "type": "spring", "stiffness": 260, "damping": 18 }';
 
   /* ═══════════ LAYOUT ═══════════ */
-  --max-content: 68rem;
-  --max-prose:   36rem;
+  --max-content: 82rem;
+  --max-prose:   40rem;
   --max-narrow:  28rem;
   --gutter:      clamp(1.25rem, 4vw, 2.5rem);
+  --rail:        13rem;   /* colonna di servizio: fasi, indice, etichette */
+  --header-h:    4rem;
 
   /* z-index */
   --z-base:    0;

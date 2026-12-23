@@ -27,12 +27,12 @@ const { title, tag } = Astro.props;
 </figure>
 
 <style>
+  /* La stage è più larga della colonna di testo: la prova si guarda,
+     la prosa si legge, e vogliono due misure diverse. La nota sta sotto
+     come una didascalia, fuori dal riquadro: il riquadro è la prova. */
   .demo {
-    margin-block: var(--space-xl);
-    border-radius: var(--radius-xl);
-    overflow: hidden;
-    background-color: var(--surface);
-    border: 1px solid var(--border);
+    margin-block: var(--rhythm);
+    font-size: var(--text-base);
   }
 
   .demo__stage {
@@ -45,38 +45,40 @@ const { title, tag } = Astro.props;
        così i contenuti larghi si restringono invece di essere tagliati. */
     grid-template-columns: minmax(0, 1fr);
     place-items: center;
-    min-block-size: 12rem;
-    padding: var(--space-xl) var(--space-lg);
-    background:
-      radial-gradient(
-        ellipse at center top,
-        color-mix(in oklab, var(--accent) 6%, transparent),
-        transparent 60%
-      ),
-      var(--surface-sunken);
-    border-block-end: 1px solid var(--border);
+    min-block-size: clamp(14rem, 10rem + 14vw, 22rem);
+    padding: var(--space-2xl) var(--space-lg);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-sunken);
+    overflow: hidden;
   }
 
   .demo__tag {
     position: absolute;
     inset-block-start: var(--space-sm);
     inset-inline-start: var(--space-md);
-    font-size: var(--text-2xs);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
     color: var(--ink-subtle);
-    letter-spacing: var(--tracking-wider);
-    text-transform: uppercase;
   }
 
   .demo__caption {
-    padding: var(--space-md) var(--space-lg) var(--space-lg);
+    display: grid;
+    gap: var(--space-2xs) var(--space-xl);
+    padding-block-start: var(--space-md);
+  }
+  @media (min-width: 48rem) {
+    .demo__caption { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
   }
 
-  .demo__title {
+  /* Due classi: il corpo del capitolo stila i suoi h3, e questo titolo
+     è una didascalia — stessa linea di base della nota accanto. */
+  .demo .demo__title {
+    margin: 0;
     font-size: var(--text-md);
     color: var(--ink-strong);
     font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-snug);
-    margin-block-end: var(--space-2xs);
+    line-height: var(--leading-snug);
   }
 
   .demo__note {
@@ -91,6 +93,6 @@ const { title, tag } = Astro.props;
   }
 
   .demo__note :global(p + p) {
-    margin-block-start: var(--space-2xs);
+    margin-block-start: var(--space-xs);
   }
 </style>

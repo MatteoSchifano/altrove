@@ -18,6 +18,9 @@
       color var(--dur-slow) var(--ease-out-soft);
   }
 
+  /* Le ancore si fermano sotto l'header sticky, non dietro */
+  :where([id]) { scroll-margin-block-start: calc(var(--header-h) + var(--space-lg)); }
+
   /* Container principale delle pagine — ritmo verticale fluido */
   .page {
     min-block-size: 100svh;
@@ -71,6 +74,18 @@
     box-sizing: content-box;
     margin-inline: auto;
     max-inline-size: var(--center-width, var(--measure));
+  }
+
+  /* Rail grid — la griglia di tutto il sito: una colonna di servizio a
+     sinistra (dove sei), il contenuto a destra (cosa leggi). Sotto i
+     64rem la colonna di servizio torna sopra al contenuto. */
+  .rail-grid {
+    display: grid;
+    gap: var(--space-lg) var(--space-2xl);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 64rem) {
+    .rail-grid { grid-template-columns: var(--rail) minmax(0, 1fr); }
   }
 
   /* ─── Reveal allo scroll ───

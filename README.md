@@ -82,7 +82,9 @@ Strategia robots.txt 2026: bloccati gli scraper di training (GPTBot, CCBot, Byte
 src/
 ├── content/chapters/{it,en}/    # capitoli MDX, schema typed
 ├── components/
-│   ├── ChapterCard.astro        # la card "magnetic" della home
+│   ├── ChapterIndex.astro        # l'indice dei 26 capitoli in home
+│   ├── Specimen.astro            # i 26 segni, uno per capitolo
+│   ├── SiteHeader · SiteFooter   # testata e piè di pagina condivisi
 │   ├── Demo.astro                # wrapper editoriale per le esplorazioni
 │   ├── seo/JsonLd.astro          # JSON-LD generico Schema.org
 │   ├── buttons/ · waiting/       # demo dei singoli capitoli

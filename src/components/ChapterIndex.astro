@@ -1,0 +1,275 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   ChapterIndex — l'indice del libro, una volta sola.
+
+   Prima la home elencava gli stessi 26 capitoli due volte: una
+   griglia di card e una roadmap. Finché il libro usciva a puntate
+   erano due domande diverse (cosa c'è, cosa arriva); a libro finito
+   sono la stessa. Qui diventano un indice: una riga per capitolo,
+   raggruppata per fase, con il suo segno (Specimen) e la sua domanda.
+
+   Il punto a sinistra è uno solo e si sposta sulla riga che stai
+   guardando: anchor positioning, zero JavaScript. A riposo sta sul
+   primo capitolo. Dove l'API non c'è il punto non compare, e la riga
+   resta segnalata dal colore e dalla freccia.
+
+   I capitoli non ancora usciti restano in lista con la loro data al
+   posto dei minuti; li apre releaseGate.ts al loro venerdì.
+   ───────────────────────────────────────────────────────────── */
+
+import Specimen from './Specimen.astro';
+import { PHASE_LABEL, type BookEntry, type Phase } from '../lib/roadmap';
+import { t, type Locale } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  book: BookEntry[];
+}
+const { locale, book } = Astro.props;
+
+const phases = (['A', 'B', 'C', 'D'] as Phase[]).map((phase) => {
+  const [name, label] = PHASE_LABEL[phase][locale].split(' · ');
+  return { phase, name, label, entries: book.filter((e) => e.phase === phase) };
+});
+const openCount = book.filter((e) => !e.locked).length;
+---
+
+<section class="index" id="capitoli" aria-labelledby="index-title">
+  <div class="container">
+    <header class="index__head">
+      <h2 id="index-title" class="index__title">{t('home.chaptersTitle', locale)}</h2>
+      <p class="index__hint">
+        <span class="tabular" data-chapters-count>{openCount}</span>
+        <span
+          data-chapters-suffix
+          data-one={t('home.chaptersHintOne', locale)}
+          data-many={t('home.chaptersHintMany', locale)}
+        >{t(openCount === 1 ? 'home.chaptersHintOne' : 'home.chaptersHintMany', locale)}</span>
+      </p>
+    </header>
+
+    <div class="index__body" data-chapter-index>
+      {phases.map(({ phase, name, label, entries }) => (
+        <section class="rail-grid phase" aria-labelledby={`phase-${phase}`}>
+          <h3 class="phase__head" id={`phase-${phase}`}>
+            <span class="phase__name">{name}</span>
+            <span class="phase__label">{label}</span>
+          </h3>
+          <ol role="list" class="phase__list">
+            {entries.map((e) => (
+              <li
+                class="row"
+                data-release-at={e.releaseAt ?? undefined}
+                data-locked={e.locked ? 'true' : undefined}
+              >
+                <a
+                  class="row__link"
+                  href={e.locked ? undefined : e.href}
+                  data-href={e.href}
+                  aria-disabled={e.locked ? 'true' : undefined}
+                  aria-labelledby={`chapter-title-${e.slug}`}
+                  aria-describedby={`chapter-question-${e.slug}`}
+                  data-specimen-host
+                >
+                  <span class="row__num tabular">{e.number}</span>
+                  <span class="row__spec" style={`--vt: specimen-${e.number}`}>
+                    <Specimen number={e.number} />
+                  </span>
+                  <span class="row__text">
+                    <h4
+                      class="row__title"
+                      id={`chapter-title-${e.slug}`}
+                      style={`view-transition-name: chapter-title-${e.slug}`}
+                    >{e.title}</h4>
+                    <span class="row__question" id={`chapter-question-${e.slug}`}>{e.question}</span>
+                  </span>
+                  <span class="row__meta tabular">
+                    <span class="row__min">{e.readMinutes} {t('card.minutes', locale)}</span>
+                    {e.date && <time class="row__date">{e.date}</time>}
+                    <svg class="row__cue" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 8h10M9 4l4 4-4 4" />
+                    </svg>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+      <span class="index__dot" aria-hidden="true"></span>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { openReleased } from '../lib/releaseGate.ts';
+
+  document.addEventListener('astro:page-load', () => {
+    const index = document.querySelector<HTMLElement>('[data-chapter-index]');
+    if (!index) return;
+    openReleased(index);
+
+    const open = index.querySelectorAll('.row:not([data-locked])').length;
+    const count = document.querySelector<HTMLElement>('[data-chapters-count]');
+    const suffix = document.querySelector<HTMLElement>('[data-chapters-suffix]');
+    if (count) count.textContent = String(open);
+    if (suffix) suffix.textContent = (open === 1 ? suffix.dataset.one : suffix.dataset.many) ?? '';
+  });
+</script>
+
+<style>
+  .index { padding-block: var(--rhythm) var(--rhythm-loose); }
+
+  .index__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding-block-end: var(--space-md);
+  }
+  .index__title { font-size: var(--text-2xl); }
+  .index__hint { color: var(--ink-muted); font-size: var(--text-sm); }
+
+  .index__body { position: relative; }
+
+  /* ─── Fase ─── */
+  .phase {
+    border-block-start: 1px solid var(--ink-strong);
+    padding-block-end: var(--rhythm);
+    row-gap: 0;
+  }
+  .phase:last-of-type { padding-block-end: 0; }
+
+  .phase__head {
+    display: grid;
+    gap: 0.15rem;
+    align-self: start;
+    padding-block: var(--space-md);
+    font-size: var(--text-base);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-snug);
+  }
+  .phase__name { color: var(--ink-muted); font-weight: var(--weight-regular); }
+
+  @media (min-width: 64rem) {
+    .phase__head { position: sticky; inset-block-start: var(--header-h); }
+  }
+
+  .phase__list { list-style: none; padding: 0; }
+
+  /* ─── Riga ─── */
+  .row + .row { border-block-start: 1px solid var(--border); }
+
+  .row__link {
+    display: grid;
+    grid-template-columns: 2rem 6rem minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-lg);
+    /* L'aria ai lati serve all'anello di focus; il margine negativo la
+       riprende, così il testo resta allineato alla griglia. */
+    padding: var(--space-sm) var(--space-xs);
+    margin-inline: calc(-1 * var(--space-xs));
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+
+  .row__num {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--ink-subtle);
+    transition: color var(--dur-fast) var(--ease-out-soft);
+  }
+
+  .row__spec { display: block; }
+  /* Il segno entra nella view transition solo sulla riga che stai aprendo:
+     dargli un nome su tutte farebbe scattare 26 istantanee in più. */
+  .row__link:is(:hover, :focus-visible) .row__spec { view-transition-name: var(--vt); }
+
+  .row__text { display: grid; gap: 0.2rem; }
+
+  .row__title {
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+    /* Il titolo è un elemento di view transition: la larghezza del
+       testo, non della colonna, così scorre senza deformarsi. */
+    inline-size: fit-content;
+  }
+
+  .row__question {
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    text-wrap: pretty;
+  }
+
+  .row__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: var(--text-sm);
+    color: var(--ink-subtle);
+    white-space: nowrap;
+  }
+  .row__date { display: none; }
+
+  .row__cue {
+    inline-size: 1rem;
+    block-size: 1rem;
+    transition:
+      transform var(--dur-fast) var(--ease-out-soft),
+      color var(--dur-fast) var(--ease-out-soft);
+  }
+
+  .row__link:is(:hover, :focus-visible) .row__num { color: var(--ink-strong); }
+  .row__link:is(:hover, :focus-visible) .row__cue {
+    color: var(--ink-strong);
+    transform: translateX(4px);
+  }
+  .row__link:focus-visible { border-radius: var(--radius-sm); }
+
+  /* Non ancora uscito: si legge, non si apre. La data dice quando. */
+  .row[data-locked] .row__link { cursor: default; }
+  .row[data-locked] .row__title { color: var(--ink-muted); }
+  .row[data-locked] .row__spec { opacity: 0.45; }
+  .row[data-locked] :is(.row__min, .row__cue) { display: none; }
+  .row[data-locked] .row__date { display: inline; }
+
+  /* ─── Il punto ─── */
+  .index__dot { display: none; }
+
+  @supports (anchor-name: --a) {
+    @media (min-width: 64rem) {
+      .phase:first-of-type .row:first-child { anchor-name: --inizio; }
+      .row:not([data-locked]):is(:hover, :focus-within) { anchor-name: --qui; }
+
+      .index__dot {
+        display: block;
+        position: absolute;
+        inset-block-start: anchor(--qui center, anchor(--inizio center));
+        inset-inline-start: calc(var(--rail) + var(--space-2xl) - var(--space-lg));
+        inline-size: 0.625rem;
+        block-size: 0.625rem;
+        margin-block-start: -0.3125rem;
+        border-radius: 50%;
+        background-color: var(--accent);
+        pointer-events: none;
+        transition: inset-block-start var(--dur-normal) var(--ease-out-soft);
+      }
+    }
+  }
+
+  @media (max-width: 47.99rem) {
+    .row__link {
+      grid-template-columns: 1.25rem 4rem minmax(0, 1fr);
+      column-gap: var(--space-sm);
+    }
+    .row__num { font-size: var(--text-xs); }
+    .row__meta { display: none; }
+    /* La data di uscita va sotto la domanda: accanto le ruberebbe la riga. */
+    .row[data-locked] .row__meta { display: flex; grid-column: 3; }
+    .row__title { font-size: var(--text-md); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row__link:is(:hover, :focus-visible) .row__cue { transform: none; }
+  }
+</style>

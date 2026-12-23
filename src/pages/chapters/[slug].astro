@@ -5,6 +5,7 @@
 
 import { getCollection, render } from 'astro:content';
 import { releaseEpoch } from '../../lib/chapters';
+import { getBook } from '../../lib/roadmap';
 import Chapter from '../../layouts/Chapter.astro';
 import { localizedPath, getOtherLocales, type Locale } from '../../lib/i18n';
 import { resolveReadingTime } from '../../lib/readingTime';
@@ -45,7 +46,11 @@ export const getStaticPaths = (async () => {
 }) satisfies GetStaticPaths;
 
 const { entry, slug, alt } = Astro.props;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
+
+// Il capitolo prima e quello dopo, nell'ordine del libro.
+const book = await getBook(LOCALE);
+const here = book.findIndex((e) => e.slug === slug);
 
 const alternateHref = alt
   ? localizedPath(`/chapters/${slugOf(alt.id, alt.data.lang)}`, alt.data.lang)
@@ -68,6 +73,9 @@ const releaseAt = import.meta.env.DEV ? null : releaseEpoch(entry.data.releaseDa
   slug={slug}
   tags={entry.data.tags}
   releaseAt={releaseAt}
+  headings={headings}
+  prev={book[here - 1]}
+  next={book[here + 1]}
 >
   <Content />
 </Chapter>
