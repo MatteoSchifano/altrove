@@ -165,7 +165,6 @@ const anchors = ['--fnp-anchor-1', '--fnp-anchor-2'];
     background-color: color-mix(in oklab, var(--accent-soft), var(--accent) 25%);
   }
   .fnp__call:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
   }
 
@@ -246,7 +245,6 @@ const anchors = ['--fnp-anchor-1', '--fnp-anchor-2'];
     background-color: var(--surface-sunken);
   }
   .fnp__close:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
   }
   .fnp__pop-body {
@@ -287,9 +285,12 @@ const anchors = ['--fnp-anchor-1', '--fnp-anchor-2'];
         pop.addEventListener('toggle', (ev) => {
           const e = ev as ToggleEvent;
           if (e.newState === 'closed') {
-            // Se il focus è finito altrove (Esc, click-fuori, X), riportalo.
-            if (!pop.contains(document.activeElement)) return;
-            call.focus();
+            // Esc, X o click-fuori: il focus torna al richiamo. Non se il
+            // lettore ha già scelto un altro controllo (o l’altra nota).
+            const active = document.activeElement;
+            if (active !== document.body && !pop.contains(active)) return;
+            if (el.querySelector(':popover-open')) return;
+            call.focus({ preventScroll: true });
           }
         });
       });

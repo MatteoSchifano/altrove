@@ -12,50 +12,64 @@
    subito. Niente layout shift in entrambi i casi (l'opacità
    parte da 0, lo spazio è già occupato).
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    rewind: 'Riavvolgi',
+    hint: 'Scorri verso il basso →',
+    scroller: 'Galleria scorrevole con reveal',
+    lede: 'Sei carte sotto. Ognuna entra una volta sola, alla sua prima apparizione in viewport. Se torni indietro, restano ferme.',
+    cards: [
+      ['Il primo gesto', 'Una scheda nuova entra dal basso, salendo di pochi pixel. L’occhio nota il movimento, non lo subisce.'],
+      ['Il ritardo onesto', 'Ogni scheda ritarda la sua entrata di 40 ms rispetto alla precedente. Stagger, ma corto: niente coda di pavone.'],
+      ['Una sola volta', 'Se scrollo sopra e sotto, queste schede non rifanno la scena. La memoria visiva si costruisce, non si interrompe.'],
+      ['La soglia', 'Il trigger scatta a 18% dell’altezza visibile. Più basso sarebbe nervoso, più alto farebbe «saltare» gli ultimi.'],
+      ['Reduced motion', 'Chi ha chiesto meno movimento riceve subito tutto al posto giusto. L’informazione non si conquista: appare.'],
+      ['Lo spazio è già lì', 'L’opacità parte da 0, ma lo spazio della scheda è già riservato. Nessun salto del layout, mai.'],
+    ],
+  },
+  en: {
+    rewind: 'Rewind',
+    hint: 'Scroll down →',
+    scroller: 'Scrollable gallery with reveal',
+    lede: 'Six cards below. Each one enters only once, the first time it appears in the viewport. If you go back, they stay put.',
+    cards: [
+      ['The first gesture', 'A new card comes in from below, rising a few pixels. The eye notices the movement without enduring it.'],
+      ['The honest delay', 'Each card enters 40 ms after the one before. A stagger, but short: no peacock tail.'],
+      ['Only once', 'If I scroll up and down, these cards don’t replay the scene. Visual memory gets built, not interrupted.'],
+      ['The threshold', 'The trigger fires at 18% of the visible height. Lower would be jumpy, higher would make the last ones “skip”.'],
+      ['Reduced motion', 'Whoever asked for less movement gets everything in its place at once. Information isn’t earned: it appears.'],
+      ['The space is already there', 'Opacity starts at 0, but the card’s space is already reserved. No layout jumps, ever.'],
+    ],
+  },
+} as const;
+const c = COPY[locale];
 ---
 
 <div class="ro">
-  <div class="ro__bar" aria-hidden="true">
-    <button class="ro__cta" type="button" data-action="rewind">Riavvolgi</button>
-    <span class="ro__hint">Scorri verso il basso →</span>
+  <div class="ro__bar">
+    <button class="ro__cta" type="button" data-action="rewind">{c.rewind}</button>
+    <span class="ro__hint" aria-hidden="true">{c.hint}</span>
   </div>
 
-  <div class="ro__scroller" data-scroller tabindex="0" aria-label="Galleria scrollabile con reveal">
+  <div class="ro__scroller" data-scroller tabindex="0" role="region" aria-label={c.scroller}>
     <div class="ro__lede">
-      <p>Sei carte sotto. Ognuna entra una volta sola, alla sua prima apparizione in viewport. Se torni indietro, restano ferme.</p>
+      <p>{c.lede}</p>
     </div>
 
     <ul class="ro__list">
-      <li class="ro__card" data-reveal style="--i: 0">
-        <span class="ro__num tabular">01</span>
-        <h4>Il primo gesto</h4>
-        <p>Una scheda nuova entra dal basso, salendo di pochi pixel. L'occhio nota il movimento, non lo subisce.</p>
-      </li>
-      <li class="ro__card" data-reveal style="--i: 1">
-        <span class="ro__num tabular">02</span>
-        <h4>Il ritardo onesto</h4>
-        <p>Ogni scheda ritarda la sua entrata di 40 ms rispetto alla precedente. Stagger, ma corto: niente coda di pavone.</p>
-      </li>
-      <li class="ro__card" data-reveal style="--i: 2">
-        <span class="ro__num tabular">03</span>
-        <h4>Una sola volta</h4>
-        <p>Se scrollo sopra e sotto, queste schede non rifanno la scena. La memoria visiva si costruisce, non si interrompe.</p>
-      </li>
-      <li class="ro__card" data-reveal style="--i: 3">
-        <span class="ro__num tabular">04</span>
-        <h4>La soglia</h4>
-        <p>Il trigger scatta a 18% dell'altezza visibile. Più basso sarebbe nervoso, più alto farebbe "saltare" gli ultimi.</p>
-      </li>
-      <li class="ro__card" data-reveal style="--i: 4">
-        <span class="ro__num tabular">05</span>
-        <h4>Reduced motion</h4>
-        <p>Chi ha chiesto meno movimento riceve subito tutto al posto giusto. L'informazione non si conquista: appare.</p>
-      </li>
-      <li class="ro__card" data-reveal style="--i: 5">
-        <span class="ro__num tabular">06</span>
-        <h4>Lo spazio è già lì</h4>
-        <p>L'opacità parte da 0, ma lo spazio della scheda è già riservato. Nessun salto del layout, mai.</p>
-      </li>
+      {c.cards.map(([title, text], i) => (
+        <li class="ro__card" data-ro-card style={`--i: ${i}`}>
+          <span class="ro__num tabular">{String(i + 1).padStart(2, '0')}</span>
+          <h4>{title}</h4>
+          <p>{text}</p>
+        </li>
+      ))}
     </ul>
   </div>
 </div>
@@ -95,7 +109,7 @@
                 border-color var(--dur-fast) var(--ease-out-soft);
   }
   .ro__cta:hover { background-color: var(--surface-sunken); border-color: var(--border-strong); }
-  .ro__cta:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .ro__cta:disabled { opacity: 0.5; cursor: default; }
 
   .ro__hint {
     color: var(--ink-subtle);
@@ -109,7 +123,7 @@
     padding: var(--space-md) var(--space-lg) var(--space-lg);
     overscroll-behavior: contain;
   }
-  .ro__scroller:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  .ro__scroller:focus-visible { outline-offset: -2px; }
 
   .ro__lede {
     color: var(--ink-muted);
@@ -192,7 +206,7 @@
       el.dataset.bound = 'true';
 
       const scroller = el.querySelector<HTMLElement>('[data-scroller]')!;
-      const cards = el.querySelectorAll<HTMLElement>('[data-reveal]');
+      const cards = el.querySelectorAll<HTMLElement>('[data-ro-card]');
       const rewindBtn = el.querySelector<HTMLButtonElement>('[data-action="rewind"]')!;
 
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -216,9 +230,11 @@
       );
 
       cards.forEach((c) => observer.observe(c));
+      document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
 
       rewindBtn.addEventListener('click', () => {
-        scroller.scrollTo({ top: 0, behavior: 'smooth' });
+        // Subito, non smooth: risalendo piano le card si rivelerebbero di nuovo
+        scroller.scrollTo({ top: 0, behavior: 'instant' });
         cards.forEach((c) => {
           delete c.dataset.revealed;
           observer.observe(c);

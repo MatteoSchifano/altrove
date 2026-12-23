@@ -27,19 +27,19 @@ const COPY = {
     sections: [
       { id: 'apertura',  label: 'L’apertura',     title: 'L’apertura', paras: [
         'Una pagina lunga comincia con una promessa: vale la pena restare. L’indice qui di fianco non serve a impressionare, serve a rassicurare — dice quante tappe ci sono e quale stai percorrendo adesso.',
-        'La voce evidenziata non è "quella più in alto sullo schermo". È quella che stai davvero leggendo: la sezione che occupa la riga di lettura, un terzo sotto il bordo.',
+        'La voce evidenziata non è «quella più in alto sullo schermo». È quella che stai davvero leggendo: la sezione che occupa la riga di lettura, un terzo sotto il bordo.',
       ] },
       { id: 'ritmo',     label: 'Il ritmo',       title: 'Il ritmo', paras: [
         'Scorri piano e l’indice ti segue piano. Non anticipa, non si agita: l’evidenziazione si sposta quando l’occhio è davvero sulla sezione nuova, non un attimo prima.',
-        'È un IntersectionObserver a fare il lavoro, non un listener di scroll che misura tutto a ogni frame. L’osservatore vive sul compositor; il main thread resta libero per la lettura.',
+        'È un IntersectionObserver a fare il lavoro, non un listener di scroll che misura tutto a ogni frame. Il browser calcola le intersezioni e avvisa solo quando cambiano; il main thread resta libero per la lettura.',
       ] },
       { id: 'misura',    label: 'La misura',      title: 'La misura', paras: [
-        'Un indice onesto sta in una colonna senza scroll. Se le voci diventano troppe, il segno non è "ingrandisci l’indice": è "dividi l’articolo". La forma dell’indice misura la forma del testo.',
+        'Un indice onesto sta in una colonna senza scroll. Se le voci diventano troppe, il segno non è «ingrandisci l’indice»: è «dividi l’articolo». La forma dell’indice misura la forma del testo.',
         'Qui le sezioni sono cinque, e cinque è già un buon numero per una lettura di dieci minuti: abbastanza tappe per orientarsi, non così tante da diventare rumore.',
       ] },
       { id: 'tastiera',  label: 'La tastiera',    title: 'La tastiera', paras: [
         'Ogni voce è un link vero, con focus visibile. Con Tab li percorri in ordine; con Invio salti alla sezione. L’indice si lascia usare con il mouse e con la tastiera senza che nessuno dei due modi sembri un ripensamento.',
-        'La voce attiva porta aria-current="location": lo screen reader annuncia "posizione corrente" mentre scorri. Il colore è il secondo segnale, non il primo.',
+        'La voce attiva porta aria-current="location": lo screen reader annuncia «posizione corrente» mentre scorri. Il colore è il secondo segnale, non il primo.',
       ] },
       { id: 'congedo',   label: 'Il congedo',     title: 'Il congedo', paras: [
         'Arrivati in fondo, l’indice ha esaurito il suo compito. Ti ha tenuto compagnia senza mai mettersi davanti al testo. Questo è il modo migliore per misurare se un componente è onesto: ci pensi solo quando lo cerchi.',
@@ -53,19 +53,19 @@ const COPY = {
     sections: [
       { id: 'apertura',  label: 'The opening',    title: 'The opening', paras: [
         'A long page begins with a promise: it’s worth staying. The index alongside isn’t there to impress, it’s there to reassure — it tells you how many stops there are and which one you’re on right now.',
-        'The highlighted entry isn’t "the one at the top of the screen". It’s the one you’re actually reading: the section sitting on the reading line, a third below the edge.',
+        'The highlighted entry isn’t “the one at the top of the screen”. It’s the one you’re actually reading: the section sitting on the reading line, a third below the edge.',
       ] },
       { id: 'ritmo',     label: 'The rhythm',     title: 'The rhythm', paras: [
         'Scroll slowly and the index follows slowly. It doesn’t anticipate, it doesn’t fidget: the highlight moves when your eye is genuinely on the new section, not a moment before.',
-        'An IntersectionObserver does the work, not a scroll listener measuring everything every frame. The observer lives on the compositor; the main thread stays free for reading.',
+        'An IntersectionObserver does the work, not a scroll listener measuring everything every frame. The browser computes the intersections and only calls back when they change; the main thread stays free for reading.',
       ] },
       { id: 'misura',    label: 'The measure',    title: 'The measure', paras: [
-        'An honest index fits in one column without scrolling. When the entries grow too many, the sign isn’t "enlarge the index": it’s "split the article". The shape of the index measures the shape of the text.',
+        'An honest index fits in one column without scrolling. When the entries grow too many, the sign isn’t “enlarge the index”: it’s “split the article”. The shape of the index measures the shape of the text.',
         'Here the sections are five, and five is already a good number for a ten-minute read: enough stops to find your way, not so many they become noise.',
       ] },
       { id: 'tastiera',  label: 'The keyboard',   title: 'The keyboard', paras: [
         'Each entry is a real link, with visible focus. With Tab you move through them in order; with Enter you jump to the section. The index lets itself be used by mouse and keyboard without either feeling like an afterthought.',
-        'The active entry carries aria-current="location": a screen reader announces "current location" as you scroll. Colour is the second signal, not the first.',
+        'The active entry carries aria-current="location": a screen reader announces “current location” as you scroll. Colour is the second signal, not the first.',
       ] },
       { id: 'congedo',   label: 'The farewell',   title: 'The farewell', paras: [
         'Once you reach the end, the index has done its job. It kept you company without ever getting in front of the text. That’s the best way to measure whether a component is honest: you only think of it when you look for it.',
@@ -78,8 +78,8 @@ const COPY = {
 const c = COPY[locale];
 ---
 
-<div class="stoc">
-  <div class="stoc__scroller" data-scroller tabindex="0" aria-label={c.scrollerLabel}>
+<div class="sticky-toc" data-sticky-toc>
+  <div class="stoc__scroller" data-scroller tabindex="0" role="region" aria-label={c.scrollerLabel}>
     <div class="stoc__grid">
       <nav class="stoc__toc" aria-label={c.tocLabel}>
         <ol class="stoc__list">
@@ -112,7 +112,7 @@ const c = COPY[locale];
 </div>
 
 <style>
-  .stoc {
+  .sticky-toc {
     inline-size: min(40rem, 100%);
     border-radius: var(--radius-lg);
     background-color: var(--surface-raised);
@@ -121,13 +121,15 @@ const c = COPY[locale];
   }
 
   .stoc__scroller {
+    /* Riferimento per offsetTop delle sezioni. */
+    position: relative;
     block-size: 26rem;
     overflow-y: auto;
     overscroll-behavior: contain;
     scroll-behavior: smooth;
   }
   .stoc__scroller:focus-visible {
-    outline: none;
+    outline-offset: -2px;
     box-shadow: var(--halo-focus);
   }
 
@@ -150,7 +152,8 @@ const c = COPY[locale];
     background-color: var(--surface-raised);
   }
 
-  .stoc__list {
+  /* Tre classi: vince sul padding degli <ol> del capitolo. */
+  .sticky-toc .stoc__toc .stoc__list {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -175,7 +178,6 @@ const c = COPY[locale];
   }
   .stoc__link:hover { color: var(--ink); }
   .stoc__link:focus-visible {
-    outline: none;
     color: var(--ink-strong);
     border-inline-start-color: var(--accent);
     box-shadow: var(--halo-focus);
@@ -232,9 +234,9 @@ const c = COPY[locale];
 
 <script>
   function bind() {
-    document.querySelectorAll<HTMLElement>('.stoc').forEach((el) => {
-      if (el.dataset.bound === 'true') return;
-      el.dataset.bound = 'true';
+    document.querySelectorAll<HTMLElement>('[data-sticky-toc]').forEach((el) => {
+      if (el.dataset.stickyTocBound === 'true') return;
+      el.dataset.stickyTocBound = 'true';
 
       const scroller = el.querySelector<HTMLElement>('[data-scroller]')!;
       const sections = Array.from(el.querySelectorAll<HTMLElement>('.stoc__section'));
@@ -288,11 +290,7 @@ const c = COPY[locale];
       });
 
       // Teardown su navigazione SPA: stacca l’osservatore.
-      const teardown = () => {
-        observer.disconnect();
-        document.removeEventListener('astro:before-swap', teardown);
-      };
-      document.addEventListener('astro:before-swap', teardown);
+      document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
     });
   }
 

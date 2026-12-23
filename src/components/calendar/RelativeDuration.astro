@@ -15,9 +15,9 @@
    è la forma che le macchine leggono. Il relativo è la scorciatoia
    per gli occhi; l’assoluto è la fonte di verità sotto.
 
-   IMPORTANTE: nessun new Date() nel frontmatter. "Adesso" è una
-   data di riferimento fissa, passata al client; la scelta
-   dell’unità (giorni? ore? minuti?) avviene nel <script>.
+   IMPORTANTE: nessun new Date() nel frontmatter. "Adesso" è quello
+   vero, letto nel client; anche la scelta dell’unità (giorni? ore?
+   minuti?) avviene nel <script>.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -49,12 +49,9 @@ const COPY = {
 } as const;
 const c = COPY[locale];
 const bcp = locale === 'it' ? 'it-IT' : 'en-US';
-
-// Riferimento FISSO (no new Date() server): 11 settembre 2026, 09:00 UTC.
-const NOW_ISO = '2026-09-11T09:00:00Z';
 ---
 
-<div class="rel" data-locale={bcp} data-now={NOW_ISO}>
+<div class="rel" data-locale={bcp}>
   <div class="rel__head">
     <h4 class="rel__title">{c.title}</h4>
     <span class="rel__now tabular" data-rel-now>&nbsp;</span>
@@ -173,7 +170,9 @@ const NOW_ISO = '2026-09-11T09:00:00Z';
       root.dataset.bound = 'true';
 
       const bcp = root.dataset.locale ?? 'it-IT';
-      const now = new Date(root.dataset.now ?? '2026-09-11T09:00:00Z');
+      const now = new Date();
+      // "ieri" è una parola di calendario: i giorni si contano fra date, non in blocchi di 24 ore.
+      const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
       const nowEl = root.querySelector<HTMLElement>('[data-rel-now]')!;
 
       const rtf = new Intl.RelativeTimeFormat(bcp, { numeric: 'auto' });
@@ -185,7 +184,9 @@ const NOW_ISO = '2026-09-11T09:00:00Z';
       root.querySelectorAll<HTMLElement>('.rel__row').forEach((row) => {
         const offset = Number(row.dataset.offset ?? 0);
         const when = new Date(now.getTime() + offset * 1000);
-        const { value, unit } = pickUnit(offset);
+        const picked = pickUnit(offset);
+        const { unit } = picked;
+        const value = unit === 'day' ? Math.round((dayStart(when) - dayStart(now)) / 86_400_000) : picked.value;
 
         const relEl = row.querySelector<HTMLTimeElement>('[data-rel-text]')!;
         const absEl = row.querySelector<HTMLElement>('[data-rel-abs]')!;

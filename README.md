@@ -28,10 +28,34 @@ Un laboratorio personale a capitoli su **UX, motion design e tipografia**. Ogni 
 
 | # | Titolo · Title | Tema | Live |
 |---|----------------|------|------|
-| 01 | Anatomia di un bottone · Anatomy of a button | Il gesto più elementare dell'UI | [IT](https://altrove.dev/chapters/01-anatomia-di-un-bottone) · [EN](https://altrove.dev/en/chapters/01-anatomy-of-a-button) |
-| 02 | L'arte dell'attesa · The art of waiting | Skeleton, optimistic UI, retry silenziosi | [IT](https://altrove.dev/chapters/02-l-arte-dell-attesa) · [EN](https://altrove.dev/en/chapters/02-the-art-of-waiting) |
+| 01 | Anatomia di un bottone · Anatomy of a button | Il gesto più elementare dell'UI | [IT](https://altrove.dev/chapters/01-anatomia-di-un-bottone/) · [EN](https://altrove.dev/en/chapters/01-anatomy-of-a-button/) |
+| 02 | L'arte dell'attesa · The art of waiting | Skeleton, optimistic UI, retry silenziosi | [IT](https://altrove.dev/chapters/02-l-arte-dell-attesa/) · [EN](https://altrove.dev/en/chapters/02-the-art-of-waiting/) |
+| 03 | La voce del vuoto · The voice of emptiness | Stati vuoti, errori, zero risultati | [IT](https://altrove.dev/chapters/03-la-voce-del-vuoto/) · [EN](https://altrove.dev/en/chapters/03-the-voice-of-emptiness/) |
+| 04 | Il dialogo silenzioso · The silent dialogue | Dialoghi e conferme | [IT](https://altrove.dev/chapters/04-il-dialogo-silenzioso/) · [EN](https://altrove.dev/en/chapters/04-the-silent-dialogue/) |
+| 05 | Lo scroll che racconta · The scroll that tells a story | Effetti legati allo scroll | [IT](https://altrove.dev/chapters/05-lo-scroll-che-racconta/) · [EN](https://altrove.dev/en/chapters/05-the-scroll-that-tells/) |
+| 06 | Numeri che hanno peso · Numbers that have weight | Mostrare i numeri | [IT](https://altrove.dev/chapters/06-numeri-che-hanno-peso/) · [EN](https://altrove.dev/en/chapters/06-numbers-that-weigh/) |
+| 07 | Anatomia di un input · Anatomy of an input | Form e campi di input | [IT](https://altrove.dev/chapters/07-anatomia-di-un-input/) · [EN](https://altrove.dev/en/chapters/07-anatomy-of-an-input/) |
+| 08 | La micro-tipografia · Micro-typography | Punteggiatura, OpenType, misura della riga | [IT](https://altrove.dev/chapters/08-la-micro-tipografia/) · [EN](https://altrove.dev/en/chapters/08-micro-typography/) |
+| 09 | Anatomia di un toggle · The anatomy of a toggle | Switch, checkbox, toggle group | [IT](https://altrove.dev/chapters/09-anatomia-di-un-toggle/) · [EN](https://altrove.dev/en/chapters/09-anatomy-of-a-toggle/) |
+| 10 | Anatomia di un toast · The anatomy of a toast | Notifiche, undo, stack | [IT](https://altrove.dev/chapters/10-anatomia-di-un-toast/) · [EN](https://altrove.dev/en/chapters/10-anatomy-of-a-toast/) |
+| 11 | Anatomia di un menu · The anatomy of a menu | Dropdown, menu contestuali, command bar | [IT](https://altrove.dev/chapters/11-anatomia-di-un-menu/) · [EN](https://altrove.dev/en/chapters/11-anatomy-of-a-menu/) |
+| 12 | Anatomia di una tab · The anatomy of a tab | Cambiare contesto senza disorientare | [IT](https://altrove.dev/chapters/12-anatomia-di-una-tab/) · [EN](https://altrove.dev/en/chapters/12-anatomy-of-a-tab/) |
+| 13 | Anatomia di una scheda · The anatomy of a card | Tassonomia delle card | [IT](https://altrove.dev/chapters/13-anatomia-di-una-scheda/) · [EN](https://altrove.dev/en/chapters/13-anatomy-of-a-card/) |
+| 14 | Anatomia di un divider · The anatomy of a divider | Separare senza separare troppo | [IT](https://altrove.dev/chapters/14-anatomia-di-un-divider/) · [EN](https://altrove.dev/en/chapters/14-anatomy-of-a-divider/) |
+| 15 | La pagina lunga · The long page | Lettura lunga, indice, progresso | [IT](https://altrove.dev/chapters/15-la-pagina-lunga/) · [EN](https://altrove.dev/en/chapters/15-the-long-page/) |
+| 16 | La griglia editoriale · The editorial grid | Griglie e layout editoriali | [IT](https://altrove.dev/chapters/16-la-griglia-editoriale/) · [EN](https://altrove.dev/en/chapters/16-the-editorial-grid/) |
+| 17 | La citazione · The quotation | Forme della citazione | [IT](https://altrove.dev/chapters/17-la-citazione/) · [EN](https://altrove.dev/en/chapters/17-the-quotation/) |
+| 18 | La nota a margine · The side note | Marginalia e note | [IT](https://altrove.dev/chapters/18-la-nota-a-margine/) · [EN](https://altrove.dev/en/chapters/18-the-side-note/) |
+| 19 | L’indice del libro · The book’s index | Navigazione e indici | [IT](https://altrove.dev/chapters/19-l-indice-del-libro/) · [EN](https://altrove.dev/en/chapters/19-the-book-index/) |
+| 20 | Le immagini in editoria · Images in editorial design | Didascalie, gallerie, lightbox | [IT](https://altrove.dev/chapters/20-le-immagini-in-editoria/) · [EN](https://altrove.dev/en/chapters/20-images-in-editorial-design/) |
+| 21 | Il drag e il drop · Drag and drop | Riordino e spostamento | [IT](https://altrove.dev/chapters/21-il-drag-e-il-drop/) · [EN](https://altrove.dev/en/chapters/21-drag-and-drop/) |
+| 22 | La ricerca as-you-type · Type-as-you-go search | Cercare mentre si digita | [IT](https://altrove.dev/chapters/22-la-ricerca-as-you-type/) · [EN](https://altrove.dev/en/chapters/22-type-as-you-go-search/) |
+| 23 | Il calendario · The calendar | Chiedere una data | [IT](https://altrove.dev/chapters/23-il-calendario/) · [EN](https://altrove.dev/en/chapters/23-the-calendar/) |
+| 24 | La timeline · The timeline | Il tempo come oggetto visuale | [IT](https://altrove.dev/chapters/24-la-timeline/) · [EN](https://altrove.dev/en/chapters/24-the-timeline/) |
+| 25 | Il gesto · The gesture | Touch, gesture, tastiera | [IT](https://altrove.dev/chapters/25-il-gesto/) · [EN](https://altrove.dev/en/chapters/25-the-gesture/) |
+| 26 | Il commiato · The farewell | Chiusure, scadenze, saluti | [IT](https://altrove.dev/chapters/26-il-commiato/) · [EN](https://altrove.dev/en/chapters/26-the-farewell/) |
 
-I capitoli crescono lentamente. Un capitolo finito al 100% vale più di tre capitoli a metà. La mappa lunga (24 capitoli) è in [`CAPITOLI.md`](./CAPITOLI.md).
+I capitoli crescono lentamente. Un capitolo finito al 100% vale più di tre capitoli a metà. La mappa dei 26 capitoli è in [`CAPITOLI.md`](./CAPITOLI.md).
 
 ---
 
@@ -39,7 +63,7 @@ I capitoli crescono lentamente. Un capitolo finito al 100% vale più di tre capi
 
 | Tecnologia | Versione | Ruolo |
 |------------|----------|-------|
-| [Astro](https://astro.build) | 6 | Content Collections, View Transitions, islands |
+| [Astro](https://astro.build) | 6 | Content Collections, View Transitions |
 | **CSS nativo** | — | `@layer`, OKLCH, `light-dark()`, `clamp()`, container queries |
 | [Motion](https://motion.dev) | 12 | Spring physics, gesture, vanilla JS |
 | **Epilogue Variable** | 5 | Sans variabile (100–900) per testo e titoli |
@@ -61,7 +85,7 @@ npm install
 npm run dev          # → http://localhost:4321
 npm run build        # build di produzione in ./dist
 npm run preview      # serve la build come la servirebbe il deploy
-npm run og           # rigenera public/og-default.png
+npm run og           # rigenera le immagini OG in public/
 ```
 
 La home (l'*Atelier*) elenca i capitoli pubblicati; il toggle in alto a destra cambia lingua (IT ↔ EN) e tema (chiaro ↔ scuro ↔ sistema).
@@ -70,9 +94,9 @@ La home (l'*Atelier*) elenca i capitoli pubblicati; il toggle in alto a destra c
 
 ## Come è in produzione
 
-Deployato su **Vercel** dal branch `main`. Sitemap, `robots.txt`, `llms.txt` e l'`og:image` di default sono generati a build-time. Analytics e Real User Monitoring dei Core Web Vitals via Vercel Web Analytics + Speed Insights.
+Deployato su **Vercel** dal branch `main`. Sitemap, feed RSS e `llms.txt` sono generati a build-time; `robots.txt` e le immagini OG sono file statici in `public/` (le immagini si rigenerano con `npm run og`). Analytics e Real User Monitoring dei Core Web Vitals via Vercel Web Analytics + Speed Insights.
 
-Strategia robots.txt 2026: bloccati gli scraper di training (GPTBot, CCBot, Bytespider, Google-Extended), permessi i retrieval agent delle AI search (OAI-SearchBot, PerplexityBot, ClaudeBot, Applebot-Extended). Vogliamo essere citati, non essere materia prima.
+Strategia robots.txt 2026: bloccati gli agent di training (GPTBot, ClaudeBot, CCBot, Bytespider, Google-Extended, Applebot-Extended, meta-externalagent), permessi i retrieval agent delle AI search (OAI-SearchBot, Claude-SearchBot, Claude-User, PerplexityBot). Vogliamo essere citati, non essere materia prima.
 
 ---
 
@@ -87,20 +111,29 @@ src/
 │   ├── SiteHeader · SiteFooter   # testata e piè di pagina condivisi
 │   ├── Demo.astro                # wrapper editoriale per le esplorazioni
 │   ├── seo/JsonLd.astro          # JSON-LD generico Schema.org
-│   ├── buttons/ · waiting/       # demo dei singoli capitoli
+│   └── …/                        # demo dei capitoli, una cartella per tema:
+│                                 #   buttons · waiting · emptiness · dialog · scrolling
+│                                 #   numbers · inputs · typography · toggles · toasts
+│                                 #   menus · tabs · cards · dividers · longform · grids
+│                                 #   quotes · marginalia · bookindex · images · dragdrop
+│                                 #   search · calendar · timeline · gestures · farewell
 ├── data/author.ts                # identità autore (Person schema)
 ├── layouts/
 │   ├── Base.astro                # html shell + meta SEO completi
 │   ├── Chapter.astro             # layout editoriale del capitolo
 │   └── HomePage.astro            # l'Atelier
-├── lib/                          # i18n, motion presets, readingTime
-├── pages/                        # routing (IT root, EN /en/)
+├── lib/                          # i18n, rilascio, roadmap, motion, readingTime
+├── pages/                        # routing (IT root, EN /en/), RSS, llms.txt
 └── styles/                       # tokens · reset · typography · global
 public/
-├── og-default.png                # OG/Twitter card 1200×630
-├── robots.txt · llms.txt         # SEO + AI signals
+├── og-default.png · og-default-en.png   # OG/Twitter card 1200×630
+├── og/{it,en}/                          # una card per capitolo
+├── favicon* · site.webmanifest          # icone
+└── robots.txt                           # regole per i crawler
 scripts/
-└── generate-og.mjs               # satori + resvg → og-default.png
+├── generate-og.mjs               # satori + resvg → immagini OG
+├── favicon-png.mjs               # favicon.svg → PNG
+└── chapter-frontmatter.mjs       # frontmatter dei capitoli (sitemap, OG)
 ```
 
 ---
@@ -129,8 +162,9 @@ Il manifesto completo è in [`MISSION.md`](./MISSION.md). I principi di lavoro c
 
 ## Roadmap
 
-I prossimi 24 capitoli sono mappati in [`CAPITOLI.md`](./CAPITOLI.md), divisi in tre fasi:
+I capitoli sono mappati in [`CAPITOLI.md`](./CAPITOLI.md), in quattro fasi, tutte pubblicate:
 
+- **Fase A · Primi 8 capitoli** — bottone, attesa, vuoto, dialoghi, scroll, numeri, input, micro-tipografia.
 - **Fase B · Componenti primari** — toggle, toast, menu, tab, scheda, divider.
 - **Fase C · Pattern editoriali** — pagina lunga, griglia, citazione, nota a margine, indice, immagini in editoria.
 - **Fase D · Pattern complessi** — drag & drop, ricerca, calendario, timeline, gesto, commiato.

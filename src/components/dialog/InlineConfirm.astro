@@ -5,76 +5,74 @@
    Pattern: niente <dialog>. Il messaggio si trasforma nel suo
    stesso "sei sicuro?" — expand-in-place senza spostare il
    contesto, senza intrappolare il focus, senza disturbare lo
-   sfondo. Auto-timeout 5s ripristina lo stato originale.
-   Esc annulla.
+   sfondo. Auto-timeout 5s ripristina lo stato originale
+   (in pausa se stai puntando o sei su "Sì"). Esc annulla.
 
    Dimostra che NON sempre serve un dialog. Quando l'azione è
    piccola e l'errore è reversibile, l'inline confirm è onesto.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    messages: [
+      { text: '«Ho letto il capitolo nuovo — la voce del vuoto è davvero un’idea felice.»', name: 'Anna', time: '14:02' },
+      { text: '«Domani ci vediamo per i bottoni del capitolo successivo?»', name: 'Marco', time: '13:48' },
+      { text: '«Ho fatto una piccola lista di skeleton da sperimentare 👇»', name: 'Lorenzo', time: '11:25' },
+    ],
+    deleteLabel: 'Elimina messaggio di',
+    question: 'Eliminare il messaggio?',
+    cancel: 'Annulla',
+    yes: 'Sì',
+    restore: 'Ripristina i messaggi',
+  },
+  en: {
+    messages: [
+      { text: '“I read the new chapter — the voice of emptiness is a lovely idea.”', name: 'Anna', time: '14:02' },
+      { text: '“Shall we meet tomorrow about the buttons for the next chapter?”', name: 'Marco', time: '13:48' },
+      { text: '“I made a little list of skeletons to try out 👇”', name: 'Lorenzo', time: '11:25' },
+    ],
+    deleteLabel: 'Delete message from',
+    question: 'Delete this message?',
+    cancel: 'Cancel',
+    yes: 'Yes',
+    restore: 'Restore the messages',
+  },
+} as const;
+const c = COPY[locale];
 ---
 
 <div class="incf">
   <ol class="incf__list" role="list">
-    <li class="incf__item" data-id="m1">
-      <div class="incf__msg">
-        <p class="incf__msg-text">«Ho letto il capitolo nuovo — la voce del vuoto è davvero un'idea felice.»</p>
-        <p class="incf__msg-meta tabular">Anna · 14:02</p>
-      </div>
-      <div class="incf__actions">
-        <button class="incf__trash" type="button" aria-label="Elimina messaggio di Anna" data-action="ask">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 4.5h10M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M4.5 4.5l.8 8a1 1 0 0 0 1 1h3.4a1 1 0 0 0 1-1l.8-8"/>
-          </svg>
-        </button>
-      </div>
-      <div class="incf__confirm" data-confirm aria-live="polite" hidden>
-        <span class="incf__c-text">Eliminare il messaggio?</span>
-        <button class="incf__c-cancel" type="button" data-action="cancel">Annulla</button>
-        <button class="incf__c-yes" type="button" data-action="yes">Sì</button>
-        <span class="incf__c-count tabular" aria-hidden="true">5</span>
-      </div>
-    </li>
-
-    <li class="incf__item" data-id="m2">
-      <div class="incf__msg">
-        <p class="incf__msg-text">«Domani ci vediamo per i bottoni del capitolo successivo?»</p>
-        <p class="incf__msg-meta tabular">Marco · 13:48</p>
-      </div>
-      <div class="incf__actions">
-        <button class="incf__trash" type="button" aria-label="Elimina messaggio di Marco" data-action="ask">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 4.5h10M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M4.5 4.5l.8 8a1 1 0 0 0 1 1h3.4a1 1 0 0 0 1-1l.8-8"/>
-          </svg>
-        </button>
-      </div>
-      <div class="incf__confirm" data-confirm aria-live="polite" hidden>
-        <span class="incf__c-text">Eliminare il messaggio?</span>
-        <button class="incf__c-cancel" type="button" data-action="cancel">Annulla</button>
-        <button class="incf__c-yes" type="button" data-action="yes">Sì</button>
-        <span class="incf__c-count tabular" aria-hidden="true">5</span>
-      </div>
-    </li>
-
-    <li class="incf__item" data-id="m3">
-      <div class="incf__msg">
-        <p class="incf__msg-text">«Ho fatto una piccola lista di skeleton da sperimentare 👇»</p>
-        <p class="incf__msg-meta tabular">Lorenzo · 11:25</p>
-      </div>
-      <div class="incf__actions">
-        <button class="incf__trash" type="button" aria-label="Elimina messaggio di Lorenzo" data-action="ask">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 4.5h10M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M4.5 4.5l.8 8a1 1 0 0 0 1 1h3.4a1 1 0 0 0 1-1l.8-8"/>
-          </svg>
-        </button>
-      </div>
-      <div class="incf__confirm" data-confirm aria-live="polite" hidden>
-        <span class="incf__c-text">Eliminare il messaggio?</span>
-        <button class="incf__c-cancel" type="button" data-action="cancel">Annulla</button>
-        <button class="incf__c-yes" type="button" data-action="yes">Sì</button>
-        <span class="incf__c-count tabular" aria-hidden="true">5</span>
-      </div>
-    </li>
+    {c.messages.map((msg, i) => (
+      <li class="incf__item" data-id={`m${i + 1}`}>
+        <div class="incf__msg">
+          <p class="incf__msg-text">{msg.text}</p>
+          <p class="incf__msg-meta tabular">{msg.name} · {msg.time}</p>
+        </div>
+        <div class="incf__actions">
+          <button class="incf__trash" type="button" aria-label={`${c.deleteLabel} ${msg.name}`} data-action="ask">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 4.5h10M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M4.5 4.5l.8 8a1 1 0 0 0 1 1h3.4a1 1 0 0 0 1-1l.8-8"/>
+            </svg>
+          </button>
+        </div>
+        <div class="incf__confirm" data-confirm role="group" aria-label={c.question} hidden>
+          <span class="incf__c-text">{c.question}</span>
+          <button class="incf__c-cancel" type="button" data-action="cancel">{c.cancel}</button>
+          <button class="incf__c-yes" type="button" data-action="yes">{c.yes}</button>
+          <span class="incf__c-count tabular" aria-hidden="true">5</span>
+        </div>
+      </li>
+    ))}
   </ol>
+
+  <button class="incf__restore" type="button" hidden>{c.restore}</button>
+  <p class="incf__live sr-only" role="status"></p>
 </div>
 
 <style>
@@ -110,12 +108,16 @@
     pointer-events: none;
   }
   .incf__item[data-asking='true'] .incf__msg,
-  .incf__item[data-asking='true'] .incf__actions { opacity: 0; pointer-events: none; }
+  .incf__item[data-asking='true'] .incf__actions {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--dur-fast) var(--ease-out-soft), visibility 0s linear var(--dur-fast);
+  }
   .incf__item[data-asking='true'] .incf__confirm { opacity: 1; }
 
   .incf__msg,
   .incf__actions {
-    transition: opacity var(--dur-fast) var(--ease-out-soft);
+    transition: opacity var(--dur-fast) var(--ease-out-soft), visibility 0s;
   }
 
   .incf__msg-text {
@@ -146,7 +148,7 @@
       background-color var(--dur-fast) var(--ease-out-soft);
   }
   .incf__trash:hover { color: oklch(0.55 0.18 22); background-color: var(--surface-sunken); }
-  .incf__trash:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .incf__trash:focus-visible { box-shadow: var(--halo-focus); }
   .incf__trash svg { inline-size: 0.95rem; block-size: 0.95rem; }
 
   .incf__confirm {
@@ -185,14 +187,14 @@
     border-color: var(--ink-strong);
   }
   .incf__c-cancel:hover { opacity: 0.92; }
-  .incf__c-cancel:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .incf__c-cancel:focus-visible { box-shadow: var(--halo-focus); }
 
   .incf__c-yes {
     background: transparent;
     color: oklch(0.55 0.18 22);
   }
   .incf__c-yes:hover { border-color: oklch(0.55 0.18 22); background-color: color-mix(in oklab, oklch(0.55 0.18 22) 8%, transparent); }
-  .incf__c-yes:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .incf__c-yes:focus-visible { box-shadow: var(--halo-focus); }
 
   .incf__c-count {
     color: var(--ink-subtle);
@@ -203,9 +205,23 @@
 
   @media (prefers-reduced-motion: reduce) {
     .incf__item,
+    .incf__item[data-asking='true'] .incf__msg,
+    .incf__item[data-asking='true'] .incf__actions,
     .incf__msg,
     .incf__actions,
-    .incf__confirm { transition-duration: 1ms; }
+    .incf__confirm { transition: none; }
+    .incf__item[data-removed='true'] { transform: none; }
+  }
+
+  /* Lista vuota: il modo per ricominciare la demo */
+  .incf__restore {
+    display: block;
+    margin-inline: auto;
+    padding: 0.45rem 0.9rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    color: var(--ink-muted);
+    font-size: var(--text-xs);
   }
 </style>
 
@@ -215,65 +231,94 @@
       if (root.dataset.bound === 'true') return;
       root.dataset.bound = 'true';
 
-      root.querySelectorAll<HTMLElement>('.incf__item').forEach((item) => {
-        const trash = item.querySelector<HTMLButtonElement>('[data-action="ask"]')!;
-        const confirm = item.querySelector<HTMLElement>('[data-confirm]')!;
-        const cancelBtn = item.querySelector<HTMLButtonElement>('[data-action="cancel"]')!;
-        const yesBtn = item.querySelector<HTMLButtonElement>('[data-action="yes"]')!;
+      const list = root.querySelector<HTMLElement>('.incf__list')!;
+      const restore = root.querySelector<HTMLButtonElement>('.incf__restore')!;
+      const live = root.querySelector<HTMLElement>('.incf__live')!;
+      const initial = list.innerHTML;
+      // Un timer per ogni riga in attesa di risposta
+      const pending = new Map<HTMLElement, number>();
+      const hovered = new WeakSet<HTMLElement>();
+
+      const close = (item: HTMLElement) => {
+        clearInterval(pending.get(item));
+        pending.delete(item);
+        delete item.dataset.asking;
+        item.querySelector('[data-confirm]')!.setAttribute('hidden', '');
+        live.textContent = '';
+      };
+
+      const cancel = (item: HTMLElement) => {
+        const hadFocus = item.contains(document.activeElement);
+        close(item);
+        if (hadFocus) item.querySelector<HTMLElement>('[data-action="ask"]')!.focus();
+      };
+
+      const ask = (item: HTMLElement) => {
+        if (pending.has(item)) return;
+        item.dataset.asking = 'true';
+        item.querySelector('[data-confirm]')!.removeAttribute('hidden');
+        hovered.delete(item);
+        live.textContent = item.querySelector('.incf__c-text')!.textContent;
+        // Focus su Annulla (default sicuro)
+        item.querySelector<HTMLElement>('[data-action="cancel"]')!.focus();
+
         const count = item.querySelector<HTMLElement>('.incf__c-count')!;
+        let remaining = 5;
+        count.textContent = String(remaining);
+        pending.set(item, window.setInterval(() => {
+          // In pausa mentre si sta decidendo: puntatore sul pannello o focus su "Sì"
+          if (hovered.has(item) || document.activeElement === item.querySelector('[data-action="yes"]')) return;
+          remaining--;
+          count.textContent = String(Math.max(0, remaining));
+          if (remaining <= 0) cancel(item);
+        }, 1000));
+      };
 
-        let timer: number | null = null;
-        let countdown: number | null = null;
-        let previouslyFocused: HTMLElement | null = null;
-        let escHandler: ((e: KeyboardEvent) => void) | null = null;
+      const yes = (item: HTMLElement) => {
+        const hadFocus = item.contains(document.activeElement);
+        close(item);
+        item.dataset.removed = 'true';
+        setTimeout(() => {
+          const next = item.nextElementSibling ?? item.previousElementSibling;
+          item.remove();
+          restore.hidden = list.children.length > 0;
+          if (hadFocus) (next?.querySelector<HTMLElement>('[data-action="ask"]') ?? restore).focus();
+        }, 280);
+      };
 
-        const ask = () => {
-          previouslyFocused = document.activeElement as HTMLElement | null;
-          item.dataset.asking = 'true';
-          confirm.removeAttribute('hidden');
-          // Focus su Annulla (default sicuro)
-          requestAnimationFrame(() => cancelBtn.focus());
-
-          let remaining = 5;
-          count.textContent = String(remaining);
-          countdown = window.setInterval(() => {
-            remaining--;
-            count.textContent = String(Math.max(0, remaining));
-          }, 1000);
-          timer = window.setTimeout(cancel, 5000);
-
-          escHandler = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              cancel();
-            }
-          };
-          document.addEventListener('keydown', escHandler);
-        };
-
-        const cleanup = () => {
-          if (timer) { clearTimeout(timer); timer = null; }
-          if (countdown) { clearInterval(countdown); countdown = null; }
-          if (escHandler) { document.removeEventListener('keydown', escHandler); escHandler = null; }
-          delete item.dataset.asking;
-          confirm.setAttribute('hidden', '');
-        };
-
-        const cancel = () => {
-          cleanup();
-          previouslyFocused?.focus();
-        };
-
-        const yes = () => {
-          cleanup();
-          item.dataset.removed = 'true';
-          setTimeout(() => item.remove(), 280);
-        };
-
-        trash.addEventListener('click', ask);
-        cancelBtn.addEventListener('click', cancel);
-        yesBtn.addEventListener('click', yes);
+      list.addEventListener('click', (e) => {
+        const button = (e.target as HTMLElement).closest<HTMLElement>('[data-action]');
+        const item = button?.closest<HTMLElement>('.incf__item');
+        if (!button || !item) return;
+        if (button.dataset.action === 'ask') ask(item);
+        else if (button.dataset.action === 'cancel') cancel(item);
+        else yes(item);
       });
+
+      // Il puntatore che si muove sul pannello mette in pausa; uscendo, riparte
+      list.addEventListener('pointermove', (e) => {
+        const item = (e.target as HTMLElement).closest<HTMLElement>('.incf__item');
+        if (!item || !pending.has(item) || hovered.has(item)) return;
+        hovered.add(item);
+        item.addEventListener('pointerleave', () => hovered.delete(item), { once: true });
+      });
+
+      restore.addEventListener('click', () => {
+        list.innerHTML = initial;
+        restore.hidden = true;
+        list.querySelector<HTMLElement>('[data-action="ask"]')?.focus();
+      });
+
+      const ac = new AbortController();
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || pending.size === 0) return;
+        e.preventDefault();
+        [...pending.keys()].forEach(cancel);
+      }, { signal: ac.signal });
+      document.addEventListener('astro:before-swap', () => {
+        pending.forEach((id) => clearInterval(id));
+        ac.abort();
+      }, { once: true });
     });
   }
 

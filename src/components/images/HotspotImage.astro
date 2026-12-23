@@ -78,13 +78,7 @@ const uid = `hsi-${locale}`;
           >
             <span class="hsi__num tabular">{i + 1}</span>
           </button>
-          <div
-            class="hsi__note"
-            id={`${uid}-note-${i}`}
-            role="dialog"
-            aria-label={s.name}
-            data-state="closed"
-          >
+          <div class="hsi__note" id={`${uid}-note-${i}`} data-state="closed">
             <span class="hsi__note-name">{s.name}</span>
             <span class="hsi__note-text">{s.note}</span>
           </div>
@@ -136,6 +130,8 @@ const uid = `hsi-${locale}`;
     transform: translate(-50%, -50%);
   }
 
+  /* Il punto aperto sta sopra gli altri, altrimenti coprono la sua nota */
+  .hsi__spot:has([aria-expanded='true']) { z-index: var(--z-raised); }
   .hsi__dot {
     inline-size: 1.6rem;
     block-size: 1.6rem;
@@ -153,7 +149,7 @@ const uid = `hsi-${locale}`;
       box-shadow var(--dur-fast) var(--ease-out-soft);
   }
   .hsi__dot:hover { transform: scale(1.12); }
-  .hsi__dot:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .hsi__dot:focus-visible { box-shadow: var(--halo-focus); }
   .hsi__dot[aria-expanded='true'] {
     transform: scale(1.12);
     box-shadow: var(--halo-accent);
@@ -184,14 +180,31 @@ const uid = `hsi-${locale}`;
     transform: translate(-50%, -0.3rem) scale(0.96);
     transform-origin: top center;
     pointer-events: none;
+    /* chiusa = fuori anche dallo screen reader */
+    visibility: hidden;
     transition:
       opacity var(--dur-fast) var(--ease-out-soft),
-      transform var(--dur-fast) var(--ease-out-soft);
+      transform var(--dur-fast) var(--ease-out-soft),
+      visibility var(--dur-fast);
   }
   .hsi__note[data-state='open'] {
     opacity: 1;
     transform: translate(-50%, 0) scale(1);
     pointer-events: auto;
+    visibility: visible;
+  }
+  /* Le prime due note si aprono verso l'alto: così non coprono gli altri punti */
+  .hsi__spot:nth-of-type(-n+2) .hsi__note {
+    inset-block-start: auto;
+    inset-block-end: calc(100% + 0.5rem);
+    transform-origin: bottom center;
+  }
+  @media (max-width: 30rem) {
+    .hsi__spot:nth-of-type(2) .hsi__note {
+      inline-size: 11rem;
+      transform: translate(-37%, 0.3rem) scale(0.96);
+    }
+    .hsi__spot:nth-of-type(2) .hsi__note[data-state='open'] { transform: translate(-37%, 0); }
   }
   .hsi__note-name {
     font-size: var(--text-2xs);
@@ -263,7 +276,10 @@ const uid = `hsi-${locale}`;
         }
       });
 
-      // Click fuori chiude.
+      // Click fuori chiude. Il listener è sul documento: si smonta
+      // alla navigazione.
+      const ac = new AbortController();
+      document.addEventListener('astro:before-swap', () => ac.abort(), { once: true });
       document.addEventListener('click', (e) => {
         if (openIdx === null) return;
         const target = e.target as Node;
@@ -273,7 +289,7 @@ const uid = `hsi-${locale}`;
           if (insideOpen) return;
         }
         closeAll();
-      });
+      }, { signal: ac.signal });
     });
   }
 

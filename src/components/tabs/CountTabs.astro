@@ -8,8 +8,9 @@
    numero che cambia — arrivano due mail, ne archivi una — fa
    ballare la riga se le cifre non sono a passo fisso. Da qui la
    regola del cap. 06: `tabular-nums` ovunque un numero cambi o
-   vada confrontato in colonna, "così quando passa da 9 a 10 non
-   sussulta". La cifra varia, la larghezza no.
+   vada confrontato in colonna, "così quando passa da 19 a 20 non
+   sussulta". La cifra varia, la larghezza no (finché il numero di
+   cifre resta lo stesso).
 
    Due onestà in più:
      • il conteggio è dato reale, non gonfiato per fare scena (se
@@ -38,9 +39,9 @@ const COPY = {
     label: 'Casella',
     countLabel: (n: number) => `${n} element${n === 1 ? 'o' : 'i'}`,
     tabs: [
-      { id: 'inbox', tab: 'Posta in arrivo', count: 24, body: 'Ventiquattro messaggi non letti. Il numero è il vero richiamo della tab: dice "qui c’è qualcosa che ti aspetta" senza che tu debba aprire per scoprirlo.' },
+      { id: 'inbox', tab: 'Posta in arrivo', count: 24, body: 'Ventiquattro messaggi non letti. Il numero è il vero richiamo della tab: dice «qui c’è qualcosa che ti aspetta» senza che tu debba aprire per scoprirlo.' },
       { id: 'sent', tab: 'Inviati', count: 8, body: 'Otto messaggi spediti di recente. Il conteggio qui è meno urgente — è memoria, non richiamo — ma resta utile per orientarsi senza contare a mano.' },
-      { id: 'drafts', tab: 'Bozze', count: 3, body: 'Tre bozze in sospeso. Allineando le cifre con tabular-nums, il 3 e il 24 occupano lo stesso passo: la riga non si sposta quando un conteggio cambia.' },
+      { id: 'drafts', tab: 'Bozze', count: 3, body: 'Tre bozze in sospeso. Con tabular-nums le cifre del 3 e del 24 hanno lo stesso passo: la riga non si sposta finché il numero di cifre resta uguale.' },
       { id: 'archive', tab: 'Archivio', count: 0, body: 'Niente di archiviato per ora. Una tab a zero non finge un badge: il conteggio è spento, perché lo zero è una verità tranquilla, non un allarme.' },
     ],
   },
@@ -48,9 +49,9 @@ const COPY = {
     label: 'Mailbox',
     countLabel: (n: number) => `${n} item${n === 1 ? '' : 's'}`,
     tabs: [
-      { id: 'inbox', tab: 'Inbox', count: 24, body: 'Twenty-four unread messages. The number is the tab’s real pull: it says "there’s something here waiting for you" without you having to open it to find out.' },
+      { id: 'inbox', tab: 'Inbox', count: 24, body: 'Twenty-four unread messages. The number is the tab’s real pull: it says “there’s something here waiting for you” without you having to open it to find out.' },
       { id: 'sent', tab: 'Sent', count: 8, body: 'Eight recently sent messages. The count here is less urgent — it’s memory, not a pull — but still useful to orient yourself without counting by hand.' },
-      { id: 'drafts', tab: 'Drafts', count: 3, body: 'Three drafts pending. By aligning the digits with tabular-nums, the 3 and the 24 take the same step: the row doesn’t shift when a count changes.' },
+      { id: 'drafts', tab: 'Drafts', count: 3, body: 'Three drafts pending. With tabular-nums the digits of 3 and 24 share one width: the row doesn’t shift as long as the number of digits stays the same.' },
       { id: 'archive', tab: 'Archive', count: 0, body: 'Nothing archived for now. A zero tab fakes no badge: the count is muted, because zero is a calm truth, not an alarm.' },
     ],
   },
@@ -144,7 +145,6 @@ const uid = `cnt-${locale}`;
     border-block-end-color: var(--accent);
   }
   .cnt__tab:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
   }
 
@@ -179,7 +179,6 @@ const uid = `cnt-${locale}`;
   }
   .cnt__panel[hidden] { display: none; }
   .cnt__panel:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
   }
   .cnt__panel p { margin: 0; }

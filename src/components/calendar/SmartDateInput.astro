@@ -21,9 +21,9 @@
    valore). Niente librerie di parsing: una manciata di regole
    esplicite, ognuna riconoscibile.
 
-   IMPORTANTE: nessun new Date() nel frontmatter. "Oggi" è una data
-   di riferimento fissa passata al client; tutta l’aritmetica delle
-   date vive nel <script>.
+   IMPORTANTE: nessun new Date() nel frontmatter. "Oggi" è quello
+   vero, letto nel client a ogni interpretazione; tutta l’aritmetica
+   delle date vive nel <script>.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -35,9 +35,9 @@ const COPY = {
   it: {
     label: 'Quando?',
     placeholder: 'es. domani, venerdì prossimo, +3 giorni',
-    hint: 'Scrivi in parole. Capisco "oggi", "domani", "+N giorni", "fra N settimane", i giorni della settimana.',
+    hint: 'Scrivi in parole. Capisco «oggi», «domani», «+N giorni», «fra N settimane», i giorni della settimana.',
     understood: 'Ho capito:',
-    unknown: 'Non ho capito questa data — prova "domani" o "+3 giorni".',
+    unknown: 'Non ho capito questa data — prova «domani» o «+3 giorni».',
     empty: 'In attesa…',
   },
   en: {
@@ -51,15 +51,11 @@ const COPY = {
 } as const;
 const c = COPY[locale];
 const bcp = locale === 'it' ? 'it-IT' : 'en-US';
-
-// "Oggi" di riferimento FISSO (no new Date() server).
-const TODAY_ISO = '2026-09-11';
 ---
 
 <form
   class="sdi"
   data-locale={bcp}
-  data-today={TODAY_ISO}
   data-understood={c.understood}
   data-unknown={c.unknown}
   data-empty={c.empty}
@@ -119,7 +115,6 @@ const TODAY_ISO = '2026-09-11';
   .sdi__input::placeholder { color: var(--ink-subtle); opacity: 1; }
   .sdi__input:hover { border-color: var(--border-strong); }
   .sdi__input:focus-visible {
-    outline: none;
     border-color: var(--accent);
     box-shadow: var(--halo-focus);
   }
@@ -170,13 +165,14 @@ const TODAY_ISO = '2026-09-11';
       const unknown = root.dataset.unknown ?? '';
       const empty = root.dataset.empty ?? '';
 
-      const [ty, tm, td] = (root.dataset.today ?? '2026-09-11').split('-').map(Number);
-      const today = new Date(ty, tm - 1, td);
-
       const echoFmt = new Intl.DateTimeFormat(bcp, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
       const addDays = (base: Date, n: number) =>
         new Date(base.getFullYear(), base.getMonth(), base.getDate() + n);
+
+      // Stessa normalizzazione per input e nomi: "venerdì" e "venerdi" coincidono.
+      const norm = (s: string) =>
+        s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
       // Nomi dei giorni nella locale, indicizzati 0..6 (domenica..sabato),
       // generati da Intl così non scriviamo "lunedì/monday" a mano.
@@ -184,15 +180,14 @@ const TODAY_ISO = '2026-09-11';
       const dnFmt = new Intl.DateTimeFormat(bcp, { weekday: 'long' });
       for (let i = 0; i < 7; i++) {
         // 2026-03-01 è domenica → i giorni in ordine 0..6
-        dayNames.push(dnFmt.format(new Date(2026, 2, 1 + i)).toLowerCase());
+        dayNames.push(norm(dnFmt.format(new Date(2026, 2, 1 + i))));
       }
-
-      const norm = (s: string) =>
-        s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 
       const parse = (raw: string): Parsed => {
         const s = norm(raw);
         if (!s) return null;
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
         // oggi / today
         if (s === 'oggi' || s === 'today') return { date: today };
@@ -240,7 +235,8 @@ const TODAY_ISO = '2026-09-11';
           return;
         }
         const res = parse(raw);
-        if (res) {
+        // un numero assurdo dà una data non valida: è un "non capito"
+        if (res && !Number.isNaN(res.date.getTime())) {
           echo.dataset.state = 'ok';
           echo.textContent = `${understood} ${echoFmt.format(res.date)}`;
         } else {

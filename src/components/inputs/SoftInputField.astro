@@ -13,21 +13,32 @@
 
    Reduced motion: l'halo appare istantaneo, niente transizione.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: { label: 'Nome completo', placeholder: 'es. Anna Bianchi', hint: 'Come preferisci che ti chiamiamo.' },
+  en: { label: 'Full name', placeholder: 'e.g. Anna Bianchi', hint: 'What you’d like us to call you.' },
+} as const;
+const c = COPY[locale];
 ---
 
 <div class="field">
-  <label class="field__label" for="soft-name">Nome completo</label>
+  <label class="field__label" for="soft-name">{c.label}</label>
   <input
     id="soft-name"
     class="field__input"
     type="text"
     name="name"
     autocomplete="name"
-    placeholder="es. Anna Bianchi"
+    placeholder={c.placeholder}
     aria-describedby="soft-name-hint"
   />
   <p class="field__hint" id="soft-name-hint">
-    Come preferisci che ti chiamiamo.
+    {c.hint}
   </p>
 </div>
 
@@ -74,7 +85,6 @@
   }
 
   .field__input:focus-visible {
-    outline: none;
     border-color: var(--accent);
     background-color: var(--surface-raised);
     box-shadow: var(--halo-focus);

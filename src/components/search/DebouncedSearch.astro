@@ -13,7 +13,7 @@
 
      2. Cancellazione del risultato precedente. Le richieste partono
         in ordine ma non sempre tornano in ordine: «ric» può
-        rispondere dopo «ricerca». Un token monotòno invalida le
+        rispondere dopo «ricerca». Un token monotono invalida le
         risposte vecchie — l’ultima query digitata è l’unica che ha
         diritto di scrivere a schermo.
 
@@ -30,6 +30,8 @@
    dei risultati collassa allo stato finale. Nessuno stato si nasconde.
    ───────────────────────────────────────────────────────────── */
 
+import { listChapters } from '../bookindex/chapterData';
+
 interface Props {
   locale?: 'it' | 'en';
 }
@@ -45,6 +47,8 @@ const COPY = {
     countOne: 'risultato',
     countMany: 'risultati',
     forQuery: 'per',
+    quotes: ['«', '»'],
+    listAria: 'Risultati',
   },
   en: {
     label: 'Search the playground',
@@ -55,21 +59,14 @@ const COPY = {
     countOne: 'result',
     countMany: 'results',
     forQuery: 'for',
+    quotes: ['“', '”'],
+    listAria: 'Results',
   },
 } as const;
 const c = COPY[locale];
 
-/* Dati statici: i capitoli del playground. La latenza è finta. */
-const DATA = [
-  'Anatomia di un toggle',
-  'Anatomia di un toast',
-  'La ricerca as-you-type',
-  'Lo scroll che racconta',
-  'I numeri che non sussultano',
-  'Lo stato vuoto che accoglie',
-  'Il bottone che risponde prima della rete',
-  'La micro-tipografia',
-];
+/* I titoli veri dei capitoli. La latenza è finta. */
+const DATA = (await listChapters(locale)).map((ch) => ch.title);
 ---
 
 <div class="dsearch" data-locale={locale}>
@@ -101,6 +98,9 @@ const DATA = [
 
   <ul
     class="dsearch__list"
+    aria-label={c.listAria}
+    data-open-quote={c.quotes[0]}
+    data-close-quote={c.quotes[1]}
     data-on={c.searching}
     data-idle={c.idle}
     data-one={c.countOne}
@@ -159,7 +159,6 @@ const DATA = [
   .dsearch__input::placeholder { color: var(--ink-subtle); opacity: 1; }
   .dsearch__input:hover { border-color: var(--border-strong); }
   .dsearch__input:focus-visible {
-    outline: none;
     border-color: var(--accent);
     box-shadow: var(--halo-focus);
   }
@@ -207,6 +206,8 @@ const DATA = [
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    max-block-size: 16rem;
+    overflow-y: auto;
   }
 
   .dsearch__item {
@@ -228,6 +229,10 @@ const DATA = [
     .dsearch__spinner svg { animation: none; }
     .dsearch__item { animation: none; }
   }
+
+  /* Le regole di lista del testo del capitolo non valgono per la demo */
+  .dsearch .dsearch__list[class] { margin-block-end: 0; padding-inline-start: 0; }
+  .dsearch .dsearch__list[class] li { margin-block-end: 0; }
 </style>
 
 <script>
@@ -237,6 +242,9 @@ const DATA = [
   const SHAME_MS = 400;    // soglia di pudore: niente loader sotto questa
   const MIN_LAT = 90;      // latenza simulata minima (a volte sotto soglia)
   const MAX_LAT = 700;     // latenza simulata massima (sopra soglia → spinner)
+
+  const fold = (s: string) =>
+    s.replace(/’/g, '\'').toLowerCase();
 
   function bind() {
     document.querySelectorAll<HTMLElement>('.dsearch').forEach((root) => {
@@ -261,7 +269,7 @@ const DATA = [
       let debounce: number | null = null;
       let shameTimer: number | null = null;
       let latencyTimer: number | null = null;
-      // Token monotòno: ogni query nuova lo incrementa; le risposte
+      // Token monotono: ogni query nuova lo incrementa; le risposte
       // vecchie (token inferiore) vengono ignorate. È l’AbortController
       // dei poveri — e l’unica difesa contro le risposte fuori ordine.
       let token = 0;
@@ -288,7 +296,10 @@ const DATA = [
         list.appendChild(frag);
         const n = results.length;
         const noun = n === 1 ? tOne : tMany;
-        status.textContent = q ? `${n} ${noun} ${tFor} “${q}”` : tIdle;
+        const quoted = `${list.dataset.openQuote}${q}${list.dataset.closeQuote}`;
+        status.textContent = q ? `${n} ${noun} ${tFor} ${quoted}` : tIdle;
+        // Se la lista scorre, deve poter ricevere il focus da tastiera.
+        list.tabIndex = list.scrollHeight > list.clientHeight ? 0 : -1;
       };
 
       // Ricerca finta: filtro statico + latenza simulata via setTimeout.
@@ -306,8 +317,8 @@ const DATA = [
           if (myToken !== token) return;
           clearTimers();
           showSpinner(false);
-          const needle = q.toLowerCase();
-          const results = pool.filter((x) => x.toLowerCase().includes(needle));
+          const needle = fold(q);
+          const results = pool.filter((x) => fold(x).includes(needle));
           render(q, results);
         }, latency);
       };
@@ -322,6 +333,7 @@ const DATA = [
           clearTimers();
           showSpinner(false);
           list.replaceChildren();
+          list.tabIndex = -1;
           status.textContent = tIdle;
           return;
         }
@@ -334,6 +346,13 @@ const DATA = [
           runQuery(q, token);
         }, DEBOUNCE_MS);
       });
+
+      // Navigando altrove non resta nessun timer in volo.
+      document.addEventListener('astro:before-swap', () => {
+        if (debounce != null) clearTimeout(debounce);
+        token++;
+        clearTimers();
+      }, { once: true });
     });
   }
 

@@ -114,7 +114,6 @@ const c = COPY[locale];
     cursor: ew-resize;
   }
   .recompose__range:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
     border-radius: var(--radius-pill);
   }
@@ -190,9 +189,9 @@ const c = COPY[locale];
 
   /* ── La RICOMPOSIZIONE: reagisce alla larghezza del CONTENITORE,
      non della finestra. Sopra una soglia, la scheda va orizzontale. ── */
-  @container card (min-width: 30rem) {
+  @container card (min-width: 20rem) {
     .recompose__card {
-      grid-template-columns: 12rem 1fr;
+      grid-template-columns: 8rem 1fr;
       align-items: center;
     }
     .recompose__media { aspect-ratio: 4 / 3; }
@@ -212,12 +211,16 @@ const c = COPY[locale];
       const wide = range.dataset.wide ?? 'wide';
       const narrow = range.dataset.narrow ?? 'narrow';
 
-      const apply = () => {
-        const pct = Number(range.value);
-        container.style.setProperty('--w', `${pct}%`);
-        // Valore in parole, non solo numero: due canali, non uno.
-        range.setAttribute('aria-valuetext', pct >= 73 ? wide : narrow);
-      };
+      const apply = () => container.style.setProperty('--w', `${range.value}%`);
+
+      // Valore in parole, non solo numero. Si misura il contenitore vero,
+      // con la stessa soglia della container query (20rem).
+      const ro = new ResizeObserver(() => {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        range.setAttribute('aria-valuetext', container.clientWidth >= 20 * rem ? wide : narrow);
+      });
+      ro.observe(container);
+      document.addEventListener('astro:before-swap', () => ro.disconnect(), { once: true });
 
       range.addEventListener('input', apply);
       apply();

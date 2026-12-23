@@ -20,25 +20,44 @@
    proporzionale: cifre "magre" (1) vs "grasse" (8, 0). Stesso numero
    di caratteri in ogni riga, così il confronto è pulito: ciò che
    varia è solo la larghezza tipografica della cifra. */
-const values = ['1.111', '8.888', '1.818', '8.181', '1.001'];
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    values: ['1.111', '8.888', '1.818', '8.181', '1.001'],
+    prop: 'non tabular',
+    tab: 'tabular',
+    hint: 'Tutti i numeri sono di 5 caratteri. A sinistra ogni riga ha una larghezza diversa perché «1» è stretto e «8» è largo. A destra hanno tutti la stessa larghezza — il bordo sinistro forma una verticale perfetta. È la stessa proprietà che, in un counter, evita il sussulto a ogni tick.',
+  },
+  en: {
+    values: ['1,111', '8,888', '1,818', '8,181', '1,001'],
+    prop: 'proportional',
+    tab: 'tabular',
+    hint: 'Every number is 5 characters long. On the left each row has a different width because “1” is narrow and “8” is wide. On the right they are all the same width — the left edge forms a perfect vertical. It’s the same property that, in a counter, prevents the jitter at every tick.',
+  },
+} as const;
+const c = COPY[locale];
 ---
 
 <div class="td">
   <div class="td__row">
     <div class="td__cell">
-      <span class="td__label">non tabular</span>
+      <span class="td__label">{c.prop}</span>
       <ol class="td__col td__col--prop" aria-hidden="true">
-        {values.map((v) => <li>{v}</li>)}
+        {c.values.map((v) => <li>{v}</li>)}
       </ol>
     </div>
     <div class="td__cell">
-      <span class="td__label">tabular</span>
+      <span class="td__label">{c.tab}</span>
       <ol class="td__col td__col--tab tabular" aria-hidden="true">
-        {values.map((v) => <li>{v}</li>)}
+        {c.values.map((v) => <li>{v}</li>)}
       </ol>
     </div>
   </div>
-  <p class="td__hint">Tutti i numeri sono di 5 caratteri. A sinistra ogni riga ha una larghezza diversa perché "1" è stretto e "8" è largo. A destra hanno tutti la stessa larghezza — il bordo sinistro forma una verticale perfetta. È la stessa proprietà che, in un counter, evita il sussulto a ogni tick.</p>
+  <p class="td__hint">{c.hint}</p>
 </div>
 
 <style>
@@ -107,5 +126,14 @@ const values = ['1.111', '8.888', '1.818', '8.181', '1.001'];
     color: var(--ink-subtle);
     line-height: var(--leading-relaxed);
     margin: 0;
+  }
+
+  @media (max-width: 30rem) {
+    .td { padding-inline: var(--space-sm); }
+    .td__row { gap: var(--space-2xs); }
+    .td__col {
+      padding-inline: var(--space-2xs);
+      font-size: clamp(1rem, 6.5vw, var(--text-xl));
+    }
   }
 </style>

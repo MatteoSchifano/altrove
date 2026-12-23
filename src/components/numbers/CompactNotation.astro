@@ -12,32 +12,57 @@
    l'utente confronta cifre o quando una sola unità conta (saldo
    bancario, codici, ID). Il toggle non è gratuito: si sceglie.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    intl: 'it-IT',
+    group: 'Notazione',
+    standard: 'preciso',
+    compact: 'sintetico',
+    labels: ['lettori del mese', 'distanza · percorsa', 'dati · sincronizzati'],
+    hint: 'Stesso valore. Il «preciso» è onesto; il «sintetico» è leggibile. Sapere quando usare l’uno o l’altro è il mestiere.',
+  },
+  en: {
+    intl: 'en',
+    group: 'Notation',
+    standard: 'precise',
+    compact: 'compact',
+    labels: ['readers this month', 'distance · covered', 'data · synced'],
+    hint: 'Same value. The “precise” one is honest; the “compact” one is readable. Knowing when to use which is the craft.',
+  },
+} as const;
+const c = COPY[locale];
 ---
 
-<div class="cn">
+<div class="cn" data-locale={c.intl}>
   <div class="cn__head">
-    <div class="cn__toggle" role="radiogroup" aria-label="Notazione">
-      <button type="button" role="radio" class="cn__opt" data-mode="standard" aria-checked="true">preciso</button>
-      <button type="button" role="radio" class="cn__opt" data-mode="compact" aria-checked="false">sintetico</button>
+    <div class="cn__toggle" role="radiogroup" aria-label={c.group}>
+      <button type="button" role="radio" class="cn__opt" data-mode="standard" aria-checked="true" tabindex="0">{c.standard}</button>
+      <button type="button" role="radio" class="cn__opt" data-mode="compact" aria-checked="false" tabindex="-1">{c.compact}</button>
     </div>
   </div>
 
   <ul role="list" class="cn__list">
     <li class="cn__item">
-      <span class="cn__label">lettori del mese</span>
+      <span class="cn__label">{c.labels[0]}</span>
       <span class="cn__num tabular" data-value="2483917" data-unit="">—</span>
     </li>
     <li class="cn__item">
-      <span class="cn__label">distanza · percorsa</span>
+      <span class="cn__label">{c.labels[1]}</span>
       <span class="cn__num tabular" data-value="1842300" data-unit=" km">—</span>
     </li>
     <li class="cn__item">
-      <span class="cn__label">dati · sincronizzati</span>
-      <span class="cn__num tabular" data-value="7340032000" data-unit=" B">—</span>
+      <span class="cn__label">{c.labels[2]}</span>
+      <span class="cn__num tabular" data-value="7340032000" data-unit=" B" data-compact="gigabyte">—</span>
     </li>
   </ul>
 
-  <p class="cn__hint">Stesso valore. Il "preciso" è onesto; il "sintetico" è leggibile. Sapere quando usare l'uno o l'altro è il mestiere.</p>
+  <p class="cn__hint">{c.hint}</p>
 </div>
 
 <style>
@@ -85,10 +110,6 @@
     color: var(--accent-on);
     background-color: var(--accent);
   }
-  .cn__opt:focus-visible {
-    outline: none;
-    box-shadow: var(--halo-focus);
-  }
 
   .cn__list {
     display: grid;
@@ -98,7 +119,7 @@
 
   .cn__item {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
     gap: var(--space-md);
     padding-block: var(--space-2xs);
@@ -131,6 +152,19 @@
     margin: 0;
   }
 
+  /* La colonna dell'etichetta non scende sotto la sua parola più lunga */
+  @media (min-width: 30.01rem) {
+    .cn__item { grid-template-columns: minmax(min-content, 1fr) auto; column-gap: var(--space-sm); }
+    .cn__num { white-space: nowrap; }
+  }
+
+  /* Su schermo stretto la cifra va sotto l'etichetta e si ridimensiona */
+  @media (max-width: 30rem) {
+    .cn { padding: var(--space-md); }
+    .cn__item { grid-template-columns: minmax(0, 1fr); gap: var(--space-3xs); }
+    .cn__num { font-size: clamp(1.25rem, 6vw, var(--text-xl)); }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .cn__num { transition: none; }
   }
@@ -146,34 +180,57 @@
       const nums = Array.from(root.querySelectorAll<HTMLElement>('.cn__num'));
       const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
-      const locale = document.documentElement.lang || 'it-IT';
+      const locale = root.dataset.locale;
       const fmtStd = new Intl.NumberFormat(locale);
       const fmtCmp = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
+      // I byte compatti vanno detti in GB, non con «Mld B» o «B B»
+      const fmtGb = new Intl.NumberFormat(locale, { style: 'unit', unit: 'gigabyte', maximumFractionDigits: 1 });
 
       const render = (mode: 'standard' | 'compact') => {
         nums.forEach((n) => {
           const v = Number(n.dataset.value);
           const unit = n.dataset.unit ?? '';
-          n.textContent = (mode === 'compact' ? fmtCmp.format(v) : fmtStd.format(v)) + unit;
+          if (mode === 'standard') n.textContent = fmtStd.format(v) + unit;
+          else if (n.dataset.compact) n.textContent = fmtGb.format(v / 1e9);
+          else n.textContent = fmtCmp.format(v) + unit;
         });
       };
 
+      let timer = 0;
       const setMode = (mode: 'standard' | 'compact') => {
-        opts.forEach((o) => o.setAttribute('aria-checked', o.dataset.mode === mode ? 'true' : 'false'));
+        opts.forEach((o) => {
+          const on = o.dataset.mode === mode;
+          o.setAttribute('aria-checked', String(on));
+          o.tabIndex = on ? 0 : -1;
+        });
+        clearTimeout(timer);
         if (reduce.matches) {
           render(mode);
           return;
         }
         // Cross-fade molto breve: 140 ms · 2
         nums.forEach((n) => (n.dataset.fade = 'true'));
-        setTimeout(() => {
+        timer = window.setTimeout(() => {
           render(mode);
           nums.forEach((n) => delete n.dataset.fade);
         }, 140);
       };
 
-      opts.forEach((o) => o.addEventListener('click', () => setMode(o.dataset.mode as 'standard' | 'compact')));
+      opts.forEach((o, i) => {
+        o.addEventListener('click', () => setMode(o.dataset.mode as 'standard' | 'compact'));
+        // Radiogroup: le frecce spostano focus e scelta
+        o.addEventListener('keydown', (e) => {
+          const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1
+            : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+          if (!dir) return;
+          e.preventDefault();
+          const next = opts[(i + dir + opts.length) % opts.length]!;
+          next.focus();
+          setMode(next.dataset.mode as 'standard' | 'compact');
+        });
+      });
       render('standard');
+      document.addEventListener('astro:before-swap', () => clearTimeout(timer), { once: true });
     });
   }
 

@@ -15,8 +15,9 @@
    focusabile), così la pagina resta libera. Quando il focus esce,
    le scorciatoie tacciono.
 
-   Accessibilità: la lista è un menu a roving tabindex (un solo item
-   tabbabile per volta, frecce + Home/End standard). Un hint visibile
+   Accessibilità: è una lista di bottoni che aprono e chiudono un
+   dettaglio, con roving tabindex (un solo item tabbabile per volta,
+   frecce + Home/End standard). Un hint visibile
    annuncia che j/k sono attivi *adesso* (appare al focus), perché una
    scorciatoia nascosta non è una scorciatoia. Il focus è sempre
    visibile via --halo-focus.
@@ -33,8 +34,8 @@ const COPY = {
     hint: 'j / k per muoverti, h / l per chiudere o aprire — le frecce e il Tab funzionano comunque.',
     active: 'Navigazione da tastiera attiva',
     items: [
-      { t: 'Capitolo 23 · Il ritmo', d: 'Come la cadenza dei contenuti diventa respiro.' },
-      { t: 'Capitolo 24 · L’attesa onesta', d: 'Mostrare il tempo senza fingerlo più corto.' },
+      { t: 'Capitolo 23 · Il calendario', d: 'Chiedere una data senza far odiare il browser.' },
+      { t: 'Capitolo 24 · La timeline', d: 'Il tempo come oggetto visuale, non come tabella.' },
       { t: 'Capitolo 25 · Il gesto', d: 'Cosa cambia quando l’interfaccia si tocca.' },
       { t: 'Capitolo 26 · Il commiato', d: 'Come si lascia andare un utente con grazia.' },
     ],
@@ -44,8 +45,8 @@ const COPY = {
     hint: 'j / k to move, h / l to close or open — arrows and Tab work anyway.',
     active: 'Keyboard navigation active',
     items: [
-      { t: 'Chapter 23 · Rhythm', d: 'How the cadence of content becomes breath.' },
-      { t: 'Chapter 24 · Honest waiting', d: 'Showing time without faking it shorter.' },
+      { t: 'Chapter 23 · The calendar', d: 'Asking for a date without making someone hate the browser.' },
+      { t: 'Chapter 24 · The timeline', d: 'Time as a visual object, not as a table.' },
       { t: 'Chapter 25 · The gesture', d: 'What changes when the interface is touched.' },
       { t: 'Chapter 26 · The farewell', d: 'How to let a user go with grace.' },
     ],
@@ -59,13 +60,12 @@ const c = COPY[locale];
     <span class="vim__dot" aria-hidden="true"></span>{c.active}
   </p>
 
-  <ul class="vim__list" role="menu" aria-label={c.legend}>
+  <ul class="vim__list" role="list" aria-label={c.legend}>
     {c.items.map((it, i) => (
-      <li class="vim__item" role="none">
+      <li class="vim__item">
         <button
           type="button"
           class="vim__row"
-          role="menuitem"
           tabindex={i === 0 ? 0 : -1}
           aria-expanded="true"
         >
@@ -143,7 +143,7 @@ const c = COPY[locale];
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
   .vim__row:hover { background-color: var(--surface-sunken); }
-  .vim__row:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .vim__row:focus-visible { box-shadow: var(--halo-focus); }
   /* l’item attivo (focusato) si distingue anche oltre il colore: barra a sinistra */
   .vim__row:focus-visible .vim__marker { background-color: var(--accent); transform: scaleY(1); }
 
@@ -170,12 +170,14 @@ const c = COPY[locale];
     line-height: var(--leading-snug);
     overflow: hidden;
     max-block-size: 2.5rem;
-    transition: max-block-size var(--dur-normal) var(--ease-out-soft), opacity var(--dur-fast) var(--ease-out-soft);
+    transition: max-block-size var(--dur-normal) var(--ease-out-soft), opacity var(--dur-fast) var(--ease-out-soft),
+      visibility var(--dur-normal);
   }
   /* h chiude il dettaglio (aria-expanded=false), l lo riapre */
   .vim__row[aria-expanded='false'] .vim__detail {
     max-block-size: 0;
     opacity: 0;
+    visibility: hidden; /* chiuso anche per lo screen reader */
   }
 
   .vim__hint {
@@ -200,16 +202,30 @@ const c = COPY[locale];
       if (rows.length === 0) return;
 
       const indexOfFocused = () => rows.findIndex((r) => r.tabIndex === 0);
+      const setTabStop = (i: number) => rows.forEach((r, j) => (r.tabIndex = j === i ? 0 : -1));
 
       const focusAt = (i: number) => {
         const clamped = Math.max(0, Math.min(rows.length - 1, i));
-        rows.forEach((r, j) => (r.tabIndex = j === clamped ? 0 : -1));
+        setTabStop(clamped);
         rows[clamped].focus();
       };
+
+      // Il clic (e Invio/Spazio) apre e chiude il dettaglio. Safari non
+      // mette a fuoco i bottoni al clic: lo facciamo noi, così j/k
+      // ripartono dalla riga giusta.
+      rows.forEach((row, i) => {
+        row.addEventListener('click', () => {
+          setTabStop(i);
+          row.focus();
+          row.setAttribute('aria-expanded', String(row.getAttribute('aria-expanded') !== 'true'));
+        });
+        row.addEventListener('focus', () => setTabStop(i));
+      });
 
       // Lo scope: i tasti vivono SUL contenitore, non su window.
       // Si attivano solo mentre il focus è dentro la lista.
       list.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return; // le scorciatoie del browser restano sue
         const i = indexOfFocused();
         switch (e.key) {
           // Vim (acceleratore) + frecce standard (sempre)

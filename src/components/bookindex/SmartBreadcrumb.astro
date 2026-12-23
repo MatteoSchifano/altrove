@@ -29,6 +29,9 @@
    (durate-token → 1ms). Stesso esito, nessun srotolamento.
    ───────────────────────────────────────────────────────────── */
 
+import { listChapters } from './chapterData';
+import { PHASE_LABEL } from '../../lib/roadmap';
+
 interface Props {
   locale?: 'it' | 'en';
 }
@@ -36,37 +39,36 @@ const { locale = 'it' } = Astro.props;
 
 type Crumb = { label: string; href: string };
 
+const home = locale === 'en' ? '/en/' : '/';
+const chapter = (await listChapters(locale)).find((ch) => ch.number === '19')!;
+
 const COPY = {
   it: {
     aria: 'Percorso',
-    trail: [
-      { label: 'Home', href: '#' },
-      { label: 'Capitoli', href: '#' },
-      { label: 'Editoriale', href: '#' },
-      { label: 'Navigazione', href: '#' },
-      { label: 'L’indice del libro', href: '#' },
-    ] as Crumb[],
+    chapters: 'Capitoli',
     expand: (n: number) => `Mostra ${n} livelli nascosti`,
     collapse: 'Nascondi i livelli intermedi',
   },
   en: {
     aria: 'Breadcrumb',
-    trail: [
-      { label: 'Home', href: '#' },
-      { label: 'Chapters', href: '#' },
-      { label: 'Editorial', href: '#' },
-      { label: 'Navigation', href: '#' },
-      { label: 'The book’s index', href: '#' },
-    ] as Crumb[],
+    chapters: 'Chapters',
     expand: (n: number) => `Show ${n} hidden levels`,
     collapse: 'Hide the intermediate levels',
   },
 } as const;
 const c = COPY[locale];
 
-// Soglia: oltre 4 voci, si collassa il centro tenendo prima e ultima.
-const trail = c.trail;
-const COLLAPSE_OVER = 4;
+// Il percorso vero di questo capitolo: ogni livello è una pagina o una
+// sezione che esiste.
+const trail: Crumb[] = [
+  { label: 'Home', href: home },
+  { label: c.chapters, href: `${home}#capitoli` },
+  { label: PHASE_LABEL.C[locale], href: `${home}#fase-c` },
+  { label: chapter.title, href: chapter.href },
+];
+
+// Soglia: oltre 3 voci, si collassa il centro tenendo prima e ultima.
+const COLLAPSE_OVER = 3;
 const collapsible = trail.length > COLLAPSE_OVER;
 const hiddenCount = trail.length - 2;
 
@@ -133,7 +135,7 @@ if (collapsible) {
   .crumb {
     inline-size: min(34rem, 100%);
     padding: var(--space-xs) var(--space-md);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-lg);
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
   }
@@ -169,19 +171,17 @@ if (collapsible) {
     text-decoration: none;
     padding: 0.15rem 0.35rem;
     border-radius: var(--radius-xs);
-    white-space: nowrap;
     transition: color var(--dur-fast) var(--ease-out-soft),
                 background-color var(--dur-fast) var(--ease-out-soft);
   }
   .crumb__link:hover { color: var(--ink-strong); background-color: var(--surface-sunken); }
-  .crumb__link:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .crumb__link:focus-visible { box-shadow: var(--halo-focus); }
 
   /* La foglia: peso e colore dicono "sei qui", oltre ad aria-current */
   .crumb__current {
     color: var(--ink-strong);
     font-weight: var(--weight-medium);
     padding: 0.15rem 0.35rem;
-    white-space: nowrap;
   }
 
   /* Il "…": un vero bottone, bersaglio comodo, stato espanso evidente */
@@ -201,11 +201,15 @@ if (collapsible) {
                 background-color var(--dur-fast) var(--ease-out-soft);
   }
   .crumb__ellipsis:hover { color: var(--ink-strong); background-color: var(--surface-raised); }
-  .crumb__ellipsis:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .crumb__ellipsis:focus-visible { box-shadow: var(--halo-focus); }
   .crumb__ellipsis[aria-expanded='true'] {
     color: var(--accent-ink);
     border-color: var(--accent);
   }
+
+  /* Le regole di lista del testo del capitolo non valgono per la demo */
+  .crumb .crumb__list { margin-block-end: 0; padding-inline-start: 0; }
+  .crumb .crumb__list li { margin-block-end: 0; }
 </style>
 
 <script>

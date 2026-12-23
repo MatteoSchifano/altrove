@@ -22,8 +22,8 @@
    niente "Gen/Feb/Mar" che è giusto solo in una lingua.
 
    IMPORTANTE: nessun new Date() nel frontmatter (server). Tutta la
-   matematica delle date vive nel <script> client, ancorata a una
-   data di riferimento fissa, così il render è deterministico.
+   matematica delle date vive nel <script> client, che legge "oggi"
+   dal dispositivo di chi guarda: una data fissata invecchierebbe.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -116,7 +116,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
       background-color var(--dur-fast) var(--ease-out-soft);
   }
   .cal__nav:hover { color: var(--ink-strong); border-color: var(--border-strong); }
-  .cal__nav:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .cal__nav:focus-visible { box-shadow: var(--halo-focus); }
 
   .cal__title {
     margin: 0;
@@ -190,7 +190,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
   }
   .cal__day--outside { color: var(--ink-subtle); }
   .cal__day:hover { background-color: var(--surface-sunken); }
-  .cal__day:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .cal__day:focus-visible { box-shadow: var(--halo-focus); }
   .cal__day[aria-current='date'] {
     border-color: var(--accent);
     color: var(--accent-ink);
@@ -225,8 +225,8 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
       const navs = root.querySelectorAll<HTMLButtonElement>('.cal__nav');
       const selectedLabel = bcp === 'it-IT' ? 'Selezionato:' : 'Selected:';
 
-      // Data di riferimento fissa: "oggi" è ancorato e deterministico.
-      const today = new Date(2026, 8, 11); // 11 settembre 2026
+      // "Oggi" è quello vero, calcolato nel client.
+      const today = new Date();
       const todayKey = ymd(today.getFullYear(), today.getMonth(), today.getDate());
 
       // La settimana parte di lunedì in it-IT, di domenica in en-US.

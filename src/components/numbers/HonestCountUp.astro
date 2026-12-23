@@ -14,24 +14,39 @@
    Reduced motion: stesso layout, stesso valore, ma nessun
    conteggio. Apparizione immediata, intera.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    cards: [
+      { label: 'visite uniche · 7d', target: 12483, format: 'int', zero: '0', sub: '→ ultime 24h: +384' },
+      { label: 'tempo medio · sessione', target: 247, format: 'time', zero: '0″', sub: '→ +18″ vs settimana scorsa' },
+      { label: 'tasso di lettura · capitoli', target: 73, format: 'pct', zero: '0%', sub: '→ chi inizia, finisce' },
+    ],
+  },
+  en: {
+    cards: [
+      { label: 'unique visits · 7d', target: 12483, format: 'int', zero: '0', sub: '→ last 24h: +384' },
+      { label: 'average time · session', target: 247, format: 'time', zero: '0″', sub: '→ +18″ vs last week' },
+      { label: 'read-through rate · chapters', target: 73, format: 'pct', zero: '0%', sub: '→ who starts, finishes' },
+    ],
+  },
+} as const;
+const c = COPY[locale];
 ---
 
-<div class="hc" data-once>
-  <article class="hc__card">
-    <span class="hc__label">visite uniche · 7d</span>
-    <span class="hc__num tabular" data-target="12483" data-format="int">0</span>
-    <span class="hc__sub">→ ultime 24h: +384</span>
-  </article>
-  <article class="hc__card">
-    <span class="hc__label">tempo medio · sessione</span>
-    <span class="hc__num tabular" data-target="247" data-format="time">0″</span>
-    <span class="hc__sub">→ +18″ vs settimana scorsa</span>
-  </article>
-  <article class="hc__card">
-    <span class="hc__label">tasso di lettura · capitoli</span>
-    <span class="hc__num tabular" data-target="73" data-format="pct">0%</span>
-    <span class="hc__sub">→ chi inizia, finisce</span>
-  </article>
+<div class="hc" data-once data-locale={locale === 'it' ? 'it-IT' : 'en'}>
+  {c.cards.map((card) => (
+    <article class="hc__card">
+      <span class="hc__label">{card.label}</span>
+      <span class="hc__num tabular" data-target={card.target} data-format={card.format}>{card.zero}</span>
+      <span class="hc__sub">{card.sub}</span>
+    </article>
+  ))}
 </div>
 
 <style>
@@ -78,9 +93,8 @@
 <script>
   type Fmt = 'int' | 'time' | 'pct';
 
-  const fmtIt = new Intl.NumberFormat('it-IT');
-  const formatValue = (v: number, kind: Fmt): string => {
-    if (kind === 'int') return fmtIt.format(Math.round(v));
+  const formatValue = (v: number, kind: Fmt, fmt: Intl.NumberFormat): string => {
+    if (kind === 'int') return fmt.format(Math.round(v));
     if (kind === 'pct') return `${Math.round(v)}%`;
     // time: secondi → "Mm Ss"
     const total = Math.round(v);
@@ -91,24 +105,26 @@
 
   const easeOutQuart = (t: number) => 1 - Math.pow(1 - t, 4);
 
-  function animate(el: HTMLElement) {
+  function animate(el: HTMLElement, fmt: Intl.NumberFormat) {
     const target = Number(el.dataset.target ?? 0);
     const kind = (el.dataset.format ?? 'int') as Fmt;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (reduce) {
-      el.textContent = formatValue(target, kind);
+      el.textContent = formatValue(target, kind, fmt);
       return;
     }
 
     const dur = 900;
     const start = performance.now();
     const step = (now: number) => {
+      // dopo un cambio pagina il nodo non c'è più: si smette
+      if (!el.isConnected) return;
       const p = Math.min(1, (now - start) / dur);
       const v = target * easeOutQuart(p);
-      el.textContent = formatValue(v, kind);
+      el.textContent = formatValue(v, kind, fmt);
       if (p < 1) requestAnimationFrame(step);
-      else el.textContent = formatValue(target, kind);
+      else el.textContent = formatValue(target, kind, fmt);
     };
     requestAnimationFrame(step);
   }
@@ -119,11 +135,19 @@
       root.dataset.bound = 'true';
 
       const nums = root.querySelectorAll<HTMLElement>('.hc__num');
+      const fmt = new Intl.NumberFormat(root.dataset.locale);
+      const timers: number[] = [];
+
+      // Reduced motion: il valore finale c'è subito, senza aspettare di vederlo
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        nums.forEach((n) => animate(n, fmt));
+        return;
+      }
 
       const trigger = () => {
         nums.forEach((n, i) => {
           // piccolo stagger fra le card: 80 ms · indice
-          setTimeout(() => animate(n), i * 80);
+          timers.push(window.setTimeout(() => animate(n, fmt), i * 80));
         });
       };
 
@@ -139,6 +163,10 @@
         { threshold: 0.35 },
       );
       io.observe(root);
+      document.addEventListener('astro:before-swap', () => {
+        io.disconnect();
+        timers.forEach(clearTimeout);
+      }, { once: true });
     });
   }
 

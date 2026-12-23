@@ -7,8 +7,8 @@
    colore conferma, non sostituisce. Mai colore-only: l'utente
    daltonico legge il segno e la freccia, non l'hex.
 
-   La cifra usa `tabular-nums` per non sussultare quando un valore
-   passa da una a due cifre. Il "+" del positivo non è opzionale:
+   La cifra usa `tabular-nums`: cifre di uguale larghezza, così
+   valori con lo stesso numero di cifre non sussultano. Il "+" del positivo non è opzionale:
    l'asimmetria fra "+12%" e "12%" è confusa.
    ───────────────────────────────────────────────────────────── */
 
@@ -18,11 +18,34 @@ interface Delta {
   meta?: string;
 }
 
-const items: Delta[] = [
-  { label: 'lettori · oggi',         value:  12.4, meta: 'vs ieri'         },
-  { label: 'tempo medio · sessione', value:  -4.2, meta: 'vs settimana'    },
-  { label: 'errori 5xx · ultime 24h', value:   0,   meta: 'invariato'       },
-];
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    intl: 'it-IT',
+    zero: '±0,0%',
+    change: 'Variazione',
+    items: [
+      { label: 'lettori · oggi',          value: 12.4, meta: 'vs ieri' },
+      { label: 'tempo medio · sessione',  value: -4.2, meta: 'vs settimana' },
+      { label: 'errori 5xx · ultime 24h', value: 0,    meta: 'invariato' },
+    ] as Delta[],
+  },
+  en: {
+    intl: 'en',
+    zero: '±0.0%',
+    change: 'Variation',
+    items: [
+      { label: 'readers · today',        value: 12.4, meta: 'vs yesterday' },
+      { label: 'average time · session', value: -4.2, meta: 'vs week' },
+      { label: '5xx errors · last 24h',  value: 0,    meta: 'unchanged' },
+    ] as Delta[],
+  },
+} as const;
+const c = COPY[locale];
 
 function classify(v: number): 'pos' | 'neg' | 'zero' {
   if (v > 0) return 'pos';
@@ -32,20 +55,20 @@ function classify(v: number): 'pos' | 'neg' | 'zero' {
 
 function format(v: number): string {
   // sempre con segno; tabular per coerenza fra positivi/negativi
-  const abs = Math.abs(v).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const abs = Math.abs(v).toLocaleString(c.intl, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   if (v > 0) return `+${abs}%`;
   if (v < 0) return `−${abs}%`;
-  return '±0,0%';
+  return c.zero;
 }
 ---
 
 <div class="sd">
-  {items.map((it) => {
+  {c.items.map((it) => {
     const kind = classify(it.value);
     return (
       <div class={`sd__row sd__row--${kind}`}>
         <span class="sd__label">{it.label}</span>
-        <div class="sd__pill" data-kind={kind} aria-label={`Variazione ${format(it.value)}`}>
+        <div class="sd__pill" data-kind={kind} role="img" aria-label={`${c.change} ${format(it.value)}`}>
           <span class="sd__glyph" aria-hidden="true">
             {kind === 'pos' && (
               <svg viewBox="0 0 10 10" width="10" height="10"><path d="M5 2 L9 8 H1 Z" fill="currentColor"/></svg>
@@ -79,9 +102,16 @@ function format(v: number): string {
 
   .sd__row {
     display: grid;
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
     gap: var(--space-md);
+  }
+
+  /* Su schermo stretto l'etichetta prende una riga tutta sua */
+  @media (max-width: 30rem) {
+    .sd__row { grid-template-columns: auto 1fr; gap: var(--space-2xs) var(--space-sm); }
+    .sd__label { grid-column: 1 / -1; }
+    .sd__pill { justify-self: start; }
   }
 
   .sd__label {

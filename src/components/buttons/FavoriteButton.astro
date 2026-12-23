@@ -5,18 +5,30 @@
    Il telefono vibra quando lo tocchi; il browser no. Ma il
    cervello accetta una vibrazione visiva come surrogato — se è
    abbastanza breve. Qui: al toggle, l'icona fa una micro-bounce
-   (scale 1 → 1.4 → 1) e il colore si "imbeve" del rosso.
+   (scale 1 → 1.45 → 0.9 → 1) e il colore si "imbeve" del rosso.
 
    Implementazione
    - aria-pressed per lo stato (toggle, non azione one-shot)
-   - keyframes brevi (320 ms) sull'icona quando lo stato cambia
+   - keyframes brevi (360 ms) sull'icona quando lo stato cambia
    - "splash" radiale che si espande e svanisce dietro l'icona
      come un'onda d'impatto
    - tactile: micro-bounce + halo rosso-soft
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+/* Il nome resta fisso: lo stato lo dice aria-pressed. */
+const COPY = {
+  it: { label: 'Preferito' },
+  en: { label: 'Favorite' },
+} as const;
+const c = COPY[locale];
 ---
 
-<button type="button" class="favorite" aria-pressed="false" aria-label="Aggiungi ai preferiti">
+<button type="button" class="favorite" aria-pressed="false" aria-label={c.label}>
   <span class="favorite__splash" aria-hidden="true"></span>
   <svg viewBox="0 0 24 24" class="favorite__icon" aria-hidden="true">
     <path
@@ -53,7 +65,6 @@
   .favorite:hover { border-color: var(--border-strong); }
 
   .favorite:focus-visible {
-    outline: none;
     box-shadow: var(--shadow-xs), var(--halo-focus);
   }
 
@@ -127,10 +138,6 @@
       btn.addEventListener('click', () => {
         const next = btn.getAttribute('aria-pressed') !== 'true';
         btn.setAttribute('aria-pressed', String(next));
-        btn.setAttribute(
-          'aria-label',
-          next ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti'
-        );
 
         // L'animazione è guidata dalla classe; per ri-triggerare al
         // riattivare, dobbiamo costringere un reflow togliendo+rimettendo.

@@ -109,9 +109,13 @@ const c = COPY[locale];
     cursor: pointer;
   }
   .inert__check { accent-color: var(--accent); inline-size: 1rem; block-size: 1rem; }
-  .inert__check:focus-visible { outline: none; box-shadow: var(--halo-focus); border-radius: var(--radius-xs); }
+  .inert__check:focus-visible { box-shadow: var(--halo-focus); border-radius: var(--radius-xs); }
 
+  /* Fondale e pannello nella stessa cella: la scena è alta quanto il
+     più alto dei due, e il pannello non viene mai tagliato. */
   .inert__scene {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     position: relative;
     border-radius: var(--radius-lg);
     border: 1px solid var(--border);
@@ -119,6 +123,9 @@ const c = COPY[locale];
     overflow: hidden;
     min-block-size: 9rem;
   }
+
+  .inert__bg,
+  .inert__panel { grid-area: 1 / 1; }
 
   .inert__bg {
     padding: var(--space-sm) var(--space-md);
@@ -152,7 +159,7 @@ const c = COPY[locale];
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
   .inert__bg-btn:hover { background-color: var(--surface-sunken); }
-  .inert__bg-btn:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .inert__bg-btn:focus-visible { box-shadow: var(--halo-focus); }
 
   .inert__touched {
     margin: 0;
@@ -162,9 +169,9 @@ const c = COPY[locale];
   }
 
   .inert__panel {
-    position: absolute;
-    inset-block-end: var(--space-sm);
-    inset-inline: var(--space-sm);
+    position: relative; /* sopra il fondale */
+    align-self: end;
+    margin: var(--space-sm);
     padding: var(--space-sm) var(--space-md);
     border-radius: var(--radius-lg);
     background-color: var(--surface-raised);
@@ -216,7 +223,7 @@ const c = COPY[locale];
   }
   .inert__panel-ok:hover { transform: translateY(-1px); }
   .inert__panel-ok:active { transform: translateY(0); }
-  .inert__panel-ok:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .inert__panel-ok:focus-visible { box-shadow: var(--halo-focus); }
 
   .inert__open {
     align-self: flex-start;
@@ -234,7 +241,7 @@ const c = COPY[locale];
   }
   .inert__open:hover { transform: translateY(-1px); }
   .inert__open:active { transform: translateY(0); }
-  .inert__open:focus-visible { outline: none; box-shadow: var(--halo-focus), var(--shadow-xs); }
+  .inert__open:focus-visible { box-shadow: var(--halo-focus), var(--shadow-xs); }
   .inert[data-open='true'] .inert__open { visibility: hidden; }
 </style>
 

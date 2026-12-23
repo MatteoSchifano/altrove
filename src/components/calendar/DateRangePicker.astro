@@ -18,8 +18,12 @@
    si normalizza (l’inizio è sempre la data minore). Un terzo clic
    ricomincia un intervallo nuovo: lo stato torna a "scegli l’inizio".
 
-   IMPORTANTE: niente new Date() nel frontmatter. La data di
-   riferimento è fissa e tutta la matematica vive nel client.
+   La tastiera è quella del calendario qui sopra: roving tabindex,
+   frecce, Home/End e PageUp/PageDown; Invio e Spazio sono il clic
+   nativo del bottone.
+
+   IMPORTANTE: niente new Date() nel frontmatter. "Oggi" si calcola
+   nel client, dove vive tutta la matematica delle date.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -36,6 +40,8 @@ const COPY = {
     askEnd: 'Scegli la data di fine',
     nights: (n: number) => (n === 1 ? '1 notte' : `${n} notti`),
     clear: 'Azzera',
+    start: 'inizio',
+    end: 'fine',
   },
   en: {
     caption: 'Select a range',
@@ -45,6 +51,8 @@ const COPY = {
     askEnd: 'Pick the end date',
     nights: (n: number) => (n === 1 ? '1 night' : `${n} nights`),
     clear: 'Clear',
+    start: 'start',
+    end: 'end',
   },
 } as const;
 const c = COPY[locale];
@@ -56,6 +64,8 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
   data-locale={bcp}
   data-ask-start={c.askStart}
   data-ask-end={c.askEnd}
+  data-word-start={c.start}
+  data-word-end={c.end}
 >
   <div class="rng__head">
     <button type="button" class="rng__nav" data-step="-1" aria-label={c.prevMonth}>
@@ -67,7 +77,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     </button>
   </div>
 
-  <div class="rng__grid" role="grid" aria-label={c.caption} data-rng-grid>
+  <div class="rng__grid" role="grid" aria-label={c.caption} aria-multiselectable="true" data-rng-grid>
     <div class="rng__weekdays" role="row" data-rng-weekdays aria-hidden="true"></div>
     <div class="rng__weeks" data-rng-weeks></div>
   </div>
@@ -114,7 +124,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
       border-color var(--dur-fast) var(--ease-out-soft);
   }
   .rng__nav:hover { color: var(--ink-strong); border-color: var(--border-strong); }
-  .rng__nav:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .rng__nav:focus-visible { box-shadow: var(--halo-focus); }
 
   .rng__title {
     margin: 0;
@@ -159,7 +169,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     transition: color var(--dur-fast) var(--ease-out-soft);
   }
   .rng__clear:hover { color: var(--ink-strong); }
-  .rng__clear:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .rng__clear:focus-visible { box-shadow: var(--halo-focus); }
 </style>
 
 <!-- Le settimane, le celle e i giorni sono creati via JS: gli stili scoped
@@ -208,8 +218,10 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
       color var(--dur-fast) var(--ease-out-soft);
   }
   .rng__day--outside { color: var(--ink-subtle); }
+  /* "oggi" è un anello, come nel calendario sopra */
+  .rng__day[aria-current='date'] { border-color: var(--accent); font-weight: var(--weight-medium); }
   .rng__day:hover { background-color: var(--surface-sunken); }
-  .rng__day:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .rng__day:focus-visible { box-shadow: var(--halo-focus); }
 
   .rng__cell--in-range::before {
     content: '';
@@ -247,6 +259,8 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
       const bcp = root.dataset.locale ?? 'it-IT';
       const askStart = root.dataset.askStart ?? '';
       const askEnd = root.dataset.askEnd ?? '';
+      const wordStart = root.dataset.wordStart ?? '';
+      const wordEnd = root.dataset.wordEnd ?? '';
       const titleEl = root.querySelector<HTMLElement>('[data-rng-title]')!;
       const weekdaysEl = root.querySelector<HTMLElement>('[data-rng-weekdays]')!;
       const weeksEl = root.querySelector<HTMLElement>('[data-rng-weeks]')!;
@@ -254,7 +268,8 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
       const clearBtn = root.querySelector<HTMLButtonElement>('[data-rng-clear]')!;
       const navs = root.querySelectorAll<HTMLButtonElement>('.rng__nav');
 
-      const ref = new Date(2026, 8, 11); // riferimento fisso
+      const today = new Date();
+      const todayKey = ymd(today.getFullYear(), today.getMonth(), today.getDate());
       const weekStart = bcp === 'it-IT' ? 1 : 0;
 
       const titleFmt = new Intl.DateTimeFormat(bcp, { month: 'long', year: 'numeric' });
@@ -271,10 +286,24 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
       const nightsCopy = (n: number) =>
         bcp === 'it-IT' ? (n === 1 ? '1 notte' : `${n} notti`) : n === 1 ? '1 night' : `${n} nights`;
 
-      let view = { year: ref.getFullYear(), month: ref.getMonth() };
+      let view = { year: today.getFullYear(), month: today.getMonth() };
       let start: string | null = null;
       let end: string | null = null;
       let hover: string | null = null;
+      let active = todayKey; // la sola cella che riceve il Tab
+
+      const inView = (key: string) => {
+        const [y, m] = key.split('-').map(Number);
+        return y === view.year && m - 1 === view.month;
+      };
+      const dayButton = (key: string) =>
+        weeksEl.querySelector<HTMLButtonElement>(`[data-key="${key}"]`);
+      const setActive = (key: string) => {
+        active = key;
+        weeksEl.querySelectorAll<HTMLButtonElement>('.rng__day').forEach((b) => {
+          b.tabIndex = b.dataset.key === key ? 0 : -1;
+        });
+      };
 
       const renderWeekdays = () => {
         weekdaysEl.replaceChildren();
@@ -302,9 +331,14 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
           const key = day.dataset.key!;
           cell.classList.remove('rng__cell--in-range', 'rng__cell--range-start', 'rng__cell--range-end');
           delete day.dataset.edge;
+          const t = keyToTime(key);
+          // Selezionato = la scelta fatta, non l’anteprima.
+          const selected = !!start && t >= keyToTime(start) && t <= keyToTime(end ?? start);
+          cell.setAttribute('aria-selected', String(selected));
+          const marks = [key === start ? wordStart : '', key === end ? wordEnd : ''].filter(Boolean);
+          day.setAttribute('aria-label', [longFmt.format(new Date(t)), ...marks].join(', '));
           if (!b) return;
           const [lo, hi] = b;
-          const t = keyToTime(key);
           const inRange = t >= keyToTime(lo) && t <= keyToTime(hi);
           if (inRange) cell.classList.add('rng__cell--in-range');
           if (key === lo) { cell.classList.add('rng__cell--range-start'); day.dataset.edge = 'start'; }
@@ -333,7 +367,40 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
         announce();
       };
 
-      const clear = () => { start = null; end = null; hover = null; paint(); announce(); };
+      const clear = () => {
+        start = null; end = null; hover = null;
+        paint();
+        announce();
+        dayButton(active)?.focus(); // il pulsante "Azzera" sparisce: il focus resta nella griglia
+      };
+
+      const onKey = (e: KeyboardEvent, key: string) => {
+        const [y, m, d] = key.split('-').map(Number);
+        const dow = (new Date(y, m - 1, d).getDay() - weekStart + 7) % 7;
+        // stesso numero di giorno nel mese vicino, clampando i mesi corti
+        const page = (dir: 1 | -1) =>
+          new Date(y, m - 1 + dir, Math.min(d, new Date(y, m + dir, 0).getDate()));
+        const targets: Record<string, Date> = {
+          ArrowLeft: new Date(y, m - 1, d - 1),
+          ArrowRight: new Date(y, m - 1, d + 1),
+          ArrowUp: new Date(y, m - 1, d - 7),
+          ArrowDown: new Date(y, m - 1, d + 7),
+          Home: new Date(y, m - 1, d - dow),
+          End: new Date(y, m - 1, d - dow + 6),
+          PageUp: page(-1),
+          PageDown: page(1),
+        };
+        const to = targets[e.key];
+        if (!to) return;
+        e.preventDefault();
+        const toKey = ymd(to.getFullYear(), to.getMonth(), to.getDate());
+        if (!inView(toKey)) {
+          view = { year: to.getFullYear(), month: to.getMonth() };
+          active = toKey;
+          render();
+        }
+        dayButton(toKey)?.focus();
+      };
 
       const render = () => {
         titleEl.textContent = titleFmt.format(new Date(view.year, view.month, 1));
@@ -354,24 +421,33 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
 
             const cell = document.createElement('div');
             cell.className = 'rng__cell';
+            cell.setAttribute('role', 'gridcell');
 
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'rng__day' + (outside ? ' rng__day--outside' : '');
-            btn.setAttribute('role', 'gridcell');
             btn.dataset.key = key;
             btn.textContent = String(day.getDate());
-            btn.setAttribute('aria-label', longFmt.format(day));
+            if (key === todayKey) btn.setAttribute('aria-current', 'date');
 
             btn.addEventListener('click', () => pick(key));
-            btn.addEventListener('pointerenter', () => {
+            btn.addEventListener('keydown', (e) => onKey(e, key));
+            const preview = () => {
               if (start && !end) { hover = key; paint(); }
-            });
+            };
+            btn.addEventListener('pointerenter', preview);
+            // anche il focus anteprima: da tastiera si vede lo stesso intervallo
+            btn.addEventListener('focus', () => { setActive(key); preview(); });
             cell.append(btn);
             row.append(cell);
           }
           weeksEl.append(row);
         }
+        const fallback =
+          start && inView(start) ? start
+          : inView(todayKey) ? todayKey
+          : ymd(view.year, view.month, 1);
+        setActive(inView(active) ? active : fallback);
         paint();
       };
 

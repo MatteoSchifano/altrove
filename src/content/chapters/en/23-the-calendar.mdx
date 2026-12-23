@@ -4,6 +4,7 @@ translationKey: "chapter-23"
 number: "23"
 title: "The calendar"
 excerpt: "Asking for a date is one of the easiest ways to make someone hate a form: three dropdowns, an unspoken time zone, a “in 3 days” that never says which one. Five ways to ask for it with respect — keyboard-first, explicit zones, honest natural language."
+seoDescription: "Asking for a date is one of the easiest ways to make someone hate a form. Five ways to ask for it with respect: keyboard-first, explicit zones."
 date: "September 11, 2026"
 releaseDate: "2026-09-11"
 readMinutes: 12
@@ -30,8 +31,8 @@ A calendar is a grid, and a grid has a precise keyboard. The first mistake is fo
 <Demo title="Keyboard-first calendar · role=grid, arrows and PageUp/PageDown" tag="23.a">
   <KeyboardCalendar locale="en" />
   <div slot="note">
-    <p>Focus a day and move: the arrows shift by one day, <kbd>PageUp</kbd>/<kbd>PageDown</kbd> by one month, <kbd>Home</kbd>/<kbd>End</kbd> to the start and end of the week, <kbd>Enter</kbd> selects. It's the keyboard the user already knows from Excel and Google Calendar: we don't invent it, we respect it. The technical secret is the <em>roving tabindex</em> — only one cell is tabbable at a time, so <kbd>Tab</kbd> enters and leaves the grid in one step, and inside you navigate with the arrows. The selected day is announced in a live region; “today” carries <code>aria-current="date"</code>.</p>
-    <p>All the names — months, weekdays — come from <code>Intl.DateTimeFormat</code>, never from hand-written arrays: so the week starts on Monday in Italian and on Sunday in English without a single hard-wired `if`, and “September” is “September” in the right language. Colour isn't the only signal: “today” is a ring, the selected day is a full fill, and the complete truth is in the announced label anyway (“Wednesday, September 16, 2026”). The month change is no spectacle: the grid just redraws, because a calendar doing acrobatics on every month tires you by the third navigation.</p>
+    <p>Focus a day and move: the arrows shift by one day, <kbd>PageUp</kbd>/<kbd>PageDown</kbd> by one month, <kbd>Home</kbd>/<kbd>End</kbd> to the start and end of the week, <kbd>Enter</kbd> selects. It's the keyboard the user already knows from Excel and Google Calendar: we don't invent it, we respect it. The technical secret is the <em>roving tabindex</em> — only one cell is tabbable at a time, so <kbd>Tab</kbd> enters and leaves the grid in one step, and inside you navigate with the arrows. The selected day is announced in a live region; “today” carries <code>{'aria-current="date"'}</code>.</p>
+    <p>All the names — months, weekdays — come from <code>Intl.DateTimeFormat</code>, never from hand-written arrays: so the week starts on Monday in Italian and on Sunday in English with a single line that picks the first day from the language, and “September” is “September” in the right language. Colour isn't the only signal: “today” is a ring, the selected day is a full fill, and the complete truth is in the announced label anyway (“Wednesday, September 16, 2026”). The month change is no spectacle: the grid just redraws, because a calendar doing acrobatics on every month tires you by the third navigation.</p>
   </div>
 </Demo>
 
@@ -54,8 +55,8 @@ Selecting “from the 12th to the 19th” isn't one gesture, it's two — and th
 <Demo title="Relative duration · Intl.RelativeTimeFormat with the absolute always reachable" tag="23.c">
   <RelativeDuration locale="en" />
   <div slot="note">
-    <p><code>Intl.RelativeTimeFormat</code> produces “in 3 days”, “2 hours ago”, “yesterday” — in the right language and with the correct forms (with <code>numeric: "auto"</code> it says “yesterday”, not “1 day ago”). The code picks the most readable unit for each distance: minutes while they count, then hours, then days — never “2880 minutes ago”. It's the shortcut for the eyes, the one that lets you answer “do I need to act now?” immediately.</p>
-    <p>But “in 3 days” doesn't say <em>which</em> day, and at midnight it changes meaning: the relative, alone, lies by omission. That's why the absolute date stays <strong>always</strong> reachable — in the <code>title</code> (tooltip on hover), in the <code>datetime</code> attribute of the <code>&lt;time&gt;</code> element (the form machines and screen readers read), and printed small underneath. The relative is the friendly voice; the absolute is the source of truth, and it's never thrown away in the name of readability.</p>
+    <p><code>Intl.RelativeTimeFormat</code> produces “in 3 days”, “2 hours ago”, “yesterday” — in the right language and with the correct forms (with <code>{'numeric: "auto"'}</code> it says “yesterday”, not “1 day ago”). The code picks the most readable unit for each distance: minutes while they count, then hours, then days — never “2880 minutes ago”. It's the shortcut for the eyes, the one that lets you answer “do I need to act now?” immediately.</p>
+    <p>But “in 3 days” doesn't say <em>which</em> day, and at midnight it changes meaning: the relative, alone, lies by omission. That's why the absolute date stays <strong>always</strong> reachable — in the <code>title</code> (tooltip on hover), in the <code>datetime</code> attribute of the <code>&lt;time&gt;</code> element (the form machines read), and printed small underneath. The relative is the friendly voice; the absolute is the source of truth, and it's never thrown away in the name of readability.</p>
   </div>
 </Demo>
 
@@ -75,7 +76,7 @@ Selecting “from the 12th to the 19th” isn't one gesture, it's two — and th
 
 Asking for a date with three dropdowns is technically correct and humanly hostile: nobody thinks “15 / September / 2026”, they think “next Friday”. The last piece accepts basic natural language — but its real lesson isn't understanding: it's being honest when it *doesn't* understand.
 
-<Demo title="Smart input · understands “tomorrow”, honest when it doesn't" tag="23.e">
+<Demo title="Smart input · understands “tomorrow”, honest when it doesn’t" tag="23.e">
   <SmartDateInput locale="en" />
   <div slot="note">
     <p>Type “tomorrow”, “next friday”, “+3 days”, “in 2 weeks”, and the interpreted date appears right below, weekday included (because “ah, it's a Friday” is half the value). No parsing libraries: a handful of explicit rules, each one recognizable, with the day names taken from <code>Intl</code> so “venerdì” and “friday” both work in their language. The instant echo is the key — the user confirms the date with their eyes before submitting it, and doesn't discover the mistake only afterwards.</p>

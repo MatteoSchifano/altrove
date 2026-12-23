@@ -41,7 +41,7 @@ const COPY = {
     label: 'Profilo',
     tabs: [
       { id: 'bio', tab: 'Biografia', body: 'Chi sei in poche righe, come ti presenti al primo sguardo. È il pannello che apre il profilo: il contesto più ampio, prima dei dettagli.' },
-      { id: 'works', tab: 'Lavori', body: 'I progetti recenti, in griglia. Passando da qui, il vecchio pannello sfuma via mentre questo entra: il browser orchestra il cross-fade, noi non scriviamo un keyframe.' },
+      { id: 'works', tab: 'Lavori', body: 'I progetti recenti, in griglia. Passando da qui, il vecchio pannello sfuma via mentre questo entra: il browser orchestra il cross-fade, noi non gestiamo due pannelli insieme.' },
       { id: 'contact', tab: 'Contatti', body: 'I modi per scriverti. La View Transition è una confezione, non la sostanza: dove non c’è, lo scambio avviene comunque — stesso risultato, senza la dissolvenza.' },
     ],
   },
@@ -49,7 +49,7 @@ const COPY = {
     label: 'Profile',
     tabs: [
       { id: 'bio', tab: 'Biography', body: 'Who you are in a few lines, how you introduce yourself at first glance. It’s the panel that opens the profile: the widest context, before the details.' },
-      { id: 'works', tab: 'Works', body: 'Recent projects, in a grid. Coming through here, the old panel fades out while this one enters: the browser orchestrates the cross-fade, we write no keyframe.' },
+      { id: 'works', tab: 'Works', body: 'Recent projects, in a grid. Coming through here, the old panel fades out while this one enters: the browser orchestrates the cross-fade, we never juggle two panels at once.' },
       { id: 'contact', tab: 'Contact', body: 'The ways to reach you. The View Transition is packaging, not substance: where it’s missing, the swap happens anyway — same result, without the dissolve.' },
     ],
   },
@@ -136,7 +136,6 @@ const uid = `vtt-${locale}`;
     border-block-end-color: var(--accent);
   }
   .vtt__tab:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
   }
 
@@ -154,7 +153,6 @@ const uid = `vtt-${locale}`;
   }
   .vtt__panel[hidden] { display: none; }
   .vtt__panel:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
   }
   .vtt__panel p { margin: 0; }
@@ -181,6 +179,8 @@ const uid = `vtt-${locale}`;
     :global(::view-transition-new(vtt-panel)) {
       animation: none;
     }
+    /* senza animazione le due istantanee si sovrapporrebbero: resta la nuova */
+    :global(::view-transition-old(vtt-panel)) { display: none; }
   }
 </style>
 

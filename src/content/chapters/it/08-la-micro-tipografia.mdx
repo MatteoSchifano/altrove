@@ -3,7 +3,8 @@ lang: "it"
 translationKey: "chapter-08"
 number: "08"
 title: "La micro-tipografia"
-excerpt: "Quasi tutto, in un'interfaccia, è testo. E il testo ha mille piccole decisioni — la virgoletta che si curva, il titolo che non lascia parole sole, la riga che dura quanto basta — che decidono se la pagina respira o trattiene il fiato."
+excerpt: "Quasi tutto, in un’interfaccia, è testo. E il testo ha mille piccole decisioni — la virgoletta che si curva, il titolo che non lascia parole sole, la riga che dura quanto basta — che decidono se la pagina respira o trattiene il fiato."
+seoDescription: "Quasi tutto, in un’interfaccia, è testo: la virgoletta che si curva, il titolo che non lascia parole sole, la riga che dura quanto basta."
 date: "29 maggio 2026"
 releaseDate: "2026-05-29"
 readMinutes: 12
@@ -31,7 +32,7 @@ La tastiera è bugiarda: ti dà un solo segno per fare cose diverse. La virgolet
 <Demo title="Punteggiatura tipografica · consapevole della lingua" tag="08.a">
   <SmartPunctuation locale="it" />
   <div slot="note">
-    <p>Scrivi a sinistra "alla buona" — con le virgolette dritte, i trattini doppi, i tre puntini — e a destra leggi la versione composta. Le regole sono poche e oneste: <code>...</code> diventa <code>…</code>, <code>--</code> diventa un trattino medio e <code>---</code> uno lungo, l'apostrofo fra due lettere si curva in <code>’</code>. Le virgolette doppie si alternano apertura/chiusura, e qui sta la parte bilingue: in italiano diventano caporali (<em>«»</em>), in inglese le double curly (<em>"​"</em>) — perché la convenzione cambia con la lingua, e fingere che sia universale è il primo errore.</p>
+    <p>Scrivi a sinistra "alla buona" — con le virgolette dritte, i trattini doppi, i tre puntini — e a destra leggi la versione composta. Le regole sono poche e oneste: <code>{"..."}</code> diventa <code>…</code>, <code>{"--"}</code> diventa un trattino medio e <code>{"---"}</code> uno lungo, l'apostrofo fra due lettere si curva in <code>’</code>. Le virgolette doppie si alternano apertura/chiusura, e qui sta la parte bilingue: in italiano diventano caporali (<em>«»</em>), in inglese le double curly (<em>“​”</em>) — perché la convenzione cambia con la lingua, e fingere che sia universale è il primo errore.</p>
     <p>Sul campione composto c'è <code>hanging-punctuation: first last</code>: la virgoletta d'apertura "sporge" oltre il margine, così il bordo sinistro del testo resta otticamente dritto invece di sembrare rientrato. Ha supporto reale solo su Safari — e va benissimo così: dove non è supportata, il testo resta composto, semplicemente non sporge. È la differenza fra un miglioramento progressivo e una promessa che il browser non può mantenere.</p>
   </div>
 </Demo>
@@ -67,7 +68,7 @@ Un font variabile ha un asse di peso continuo — Epilogue va da 100 a 900 — e
 <Demo title="Peso variabile compensato per taglia" tag="08.d">
   <WeightForSize locale="it" />
   <div slot="note">
-    <p>Con l'interruttore spento, titolo, corpo e didascalia usano tutti lo stesso peso (500): guarda il titolo sembrare pesante e un po' grezzo, e la didascalia sottile, quasi smunta. Accendilo e ogni taglia prende il suo peso compensato — titolo a 380, corpo a 460, didascalia a 540 — via <code>font-variation-settings: 'wght'</code>. Il "colore tipografico", cioè il grigio medio che il testo lascia sulla pagina, torna uniforme fra le tre taglie. È una cosa che si sente prima di vederla.</p>
+    <p>Con l'interruttore spento, titolo, corpo e didascalia usano tutti lo stesso peso (500): guarda il titolo sembrare pesante e un po' grezzo, e la didascalia sottile, quasi smunta. Accendilo e ogni taglia prende il suo peso compensato — titolo a 380, corpo a 460, didascalia a 540 — via <code>{"font-variation-settings: 'wght'"}</code>. Il "colore tipografico", cioè il grigio medio che il testo lascia sulla pagina, torna uniforme fra le tre taglie. È una cosa che si sente prima di vederla.</p>
     <p>È il tipo di rifinitura che separa una tipografia "messa lì" da una tipografia *accordata*. Un tempo richiedeva tre tagli diversi dello stesso carattere (display, text, caption): pesi disegnati apposta per ogni dimensione. Oggi l'asse variabile lo dà gratis, a patto di ricordarsi che il peso non è un valore assoluto ma una funzione della taglia. La transizione fra i due stati usa le durate-token, quindi con <code>prefers-reduced-motion</code> commuta secca, senza morphing.</p>
   </div>
 </Demo>
@@ -76,10 +77,10 @@ Un font variabile ha un asse di peso continuo — Epilogue va da 100 a 900 — e
 
 La tipografia comincia molto prima della scelta del carattere: comincia da quanto è lunga una riga. La "misura" — il numero di caratteri per riga — è forse la decisione che più influenza la leggibilità di un testo lungo, e quasi nessuno la regola consapevolmente. Troppo lunga, e l'occhio fatica a ritrovare l'inizio della riga successiva. Troppo corta, e i continui ritorni a capo spezzano il ritmo. La zona comoda per la lettura continua sta fra circa 45 e 75 caratteri.
 
-<Demo title="La misura in ch · 45–75 è la zona comoda" tag="08.e">
+<Demo title="La misura in ch · 45–75 caratteri è la zona comoda" tag="08.e">
   <TheMeasure locale="it" />
   <div slot="note">
-    <p>Trascina lo slider e guarda dove il testo smette di essere comodo. La misura si conta in <code>ch</code>, l'unità che vale la larghezza dello "0" del font corrente: dire <code>max-inline-size: 64ch</code> significa "circa 64 caratteri per riga", indipendentemente dal corpo. È molto più robusto di una larghezza in pixel, che cambia significato appena cambia la dimensione del testo. Il valore in ch è mostrato con <code>tabular-nums</code>, così non sussulta passando da 9 a 10 — la lezione del capitolo 06.</p>
+    <p>Trascina lo slider e guarda dove il testo smette di essere comodo. La misura si conta in <code>ch</code>, l'unità che vale la larghezza dello "0" del font corrente: dire <code>max-inline-size: 64ch</code> significa "la larghezza di 64 zeri", che in prosa sono circa 70–75 caratteri, indipendentemente dal corpo. È molto più robusto di una larghezza in pixel, che cambia significato appena cambia la dimensione del testo. Il valore in ch è mostrato con <code>tabular-nums</code>, così non sussulta passando da 61 a 68 — la lezione del capitolo 06.</p>
     <p>Due dettagli onesti. Primo: la leading si accorda alla misura — righe più lunghe ricevono un filo di interlinea in più, perché l'occhio ha bisogno di più aiuto a ritrovare la riga successiva quando il salto orizzontale è ampio. Secondo: il verdetto "comoda / troppo stretta / troppo larga" usa un grigio sobrio fuori zona, non un rosso d'allarme. La misura giusta è un <em>intervallo</em>, non una legge: 44 caratteri non sono un errore, sono solo un po' stretti. Il sistema consiglia, non sgrida.</p>
   </div>
 </Demo>
@@ -92,7 +93,7 @@ L'ultimo segno è il più frainteso: il testo giustificato. Allineare entrambi i
   <HonestHyphenation locale="it" />
   <div slot="note">
     <p>Due interruttori sullo stesso paragrafo. Attiva solo <em>Giustificato</em> e guarda gli spazi dilatarsi su misura stretta. Aggiungi <em>Sillabazione</em> (<code>hyphens: auto</code>) e le parole si spezzano dove la lingua lo consente: gli spazi tornano regolari, il grigio del testo si fa uniforme. Giustificato e sillabazione sono una coppia — il primo da solo, su colonne strette, fa più danni che eleganza.</p>
-    <p>Ed ecco il punto onesto, il bug tipografico più comune del web: <code>hyphens: auto</code> funziona <em>solo</em> se l'elemento dichiara la sua lingua con l'attributo <code>lang</code>. Senza, il browser non sa quale dizionario di sillabazione usare e semplicemente non sillaba — silenziosamente, senza errori. Qui il paragrafo porta <code>lang="it"</code>, sempre. E la posizione di default di tutto il playground resta la bandiera a destra (<em>ragged right</em>): un margine destro irregolare ma con spazi puliti è quasi sempre più leggibile di un giustificato forzato.</p>
+    <p>Ed ecco il punto onesto, il bug tipografico più comune del web: <code>hyphens: auto</code> funziona <em>solo</em> se l'elemento dichiara la sua lingua con l'attributo <code>lang</code>. Senza, il browser non sa quale dizionario di sillabazione usare e semplicemente non sillaba — silenziosamente, senza errori. Qui il paragrafo porta <code>{'lang="it"'}</code>, sempre. E la posizione di default di tutto il playground resta la bandiera a destra (<em>ragged right</em>): un margine destro irregolare ma con spazi puliti è quasi sempre più leggibile di un giustificato forzato.</p>
   </div>
 </Demo>
 

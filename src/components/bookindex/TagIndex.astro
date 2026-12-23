@@ -11,7 +11,7 @@
    completa dei capitoli filtrabile. Cliccando un tag, i capitoli
    che non lo portano si tolgono — stato puramente *locale* (un
    data-attribute), nessuna navigazione, nessuna query alla content
-   collection. Cliccando di nuovo lo stesso tag, il filtro si toglie
+   collection (i dati entrano al build). Cliccando di nuovo lo stesso tag, il filtro si toglie
    e tornano tutti.
 
    Onestà numerica: accanto a ogni tag il conteggio dei capitoli
@@ -32,12 +32,12 @@
    (durate-token → 1ms). Stessa lista finale.
    ───────────────────────────────────────────────────────────── */
 
+import { listChapters } from './chapterData';
+
 interface Props {
   locale?: 'it' | 'en';
 }
 const { locale = 'it' } = Astro.props;
-
-type Entry = { number: string; title: string; tags: string[] };
 
 const COPY = {
   it: {
@@ -46,13 +46,6 @@ const COPY = {
     allLabel: 'Tutti i capitoli',
     // {n}/{m} sostituiti in JS: n = mostrati, m = totale
     countTemplate: '{n} di {m} capitoli',
-    entries: [
-      { number: '01', title: 'La pressione del bottone', tags: ['componenti', 'motion'] },
-      { number: '04', title: 'Lo stato vuoto', tags: ['editoriale', 'onestà'] },
-      { number: '09', title: 'Anatomia di un toggle', tags: ['componenti', 'accessibilità', 'motion'] },
-      { number: '14', title: 'I numeri che cambiano', tags: ['onestà', 'accessibilità'] },
-      { number: '19', title: 'L’indice del libro', tags: ['navigazione', 'editoriale', 'accessibilità'] },
-    ] as Entry[],
   },
   en: {
     aria: 'Filter by tag',
@@ -60,27 +53,21 @@ const COPY = {
     allLabel: 'All chapters',
     // {n}/{m} replaced in JS: n = shown, m = total
     countTemplate: '{n} of {m} chapters',
-    entries: [
-      { number: '01', title: 'The press of a button', tags: ['components', 'motion'] },
-      { number: '04', title: 'The empty state', tags: ['editorial', 'honesty'] },
-      { number: '09', title: 'The anatomy of a toggle', tags: ['components', 'accessibility', 'motion'] },
-      { number: '14', title: 'Numbers that change', tags: ['honesty', 'accessibility'] },
-      { number: '19', title: 'The book’s index', tags: ['navigation', 'editorial', 'accessibility'] },
-    ] as Entry[],
   },
 } as const;
 const c = COPY[locale];
+const entries = await listChapters(locale);
 
 // I tag, in ordine di frequenza decrescente (i più portanti per primi).
 const tagCounts = new Map<string, number>();
-for (const e of c.entries) for (const t of e.tags) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
+for (const e of entries) for (const t of e.tags) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
 const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 ---
 
 <div class="tix">
   <div class="tix__bar" role="toolbar" aria-label={c.aria}>
-    {tags.map(([tag, n]) => (
-      <button type="button" class="tix__tag" aria-pressed="false" data-tag={tag}>
+    {tags.map(([tag, n], i) => (
+      <button type="button" class="tix__tag" aria-pressed="false" tabindex={i === 0 ? 0 : -1} data-tag={tag}>
         <span class="tix__tag-name">{tag}</span>
         <span class="tix__tag-count tabular" aria-hidden="true">{n}</span>
       </button>
@@ -96,10 +83,10 @@ const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeC
   >{c.allLabel}</p>
 
   <ul class="tix__list" data-list aria-label={c.listAria}>
-    {c.entries.map((e) => (
+    {entries.map((e) => (
       <li class="tix__entry" data-tags={e.tags.join(' ')}>
         <span class="tix__num tabular" aria-hidden="true">{e.number}</span>
-        <span class="tix__title">{e.title}</span>
+        <a class="tix__title" href={e.href}>{e.title}</a>
         <span class="tix__chips" aria-hidden="true">
           {e.tags.map((t) => <span class="tix__chip" data-chip={t}>{t}</span>)}
         </span>
@@ -139,7 +126,7 @@ const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeC
                 border-color var(--dur-fast) var(--ease-out-soft);
   }
   .tix__tag:hover { color: var(--ink-strong); border-color: var(--ink-muted); }
-  .tix__tag:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .tix__tag:focus-visible { box-shadow: var(--halo-focus); }
 
   /* Premuto: accent + un puntino prima del nome (segnale oltre il colore) */
   .tix__tag[aria-pressed='true'] {
@@ -156,6 +143,7 @@ const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeC
     font-size: var(--text-2xs);
     opacity: 0.7;
   }
+  .tix__tag[aria-pressed='true'] .tix__tag-count { opacity: 1; }
 
   .tix__status {
     margin: 0;
@@ -172,7 +160,8 @@ const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeC
     border-radius: var(--radius-md);
     border: 1px solid var(--border);
     background-color: var(--surface-raised);
-    overflow: hidden;
+    max-block-size: 18rem;
+    overflow-y: auto;
   }
   .tix__entry {
     display: grid;
@@ -197,7 +186,9 @@ const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeC
     color: var(--ink-strong);
     font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-snug);
+    text-decoration: none;
   }
+  .tix__title:hover { text-decoration: underline; }
   .tix__chips {
     grid-column: 2;
     display: flex;
@@ -224,6 +215,10 @@ const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeC
   @media (prefers-reduced-motion: reduce) {
     .tix__tag, .tix__chip, .tix__entry { transition: none; }
   }
+
+  /* Le regole di lista del testo del capitolo non valgono per la demo */
+  .tix .tix__list { margin-block-end: 0; padding-inline-start: 0; }
+  .tix .tix__list li { margin-block-end: 0; }
 </style>
 
 <script>
@@ -234,6 +229,7 @@ const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeC
 
       const tagBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.tix__tag'));
       const entries = Array.from(root.querySelectorAll<HTMLElement>('.tix__entry'));
+      const list = root.querySelector<HTMLElement>('[data-list]');
       const status = root.querySelector<HTMLElement>('[data-status]');
       const total = entries.length;
 
@@ -258,6 +254,7 @@ const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeC
         });
 
         tagBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tag === active)));
+        if (list) list.scrollTop = 0;
 
         if (status) {
           status.textContent =
@@ -273,6 +270,25 @@ const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeC
           // Click sullo stesso tag → si toglie il filtro (interruttore).
           active = active === tag ? null : tag;
           render();
+        });
+        // Toolbar: un solo Tab per entrare, poi le frecce tra i tag.
+        btn.addEventListener('focus', () => {
+          tagBtns.forEach((b) => { b.tabIndex = b === btn ? 0 : -1; });
+        });
+        btn.addEventListener('keydown', (e: KeyboardEvent) => {
+          const i = tagBtns.indexOf(btn);
+          const n = tagBtns.length;
+          const to: Record<string, number> = {
+            ArrowRight: (i + 1) % n,
+            ArrowDown: (i + 1) % n,
+            ArrowLeft: (i - 1 + n) % n,
+            ArrowUp: (i - 1 + n) % n,
+            Home: 0,
+            End: n - 1,
+          };
+          if (!(e.key in to)) return;
+          e.preventDefault();
+          tagBtns[to[e.key]].focus();
         });
       });
     });

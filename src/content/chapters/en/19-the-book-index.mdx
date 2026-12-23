@@ -4,6 +4,7 @@ translationKey: "chapter-19"
 number: "19"
 title: "The book’s index"
 excerpt: "A site that talks about itself has to find its way around inside: indexes that expand, breadcrumbs that drop the useless levels, miniatures made of typography and not screenshots. Editorial navigation is first of all a question of telling the truth about where you are."
+seoDescription: "Indexes that expand, breadcrumbs that drop the useless levels, miniatures made of typography: editorial navigation is honesty about where you are."
 date: "August 14, 2026"
 releaseDate: "2026-08-14"
 readMinutes: 11
@@ -31,7 +32,7 @@ The first tool is the general index: chapters, and under each chapter the sectio
   <SiteToc locale="en" />
   <div slot="note">
     <p>Two gestures kept separate, because they’re two different responsibilities. Expanding a chapter is <em>your choice</em>: a <code>&lt;button aria-expanded&gt;</code> opens its list of sections. Highlighting the current section is instead a <em>consequence of scrolling</em>, not a click: an <code>IntersectionObserver</code> watches the column on the right and marks in the index the section actually under your eyes — not “the topmost one”, but the one with most of itself above the reading line. If the active section sits in a closed chapter, the index opens it on its own: it can’t highlight a hidden line.</p>
-    <p>The current section’s prominence isn’t colour only. There’s <code>aria-current="true"</code> on the link — which a screen reader announces as “current page” — plus a marker on the left and a shift in weight. Three channels for one thing, so someone who can’t tell the accent apart still reads where they are. And the opening doesn’t animate height in jerks: it uses a grid that goes from <code>0fr</code> to <code>1fr</code>, fluid; under <code>prefers-reduced-motion</code> it jumps to the open state without the journey. Same outcome, no unroll.</p>
+    <p>The current section’s prominence isn’t colour only. There’s <code>{'aria-current="true"'}</code> on the link — which a screen reader announces as “current” — plus a marker on the left and a shift in weight. Three channels for one thing, so someone who can’t tell the accent apart still reads where they are. And the opening doesn’t animate height in jerks: it uses a grid that goes from <code>0fr</code> to <code>1fr</code>, fluid; under <code>prefers-reduced-motion</code> it jumps to the open state without the journey. Same outcome, no unroll.</p>
   </div>
 </Demo>
 
@@ -43,7 +44,7 @@ The breadcrumb is Ariadne’s thread: “you are here, and here’s the way back
   <SmartBreadcrumb locale="en" />
   <div slot="note">
     <p>The fix is the one newspapers use in print: when the trail is long, keep the first and the last and put a “…” in between. Here that “…” isn’t mute: it’s a <code>&lt;button aria-expanded&gt;</code> with a speaking label — “Show N hidden levels” — that, when pressed, unrolls the intermediate levels and then announces “hide”. The breadcrumb stays short and readable by default, but the full depth is one click away, not amputated.</p>
-    <p>No accessibility traded for aesthetics. It’s a <code>&lt;nav&gt;</code> with an <code>&lt;ol&gt;</code>, because a breadcrumb <em>is</em> an ordered list: the order is information, it’s the parent→child hierarchy. The current page is the last item, marked <code>aria-current="page"</code> and not turned into a link, because you don’t navigate to where you already are. And the hidden levels stay in the DOM with <code>hidden</code> — out of the flow and out of the screen reader while closed, but present: the document’s structure doesn’t lie about the path’s real depth.</p>
+    <p>No accessibility traded for aesthetics. It’s a <code>&lt;nav&gt;</code> with an <code>&lt;ol&gt;</code>, because a breadcrumb <em>is</em> an ordered list: the order is information, it’s the parent→child hierarchy. The current page is the last item, marked <code>{'aria-current="page"'}</code> and not turned into a link, because you don’t navigate to where you already are. And the hidden levels stay in the DOM with <code>hidden</code> — out of the flow and out of the screen reader while closed, but present: the document’s structure doesn’t lie about the path’s real depth.</p>
   </div>
 </Demo>
 
@@ -67,7 +68,7 @@ In the back of an essay there’s the analytic index: each entry, the pages that
   <TagIndex locale="en" />
   <div slot="note">
     <p>All of the site’s tags, ordered by frequency — the most load-bearing first — and below them the list of chapters. Click a tag and the chapters that don’t carry it drop out; click the same tag again and the filter clears, all return. It’s a purely <em>local</em> state: no navigation, no query to the content collection, just an attribute that decides who stays. The tags are <code>&lt;button aria-pressed&gt;</code> in a <code>toolbar</code>, because they’re filter switches, not links to pages.</p>
-    <p>Honesty is in the numbers and in how you remove. Beside each tag the chapter count, in <code>tabular-nums</code> so it doesn’t flinch going from 1 to 2 digits; and when a filter is active, a line “N of M chapters” that <em>reports</em>, instead of emptying the list in silence and leaving you fearing a bug. The excluded chapters aren’t just dimmed: they’re <code>hidden</code>, out of the tab order and out of the screen reader, because a filter must actually filter even for someone who can’t see the opacity. The chip that caused the match lights up: it says <em>why</em> that chapter stayed.</p>
+    <p>Honesty is in the numbers and in how you remove. Beside each tag the chapter count, in <code>tabular-nums</code> so every digit takes the same width; and when a filter is active, a line “N of M chapters” that <em>reports</em>, instead of emptying the list in silence and leaving you fearing a bug. The excluded chapters aren’t just dimmed: they’re <code>hidden</code>, out of the tab order and out of the screen reader, because a filter must actually filter even for someone who can’t see the opacity. The chip that caused the match lights up: it says <em>why</em> that chapter stayed.</p>
   </div>
 </Demo>
 
@@ -78,7 +79,7 @@ In the back of an essay there’s the analytic index: each entry, the pages that
 <Demo title="You are here · current position with aria-current" tag="19.e">
   <YouAreHere locale="en" />
   <div slot="note">
-    <p>The difference from a plain index is all in the current item. Here it isn’t merely “highlighted”: it’s the only one that’s <em>not</em> a link — you don’t navigate to where you already are — it’s marked <code>aria-current="true"</code> and carries a readable “you are here” label, not just a colour change. Three channels — text, position on the path, colour — to say one thing, because someone who can’t tell the accent apart must still understand where they are. The past and future steps separate beyond colour too: a check for “read”, a small circle for “to read”.</p>
+    <p>The difference from a plain index is all in the current item. Here it isn’t merely “highlighted”: it’s the only one that’s <em>not</em> a link — you don’t navigate to where you already are — it’s marked <code>{'aria-current="true"'}</code> and carries a readable “you are here” label, not just a colour change. Three channels — text, position on the path, colour — to say one thing, because someone who can’t tell the accent apart must still understand where they are. The past and future steps separate beyond colour too: a check for “read”, a small circle for “to read”.</p>
     <p>The current dot breathes faintly, a slow pulse that draws the eye without fidgeting — and it’s pure accent, so it disappears entirely under <code>prefers-reduced-motion</code>: the position stays marked by everything else, which doesn’t depend on the animation. It’s the acid test of honest orientation: the information about “where you are” must never live inside a movement alone. Remove the movement and if you no longer know where you are, the movement was doing a job that wasn’t its to do.</p>
   </div>
 </Demo>
@@ -87,4 +88,4 @@ In the back of an essay there’s the analytic index: each entry, the pages that
 
 Five tools, one shared insight: orientation isn’t decoration, it’s telling the truth about where you are. The index that highlights the section you’re actually reading, the breadcrumb that shows root and leaf and keeps the rest within reach but not in your face, the miniature that is content and not a stale photo of it, the tag index that reports how many chapters remain, the “you are here” that doesn’t entrust the position to a pulse. A site that talks about itself finds its way well when its navigation apparatus is as honest as its content — and when, like a good tool, you notice it only the moment you look for it.
 
-The next chapter stays in editorial but moves from words to figures. *Images in editorial* — when an image is information, and must be handled with the rigour of a datum, and when instead it’s breathing room, and its only job is to give the page some air.
+The next chapter stays in editorial but moves from words to figures. *Images in editorial design* — when an image is information, and must be handled with the rigour of a datum, and when instead it’s breathing room, and its only job is to give the page some air.

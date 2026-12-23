@@ -20,20 +20,31 @@
    - Auto-cancel evita "stati appiccicosi": se l'utente cambia
      idea, non deve fare nulla.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: { primary: 'Elimina la nota', question: 'Sicuro?', yes: 'Sì, elimina', cancel: 'Annulla', done: 'Fatto' },
+  en: { primary: 'Delete note', question: 'Are you sure?', yes: 'Yes, delete', cancel: 'Cancel', done: 'Done' },
+} as const;
+const c = COPY[locale];
 ---
 
-<div class="confirm" data-state="idle">
+<div class="confirm" data-state="idle" data-done={c.done} tabindex="-1">
   <button type="button" class="confirm__primary" data-action="ask">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M3 4h10M6 4V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1M5 4l.5 9a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1L11 4" />
     </svg>
-    <span>Elimina la nota</span>
+    <span>{c.primary}</span>
   </button>
 
-  <div class="confirm__panel" aria-live="polite">
-    <span class="confirm__question">Sicuro?</span>
-    <button type="button" class="confirm__confirm" data-action="confirm">Sì, elimina</button>
-    <button type="button" class="confirm__cancel" data-action="cancel" aria-label="Annulla">
+  <div class="confirm__panel" role="group" aria-label={c.question}>
+    <span class="confirm__question">{c.question}</span>
+    <button type="button" class="confirm__confirm" data-action="confirm">{c.yes}</button>
+    <button type="button" class="confirm__cancel" data-action="cancel" aria-label={c.cancel}>
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M4 4l8 8M12 4l-8 8" />
       </svg>
@@ -44,8 +55,10 @@
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M3 8.5 6.5 12 13 4.5" />
     </svg>
-    <span>Fatto</span>
+    <span>{c.done}</span>
   </div>
+
+  <span class="sr-only confirm__live" role="status"></span>
 </div>
 
 <style>
@@ -84,7 +97,8 @@
     font-weight: var(--weight-medium);
     transition:
       opacity var(--dur-fast) var(--ease-out-soft),
-      transform var(--dur-normal) var(--ease-out-snug);
+      transform var(--dur-normal) var(--ease-out-snug),
+      visibility 0s;
   }
 
   /* Stato idle: visibile primary, gli altri nascosti */
@@ -181,9 +195,30 @@
   .confirm__primary:focus-visible,
   .confirm__confirm:focus-visible,
   .confirm__cancel:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
     border-radius: var(--radius-pill);
+  }
+
+  /* I layer inattivi escono anche da tastiera e screen reader:
+     visibility scatta solo a dissolvenza finita. */
+  .confirm[data-state='idle'] .confirm__panel,
+  .confirm[data-state='confirming'] .confirm__primary,
+  .confirm[data-state='done'] .confirm__primary,
+  .confirm[data-state='done'] .confirm__panel {
+    visibility: hidden;
+    transition:
+      opacity var(--dur-fast) var(--ease-out-soft),
+      transform var(--dur-normal) var(--ease-out-snug),
+      visibility 0s linear var(--dur-fast);
+  }
+
+  /* Il contenitore taglia ciò che esce: l'anello va dentro */
+  .confirm__primary:focus-visible { outline-offset: -4px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .confirm__primary,
+    .confirm__panel,
+    .confirm__done { transform: none !important; }
   }
 </style>
 
@@ -195,10 +230,16 @@
       if (host.dataset.confirmBound === 'true') return;
       host.dataset.confirmBound = 'true';
 
+      const primary = host.querySelector<HTMLButtonElement>('.confirm__primary')!;
+      const cancel = host.querySelector<HTMLButtonElement>('.confirm__cancel')!;
+      const live = host.querySelector<HTMLElement>('.confirm__live')!;
       let timer: number | null = null;
 
       const setState = (s: State) => {
+        // Il focus segue lo stato solo se era già qui dentro
+        const hadFocus = host.contains(document.activeElement);
         host.dataset.state = s;
+        live.textContent = s === 'done' ? host.dataset.done! : '';
         if (timer != null) {
           clearTimeout(timer);
           timer = null;
@@ -206,10 +247,13 @@
         if (s === 'confirming') {
           // auto-cancel dopo 4 s di inattività
           timer = window.setTimeout(() => setState('idle'), 4000);
+          cancel.focus();
         }
         if (s === 'done') {
           timer = window.setTimeout(() => setState('idle'), 1400);
+          if (hadFocus) host.focus();
         }
+        if (s === 'idle' && hadFocus) primary.focus();
       };
 
       host.addEventListener('click', (e) => {
@@ -220,6 +264,12 @@
         if (action === 'ask') setState('confirming');
         else if (action === 'cancel') setState('idle');
         else if (action === 'confirm') setState('done');
+      });
+
+      host.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || host.dataset.state !== 'confirming') return;
+        e.preventDefault();
+        setState('idle');
       });
     });
   }

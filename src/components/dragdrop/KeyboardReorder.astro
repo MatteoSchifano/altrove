@@ -10,7 +10,7 @@
 
    Il modello è quello del "grab" esplicito, lo stesso che usano i
    roving-reorder accessibili seri:
-     1. Tab porta il focus su un item.
+     1. Tab porta il focus su un item (un <button> dentro il <li>).
      2. Spazio/Invio lo *afferra* (entra in modalità spostamento).
      3. ↑/↓ lo muovono di una posizione alla volta; ogni mossa è
         annunciata via aria-live ("spostato in 2 di 5").
@@ -22,8 +22,9 @@
    frecce sarebbero ambigue.
 
    Il colore non è l’unico segnale dello stato "afferrato": c’è
-   aria-grabbed, un’etichetta visibile ("in spostamento") e un bordo
-   pieno. Reduced motion: il ricomporsi è immediato (FLIP guardato
+   l’annuncio, aria-pressed, un’etichetta visibile ("in spostamento")
+   e un bordo pieno. Lo spostamento muove i vicini, mai l’elemento col
+   focus: così il focus non si perde a metà strada. Reduced motion: il ricomporsi è immediato (FLIP guardato
    da matchMedia), lo stato finale identico.
    ───────────────────────────────────────────────────────────── */
 
@@ -38,9 +39,9 @@ const COPY = {
     hint: 'Solo tastiera: Tab per il focus, Spazio per afferrare, ↑/↓ per spostare, Spazio per posare, Esc per annullare.',
     moving: 'in spostamento',
     items: ['Lisbona', 'Porto', 'Sintra', 'Coimbra', 'Faro'],
-    grabbed: '{0} afferrato, posizione {1} di {2}. Usa le frecce per spostarlo, Invio per posare, Esc per annullare.',
-    moved: 'Spostato in posizione {1} di {2}.',
-    placed: '{0} posato in posizione {1} di {2}.',
+    grabbed: '{0} afferrata, posizione {1} di {2}. Usa le frecce per spostarla, Invio per posare, Esc per annullare.',
+    moved: 'Spostata in posizione {1} di {2}.',
+    placed: '{0} posata in posizione {1} di {2}.',
     cancelled: 'Spostamento annullato. {0} torna in posizione {1} di {2}.',
   },
   en: {
@@ -66,17 +67,13 @@ const c = COPY[locale];
 >
   <div class="kbr__head">
     <span class="kbr__label">{c.label}</span>
-    <span class="kbr__hint">{c.hint}</span>
+    <span class="kbr__hint" id="kbr-hint">{c.hint}</span>
   </div>
 
   <ol class="kbr__list">
     {c.items.map((item) => (
-      <li
-        class="kbr__item"
-        tabindex="0"
-        role="button"
-        aria-grabbed="false"
-      >
+      <li class="kbr__item">
+      <button type="button" class="kbr__btn" aria-pressed="false" aria-describedby="kbr-hint">
         <span class="kbr__grip" aria-hidden="true">
           <svg viewBox="0 0 16 16" fill="none">
             <circle cx="6" cy="4" r="1.1" fill="currentColor" />
@@ -89,6 +86,7 @@ const c = COPY[locale];
         </span>
         <span class="kbr__title">{item}</span>
         <span class="kbr__badge" aria-hidden="true">{c.moving}</span>
+      </button>
       </li>
     ))}
   </ol>
@@ -122,8 +120,11 @@ const c = COPY[locale];
     counter-reset: stop;
   }
 
-  .kbr__item {
-    counter-increment: stop;
+  .kbr__item { counter-increment: stop; }
+
+  .kbr__btn {
+    inline-size: 100%;
+    text-align: start;
     display: flex;
     align-items: center;
     gap: var(--space-xs);
@@ -133,10 +134,9 @@ const c = COPY[locale];
     border: 1px solid var(--border);
     color: var(--ink);
     font-size: var(--text-sm);
-    cursor: default;
-    will-change: transform;
+    cursor: pointer;
   }
-  .kbr__item::before {
+  .kbr__btn::before {
     content: counter(stop);
     font-variant-numeric: tabular-nums;
     font-size: var(--text-xs);
@@ -144,15 +144,14 @@ const c = COPY[locale];
     inline-size: 1.2rem;
     text-align: end;
   }
-  .kbr__item:focus-visible {
-    outline: none;
+  .kbr__btn:focus-visible {
     box-shadow: var(--halo-focus);
     border-color: var(--accent);
   }
 
   /* Stato "afferrato": bordo pieno + badge testuale + ombra.
-     Il colore NON è l’unico segnale (c’è anche aria-grabbed e il badge). */
-  .kbr__item[aria-grabbed='true'] {
+     Il colore NON è l’unico segnale (c’è anche aria-pressed e il badge). */
+  .kbr__btn[data-grabbed] {
     border-color: var(--accent);
     border-style: solid;
     background-color: var(--accent-soft);
@@ -176,7 +175,7 @@ const c = COPY[locale];
     background-color: var(--surface-raised);
     border: 1px solid var(--accent);
   }
-  .kbr__item[aria-grabbed='true'] .kbr__badge { display: inline-block; }
+  .kbr__btn[data-grabbed] .kbr__badge { display: inline-block; }
 
   .kbr__live {
     position: absolute;
@@ -186,11 +185,13 @@ const c = COPY[locale];
     clip-path: inset(50%);
     white-space: nowrap;
   }
+
+  /* Le regole di lista del testo del capitolo non valgono per la demo */
+  .kbr .kbr__list { margin-block-end: 0; padding-inline-start: 0; }
+  .kbr .kbr__list li { margin-block-end: 0; }
 </style>
 
 <script>
-  type Cleanup = () => void;
-
   const fmt = (t: string, ...a: string[]) =>
     t.replace(/\{(\d+)\}/g, (_, n) => a[Number(n)] ?? '');
 
@@ -217,6 +218,14 @@ const c = COPY[locale];
         el.querySelector('.kbr__title')?.textContent?.trim() ?? '';
       const announce = (s: string) => { live.textContent = s; };
 
+      const btnOf = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('.kbr__btn')!;
+      const mark = (el: HTMLElement, on: boolean) => {
+        const btn = btnOf(el);
+        btn.setAttribute('aria-pressed', String(on));
+        if (on) btn.dataset.grabbed = '';
+        else delete btn.dataset.grabbed;
+      };
+
       // Stato della modalità grab.
       let grabbed: HTMLElement | null = null;
       let originIdx = 0; // posizione di partenza, per l’annullamento
@@ -241,46 +250,40 @@ const c = COPY[locale];
         });
       };
 
+      // Porta `el` all’indice `to` spostando i vicini: l’elemento col
+      // focus non esce mai dal DOM.
+      const placeAt = (el: HTMLElement, to: number) => {
+        let at = items().indexOf(el);
+        for (; at < to; at++) el.before(el.nextElementSibling!);
+        for (; at > to; at--) el.after(el.previousElementSibling!);
+      };
+
       const moveBy = (el: HTMLElement, delta: number) => {
         const els = items();
         const cur = els.indexOf(el);
         const to = Math.max(0, Math.min(els.length - 1, cur + delta));
         if (to === cur) return cur;
-        flip(() => {
-          const ref = els[to];
-          if (to > cur) ref.after(el);
-          else ref.before(el);
-        });
-        el.focus();
+        flip(() => placeAt(el, to));
         return to;
       };
 
       const grab = (el: HTMLElement) => {
         grabbed = el;
         originIdx = items().indexOf(el);
-        el.setAttribute('aria-grabbed', 'true');
+        mark(el, true);
         announce(fmt(msgGrabbed, titleOf(el), String(originIdx + 1), String(items().length)));
       };
 
       const drop = (el: HTMLElement) => {
-        el.setAttribute('aria-grabbed', 'false');
+        mark(el, false);
         const at = items().indexOf(el);
         grabbed = null;
         announce(fmt(msgPlaced, titleOf(el), String(at + 1), String(items().length)));
       };
 
       const cancel = (el: HTMLElement) => {
-        const els = items();
-        const cur = els.indexOf(el);
-        if (cur !== originIdx) {
-          flip(() => {
-            const ref = els[originIdx];
-            if (originIdx > cur) ref.after(el);
-            else ref.before(el);
-          });
-        }
-        el.setAttribute('aria-grabbed', 'false');
-        el.focus();
+        if (items().indexOf(el) !== originIdx) flip(() => placeAt(el, originIdx));
+        mark(el, false);
         announce(fmt(msgCancelled, titleOf(el), String(originIdx + 1), String(items().length)));
         grabbed = null;
       };
@@ -289,12 +292,6 @@ const c = COPY[locale];
         const el = (e.target as HTMLElement)?.closest<HTMLElement>('.kbr__item');
         if (!el) return;
 
-        if (e.key === ' ' || e.key === 'Enter') {
-          e.preventDefault();
-          if (grabbed === el) drop(el);
-          else if (!grabbed) grab(el);
-          return;
-        }
         if (e.key === 'Escape' && grabbed === el) {
           e.preventDefault();
           cancel(el);
@@ -310,17 +307,22 @@ const c = COPY[locale];
         announce(fmt(msgMoved, '', String(at + 1), String(items().length)));
       });
 
+      // Spazio e Invio su un <button> generano un click: afferra o posa.
+      list.addEventListener('click', (e: MouseEvent) => {
+        const el = (e.target as HTMLElement)?.closest<HTMLElement>('.kbr__item');
+        if (!el) return;
+        if (grabbed === el) return drop(el);
+        if (grabbed) drop(grabbed);
+        grab(el);
+      });
+
       // Se il focus lascia un item afferrato, lo posiamo (niente stato appeso).
       list.addEventListener('focusout', (e: FocusEvent) => {
         if (!grabbed) return;
         const next = e.relatedTarget as HTMLElement | null;
         if (next && grabbed.contains(next)) return;
-        if (next === grabbed) return;
         drop(grabbed);
       });
-
-      const cleanup: Cleanup = () => {};
-      document.addEventListener('astro:before-swap', cleanup, { once: true });
     });
   }
 

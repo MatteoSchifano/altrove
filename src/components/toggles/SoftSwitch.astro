@@ -72,6 +72,7 @@ const c = COPY[locale];
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap; /* a 375px lo switch va a capo invece di uscire */
     gap: var(--space-md);
     padding: var(--space-sm) var(--space-md);
     border-radius: var(--radius-lg);
@@ -80,6 +81,8 @@ const c = COPY[locale];
   }
 
   .soft__text {
+    flex: 1 1 11rem;
+    min-inline-size: 0;
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
@@ -106,8 +109,8 @@ const c = COPY[locale];
     gap: 0.6rem;
     cursor: pointer;
     flex-shrink: 0;
+    border-radius: var(--radius-pill);
   }
-  .soft__switch:focus-visible { outline: none; }
   .soft__switch:focus-visible .soft__track { box-shadow: var(--halo-focus); }
 
   .soft__track {
@@ -117,7 +120,7 @@ const c = COPY[locale];
     border-radius: var(--radius-pill);
     /* off: un grigio neutro; on: l'accento. Il colore è il secondo
        segnale; il primo è la posizione del thumb. */
-    background-color: var(--border-strong);
+    background-color: var(--control-border);
     padding: 0.2rem;
     transition: background-color var(--dur-normal) var(--ease-out-soft);
   }

@@ -2,6 +2,7 @@
 /* ─────────────────────────────────────────────────────────────
    SiteHeader — la testata, la stessa in tutto il sito.
    Marchio a sinistra; a destra la via per l'indice, lingua e tema.
+   Sulla 404, che non ha una lingua, resta solo il marchio.
    ───────────────────────────────────────────────────────────── */
 
 import ThemeToggle from './ThemeToggle.astro';
@@ -10,10 +11,13 @@ import { t, localizedPath, type Locale } from '../lib/i18n';
 
 interface Props {
   locale: Locale;
-  alternateLocale: Locale;
-  alternateHref: string;
+  alternateLocale?: Locale;
+  /** Path della stessa pagina nell'altra lingua. */
+  alternateHref?: string;
+  /** Nei capitoli l'indice riapre alla riga da cui si è partiti. */
+  indexHref?: string;
 }
-const { locale, alternateLocale, alternateHref } = Astro.props;
+const { locale, alternateLocale, alternateHref, indexHref = localizedPath('/#capitoli', locale) } = Astro.props;
 const homeHref = localizedPath('/', locale);
 ---
 
@@ -22,15 +26,17 @@ const homeHref = localizedPath('/', locale);
     <a class="wordmark" href={homeHref} aria-label={t('header.homeLabel', locale)}>
       Altrove<span class="wordmark__dot" aria-hidden="true"></span>
     </a>
-    <nav class="site-nav">
-      <a class="site-nav__link" href={`${homeHref}#capitoli`}>{t('header.indexLink', locale)}</a>
-      <LanguageToggle
-        currentLocale={locale}
-        alternateLocale={alternateLocale}
-        alternateHref={alternateHref}
-      />
-      <ThemeToggle />
-    </nav>
+    {alternateLocale && alternateHref && (
+      <nav class="site-nav" aria-label={t('header.navLabel', locale)}>
+        <a class="site-nav__link" href={indexHref}>{t('header.indexLink', locale)}</a>
+        <LanguageToggle
+          currentLocale={locale}
+          alternateLocale={alternateLocale}
+          alternateHref={alternateHref}
+        />
+        <ThemeToggle locale={locale} />
+      </nav>
+    )}
   </div>
 </header>
 
@@ -90,6 +96,17 @@ const homeHref = localizedPath('/', locale);
   }
   /* Il punto è altrove: al passaggio si stacca dalla parola. */
   .wordmark:hover .wordmark__dot { transform: translateX(0.4em); }
+
+  /* Testo di sistema ingrandito su schermo piccolo: i vuoti si stringono
+     prima che la riga esca dalla pagina. */
+  @media (max-width: 22rem) {
+    .site-header__row { gap: var(--space-2xs); }
+    .site-nav { gap: var(--space-3xs); }
+    .site-nav__link { padding-inline: 0.375rem; }
+  }
+  @media (max-width: 18rem) {
+    .site-header__row { gap: 0; padding-inline: var(--space-2xs); }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .wordmark:hover .wordmark__dot { transform: none; }

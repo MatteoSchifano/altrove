@@ -107,17 +107,19 @@ const c = COPY[locale];
   }
 
   /* ── Il default brutto: lasciato esattamente com’è ──
-     nessuna regola di reset lo tocca, così si vede il residuo. */
-  .rule__raw {
-    /* Lo lasciamo nudo: il browser disegna il suo border incassato.
-       L’unica concessione è un margine simmetrico per non falsare
+     nessuna regola di reset lo tocca, così si vede il residuo.
+     Il layout del capitolo stila tutti gli <hr>: `all: revert` (con
+     un selettore più specifico) restituisce quello del browser. */
+  .rule__case .rule__raw {
+    all: revert;
+    /* L’unica concessione è un margine simmetrico per non falsare
        il confronto col verticale. */
     margin-block: var(--space-sm);
   }
 
   /* ── La versione curata ──
      border azzerato, un solo filo sottile da token, spazio deciso. */
-  .rule__tuned {
+  .rule__case .rule__tuned {
     border: 0;
     block-size: 1px;
     margin-block: var(--space-md);

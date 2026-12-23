@@ -2,8 +2,9 @@
 lang: "it"
 translationKey: "chapter-02"
 number: "02"
-title: "L'arte dell'attesa"
-excerpt: "La rete è lenta, l'utente no. La UX migliore finta di sapere già — e quasi sempre indovina. Skeleton, optimistic UI, errori che non gridano: il vocabolario di un'interfaccia che si fida del proprio prossimo click."
+title: "L’arte dell’attesa"
+excerpt: "La rete è lenta, l’utente no. La UX migliore finge di sapere già — e quasi sempre indovina. Skeleton, optimistic UI, errori che non gridano: il vocabolario di un’interfaccia che si fida del proprio prossimo click."
+seoDescription: "La rete è lenta, l’utente no. Skeleton, optimistic UI, errori che non gridano: il vocabolario di un’interfaccia che si fida del proprio prossimo click."
 date: "17 aprile 2026"
 releaseDate: "2026-04-17"
 tags: ["interazione", "motion", "feedback"]
@@ -67,7 +68,7 @@ Le immagini sono il tipo di contenuto più "salta-pagina" del web: lo spazio che
   <ProgressiveImage />
   <div slot="note">
     <p>L'aspect-ratio del frame è fissato a 16:10. Il LQIP è un'immagine vettoriale di 16×10 pixel renderizzata grossa con <code>filter: blur(18px)</code> — il blur è del CSS, non dell'asset. Quando l'immagine "alta" carica, fade-in di opacity + decremento del blur su 480 ms con curva soft. Il <code>transform: scale(1.06)</code> sul LQIP serve a evitare bordi sfocati ai margini, un piccolo dettaglio che chiunque abbia provato sa quanto pesi visivamente.</p>
-    <p>In produzione, il LQIP è generato a build-time (es. da Astro stesso, o tools tipo plaiceholder, sharp). La sua dimensione è ~300 byte: arriva con la prima richiesta HTML, l'immagine vera è in lazy-load. Risultato: zero CLS, e l'occhio ha sempre dove appoggiarsi.</p>
+    <p>In produzione, il LQIP è generato a build-time (es. con tools tipo plaiceholder o sharp). La sua dimensione è ~300 byte: arriva con la prima richiesta HTML, l'immagine vera è in lazy-load. Risultato: zero CLS, e l'occhio ha sempre dove appoggiarsi.</p>
   </div>
 </Demo>
 
@@ -78,8 +79,8 @@ C'è una regola d'oro nelle animazioni di lista: **un elemento si anima una volt
 <Demo title="Lista che cresce · solo i nuovi entrano" tag="02.e">
   <StaggerList />
   <div slot="note">
-    <p>I tre item iniziali sono nel DOM al render — niente animazione di ingresso. Premi "Aggiungi 3": gli item nuovi ricevono <code>data-enter="true"</code> e una variabile <code>--stagger-i</code> indicizzata da 0 a 2. L'animazione <code>slide-up</code> si attiva via CSS in base a quel selettore, con <code>animation-delay</code> calcolato in funzione dell'indice (90 ms tra uno e l'altro).</p>
-    <p>Dopo <code>animationend</code>, l'attributo viene rimosso: l'item è "stabile". Aggiungine altri tre, e i precedenti restano fermi — solo i nuovi sei (anzi, tre) si animano. È un dettaglio invisibile finché qualcuno non lo sbaglia, ma una volta visto bene non si torna indietro.</p>
+    <p>I tre item iniziali sono nel DOM al render — niente animazione di ingresso. Premi "Aggiungi 3": gli item nuovi ricevono <code>{'data-enter="true"'}</code> e una variabile <code>{'--stagger-i'}</code> indicizzata da 0 a 2. L'animazione <code>slide-up</code> si attiva via CSS in base a quel selettore, con <code>animation-delay</code> calcolato in funzione dell'indice (90 ms tra uno e l'altro).</p>
+    <p>Dopo <code>animationend</code>, l'attributo viene rimosso: l'item è "stabile". Aggiungine altri tre, e i precedenti restano fermi — solo i nuovi tre si animano. È un dettaglio invisibile finché qualcuno non lo sbaglia, ma una volta visto bene non si torna indietro.</p>
   </div>
 </Demo>
 
@@ -87,7 +88,7 @@ C'è una regola d'oro nelle animazioni di lista: **un elemento si anima una volt
 
 La maggior parte dei fallimenti di rete è transitoria — un pacchetto perso, un timeout breve, un wifi che si è girato dall'altra parte. Far gridare l'utente al primo errore è impaziente. Più rispettoso ritentare in silenzio, con un countdown discreto, e disturbare *solo* se i tentativi automatici falliscono tutti.
 
-<Demo title="Retry silenzioso · l'errore che si tenta di risolvere" tag="02.f">
+<Demo title="Retry silenzioso · l’errore che si tenta di risolvere" tag="02.f">
   <RetryToast />
   <div slot="note">
     <p>Lo script della demo è deterministico per leggibilità: due fallimenti, poi un successo. Premi "Carica": dopo 700 ms il primo fail. Niente alert — appare un toast inline ("Connessione instabile · ritento") con un puntino arancione che pulsa e un countdown 3…2…1. Al rinnovo, secondo fail, stesso pattern. Al terzo tentativo, il puntino diventa verde, il testo cambia a "Caricato — tutto in regola", e il toast scompare dopo 1.4 s.</p>

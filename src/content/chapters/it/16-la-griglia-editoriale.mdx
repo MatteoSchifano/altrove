@@ -4,6 +4,7 @@ translationKey: "chapter-16"
 number: "16"
 title: "La griglia editoriale"
 excerpt: "Una pagina sembra elegante prima di essere bella, e quasi sempre per un motivo solo: ogni blocco si appoggia alla stessa linea. Cinque modi di costruire e spezzare la griglia con CSS — named lines, subgrid, full-bleed, container query — senza un solo file immagine."
+seoDescription: "Una pagina sembra elegante prima di essere bella: cinque modi di costruire e spezzare la griglia con CSS, senza un solo file immagine."
 date: "24 luglio 2026"
 releaseDate: "2026-07-24"
 readMinutes: 12
@@ -31,7 +32,7 @@ Il primo gesto è costruire la gabbia. Dodici colonne fluide sono lo standard ed
   <TwelveColumnGrid locale="it" />
   <div slot="note">
     <p>I blocchi non contano le colonne, le <em>nominano</em>: il titolo va da <code>[col-1]</code> a <code>[col-9]</code>, la meta da <code>[col-9]</code> a <code>[col-13]</code>. È la differenza fra «dalla quarta alla settima» (fragile: aggiungi una colonna e salta tutto) e una linea che ha un nome. Il layout diventa un linguaggio leggibile, e quando lo rileggi fra sei mesi capisci subito a cosa si appoggia ogni cosa.</p>
-    <p>L'overlay che rivela le colonne è puro ponteggio: serve a chi <em>progetta</em>, non a chi legge. Per questo è <code>aria-hidden</code> — decorazione diagnostica — e i blocchi reali restano nel flusso, leggibili anche a overlay spento. Lo accende uno switch nativo (<code>button role="switch"</code>): tastiera e stato annunciato gratis. E su schermo stretto, dove dodici colonne minuscole sarebbero illeggibili, i blocchi collassano a tutta larghezza in ordine di lettura — la griglia serve la lettura, non il contrario.</p>
+    <p>L'overlay che rivela le colonne è puro ponteggio: serve a chi <em>progetta</em>, non a chi legge. Per questo è <code>aria-hidden</code> — decorazione diagnostica — e i blocchi reali restano nel flusso, leggibili anche a overlay spento. Lo accende uno switch nativo (<code>{'button role="switch"'}</code>): tastiera e stato annunciato gratis. E su schermo stretto, dove dodici colonne minuscole sarebbero illeggibili, i blocchi collassano a tutta larghezza in ordine di lettura — la griglia serve la lettura, non il contrario.</p>
   </div>
 </Demo>
 
@@ -42,7 +43,7 @@ Costruita la gabbia, ci si appoggiano due colonne che devono restare allineate r
 <Demo title="Nota a margine · allineata con subgrid" tag="16.b">
   <SidenotePattern locale="it" />
   <div slot="note">
-    <p>La nota deve cominciare <em>esattamente</em> all'altezza del paragrafo che commenta, non fluttuare a caso. Con <code>subgrid</code> la colonna principale e quella sussidiaria condividono le righe della griglia genitore: ogni paragrafo e la sua nota si appoggiano alla stessa linea orizzontale, senza margini calcolati a mano che si spaccano al primo cambio di lunghezza del testo. È il pattern più antico dell'editoria — il commento <em>accanto</em>, mai a piè di pagina — finalmente facile da fare bene.</p>
+    <p>La nota deve cominciare <em>esattamente</em> all'altezza del paragrafo che commenta, non fluttuare a caso. Con <code>subgrid</code> la colonna principale e quella sussidiaria condividono le colonne della griglia genitore: ogni riga mette paragrafo e nota affiancati e allineati in alto, e tutte le note cadono sulla stessa verticale, senza margini calcolati a mano che si spaccano al primo cambio di lunghezza del testo. È il pattern più antico dell'editoria — il commento <em>accanto</em>, mai a piè di pagina — finalmente facile da fare bene.</p>
     <p>La nota è un <code>&lt;aside&gt;</code> e resta <em>dopo</em> il suo paragrafo nell'ordine del DOM, così lo screen reader la legge nel punto giusto del discorso: la disposizione a due colonne è solo visiva. Su contenitore stretto le colonne collassano e la nota scivola <em>sotto</em> il paragrafo, rientrata e con un filetto d'accento — resta riconoscibile come nota, non si confonde col corpo. Il colore non è l'unico segnale: c'è anche il rientro e il numeretto. Nessuna animazione: è un cambio di struttura, non un effetto da vendere.</p>
   </div>
 </Demo>
@@ -79,7 +80,7 @@ L'ultima dimostrazione rovescia la domanda di partenza. Per anni abbiamo deciso 
   <ContainerRecompose locale="it" />
   <div slot="note">
     <p>La media query chiede «quanto è larga la pagina?». La container query rovescia tutto e chiede «quanto spazio ho <em>io</em>?». La scheda si ricompone in base alla larghezza del suo contenitore — da orizzontale (media a sinistra, testo a destra) a verticale (media sopra, testo sotto) — <strong>indipendentemente dalla finestra</strong>. È la fine di un'epoca di componenti che indovinavano il loro spazio: ora lo misurano.</p>
-    <p>Per dimostrarlo senza ridimensionare il browser, uno <code>&lt;input type="range"&gt;</code> nativo restringe il contenitore: tastiera, trascinamento e valore arrivano gratis, e <code>aria-valuetext</code> dice il valore in parole («largo»/«stretto»), non solo come numero astratto — due canali, non uno. La scheda dentro non sa nulla del cursore: reagisce solo alla larghezza che le resta, ed è esattamente il punto. Il riflusso è un cambio di <em>struttura</em>, non un'animazione: la larghezza transita mentre trascini, ma sotto <code>prefers-reduced-motion</code> collassa allo stato finale senza lo scivolamento.</p>
+    <p>Per dimostrarlo senza ridimensionare il browser, uno <code>{'<input type="range">'}</code> nativo restringe il contenitore: tastiera, trascinamento e valore arrivano gratis, e <code>aria-valuetext</code> dice il valore in parole («largo»/«stretto»), non solo come numero astratto — due canali, non uno. La scheda dentro non sa nulla del cursore: reagisce solo alla larghezza che le resta, ed è esattamente il punto. Il riflusso è un cambio di <em>struttura</em>, non un'animazione: la larghezza transita mentre trascini, ma sotto <code>prefers-reduced-motion</code> collassa allo stato finale senza lo scivolamento.</p>
   </div>
 </Demo>
 

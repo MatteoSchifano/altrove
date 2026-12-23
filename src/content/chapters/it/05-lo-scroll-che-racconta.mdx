@@ -4,6 +4,7 @@ translationKey: "chapter-05"
 number: "05"
 title: "Lo scroll che racconta"
 excerpt: "Lo scroll è il gesto più trasparente che abbiamo. Non chiede permesso, non interrompe, non si insegna: già lo sappiamo fare. Una pagina che lo asseconda — invece di rincorrerlo — è una pagina che si lascia leggere fino in fondo."
+seoDescription: "Lo scroll è il gesto più trasparente che abbiamo. Una pagina che lo asseconda, invece di rincorrerlo, si lascia leggere fino in fondo."
 date: "8 maggio 2026"
 releaseDate: "2026-05-08"
 tags: ["editoriale", "scroll", "motion"]
@@ -30,8 +31,8 @@ In ogni lettura un po' lunga c'è un momento in cui l'occhio cerca un appiglio: 
 <Demo title="Barra di lettura · scroll-driven, niente teatro" tag="05.a">
   <ReadingProgress />
   <div slot="note">
-    <p>La barra è guidata dallo scroll dello scroller via <code>animation-timeline: scroll(self)</code> — il CSS legge la posizione direttamente dal compositor, senza passare dal main thread. Non c'è <code>scroll</code> event, non c'è <code>requestAnimationFrame</code>: zero JS per il rendering. Sui browser senza supporto, un fallback con listener passivo dà lo stesso risultato — più tradizionale, più costoso, ma onesto.</p>
-    <p>Il valore percentuale a destra usa <code>font-variant-numeric: tabular-nums</code>: cifre a larghezza fissa, così quando passa da 9 a 10 non sussulta. È un dettaglio invisibile finché non lo togli — è esattamente il tipo di cura che fa la differenza fra "barra che funziona" e "barra che si lascia guardare". Reduced motion non cambia niente, perché non c'è motion: c'è solo mappatura. Una distinzione importante che torna anche nelle altre demo.</p>
+    <p>La barra è guidata dallo scroll dello scroller via <code>{"animation-timeline: --rp-scroll"}</code>, una timeline con nome — il CSS legge la posizione direttamente dal compositor, senza passare dal main thread. La barra non ha bisogno di eventi <code>scroll</code> né di <code>requestAnimationFrame</code>: solo la percentuale accanto usa un listener passivo. Sui browser senza supporto, un fallback con listener passivo dà lo stesso risultato — più tradizionale, più costoso, ma onesto.</p>
+    <p>Il valore percentuale a destra usa <code>font-variant-numeric: tabular-nums</code>: cifre a larghezza fissa, così passando da 11 a 18 non sussulta. È un dettaglio invisibile finché non lo togli — è esattamente il tipo di cura che fa la differenza fra "barra che funziona" e "barra che si lascia guardare". Reduced motion non cambia niente, perché non c'è motion: c'è solo mappatura. Una distinzione importante che torna anche nelle altre demo.</p>
   </div>
 </Demo>
 
@@ -42,7 +43,7 @@ Il pattern del "fade-up on scroll" è uno dei più abusati del web. Quando funzi
 <Demo title="Reveal al primo ingresso · niente rincorsa" tag="05.b">
   <RevealOnEnter />
   <div slot="note">
-    <p>Un <code>IntersectionObserver</code> con soglia al 18% e <code>unobserve</code> dopo il primo trigger. Ogni card riceve un <code>data-revealed="true"</code> permanente, le transizioni CSS partono da lì. Lo stagger fra una card e l'altra è di 40 ms — corto, niente coda di pavone. Più lungo sarebbe celebrazione, più corto un'unica cosa che entra.</p>
+    <p>Un <code>IntersectionObserver</code> con soglia al 18% e <code>unobserve</code> dopo il primo trigger. Ogni card riceve un <code>{'data-revealed="true"'}</code> permanente, le transizioni CSS partono da lì. Lo stagger fra una card e l'altra è di 40 ms — corto, niente coda di pavone. Più lungo sarebbe celebrazione, più corto un'unica cosa che entra.</p>
     <p>Lo spazio della card è già riservato in layout: l'opacità parte da 0 ma la geometria no. È la differenza fra "reveal" e "layout shift". Su <code>prefers-reduced-motion: reduce</code> tutte le card appaiono subito al loro posto e l'observer non viene neanche allestito — chi ha chiesto meno movimento non riceve "meno movimento", riceve <em>l'informazione</em>. È un punto importante: ridurre il motion non significa rallentare, significa dare lo stesso stato finale senza il tragitto.</p>
   </div>
 </Demo>
@@ -54,8 +55,8 @@ Quando un articolo è diviso in sezioni, ognuna con il suo titolo, c'è un momen
 <Demo title="Sticky heading · cross-fade fra sezioni" tag="05.c">
   <StickyHeading />
   <div slot="note">
-    <p>Un solo elemento sticky, non uno per sezione. Quando una nuova sezione attraversa la "linea di lettura" (rootMargin <code>-15% 0px -55% 0px</code> sull'IntersectionObserver), il testo dentro lo slot fa cross-fade — il vecchio sale e svanisce, il nuovo sale ed entra. Durata 260 ms. Più lungo si trasformerebbe in animazione celebrativa; più corto sembrerebbe un salto.</p>
-    <p>Il pattern evita un classico inciampo: il "doppio sticky" che si scavalca. Avere un titolo per sezione che diventa sticky a turno crea momenti in cui due titoli sono visibili contemporaneamente, uno che esce e uno che entra. Tenere <em>un solo</em> slot tipografico, e farne ruotare il contenuto, è più semplice e più onesto. Funziona anche meglio con i lettori vocali: l'elemento è marcato <code>aria-hidden="true"</code> perché è un duplicato visivo dei titoli reali sotto.</p>
+    <p>Un solo elemento sticky, non uno per sezione. Quando una nuova sezione attraversa la "linea di lettura" (rootMargin <code>-15% 0px -55% 0px</code> sull'IntersectionObserver), il testo dentro lo slot fa cross-fade — il vecchio sale e svanisce, il nuovo sale ed entra. Durata 280 ms. Più lungo si trasformerebbe in animazione celebrativa; più corto sembrerebbe un salto.</p>
+    <p>Il pattern evita un classico inciampo: il "doppio sticky" che si scavalca. Avere un titolo per sezione che diventa sticky a turno crea momenti in cui due titoli sono visibili contemporaneamente, uno che esce e uno che entra. Tenere <em>un solo</em> slot tipografico, e farne ruotare il contenuto, è più semplice e più onesto. Funziona anche meglio con i lettori vocali: l'elemento è marcato <code>{'aria-hidden="true"'}</code> perché è un duplicato visivo dei titoli reali sotto.</p>
   </div>
 </Demo>
 
@@ -66,7 +67,7 @@ La parallasse è un trucco antico — lo usavano già i cartoni Disney, anni pri
 <Demo title="Parallasse onesto · meno di 20px su tutto lo scroll" tag="05.d">
   <HonestParallax />
   <div slot="note">
-    <p>Tre layer sticky in cima allo scroller, animati con <code>animation-timeline: scroll()</code> sul singolo asse Y. Ampiezze: −18px sul layer "lontano" (luna e stelle), −8px sul medio (creste), −3px sul vicino (sassolini). Niente oltre. Una parallasse che si vede a colpo d'occhio è una parallasse di troppo: l'occhio l'apprezza, lo stomaco no.</p>
+    <p>Tre layer sticky in cima allo scroller, animati con <code>animation-timeline: scroll()</code> sul singolo asse Y. Ampiezze: −3px sul layer "lontano" (luna e stelle), −8px sul medio (creste), −18px sul vicino (sassolini). Niente oltre. Una parallasse che si vede a colpo d'occhio è una parallasse di troppo: l'occhio l'apprezza, lo stomaco no.</p>
     <p>La scelta di rispettare la fisica — più lontano è un layer, più lentamente si muove — non è feticismo: è la chiave per cui la profondità sembra reale invece di "effetto". Su <code>prefers-reduced-motion: reduce</code> non offriamo una versione "soft" con meno ampiezza: spegniamo tutto. Il rispetto del setting è binario; chi ha chiesto meno motion non vuole vedere il trucco in versione attenuata, vuole non vederlo per niente.</p>
   </div>
 </Demo>
@@ -90,7 +91,7 @@ Un articolo lungo che si divide in sezioni vuole un indice — non un menu, non 
 <Demo title="Indice flottante · scroll-spy con marker laterale" tag="05.f">
   <FloatingToc />
   <div slot="note">
-    <p>Cinque sezioni, cinque voci nell'indice. La voce attiva è scelta da un <code>IntersectionObserver</code> che misura la maggior intersezione visibile, con un <code>rootMargin: '-30% 0px -50% 0px'</code> per alzare la "linea di lettura" — l'evidenziazione cambia quando l'occhio è davvero sulla nuova sezione, non quando il suo bordo è entrato per primo. Il marker laterale (l'accento sul bordo sinistro) scivola con una transizione di 220 ms, abbastanza per non perdere il filo, abbastanza poco per non sembrare un trucchetto.</p>
+    <p>Cinque sezioni, cinque voci nell'indice. La voce attiva è scelta da un <code>IntersectionObserver</code> che misura la maggior intersezione visibile, con un <code>{"rootMargin: '-30% 0px -50% 0px'"}</code> per alzare la "linea di lettura" — l'evidenziazione cambia quando l'occhio è davvero sulla nuova sezione, non quando il suo bordo è entrato per primo. Il marker laterale (l'accento sul bordo sinistro) scivola con una transizione di 180 ms, abbastanza per non perdere il filo, abbastanza poco per non sembrare un trucchetto.</p>
     <p>I link funzionano da tastiera: focus visibile, <code>scroll-behavior: smooth</code> per il navigatore vocale, <code>scroll-margin-block-start</code> sulle sezioni perché il titolo non finisca incollato al bordo. Su <code>prefers-reduced-motion</code> lo smooth scroll diventa istantaneo e la transizione del marker sparisce: chi ha chiesto meno motion riceve la stessa informazione, nello stesso posto, senza il tragitto. È lo stesso principio della prima demo: ridurre il motion non significa nascondere lo stato.</p>
   </div>
 </Demo>

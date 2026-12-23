@@ -1,30 +1,44 @@
 # Altrove · robots.txt
-# Strategia 2026: permetti retrieval/search agent (vogliamo essere
-# citati dalle AI search), blocca gli agent di training (non vogliamo
-# essere materia prima senza consenso). Avvertenza realistica:
-# molti bot ignorano robots.txt — questo è un segnale, non un firewall.
+# Strategia: permettere gli agent di ricerca e retrieval (vogliamo
+# essere citati dalle AI search), bloccare gli agent di training (non
+# vogliamo essere materia prima senza consenso).
+# Onestà: è una richiesta, non un firewall. Alcuni bot la ignorano, e
+# i fetch avviati da un utente (ChatGPT-User, Perplexity-User) possono
+# non applicarla.
 
 User-agent: *
 Allow: /
 
-# ─── Bot di training (block) ─────────────────────────────────
-# Crawler che alimentano i dataset di addestramento dei modelli.
+# ─── Training (block) ────────────────────────────────────────
+# Crawler e token che governano l'uso per l'addestramento.
 User-agent: GPTBot
 Disallow: /
 
-User-agent: CCBot
+User-agent: ClaudeBot
 Disallow: /
 
 User-agent: anthropic-ai
 Disallow: /
 
+User-agent: CCBot
+Disallow: /
+
+# Google-Extended copre anche il grounding di Gemini: bloccandolo
+# rinunciamo pure a quello. La Ricerca Google non cambia.
 User-agent: Google-Extended
 Disallow: /
 
-User-agent: Bytespider
+# Applebot-Extended non scansiona: nega solo l'uso per il training.
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: meta-externalagent
 Disallow: /
 
 User-agent: FacebookBot
+Disallow: /
+
+User-agent: Bytespider
 Disallow: /
 
 User-agent: Amazonbot
@@ -36,24 +50,24 @@ Disallow: /
 User-agent: Diffbot
 Disallow: /
 
-# ─── Bot di retrieval / AI search (allow esplicito) ──────────
-# Servono le AI search per "trovare" e citare il sito.
+# ─── Ricerca e retrieval (allow esplicito) ───────────────────
+# Servono alle AI search per trovare e citare il sito.
 User-agent: OAI-SearchBot
 Allow: /
 
 User-agent: ChatGPT-User
 Allow: /
 
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
 User-agent: PerplexityBot
 Allow: /
 
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: Claude-Web
-Allow: /
-
-User-agent: Applebot-Extended
+User-agent: Perplexity-User
 Allow: /
 
 User-agent: Google-CloudVertexBot

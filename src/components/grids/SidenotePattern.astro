@@ -9,10 +9,10 @@
    a caso.
 
    La risposta onesta è subgrid. La colonna principale e la colonna
-   sussidiaria condividono le *righe* della griglia genitore: ogni
-   blocco di testo e la sua nota si appoggiano alla stessa linea
-   orizzontale, senza margini calcolati a mano che si rompono al
-   primo cambio di lunghezza.
+   sussidiaria condividono le *colonne* della griglia genitore: ogni
+   riga mette blocco di testo e nota affiancati e allineati in alto,
+   senza margini calcolati a mano che si rompono al primo cambio di
+   lunghezza.
 
    Accessibilità: la nota è marcata <aside> e resta *dopo* il suo
    paragrafo nell’ordine del DOM, così uno screen reader la legge
@@ -52,7 +52,7 @@ const COPY = {
     rows: [
       {
         body: 'The editorial grid comes from print: a cage that held text, images and captions together across pages without anything wobbling.',
-        note: 'The typographic «cage» defined margins and columns before the content itself.',
+        note: 'The typographic “cage” defined margins and columns before the content itself.',
       },
       {
         body: 'On the web we inherited the cage but not always the discipline: two misaligned margins are enough to make a page look improvised.',
@@ -68,21 +68,27 @@ const COPY = {
 const c = COPY[locale];
 ---
 
-<div class="sidenote">
-  {c.rows.map((row, i) => (
-    <div class="sidenote__row">
-      <p class="sidenote__body">{row.body}</p>
-      <aside class="sidenote__aside">
-        <span class="sidenote__marker tabular" aria-hidden="true">{i + 1}</span>
-        <span class="sidenote__text">{row.note}</span>
-      </aside>
-    </div>
-  ))}
+<div class="sidenote-box">
+  <div class="sidenote">
+    {c.rows.map((row, i) => (
+      <div class="sidenote__row">
+        <p class="sidenote__body">{row.body}</p>
+        <aside class="sidenote__aside">
+          <span class="sidenote__marker tabular" aria-hidden="true">{i + 1}</span>
+          <span class="sidenote__text">{row.note}</span>
+        </aside>
+      </div>
+    ))}
+  </div>
 </div>
 
 <style>
-  .sidenote {
+  .sidenote-box {
+    container-type: inline-size;
     inline-size: min(42rem, 100%);
+  }
+
+  .sidenote {
     display: grid;
     /* Genitore: colonna principale larga, colonna sussidiaria stretta */
     grid-template-columns: minmax(0, 1fr) minmax(0, 13rem);
@@ -128,7 +134,7 @@ const c = COPY[locale];
   /* Su contenitore stretto: una colonna sola. La nota collassa SOTTO
      il suo paragrafo, rientrata e con filetto d’accento — resta
      riconoscibile come nota, non si confonde col corpo. */
-  @media (max-width: 40rem) {
+  @container (max-width: 24rem) {
     .sidenote { grid-template-columns: 1fr; }
     .sidenote__row { grid-template-columns: 1fr; gap: var(--space-2xs); }
     .sidenote__aside {

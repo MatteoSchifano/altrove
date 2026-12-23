@@ -8,8 +8,9 @@
    a chi usa la tastiera, allo screen reader, al touch. L’onestà è
    nella distinzione: nascondiamo la didascalia *visivamente*
    (opacity/transform), MAI dal flusso dell’accessibilità. Resta
-   nel DOM, leggibile dallo screen reader, e riappare anche al
-   :focus-within e su touch (tap che apre, niente hover fantasma).
+   nel DOM, leggibile dallo screen reader, e riappare anche quando
+   arrivi sul pulsante con la tastiera e su touch (tap che apre). Lo
+   stato del pulsante dice sempre quello che si vede.
 
    Niente file: l’immagine è un gradient SVG con aspect-ratio.
    ───────────────────────────────────────────────────────────── */
@@ -132,10 +133,9 @@ const uid = `fch-${locale}`;
     line-height: var(--leading-relaxed);
   }
 
-  /* Tre vie alla stessa trama: hover, focus dentro la figura, e
-     lo stato esplicito data-open per touch/tastiera. */
-  .fch__figure:hover .fch__caption,
-  .fch__figure:focus-within .fch__caption,
+  /* Tre vie alla stessa trama: hover, focus da tastiera e pulsante.
+     Passano tutte dallo stesso stato, data-open: così l’etichetta del
+     pulsante dice sempre quello che si vede. */
   .fch__figure[data-open='true'] .fch__caption {
     opacity: 1;
     transform: translateY(0);
@@ -161,7 +161,7 @@ const uid = `fch-${locale}`;
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
   .fch__toggle:hover { background-color: var(--surface-raised); }
-  .fch__toggle:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .fch__toggle:focus-visible { box-shadow: var(--halo-focus); }
   .fch__toggle svg {
     inline-size: 0.7rem;
     block-size: 0.7rem;
@@ -187,11 +187,37 @@ const uid = `fch-${locale}`;
       const revealText = root.dataset.reveal ?? label.textContent ?? '';
       const hideText = root.dataset.hide ?? revealText;
 
+      const set = (open: boolean) => {
+        figure.dataset.open = String(open);
+        toggle.setAttribute('aria-expanded', String(open));
+        label.textContent = open ? hideText : revealText;
+      };
+      let byFocus = false; // aperta dal solo focus: si richiude al blur
+      let byHover = false; // aperta dal solo mouse: si richiude all’uscita
+
       toggle.addEventListener('click', () => {
         const next = figure.dataset.open !== 'true';
-        figure.dataset.open = String(next);
-        toggle.setAttribute('aria-expanded', String(next));
-        label.textContent = next ? hideText : revealText;
+        set(next);
+        byFocus = false;
+        byHover = false;
+      });
+      toggle.addEventListener('focus', () => {
+        if (!toggle.matches(':focus-visible') || figure.dataset.open === 'true') return;
+        set(true);
+        byFocus = true;
+      });
+      toggle.addEventListener('blur', () => {
+        if (byFocus) set(false);
+        byFocus = false;
+      });
+      figure.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse' || figure.dataset.open === 'true') return;
+        set(true);
+        byHover = true;
+      });
+      figure.addEventListener('pointerleave', () => {
+        if (byHover) set(false);
+        byHover = false;
       });
     });
   }

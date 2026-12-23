@@ -148,7 +148,7 @@ const c = COPY[locale];
   .sbl__close:active,
   .sbl__reopen:active { transform: scale(0.97); }
   .sbl__close:focus-visible,
-  .sbl__reopen:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .sbl__reopen:focus-visible { box-shadow: var(--halo-focus); }
 
   .sbl__gone {
     display: flex;
@@ -249,7 +249,7 @@ const c = COPY[locale];
   }
   .sbl__save:hover { opacity: 0.92; }
   .sbl__save:active { transform: scale(0.97); }
-  .sbl__save:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .sbl__save:focus-visible { box-shadow: var(--halo-focus); }
 
   /* secondaria, neutra */
   .sbl__cancel {
@@ -259,7 +259,7 @@ const c = COPY[locale];
   }
   .sbl__cancel:hover { border-color: var(--border-strong); }
   .sbl__cancel:active { transform: scale(0.97); }
-  .sbl__cancel:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .sbl__cancel:focus-visible { box-shadow: var(--halo-focus); }
 
   /* terziaria, distruttiva, defilata: solo testo, tono di pericolo */
   .sbl__discard {
@@ -270,7 +270,7 @@ const c = COPY[locale];
   }
   .sbl__discard:hover { text-decoration: underline; }
   .sbl__discard:active { transform: scale(0.97); }
-  .sbl__discard:focus-visible { outline: none; box-shadow: var(--halo-focus); border-radius: var(--radius-sm); }
+  .sbl__discard:focus-visible { box-shadow: var(--halo-focus); border-radius: var(--radius-sm); }
 
   @media (prefers-reduced-motion: reduce) {
     .sbl__dialog[open] .sbl__panel,
@@ -309,13 +309,15 @@ const c = COPY[locale];
         },
       }[lang];
 
-      const closeDialog = () => {
-        if (!dialog.open) return;
+      // `then` corre dopo close(): prima il browser ridà il focus a chi ha aperto il dialog.
+      const closeDialog = (then?: () => void) => {
+        if (!dialog.open || dialog.dataset.closing) return;
         dialog.dataset.closing = 'true';
         const onEnd = () => {
           dialog.removeEventListener('animationend', onEnd);
           dialog.close();
           delete dialog.dataset.closing;
+          then?.();
         };
         dialog.addEventListener('animationend', onEnd);
         setTimeout(() => { if (dialog.dataset.closing) onEnd(); }, 220);
@@ -332,16 +334,14 @@ const c = COPY[locale];
       closeBtn.addEventListener('click', () => dialog.showModal());
 
       saveBtn.addEventListener('click', () => {
-        closeDialog();
-        leave(T.savedAndLeft);
+        closeDialog(() => leave(T.savedAndLeft));
       });
       cancelBtn.addEventListener('click', () => {
         live.textContent = T.canceled;
         closeDialog();
       });
       discardBtn.addEventListener('click', () => {
-        closeDialog();
-        leave(T.discarded);
+        closeDialog(() => leave(T.discarded));
       });
 
       dialog.addEventListener('cancel', (e) => {

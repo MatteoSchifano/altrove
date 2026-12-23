@@ -23,15 +23,34 @@
    <legend> visivamente sussidiaria ma presente per gli screen
    reader: "Indirizzo di spedizione" precede ogni campo.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    legend: 'Indirizzo di spedizione',
+    first: 'Nome', last: 'Cognome', street: 'Via e numero', city: 'Città',
+    zip: 'CAP', email: 'Email', tel: 'Telefono',
+  },
+  en: {
+    legend: 'Shipping address',
+    first: 'First name', last: 'Last name', street: 'Street and number', city: 'City',
+    zip: 'Postal code', email: 'Email', tel: 'Phone',
+  },
+} as const;
+const c = COPY[locale];
 ---
 
 <form class="af" autocomplete="on">
   <fieldset class="af__set">
-    <legend class="af__legend">Indirizzo di spedizione</legend>
+    <legend class="af__legend">{c.legend}</legend>
 
     <div class="af__grid">
       <div class="af__field af__field--half">
-        <label class="af__label" for="af-first">Nome</label>
+        <label class="af__label" for="af-first">{c.first}</label>
         <input
           id="af-first"
           class="af__input"
@@ -43,7 +62,7 @@
       </div>
 
       <div class="af__field af__field--half">
-        <label class="af__label" for="af-last">Cognome</label>
+        <label class="af__label" for="af-last">{c.last}</label>
         <input
           id="af-last"
           class="af__input"
@@ -55,7 +74,7 @@
       </div>
 
       <div class="af__field af__field--full">
-        <label class="af__label" for="af-street">Via e numero</label>
+        <label class="af__label" for="af-street">{c.street}</label>
         <input
           id="af-street"
           class="af__input"
@@ -67,7 +86,7 @@
       </div>
 
       <div class="af__field af__field--two-thirds">
-        <label class="af__label" for="af-city">Città</label>
+        <label class="af__label" for="af-city">{c.city}</label>
         <input
           id="af-city"
           class="af__input"
@@ -79,7 +98,7 @@
       </div>
 
       <div class="af__field af__field--third">
-        <label class="af__label" for="af-zip">CAP</label>
+        <label class="af__label" for="af-zip">{c.zip}</label>
         <input
           id="af-zip"
           class="af__input tabular"
@@ -93,7 +112,7 @@
       </div>
 
       <div class="af__field af__field--half">
-        <label class="af__label" for="af-email">Email</label>
+        <label class="af__label" for="af-email">{c.email}</label>
         <input
           id="af-email"
           class="af__input"
@@ -105,7 +124,7 @@
       </div>
 
       <div class="af__field af__field--half">
-        <label class="af__label" for="af-tel">Telefono</label>
+        <label class="af__label" for="af-tel">{c.tel}</label>
         <input
           id="af-tel"
           class="af__input tabular"
@@ -131,6 +150,8 @@
     padding: var(--space-md) var(--space-md) var(--space-lg);
     background-color: var(--surface-raised);
     margin: 0;
+    /* i fieldset hanno min-inline-size: min-content di default */
+    min-inline-size: 0;
   }
 
   .af__legend {
@@ -155,11 +176,7 @@
   .af__field--two-thirds { grid-column: span 4; }
   .af__field--full       { grid-column: span 6; }
 
-  @container (max-width: 28rem) {
-    .af__field { grid-column: span 6; }
-  }
-
-  /* fallback senza container */
+  /* Sui telefoni un campo per riga */
   @media (max-width: 480px) {
     .af__grid > .af__field { grid-column: span 6; }
   }
@@ -189,7 +206,6 @@
   .af__input:hover { border-color: var(--border-strong); }
 
   .af__input:focus-visible {
-    outline: none;
     border-color: var(--accent);
     box-shadow: var(--halo-focus);
   }

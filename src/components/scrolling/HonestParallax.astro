@@ -3,8 +3,9 @@
    HonestParallax — la profondità che non dà nausea.
 
    Tre layer dietro al testo, ognuno si muove più lento del
-   contenuto. Movimento *molto* contenuto: ±18px sul layer più
-   profondo, ±8px su quello intermedio, ±3px su quello vicino.
+   contenuto. Movimento *molto* contenuto: 3px sul layer più
+   lontano, 8px su quello intermedio, 18px su quello vicino.
+   Più un layer è lontano, meno si muove.
    Mai oltre — la quantità è la differenza fra "atmosfera" e
    "carosello da fiera".
 
@@ -15,10 +16,43 @@
    Niente compromessi: chi chiede meno motion non vuole vedere
    un trucchetto in versione "soft".
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    scroller: 'Pagina con effetto parallasse',
+    kicker: 'Capitolo zero',
+    title: 'Il fondale si muove appena',
+    hero: 'Tre layer dietro a queste parole. Scorri e nota: la luna in cima si sposta di pochi pixel, le creste a metà altezza un po’ di più, i sassolini in basso più di tutti.',
+    body: [
+      'La parallasse onesta non si vede a colpo d’occhio. Si vede quando la togli: la pagina sembra piatta, mentre prima sembrava semplicemente «buona». Quello scarto sottile è il regalo del trucco.',
+      'La regola dei millimetri vale anche qui: meno di 20 px di traslazione su tutto il viaggio dello scroll. Oltre, lo stomaco se ne accorge prima dell’occhio.',
+      'Le tre quote di profondità sono coerenti: più un layer è «lontano», più lentamente si muove. È la fisica: la luna è più stabile delle nuvole, le nuvole sono più stabili degli alberi.',
+    ],
+    outro: 'Hai chiesto meno motion? Tutta la parallasse è spenta — niente trucchetti morbidi, niente versione «soft». Il rispetto è binario.',
+  },
+  en: {
+    scroller: 'Page with a parallax effect',
+    kicker: 'Chapter zero',
+    title: 'The backdrop barely moves',
+    hero: 'Three layers behind these words. Scroll and notice: the moon at the top shifts by a few pixels, the ridges halfway down a little more, the pebbles at the bottom the most.',
+    body: [
+      'Honest parallax isn’t visible at a glance. You see it when you take it away: the page looks flat, where before it simply looked “good”. That thin gap is what the trick gives you.',
+      'The rule of millimetres applies here too: less than 20 px of translation over the whole journey of the scroll. Beyond that, the stomach notices before the eye does.',
+      'The three depths are coherent: the “farther” a layer is, the more slowly it moves. It’s physics: the moon is steadier than the clouds, the clouds are steadier than the trees.',
+    ],
+    outro: 'Did you ask for less motion? All the parallax is off — no gentle tricks, no “soft” version. Respect is binary.',
+  },
+} as const;
+const c = COPY[locale];
 ---
 
 <div class="hp">
-  <div class="hp__scroller" data-scroller tabindex="0" aria-label="Pagina con effetto parallasse">
+  <div class="hp__scroller" data-scroller tabindex="0" role="region" aria-label={c.scroller}>
     <div class="hp__scene" data-scene>
       <div class="hp__layer hp__layer--far" data-layer="far" aria-hidden="true">
         <span class="hp__chip hp__chip--moon"></span>
@@ -37,19 +71,17 @@
 
       <div class="hp__content">
         <header class="hp__hero">
-          <span class="hp__kicker tabular">Capitolo zero</span>
-          <h3>Il fondale si muove appena</h3>
-          <p>Tre layer dietro a queste parole. Scorri e nota: la luna in cima si sposta di pochi pixel, le creste a metà altezza un po' di più, i sassolini in basso quasi quanto il testo.</p>
+          <span class="hp__kicker tabular">{c.kicker}</span>
+          <h3>{c.title}</h3>
+          <p>{c.hero}</p>
         </header>
 
         <section class="hp__body">
-          <p>La parallasse onesta non si vede a colpo d'occhio. Si vede quando la togli: la pagina sembra piatta, mentre prima sembrava semplicemente "buona". Quello scarto sottile è il regalo del trucco.</p>
-          <p>La regola dei millimetri vale anche qui: meno di 20 px di translazione su tutto il viaggio dello scroll. Oltre, la stomaco se ne accorge prima dell'occhio.</p>
-          <p>Le tre quote di profondità sono coerenti: più un layer è "lontano", più lentamente si muove. È la fisica: la luna è più stabile delle nuvole, le nuvole sono più stabili degli alberi.</p>
+          {c.body.map((text) => <p>{text}</p>)}
         </section>
 
         <footer class="hp__outro">
-          <p>Hai chiesto meno motion? Tutta la parallasse è spenta — niente trucchetti morbidi, niente versione "soft". Il rispetto è binario.</p>
+          <p>{c.outro}</p>
         </footer>
       </div>
     </div>
@@ -70,7 +102,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  .hp__scroller:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  .hp__scroller:focus-visible { outline-offset: -2px; }
 
   .hp__scene {
     position: relative;
@@ -152,9 +184,9 @@
     .hp__layer--far  { animation: hp-far  linear forwards; animation-timeline: --hp-scroll; }
     .hp__layer--mid  { animation: hp-mid  linear forwards; animation-timeline: --hp-scroll; }
     .hp__layer--near { animation: hp-near linear forwards; animation-timeline: --hp-scroll; }
-    @keyframes hp-far  { to { transform: translateY(-18px); } }
+    @keyframes hp-far  { to { transform: translateY(-3px); } }
     @keyframes hp-mid  { to { transform: translateY(-8px); } }
-    @keyframes hp-near { to { transform: translateY(-3px); } }
+    @keyframes hp-near { to { transform: translateY(-18px); } }
   }
 
   /* Contenuto in primo piano */
@@ -222,9 +254,9 @@
       const update = () => {
         const max = scroller.scrollHeight - scroller.clientHeight;
         const ratio = max <= 0 ? 0 : Math.min(1, Math.max(0, scroller.scrollTop / max));
-        if (layers.far)  layers.far.style.transform  = `translateY(${(-18 * ratio).toFixed(2)}px)`;
-        if (layers.mid)  layers.mid.style.transform  = `translateY(${(-8  * ratio).toFixed(2)}px)`;
-        if (layers.near) layers.near.style.transform = `translateY(${(-3  * ratio).toFixed(2)}px)`;
+        if (layers.far)  layers.far.style.transform  = `translateY(${(-3 * ratio).toFixed(2)}px)`;
+        if (layers.mid)  layers.mid.style.transform  = `translateY(${(-8 * ratio).toFixed(2)}px)`;
+        if (layers.near) layers.near.style.transform = `translateY(${(-18 * ratio).toFixed(2)}px)`;
       };
 
       scroller.addEventListener('scroll', update, { passive: true });

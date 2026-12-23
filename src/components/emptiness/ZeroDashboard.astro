@@ -14,30 +14,81 @@
    che fa stagger. Niente Apple Watch ring oltre 100% — anche
    gli esempi dicono la verità.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    title: 'Riepilogo · maggio',
+    preview: 'Anteprima con dati',
+    visitors: 'Visitatori unici',
+    connect: 'Connetti una sorgente',
+    reads: 'Letture per giorno',
+    csv: 'Importa CSV',
+    activity: 'Attività recenti',
+    manual: 'Aggiungi manualmente',
+    goals: 'Obiettivi settimanali',
+    goal: 'Definisci un obiettivo',
+    js: {
+      number: 'it-IT',
+      note: 'È una demo: per vedere i widget pieni usa “Anteprima con dati”.',
+      items: [
+        { title: 'Anna ha aperto “L’arte dell’attesa”', meta: '14:02' },
+        { title: 'Aggiunto un segnalibro', meta: '13:48' },
+        { title: 'Pubblicato “La voce del vuoto”', meta: '11:25' },
+      ],
+    },
+  },
+  en: {
+    title: 'Summary · May',
+    preview: 'Preview with sample data',
+    visitors: 'Unique visitors',
+    connect: 'Connect a source',
+    reads: 'Reads per day',
+    csv: 'Import CSV',
+    activity: 'Recent activity',
+    manual: 'Add manually',
+    goals: 'Weekly goals',
+    goal: 'Set a goal',
+    js: {
+      number: 'en-US',
+      note: 'This is a demo: use “Preview with sample data” to see the widgets filled.',
+      items: [
+        { title: 'Anna opened “The art of waiting”', meta: '14:02' },
+        { title: 'Bookmark added', meta: '13:48' },
+        { title: 'Published “The voice of emptiness”', meta: '11:25' },
+      ],
+    },
+  },
+} as const;
+const c = COPY[locale];
 ---
 
-<div class="zdash" data-state="empty">
+<div class="zdash" data-state="empty" data-copy={JSON.stringify(c.js)}>
   <header class="zdash__head">
-    <h4 class="zdash__title">Riepilogo · maggio</h4>
+    <h4 class="zdash__title">{c.title}</h4>
     <button class="zdash__toggle" type="button" aria-pressed="false">
       <span class="zdash__toggle-dot" aria-hidden="true"></span>
-      <span class="zdash__toggle-label">Anteprima con dati</span>
+      <span class="zdash__toggle-label">{c.preview}</span>
     </button>
   </header>
 
   <div class="zdash__grid">
     {/* Widget 1: numero singolo */}
     <article class="zdash__w">
-      <p class="zdash__w-label">Visitatori unici</p>
+      <p class="zdash__w-label">{c.visitors}</p>
       <p class="zdash__w-value tabular" data-counter data-to="1284">—</p>
       <p class="zdash__w-empty-action">
-        <button class="zdash__act" type="button">Connetti una sorgente</button>
+        <button class="zdash__act" type="button">{c.connect}</button>
       </p>
     </article>
 
     {/* Widget 2: grafico finto */}
     <article class="zdash__w">
-      <p class="zdash__w-label">Letture per giorno</p>
+      <p class="zdash__w-label">{c.reads}</p>
       <svg class="zdash__chart" viewBox="0 0 120 50" aria-hidden="true">
         <polyline
           class="zdash__chart-line"
@@ -53,26 +104,26 @@
         />
       </svg>
       <p class="zdash__w-empty-action">
-        <button class="zdash__act" type="button">Importa CSV</button>
+        <button class="zdash__act" type="button">{c.csv}</button>
       </p>
     </article>
 
     {/* Widget 3: lista */}
     <article class="zdash__w">
-      <p class="zdash__w-label">Attività recenti</p>
+      <p class="zdash__w-label">{c.activity}</p>
       <ul class="zdash__list" role="list">
         <li class="zdash__list-row" data-row="empty"><span class="zdash__list-ph"></span><span class="zdash__list-ph zdash__list-ph--short"></span></li>
         <li class="zdash__list-row" data-row="empty"><span class="zdash__list-ph"></span><span class="zdash__list-ph zdash__list-ph--short"></span></li>
         <li class="zdash__list-row" data-row="empty"><span class="zdash__list-ph"></span><span class="zdash__list-ph zdash__list-ph--short"></span></li>
       </ul>
       <p class="zdash__w-empty-action">
-        <button class="zdash__act" type="button">Aggiungi manualmente</button>
+        <button class="zdash__act" type="button">{c.manual}</button>
       </p>
     </article>
 
     {/* Widget 4: anelli di progresso */}
     <article class="zdash__w">
-      <p class="zdash__w-label">Obiettivi settimanali</p>
+      <p class="zdash__w-label">{c.goals}</p>
       <div class="zdash__rings" aria-hidden="true">
         <svg class="zdash__ring" viewBox="0 0 36 36">
           <circle cx="18" cy="18" r="15" class="zdash__ring-track"/>
@@ -88,10 +139,12 @@
         </svg>
       </div>
       <p class="zdash__w-empty-action">
-        <button class="zdash__act" type="button">Definisci un obiettivo</button>
+        <button class="zdash__act" type="button">{c.goal}</button>
       </p>
     </article>
   </div>
+
+  <div class="zdash__note" role="status"></div>
 </div>
 
 <style>
@@ -111,6 +164,7 @@
     margin-block-end: var(--space-sm);
     padding-block-end: var(--space-sm);
     border-block-end: 1px solid var(--border);
+    flex-wrap: wrap;
     gap: var(--space-sm);
   }
 
@@ -140,7 +194,7 @@
       color var(--dur-fast) var(--ease-out-soft);
   }
   .zdash__toggle:hover { background-color: var(--surface-sunken); }
-  .zdash__toggle:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .zdash__toggle:focus-visible { box-shadow: var(--halo-focus); }
 
   .zdash__toggle-dot {
     inline-size: 0.5rem;
@@ -215,7 +269,7 @@
       border-color var(--dur-fast) var(--ease-out-soft);
   }
   .zdash__act:hover { color: var(--ink); border-color: var(--ink-muted); }
-  .zdash__act:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .zdash__act:focus-visible { box-shadow: var(--halo-focus); }
 
   /* Chart */
   .zdash__chart {
@@ -237,7 +291,7 @@
     flex-direction: column;
     gap: 0.35rem;
   }
-  .zdash__list-row {
+  .zdash :global(.zdash__list-row) {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -251,6 +305,24 @@
   }
   .zdash__list-ph--short { inline-size: 25%; }
   .zdash[data-state='filled'] .zdash__list-row[data-row='empty'] { display: none; }
+
+  /* Righe create in JS: servono selettori :global */
+  .zdash :global(.zdash__list-row[data-row='filled']) {
+    animation: zdash-in var(--dur-normal) var(--ease-out-soft) backwards;
+    animation-delay: calc(80ms + var(--i, 0) * 90ms);
+  }
+  .zdash :global(.zdash__list-title) { color: var(--ink); font-size: var(--text-xs); }
+  .zdash :global(.zdash__list-meta) { color: var(--ink-subtle); font-size: var(--text-2xs); }
+  @keyframes zdash-in {
+    from { opacity: 0; transform: translateY(4px); }
+  }
+
+  .zdash__note {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: var(--text-xs);
+  }
+  .zdash__note:not(:empty) { margin-block-start: var(--space-sm); }
 
   /* Rings */
   .zdash__rings {
@@ -282,6 +354,7 @@
   @media (prefers-reduced-motion: reduce) {
     .zdash__chart-line,
     .zdash__ring-fill { transition: none; }
+    .zdash :global(.zdash__list-row[data-row='filled']) { animation: none; }
   }
 </style>
 
@@ -295,36 +368,43 @@
       const valueEls = el.querySelectorAll<HTMLElement>('[data-counter]');
       const ringEls = el.querySelectorAll<SVGCircleElement>('[data-ring-fill]');
       const chartLine = el.querySelector<SVGPolylineElement>('.zdash__chart-line')!;
-      const listRows = el.querySelectorAll<HTMLElement>('.zdash__list-row');
+      const list = el.querySelector<HTMLElement>('.zdash__list')!;
+      const note = el.querySelector<HTMLElement>('.zdash__note')!;
+      const copy = JSON.parse(el.dataset.copy!);
 
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const frames = new Set<number>();
+      const stopCounters = () => {
+        frames.forEach((id) => cancelAnimationFrame(id));
+        frames.clear();
+      };
+      document.addEventListener('astro:before-swap', stopCounters, { once: true });
+
+      const format = (n: number) => n.toLocaleString(copy.number);
 
       const animateNumber = (node: HTMLElement, to: number, ms: number) => {
-        if (reduce) {
-          node.textContent = String(to);
+        if (reduce.matches) {
+          node.textContent = format(to);
           return;
         }
         const start = performance.now();
         const tick = (now: number) => {
-          const t = Math.min(1, (now - start) / ms);
+          const t = Math.max(0, Math.min(1, (now - start) / ms));
           // Ease-out cubic
           const e = 1 - Math.pow(1 - t, 3);
-          node.textContent = Math.round(to * e).toLocaleString('it-IT');
-          if (t < 1) requestAnimationFrame(tick);
+          node.textContent = format(Math.round(to * e));
+          if (t < 1) frames.add(requestAnimationFrame(tick));
         };
-        requestAnimationFrame(tick);
+        frames.add(requestAnimationFrame(tick));
       };
 
-      const sampleItems = [
-        { title: 'Anna ha aperto "L\'arte dell\'attesa"', meta: '14:02' },
-        { title: 'Aggiunto un segnalibro', meta: '13:48' },
-        { title: 'Pubblicato "La voce del vuoto"', meta: '11:25' },
-      ];
+      const clearRows = () =>
+        list.querySelectorAll('[data-row="filled"]').forEach((n) => n.remove());
 
       const fill = () => {
         el.dataset.state = 'filled';
         toggle.setAttribute('aria-pressed', 'true');
-        toggle.querySelector('.zdash__toggle-label')!.textContent = 'Torna a vuoto';
+        note.textContent = '';
 
         // Numeri
         valueEls.forEach((node) => {
@@ -343,32 +423,26 @@
         if (fullPoints) chartLine.setAttribute('points', fullPoints);
 
         // Lista — popola i tre row
-        const list = el.querySelector<HTMLElement>('.zdash__list')!;
-        // Rimuovi eventuali filled precedenti
-        list.querySelectorAll('[data-row="filled"]').forEach((n) => n.remove());
-        sampleItems.forEach((item, i) => {
+        clearRows();
+        copy.items.forEach((item: { title: string; meta: string }, i: number) => {
           const li = document.createElement('li');
           li.className = 'zdash__list-row';
           li.dataset.row = 'filled';
-          li.style.opacity = '0';
-          li.style.transform = 'translateY(4px)';
-          li.style.transition = 'opacity var(--dur-normal) var(--ease-out-soft), transform var(--dur-normal) var(--ease-out-soft)';
-          li.innerHTML = `<span style="color: var(--ink); font-size: var(--text-xs);">${item.title}</span><span class="tabular" style="color: var(--ink-subtle); font-size: var(--text-2xs);">${item.meta}</span>`;
+          li.style.setProperty('--i', String(i));
+          li.innerHTML = `<span class="zdash__list-title">${item.title}</span><span class="zdash__list-meta tabular">${item.meta}</span>`;
           list.appendChild(li);
-          setTimeout(() => { li.style.opacity = '1'; li.style.transform = 'translateY(0)'; }, 80 + i * 90);
         });
       };
 
       const empty = () => {
+        stopCounters();
         el.dataset.state = 'empty';
         toggle.setAttribute('aria-pressed', 'false');
-        toggle.querySelector('.zdash__toggle-label')!.textContent = 'Anteprima con dati';
         valueEls.forEach((node) => { node.textContent = '—'; });
         ringEls.forEach((ring) => ring.style.setProperty('--p', '0'));
         const emptyPoints = chartLine.dataset.emptyPoints;
         if (emptyPoints) chartLine.setAttribute('points', emptyPoints);
-        const list = el.querySelector<HTMLElement>('.zdash__list')!;
-        list.querySelectorAll('[data-row="filled"]').forEach((n) => n.remove());
+        clearRows();
       };
 
       toggle.addEventListener('click', () => {
@@ -376,8 +450,10 @@
         else fill();
       });
 
-      // unused listRows reference — silence TS
-      void listRows;
+      // Le micro-azioni non collegano nulla: lo dicono
+      el.querySelectorAll<HTMLButtonElement>('.zdash__act').forEach((act) => {
+        act.addEventListener('click', () => { note.textContent = copy.note; });
+      });
     });
   }
 

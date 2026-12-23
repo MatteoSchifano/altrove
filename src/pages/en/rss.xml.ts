@@ -4,7 +4,7 @@
 
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
-import { getReleasedChapters } from '../../lib/chapters';
+import { getReleasedChapters, releaseEpoch } from '../../lib/chapters';
 import { t, localizedPath } from '../../lib/i18n';
 
 export async function GET(context: APIContext) {
@@ -18,10 +18,12 @@ export async function GET(context: APIContext) {
     site: context.site!,
     items: chapters.map((c) => {
       const slug = c.id.startsWith('en/') ? c.id.slice(3) : c.id;
+      const releaseAt = releaseEpoch(c.data.releaseDate);
       return {
         title: `${t('chapter.chapter', 'en')} ${c.data.number} · ${c.data.title}`,
         description: c.data.excerpt,
-        link: localizedPath(`/chapters/${slug}`, 'en'),
+        link: localizedPath(`/chapters/${slug}/`, 'en'),
+        pubDate: releaseAt === null ? undefined : new Date(releaseAt),
         categories: c.data.tags,
       };
     }),

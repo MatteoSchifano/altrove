@@ -28,66 +28,33 @@
    traslazione minima; le durate-token vanno a 1ms e resta lo stato.
    ───────────────────────────────────────────────────────────── */
 
+import { listChapters } from './chapterData';
+
 interface Props {
   locale?: 'it' | 'en';
 }
 const { locale = 'it' } = Astro.props;
 
-type Mini = { number: string; eyebrow: string; title: string; lede: string; href: string };
-
 const COPY = {
-  it: {
-    aria: (n: string, t: string) => `Apri il capitolo ${n}: ${t}`,
-    items: [
-      {
-        number: '09',
-        eyebrow: 'Componenti',
-        title: 'Anatomia di un toggle',
-        lede: 'Un bottone si preme e torna. Uno switch si impegna in una posizione e ci resta.',
-        href: '#',
-      },
-      {
-        number: '19',
-        eyebrow: 'Editoriale',
-        title: 'L’indice del libro',
-        lede: 'Un sito che parla di sé, come si orienta al suo interno?',
-        href: '#',
-      },
-    ] as Mini[],
-  },
-  en: {
-    aria: (n: string, t: string) => `Open chapter ${n}: ${t}`,
-    items: [
-      {
-        number: '09',
-        eyebrow: 'Components',
-        title: 'The anatomy of a toggle',
-        lede: 'A button is pressed and springs back. A switch commits to a position and stays.',
-        href: '#',
-      },
-      {
-        number: '19',
-        eyebrow: 'Editorial',
-        title: 'The book’s index',
-        lede: 'A site that talks about itself — how does it find its way around inside?',
-        href: '#',
-      },
-    ] as Mini[],
-  },
+  it: { aria: (n: string, t: string) => `Apri il capitolo ${n}: ${t}` },
+  en: { aria: (n: string, t: string) => `Open chapter ${n}: ${t}` },
 } as const;
 const c = COPY[locale];
+
+// Due capitoli veri: titolo, occhiello (primo tag) e lede sono i loro.
+const items = (await listChapters(locale)).filter((ch) => ['09', '20'].includes(ch.number));
 ---
 
 <div class="mini">
-  {c.items.map((item) => (
+  {items.map((item) => (
     <a class="mini__card" href={item.href} aria-label={c.aria(item.number, item.title)}>
       <span class="mini__page" aria-hidden="true">
         <span class="mini__meta">
           <span class="mini__num tabular">{item.number}</span>
-          <span class="mini__eyebrow">{item.eyebrow}</span>
+          <span class="mini__eyebrow">{item.tags[0]}</span>
         </span>
         <span class="mini__title">{item.title}</span>
-        <span class="mini__lede">{item.lede}</span>
+        <span class="mini__lede">{item.excerpt}</span>
         <span class="mini__rules">
           <span class="mini__rule"></span>
           <span class="mini__rule"></span>
@@ -123,7 +90,6 @@ const c = COPY[locale];
     border-color: var(--border-strong);
   }
   .mini__card:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
     border-color: var(--accent);
   }

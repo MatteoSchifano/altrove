@@ -19,8 +19,8 @@
      appunto di lavoro: l'interfaccia non la mostra.
    ───────────────────────────────────────────────────────────── */
 
-import { localizedPath, type Locale } from './i18n';
-import { getChapters, releaseEpoch, buildNow } from './chapters';
+import type { Locale } from './i18n';
+import { chapterLink, chapterSlug, getChapters, type ChapterLink } from './chapters';
 import { resolveReadingTime } from './readingTime';
 
 export type Phase = 'A' | 'B' | 'C' | 'D';
@@ -54,7 +54,7 @@ export const ROADMAP: readonly RoadmapEntry[] = [
     translationKey: 'chapter-01',
     phase: 'A',
     status: 'published',
-    title: { it: 'Anatomia di un bottone', en: 'The anatomy of a button' },
+    title: { it: 'Anatomia di un bottone', en: 'Anatomy of a button' },
     question: {
       it: 'Cosa rende affidabile il gesto più elementare dell’interfaccia?',
       en: 'What makes the most elementary gesture of the interface trustworthy?',
@@ -109,7 +109,7 @@ export const ROADMAP: readonly RoadmapEntry[] = [
     translationKey: 'chapter-06',
     phase: 'A',
     status: 'published',
-    title: { it: 'Numeri che hanno peso', en: 'Numbers that weigh' },
+    title: { it: 'Numeri che hanno peso', en: 'Numbers that have weight' },
     question: {
       it: 'Quando una cifra è informazione e quando è rumore?',
       en: 'When is a digit information, and when is it noise?',
@@ -120,7 +120,7 @@ export const ROADMAP: readonly RoadmapEntry[] = [
     translationKey: 'chapter-07',
     phase: 'A',
     status: 'published',
-    title: { it: 'Anatomia di un input', en: 'The anatomy of an input' },
+    title: { it: 'Anatomia di un input', en: 'Anatomy of an input' },
     question: {
       it: 'Come ascolta un campo, mentre l’utente scrive?',
       en: 'How does a field listen, while the user writes?',
@@ -304,7 +304,7 @@ export const ROADMAP: readonly RoadmapEntry[] = [
     translationKey: 'chapter-22',
     phase: 'D',
     status: 'published',
-    title: { it: 'La ricerca tipo-as-you-go', en: 'Type-as-you-go search' },
+    title: { it: 'La ricerca as-you-type', en: 'Type-as-you-go search' },
     question: {
       it: 'Cosa succede tra ogni tasto premuto?',
       en: 'What happens between each keystroke?',
@@ -363,22 +363,18 @@ export const ROADMAP: readonly RoadmapEntry[] = [
 
 /* ═══════════ Il libro ═══════════ */
 
-export interface BookEntry {
-  number: string;
+/** Un capitolo nel libro: il link col suo cancello di rilascio
+    (`releaseAt`, `locked`: lo sblocca releaseGate.ts al suo venerdì)
+    più ciò che serve a presentarlo. */
+export interface BookEntry extends ChapterLink {
   slug: string;
-  href: string;
-  title: string;
   /** Domanda guida: più corta e più precisa dell'excerpt. */
   question: string;
   phase: Phase;
   date?: string;
+  /** La stessa data in ISO, per <time datetime>. */
+  releaseDate?: string;
   readMinutes: number;
-  /** Istante di rilascio (epoch ms, 09:00 Europe/Rome). Null = sempre
-      disponibile. */
-  releaseAt: number | null;
-  /** Non ancora uscito al momento del build. Lo sblocca il frontend al
-      suo venerdì (vedi releaseGate.ts). In DEV nulla è bloccato. */
-  locked: boolean;
 }
 
 /**
@@ -388,7 +384,6 @@ export interface BookEntry {
  * la navigazione a fine capitolo.
  */
 export async function getBook(locale: Locale): Promise<BookEntry[]> {
-  const now = buildNow();
   const byKey = new Map(ROADMAP.map((r) => [r.translationKey, r]));
   const chapters = await getChapters((data) => data.lang === locale);
 
@@ -398,19 +393,14 @@ export async function getBook(locale: Locale): Promise<BookEntry[]> {
       if (!plan) {
         throw new Error(`${c.id}: "${c.data.translationKey}" non è in ROADMAP`);
       }
-      const slug = c.id.startsWith(`${locale}/`) ? c.id.slice(locale.length + 1) : c.id;
-      const releaseAt = releaseEpoch(c.data.releaseDate);
       return {
-        number: c.data.number,
-        slug,
-        href: localizedPath(`/chapters/${slug}`, locale),
-        title: c.data.title,
+        ...chapterLink(c),
+        slug: chapterSlug(c),
         question: plan.question[locale],
         phase: plan.phase,
         date: c.data.date,
+        releaseDate: c.data.releaseDate,
         readMinutes: resolveReadingTime(c.body, c.data.readMinutes),
-        releaseAt,
-        locked: !import.meta.env.DEV && releaseAt !== null && releaseAt > now,
       };
     })
     .sort((a, b) => Number(a.number) - Number(b.number));

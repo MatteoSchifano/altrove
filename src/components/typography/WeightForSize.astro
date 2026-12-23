@@ -103,7 +103,11 @@ const c = COPY[locale];
 
   .wfs__check:checked + .wfs__track { background-color: var(--accent); }
   .wfs__check:checked + .wfs__track .wfs__thumb { transform: translateX(0.95rem); }
-  .wfs__check:focus-visible + .wfs__track { box-shadow: var(--halo-focus); }
+  .wfs__check:focus-visible + .wfs__track {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+    box-shadow: var(--halo-focus);
+  }
 
   /* ── stage ── */
   .wfs__stage {

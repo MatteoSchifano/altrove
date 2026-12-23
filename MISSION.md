@@ -47,7 +47,7 @@ Le Demo sono componenti reali, costruiti con cura. Non screenshot, non mockup: c
 |---|--------|------|
 | 01 | Anatomia di un bottone | Il gesto più elementare dell'UI |
 | 02 | L'arte dell'attesa | Loading, skeleton, optimistic UI |
-| 03–26 | *(la mappa lunga)* | vedi [`CAPITOLI.md`](./CAPITOLI.md) |
+| 03–26 | *(tutti pubblicati)* | vedi [`CAPITOLI.md`](./CAPITOLI.md) |
 
 I capitoli crescono lentamente. Un capitolo completo vale più di tre capitoli a metà.
 
@@ -76,7 +76,7 @@ Quattro preset (subtle / gentle / snappy / expressive), usati con coerenza. Nien
 
 | Tecnologia | Perché |
 |------------|--------|
-| **Astro 6** | Content Collections mappano i capitoli, View Transitions API per le animazioni di navigazione, Islands per le interazioni complesse |
+| **Astro 6** | Content Collections mappano i capitoli, View Transitions API per le animazioni di navigazione, script nativi per le interazioni complesse |
 | **CSS nativo** | `@layer`, OKLCH, `light-dark()`, `clamp()`, container queries — la palestra che cerco |
 | **Motion** (motion.dev) | Spring physics, gesture, vanilla JS — niente overhead di framework |
 | **Epilogue Variable** | Sans variabile (100–900) per testo e titoli — geometrico ma caldo |

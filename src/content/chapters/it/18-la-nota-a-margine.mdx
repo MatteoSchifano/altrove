@@ -4,6 +4,7 @@ translationKey: "chapter-18"
 number: "18"
 title: "La nota a margine"
 excerpt: "Una nota non deve interrompere per essere letta. Vive a margine, si ripiega quando serve, e lascia che sia il lettore a decidere quanto vuole ascoltarti — è il modo più antico, e più gentile, di parlargli senza spezzargli il filo."
+seoDescription: "Una nota non deve interrompere per essere letta: vive a margine, si ripiega quando serve e lascia che sia il lettore a decidere."
 date: "7 agosto 2026"
 releaseDate: "2026-08-07"
 readMinutes: 11
@@ -79,7 +80,7 @@ L’ultima nota è quella che non tutti vogliono adesso. La progressive disclosu
   <DetailsMargin locale="it" />
   <div slot="note">
     <p>Le note a margine qui sono `<details>/<summary>` nativi, e la scelta non è pigrizia ma rispetto. Lo stato aperto/chiuso è *reale*: lo screen reader annuncia «espandi/comprimi», la tastiera funziona da sola con Invio o Spazio sul summary, il browser gestisce il focus. In più sono cercabili — «Trova nella pagina» può aprire un `<details>` che contiene il testo cercato, cosa che una finta disclosure fatta con un `<div>` e un po’ di JS si perderebbe per strada. È HTML che fa quello che promette, anche senza JavaScript.</p>
-    <p>Il nostro unico tocco di script è il marker che ruota e l’etichetta che passa da «Approfondisci» a «Chiudi»: non reinventiamo lo stato, ascoltiamo l’evento nativo `toggle` e lo *riflettiamo*. E il triangolino non è mai l’unico segnale — accanto c’è sempre la parola, perché un’icona da sola non basta. Sotto `prefers-reduced-motion` il marker non ruota animando e il testo non scivola in entrata: si trovano già in posizione, stesso stato finale, nessun viaggio. La disclosure più onesta è quella che funziona identica con o senza animazione.</p>
+    <p>Il marker ruota in puro CSS; il nostro unico tocco di script è l’etichetta che passa da «Approfondisci» a «Chiudi»: non reinventiamo lo stato, ascoltiamo l’evento nativo `toggle` e lo *riflettiamo*. E il triangolino non è mai l’unico segnale — accanto c’è sempre la parola, perché un’icona da sola non basta. Sotto `prefers-reduced-motion` il marker non ruota animando e il testo non scivola in entrata: si trovano già in posizione, stesso stato finale, nessun viaggio. La disclosure più onesta è quella che funziona identica con o senza animazione.</p>
   </div>
 </Demo>
 

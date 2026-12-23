@@ -17,39 +17,46 @@ import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import Analytics from '@vercel/analytics/astro';
 import SpeedInsights from '@vercel/speed-insights/astro';
-import { t, DEFAULT_LOCALE, type Locale } from '../lib/i18n';
+import { t, localizedPath, DEFAULT_LOCALE, type Locale } from '../lib/i18n';
 import { AUTHOR, SITE } from '../data/author';
 import JsonLd from '../components/seo/JsonLd.astro';
 
 interface Props {
   title?: string;
+  /** Titolo pulito dell'articolo (senza "· Altrove") per il JSON-LD. */
+  headline?: string;
   description?: string;
   locale?: Locale;
   /** "website" per pagine generiche, "article" per i capitoli. */
   type?: 'website' | 'article';
-  /** Path assoluto rispetto alla root del sito (es. "/og-default.png").
-      Se omesso, fallback su /og-default.png. */
+  /** Path assoluto rispetto alla root del sito (es. "/og/it/<slug>.png").
+      Se omesso, l'immagine di default della lingua. */
   image?: string;
-  /** ISO date o stringa human — usata in og:article + JSON-LD BlogPosting. */
+  /** Data ISO ("YYYY-MM-DD") — usata in article:published_time + BlogPosting. */
   pubDate?: string;
   /** Locale dell'eventuale traduzione (per hreflang alternate). */
   alternateLocale?: Locale;
-  /** Path assoluto-relativo della traduzione (es. "/en/chapters/anatomy-of-a-button"). */
+  /** Path assoluto-relativo della traduzione (es. "/en/chapters/anatomy-of-a-button/"). */
   alternateHref?: string;
   /** Tag tematici — popolano keywords nel JSON-LD BlogPosting. */
   tags?: readonly string[];
+  /** Pagina di servizio (404): fuori dagli indici, senza canonical,
+      hreflang né dati strutturati. */
+  noindex?: boolean;
 }
 
 const {
   locale = DEFAULT_LOCALE,
   title,
+  headline = title,
   description,
   type = 'website',
-  image = '/og-default.png',
+  image = locale === 'en' ? '/og-default-en.png' : '/og-default.png',
   pubDate,
   alternateLocale,
   alternateHref,
   tags,
+  noindex = false,
 } = Astro.props;
 
 const finalTitle = title ?? t('site.title', locale);
@@ -73,7 +80,7 @@ const rssEn = { href: '/en/rss.xml', title: t('site.title', 'en') };
 const primaryRss = locale === 'en' ? rssEn : rssIt;
 const secondaryRss = locale === 'en' ? rssIt : rssEn;
 
-/* ─── JSON-LD: WebSite sempre, BlogPosting se type === 'article'. ─ */
+/* ─── JSON-LD: WebSite sulle home, BlogPosting + briciole sui capitoli. ─ */
 const personSchema = {
   '@type': 'Person',
   name: AUTHOR.name,
@@ -83,24 +90,28 @@ const personSchema = {
   sameAs: [...AUTHOR.sameAs],
 };
 
-const websiteSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'WebSite',
-  name: SITE.name,
-  url: SITE.url,
-  description: finalDescription,
-  inLanguage: ogLocale.replace('_', '-'),
-  publisher: personSchema,
-};
+const websiteSchema =
+  type === 'website' && !noindex
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: SITE.name,
+        url: SITE.url,
+        description: t('site.description', locale),
+        inLanguage: ogLocale.replace('_', '-'),
+        publisher: personSchema,
+      }
+    : null;
 
 const articleSchema =
   type === 'article'
     ? {
         '@context': 'https://schema.org',
         '@type': 'BlogPosting',
-        headline: title ?? SITE.name,
+        headline,
         description: finalDescription,
         url: canonicalURL,
+        mainEntityOfPage: canonicalURL,
         image: ogImageURL,
         inLanguage: ogLocale.replace('_', '-'),
         author: personSchema,
@@ -111,6 +122,23 @@ const articleSchema =
         },
         ...(pubDate ? { datePublished: pubDate } : {}),
         ...(tags && tags.length > 0 ? { keywords: [...tags].join(', ') } : {}),
+      }
+    : null;
+
+const breadcrumbSchema =
+  type === 'article'
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: SITE.name,
+            item: new URL(localizedPath('/', locale), Astro.site).href,
+          },
+          { '@type': 'ListItem', position: 2, name: headline, item: canonicalURL },
+        ],
       }
     : null;
 ---
@@ -127,22 +155,30 @@ const articleSchema =
     <meta name="theme-color" content="#0d0d0c" media="(prefers-color-scheme: dark)" />
     <meta name="author" content={AUTHOR.name} />
 
-    <link rel="canonical" href={canonicalURL} />
+    {/* Proprietà del sito in Google Search Console: se si toglie, la verifica decade. */}
+    <meta name="google-site-verification" content="3DcL1CKXVZuOoatwzB7dHLW9NtIbVtjs73SbYkLtuh0" />
 
-    {/* hreflang — self + altra lingua + x-default canonica IT. */}
-    <link rel="alternate" hreflang={locale} href={canonicalURL} />
-    {alternateURL && alternateLocale && (
-      <link rel="alternate" hreflang={alternateLocale} href={alternateURL} />
-    )}
-    {xDefaultURL && (
-      <link rel="alternate" hreflang="x-default" href={xDefaultURL} />
+    {noindex ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <>
+        <link rel="canonical" href={canonicalURL} />
+        <meta property="og:url" content={canonicalURL} />
+        {/* hreflang — self + altra lingua + x-default canonica IT. */}
+        <link rel="alternate" hreflang={locale} href={canonicalURL} />
+        {alternateURL && alternateLocale && (
+          <link rel="alternate" hreflang={alternateLocale} href={alternateURL} />
+        )}
+        {xDefaultURL && (
+          <link rel="alternate" hreflang="x-default" href={xDefaultURL} />
+        )}
+      </>
     )}
 
     {/* Open Graph */}
     <meta property="og:type" content={type} />
     <meta property="og:title" content={finalTitle} />
     <meta property="og:description" content={finalDescription} />
-    <meta property="og:url" content={canonicalURL} />
     <meta property="og:site_name" content={SITE.name} />
     <meta property="og:locale" content={ogLocale} />
     <meta property="og:locale:alternate" content={ogLocaleAlternate} />
@@ -168,6 +204,9 @@ const articleSchema =
     <meta name="twitter:image:alt" content={finalTitle} />
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/favicon-180.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="application/rss+xml" title={primaryRss.title} href={primaryRss.href} />
     <link rel="alternate" type="application/rss+xml" title={secondaryRss.title} href={secondaryRss.href} />
@@ -175,21 +214,40 @@ const articleSchema =
     <title>{finalTitle}</title>
 
     {/* JSON-LD Schema.org */}
-    <JsonLd schema={websiteSchema} />
+    {websiteSchema && <JsonLd schema={websiteSchema} />}
     {articleSchema && <JsonLd schema={articleSchema} />}
+    {breadcrumbSchema && <JsonLd schema={breadcrumbSchema} />}
 
     {/* Theme bootstrap — eseguito INLINE prima del paint per evitare flash.
-        Legge la preferenza salvata, fallback al sistema. */}
+        Legge la preferenza salvata, fallback al sistema. Gira una volta
+        sola: lo swap di ClientRouter azzera gli attributi di <html>, quindi
+        il tema si riporta sul documento in arrivo. Anche i theme-color
+        seguono la scelta manuale, non solo il sistema. */}
     <script is:inline>
       (() => {
+        const COLORS = { light: '#fafaf9', dark: '#0d0d0c' };
+        const known = (mode) => (mode === 'light' || mode === 'dark' ? mode : null);
+
+        const apply = (doc, mode) => {
+          if (mode) doc.documentElement.dataset.theme = mode;
+          else delete doc.documentElement.dataset.theme;
+          doc.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+            meta.content = COLORS[mode ?? (meta.media.includes('dark') ? 'dark' : 'light')];
+          });
+        };
+
+        let saved = null;
         try {
-          const saved = localStorage.getItem('altrove-theme');
-          if (saved === 'light' || saved === 'dark') {
-            document.documentElement.dataset.theme = saved;
-          }
+          saved = localStorage.getItem('altrove-theme');
         } catch (_) {
           /* localStorage può essere bloccato — pazienza, useremo il sistema */
         }
+        apply(document, known(saved));
+
+        document.addEventListener('altrove:theme', (e) => apply(document, known(e.detail)));
+        document.addEventListener('astro:before-swap', (e) =>
+          apply(e.newDocument, known(document.documentElement.dataset.theme)),
+        );
       })();
     </script>
 
@@ -197,6 +255,8 @@ const articleSchema =
   </head>
 
   <body>
+    <a class="skip-link" href="#main">{t('header.skip', locale)}</a>
+
     <slot />
 
     {/* Bind dei pattern di motion. Ri-eseguito ad ogni navigazione
@@ -213,6 +273,17 @@ const articleSchema =
 
       document.addEventListener('astro:page-load', init);
       document.addEventListener('astro:before-swap', () => cleanup?.());
+
+      /* La chat si aggancia al body una volta sola, ma lo swap il body lo
+         sostituisce: il suo nodo va portato di là. Spostarlo (non ricrearlo)
+         conserva shadow DOM e conversazione. */
+      let chat: HTMLElement | null = null;
+      document.addEventListener('astro:before-swap', () => {
+        chat = document.getElementById('webchat-root');
+      });
+      document.addEventListener('astro:after-swap', () => {
+        if (chat) document.body.appendChild(chat);
+      });
     </script>
 
     <Analytics />

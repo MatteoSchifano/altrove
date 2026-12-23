@@ -3,7 +3,8 @@ lang: "en"
 translationKey: "chapter-24"
 number: "24"
 title: "The timeline"
-excerpt: "A table of dates is read one row at a time; a timeline is read with the eye. Turning time into a visual object — a line, a path, a bar, a tape to rewind — isn't decoration: it gives the flow a shape the brain grasps before it reads."
+excerpt: "A table of dates is read one row at a time; a timeline is read with the eye. Turning time into a visual object — a line, a path, a bar, a tape to rewind — isn’t decoration: it gives the flow a shape the brain grasps before it reads."
+seoDescription: "A table of dates is read one row at a time; a timeline is read with the eye. Turning time into a visual object isn’t decoration."
 date: "September 18, 2026"
 releaseDate: "2026-09-18"
 readMinutes: 11
@@ -27,7 +28,7 @@ Five demos, five ways to give the flow a shape — the line that descends, the p
 
 The first is the timeline in its purest form: a register of events that descends, commit-log style. A vertical spine connects the nodes, and each node carries a date and a line of what happened.
 
-<Demo title="Event history · node, line, ⟨time⟩, description" tag="24.a">
+<Demo title="Event history · node, line, <time>, description" tag="24.a">
   <EventTimeline locale="en" />
   <div slot="note">
     <p>The vertical line does work no "date" column would: it says, before you even read, that the events are in sequence and that above comes before below. It's an <code>&lt;ol&gt;</code>, not a stack of <code>&lt;div&gt;</code> — so a screen reader counts "item 1 of 5" and the order becomes semantics, not just graphics. The dates are <code>&lt;time datetime&gt;</code>: machine-readable, with no ambiguity of timezone or language. The deploy has the node filled with accent, the others are empty circles: shape plus colour, never colour alone.</p>
@@ -43,7 +44,7 @@ Move the register onto a horizontal axis and change the meaning: no longer "what
   <ProgressTimeline locale="en" />
   <div slot="note">
     <p>"You're at 60%" says nothing; "shipped, in transit, out for delivery" says everything. A percentage is an abstract number, a stop is a *place* — and the brain orients better in places than in numbers. That's why the current state isn't a bar that fills, it's a node with a ring: the "you are here" of a map. The three states read without colour: done carries a check <code>✓</code> inside the node, current has the ring and a bold label marked "· in progress", pending is an empty, dimmed circle. Colour is the third signal, never the first.</p>
-    <p>The current stop has <code>aria-current="step"</code> — the attribute exists for exactly this: "the current step in a set of steps". Without it, a screen reader would read five identical-sounding entries and the user would have to guess where they are; with it, they hear "current step" and the ambiguity is gone. On a narrow screen the horizontal row rotates into a readable column instead of squeezing into illegibility: the shape adapts, the semantics stay identical.</p>
+    <p>The current stop has <code>{'aria-current="step"'}</code> — the attribute exists for exactly this: "the current step in a set of steps". Without it, a screen reader would read five identical-sounding entries and the user would have to guess where they are; with it, they hear "current step" and the ambiguity is gone. On a narrow screen the horizontal row rotates into a readable column instead of squeezing into illegibility: the shape adapts, the semantics stay identical.</p>
   </div>
 </Demo>
 
@@ -55,7 +56,7 @@ Third shape, the most literal: the Gantt. Here the horizontal axis *is* the cale
   <MiniGantt locale="en" />
   <div slot="note">
     <p>The trick is that you don't need a library: CSS Grid <em>already is</em> a temporal grid. One column per day, one row per task, and each bar declares its span with <code>grid-column: start / end</code>. Space does the maths — the bar's length is literally the duration, and the overlap between tasks shows because two bars sit on the same columns. No SVG to compute, no <code>new Date()</code>: the grid of dates is a fixed array of samples, and the bars tell the true duration, not a length that "looks nice".</p>
-    <p>A coloured bar on its own is mute for someone who can't see it: that's why each task carries a visually hidden <code>&lt;span&gt;</code> describing the span in words — "Design: Sep 14 to 16". The painted bar is the visual channel, the sentence is the screen-reader channel, and the endpoints are <code>&lt;time&gt;</code>. The tasks are told apart by tint and by stroke (solid, dark, dashed), not by colour alone. Under reduced motion the bars don't grow from zero: they're already at their length, because the length <em>is</em> the data, not an effect.</p>
+    <p>A coloured bar on its own is mute for someone who can't see it: that's why each task carries a visually hidden <code>&lt;span&gt;</code> describing the span in words — "Design: Sep 14 to 16". The painted bar is the visual channel, the sentence is the screen-reader channel, and it names both endpoints. The tasks are told apart by tint and by stroke (solid, dark, dashed), not by colour alone. Under reduced motion the bars don't grow from zero: they're already at their length, because the length <em>is</em> the data, not an effect.</p>
   </div>
 </Demo>
 
@@ -75,10 +76,10 @@ Fourth shape, and the register shifts: from showing the past to signalling the p
 
 The last shape flips the verb: the timeline isn't watched, it's *operated*. A slider for temporal "scrubbing" — you drag the cursor and review the system's state at that instant. Time becomes a dimension you hold in your hand.
 
-<Demo title="Replay scrubber · ⟨input type=range⟩ with readable aria-valuetext" tag="24.e">
+<Demo title="Replay scrubber · <input type=range> with readable aria-valuetext" tag="24.e">
   <ReplayScrubber locale="en" />
   <div slot="note">
-    <p>It's the difference between reading a log and rewinding a tape. The heart is a real <code>&lt;input type="range"&gt;</code>, not a <code>&lt;div&gt;</code> with listeners: so the <kbd>←</kbd>/<kbd>→</kbd> arrows scrub by one step, <kbd>Home</kbd>/<kbd>End</kbd> jump to the ends, and dragging, touch and focus all come free from the browser. Just declare <code>min</code>, <code>max</code>, <code>step</code> and the semantics are there. As you drag, the frame on top changes: date, outcome, a line of what was happening — a real sample state for each instant, not a filler.</p>
+    <p>It's the difference between reading a log and rewinding a tape. The heart is a real <code>{'<input type="range">'}</code>, not a <code>&lt;div&gt;</code> with listeners: so the <kbd>←</kbd>/<kbd>→</kbd> arrows scrub by one step, <kbd>Home</kbd>/<kbd>End</kbd> jump to the ends, and dragging, touch and focus all come free from the browser. Just declare <code>min</code>, <code>max</code>, <code>step</code> and the semantics are there. As you drag, the frame on top changes: date, outcome, a line of what was happening — a real sample state for each instant, not a filler.</p>
     <p>But a slider that tells time has a subtle accessibility problem: without help, a screen reader reads "3 of 5", a mute number. The cure is <code>aria-valuetext</code>, updated at every step: it reads "Sep 16, build green" — the <em>meaning</em> of that moment, not its index. The outcome isn't entrusted to colour: each frame carries a glyph (<code>✓</code> / <code>✕</code> / <code>◔</code>) beside the word. And since scrubbing is user-driven, it isn't an auto-animation: there's nothing to "remove" under reduced motion, just the brief frame highlight that collapses to 1ms. The motion here is made by the finger, and the finger is always right.</p>
   </div>
 </Demo>

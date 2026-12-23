@@ -97,7 +97,7 @@ const uid = `hlb-${locale}`;
     transition: box-shadow var(--dur-fast) var(--ease-out-soft);
   }
   .hlb__trigger:hover { box-shadow: var(--shadow-lg); }
-  .hlb__trigger:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .hlb__trigger:focus-visible { box-shadow: var(--halo-focus); }
 
   .hlb__thumb {
     display: block;
@@ -193,7 +193,7 @@ const uid = `hlb-${locale}`;
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
   .hlb__close:hover { background-color: var(--surface-raised); }
-  .hlb__close:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .hlb__close:focus-visible { box-shadow: var(--halo-focus); }
   .hlb__close svg { inline-size: 0.9rem; block-size: 0.9rem; }
 
   .hlb__hint {
@@ -215,7 +215,7 @@ const uid = `hlb-${locale}`;
 
   @media (prefers-reduced-motion: reduce) {
     .hlb__dialog[open] .hlb__panel,
-    .hlb__dialog[data-closing='true'] .hlb__panel { animation-duration: 1ms; }
+    .hlb__dialog[data-closing='true'] .hlb__panel { animation: none; }
     :global(::view-transition-old(hlb-morph)),
     :global(::view-transition-new(hlb-morph)) { animation: none; }
   }
@@ -242,8 +242,6 @@ const uid = `hlb-${locale}`;
       }).startViewTransition;
       const canMorph = () => typeof startVT === 'function' && !reduce();
 
-      let previouslyFocused: HTMLElement | null = null;
-
       const doOpen = () => {
         // Trasferisce il nome di transizione dalla miniatura
         // all’immagine grande: stesso "named element", due posizioni.
@@ -254,7 +252,6 @@ const uid = `hlb-${locale}`;
       };
 
       const open = () => {
-        previouslyFocused = document.activeElement as HTMLElement | null;
         if (canMorph()) {
           thumb.style.viewTransitionName = MORPH;
           startVT!.call(document, doOpen);
@@ -268,12 +265,14 @@ const uid = `hlb-${locale}`;
         thumb.style.viewTransitionName = '';
         dialog.close();
         delete dialog.dataset.closing;
-        previouslyFocused?.focus();
+        trigger.focus();
       };
 
       const close = () => {
         if (!dialog.open) return;
-        if (canMorph()) {
+        if (reduce()) {
+          doClose(); // nessun viaggio da aspettare
+        } else if (canMorph()) {
           full.style.viewTransitionName = MORPH;
           thumb.style.viewTransitionName = '';
           const vt = startVT!.call(document, () => {
@@ -283,7 +282,7 @@ const uid = `hlb-${locale}`;
           });
           vt.finished.finally(() => {
             thumb.style.viewTransitionName = '';
-            previouslyFocused?.focus();
+            trigger.focus();
           });
         } else {
           // Fallback animato via CSS, poi chiusura e focus restore.

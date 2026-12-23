@@ -2,40 +2,75 @@
 /* ─────────────────────────────────────────────────────────────
    ReadingProgress — la barra che dice "sei a questo punto".
 
-   Pattern: scroll-driven animation via `animation-timeline:
-   scroll(self)` su un contenitore con overflow. Niente JS per
-   browser moderni. Fallback: stessa scena, barra ferma — non si
-   nota, non si rompe.
+   Pattern: scroll-driven animation con una timeline con nome: lo
+   scroller la dichiara (`scroll-timeline-name`), il contenitore
+   la condivide (`timeline-scope`), la barra la usa. Senza
+   supporto, un listener passivo muove la barra.
 
    Confina lo scroll alla stage del Demo (overflow auto su una
    colonna fissa), così il lettore può "leggere" l'articolo
    finto senza muovere la pagina vera.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    title: 'Un capitolo breve',
+    bar: 'Avanzamento della lettura',
+    scroller: 'Articolo di prova scorrevole',
+  },
+  en: {
+    title: 'A short chapter',
+    bar: 'Reading progress',
+    scroller: 'Scrollable sample article',
+  },
+} as const;
+const c = COPY[locale];
 ---
 
 <div class="rp">
   <div class="rp__chrome" aria-hidden="true">
-    <span class="rp__title">Un capitolo breve</span>
+    <span class="rp__title">{c.title}</span>
     <span class="rp__pct tabular" data-pct>0%</span>
   </div>
-  <div class="rp__bar" aria-hidden="true">
+  <div class="rp__bar" role="progressbar" aria-label={c.bar} aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <div class="rp__fill"></div>
   </div>
 
-  <div class="rp__scroller" data-scroller tabindex="0" aria-label="Articolo di prova scrollabile">
-    <article class="rp__article">
-      <h2>Una piccola finestra</h2>
-      <p>Le interfacce che chiedono concentrazione devono restituire fiducia. Una barra di lettura sottile, ferma in alto, è un patto silenzioso: ti dico dove sei e quanto manca, senza distrarti.</p>
-      <p>Il movimento di questa barra è guidato dallo scroll della finestra qui sotto, non dal tempo: se ti fermi, lei si ferma; se torni indietro, lei torna indietro. È un indicatore di posizione, non un'animazione.</p>
-      <p>Il valore percentuale a destra usa cifre tabulari — così quando passa da 9 a 10 non sussulta. La precisione tipografica non è vanità: è la condizione per cui un numero "vivo" non diventa fastidio.</p>
-      <h3>Cosa la barra non fa</h3>
-      <p>Non lampeggia. Non si gonfia all'arrivo. Non celebra il 100% con un fuoco d'artificio. Arrivare in fondo a una lettura è un gesto privato: la barra si conclude e basta.</p>
-      <p>Su <code>prefers-reduced-motion: reduce</code> non cambia nulla — non c'è motion qui, c'è solo mappatura. La differenza è importante: ridurre il movimento non significa togliere informazione.</p>
-      <h3>Il fallback gentile</h3>
-      <p>Nei browser che non supportano <code>animation-timeline: scroll()</code> la barra resta a zero. Un piccolo script di sicurezza la spinge col <code>scroll</code> event passivo, così il valore arriva comunque — ma la versione nativa, quando c'è, è di gran lunga preferita: gira sul compositor, mai sul main thread.</p>
-      <p>Continua a scorrere. Quasi finito.</p>
-      <p>L'ultimo paragrafo è il momento più delicato di una lettura lunga: chi è arrivato qui ha deciso di starci. Tutto quello che si guadagna in fondo, si guadagna con la pazienza dei primi due terzi.</p>
-    </article>
+  <div class="rp__scroller" data-scroller tabindex="0" role="region" aria-label={c.scroller}>
+    {locale === 'it' ? (
+      <article class="rp__article">
+        <h2>Una piccola finestra</h2>
+        <p>Le interfacce che chiedono concentrazione devono restituire fiducia. Una barra di lettura sottile, ferma in alto, è un patto silenzioso: ti dico dove sei e quanto manca, senza distrarti.</p>
+        <p>Il movimento di questa barra è guidato dallo scroll della finestra qui sotto, non dal tempo: se ti fermi, lei si ferma; se torni indietro, lei torna indietro. È un indicatore di posizione, non un’animazione.</p>
+        <p>Il valore percentuale a destra usa cifre tabulari, tutte della stessa larghezza: passando da 11 a 18 non si muove. La precisione tipografica non è vanità: è la condizione per cui un numero «vivo» non diventa fastidio.</p>
+        <h3>Cosa la barra non fa</h3>
+        <p>Non lampeggia. Non si gonfia all’arrivo. Non celebra il 100% con un fuoco d’artificio. Arrivare in fondo a una lettura è un gesto privato: la barra si conclude e basta.</p>
+        <p>Su <code>prefers-reduced-motion: reduce</code> non cambia nulla — non c’è motion qui, c’è solo mappatura. La differenza è importante: ridurre il movimento non significa togliere informazione.</p>
+        <h3>Il fallback gentile</h3>
+        <p>Nei browser che non supportano <code>animation-timeline: scroll()</code> la barra non resta a zero. Un piccolo script di sicurezza la spinge col <code>scroll</code> event passivo, così il valore arriva comunque — ma la versione nativa, quando c’è, è di gran lunga preferita: gira sul compositor, mai sul main thread.</p>
+        <p>Continua a scorrere. Quasi finito.</p>
+        <p>L’ultimo paragrafo è il momento più delicato di una lettura lunga: chi è arrivato qui ha deciso di starci. Tutto quello che si guadagna in fondo, si guadagna con la pazienza dei primi due terzi.</p>
+      </article>
+    ) : (
+      <article class="rp__article">
+        <h2>A small window</h2>
+        <p>Interfaces that ask for concentration have to give back trust. A thin reading bar, still at the top, is a silent pact: I tell you where you are and how much is left, without distracting you.</p>
+        <p>This bar is driven by the scroll of the window below, not by time: if you stop, it stops; if you go back, it goes back. It’s a position indicator, not an animation.</p>
+        <p>The percentage on the right uses tabular figures, all the same width: going from 11 to 18, it doesn’t move. Typographic precision isn’t vanity: it’s what keeps a “living” number from becoming a nuisance.</p>
+        <h3>What the bar doesn’t do</h3>
+        <p>It doesn’t blink. It doesn’t swell on arrival. It doesn’t celebrate 100% with fireworks. Reaching the end of a read is a private gesture: the bar completes, and that’s it.</p>
+        <p>With <code>prefers-reduced-motion: reduce</code> nothing changes — there’s no motion here, only a mapping. The difference matters: reducing movement doesn’t mean removing information.</p>
+        <h3>The gentle fallback</h3>
+        <p>In browsers that don’t support <code>animation-timeline: scroll()</code> the bar doesn’t stay at zero. A small safety script pushes it with the passive <code>scroll</code> event, so the value arrives anyway — but the native version, when it’s there, is far preferable: it runs on the compositor, never on the main thread.</p>
+        <p>Keep scrolling. Almost done.</p>
+        <p>The last paragraph is the most delicate moment of a long read: whoever got here has decided to stay. Everything earned at the end is earned with the patience of the first two thirds.</p>
+      </article>
+    )}
   </div>
 </div>
 
@@ -48,6 +83,8 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    /* la timeline nasce sullo scroller, fratello della barra: qui la si condivide */
+    timeline-scope: --rp-scroll;
   }
 
   .rp__chrome {
@@ -68,6 +105,9 @@
     color: var(--ink-subtle);
     font-size: var(--text-2xs);
     font-family: var(--font-mono);
+    /* spazio per «100%»: passando da 9 a 10 non si sposta nulla */
+    min-inline-size: 4ch;
+    text-align: end;
   }
 
   .rp__bar {
@@ -93,16 +133,15 @@
     block-size: 22rem;
     overflow-y: auto;
     padding: var(--space-md) var(--space-lg);
-    scroll-behavior: smooth;
     overscroll-behavior: contain;
   }
-  .rp__scroller:focus-visible {
-    outline: none;
-    box-shadow: inset 0 0 0 2px var(--accent);
+  .rp__scroller:focus-visible { outline-offset: -2px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .rp__scroller { scroll-behavior: smooth; }
   }
 
   /* Scroll-driven nativo: la barra si riempie con lo scroll dello scroller */
-  @supports (animation-timeline: scroll()) {
+  @supports (timeline-scope: --a) and (animation-timeline: scroll()) {
     .rp__scroller { scroll-timeline-name: --rp-scroll; }
     .rp__fill {
       animation: rp-progress linear forwards;
@@ -146,8 +185,8 @@
 </style>
 
 <script>
-  /* Fallback per browser senza animation-timeline + aggiornamento percentuale.
-     Aggiornamento percentuale comunque utile: il numero non è animato dal CSS. */
+  /* La percentuale non è animata dal CSS: la scrive il listener. Lo stesso
+     listener muove la barra nei browser senza timeline con nome. */
   function bind() {
     document.querySelectorAll<HTMLElement>('.rp').forEach((el) => {
       if (el.dataset.bound === 'true') return;
@@ -155,17 +194,20 @@
 
       const scroller = el.querySelector<HTMLElement>('[data-scroller]')!;
       const pct = el.querySelector<HTMLElement>('[data-pct]')!;
+      const bar = el.querySelector<HTMLElement>('[role="progressbar"]')!;
       const fill = el.querySelector<HTMLElement>('.rp__fill')!;
 
-      const supportsST = CSS.supports?.('animation-timeline: scroll()') ?? false;
+      // Stessa condizione del blocco @supports: altrimenti la barra resta ferma
+      const native =
+        CSS.supports('timeline-scope: --a') && CSS.supports('animation-timeline: scroll()');
 
       const update = () => {
         const max = scroller.scrollHeight - scroller.clientHeight;
         const ratio = max <= 0 ? 0 : Math.min(1, Math.max(0, scroller.scrollTop / max));
-        pct.textContent = `${Math.round(ratio * 100)}%`;
-        if (!supportsST) {
-          fill.style.transform = `scaleX(${ratio})`;
-        }
+        const value = Math.round(ratio * 100);
+        pct.textContent = `${value}%`;
+        bar.setAttribute('aria-valuenow', String(value));
+        if (!native) fill.style.transform = `scaleX(${ratio})`;
       };
 
       scroller.addEventListener('scroll', update, { passive: true });

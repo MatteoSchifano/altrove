@@ -10,36 +10,78 @@
    perché chi sta scrivendo "perché" non vuole vedere le
    scorciatoie.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    pressBefore: 'Premi',
+    pressAfter: 'ovunque (fuori dai campi di testo) per aprire la legenda delle scorciatoie.',
+    open: 'Apri la legenda',
+    tryPlaceholder: 'Scrivi ? qui: non apre nulla',
+    tryLabel: 'Campo di prova',
+    title: 'Scorciatoie',
+    close: 'Chiudi',
+    footer: 'Le scorciatoie sono dimostrative — non sono cablate al sito.',
+    rows: [
+      [['g', 'h'], 'Vai alla home'],
+      [['g', 'i'], 'Vai all’indice dei capitoli'],
+      [['t'], 'Cambia tema chiaro/scuro'],
+      [['l'], 'Cambia lingua IT / EN'],
+      [['?'], 'Apri / chiudi questa legenda'],
+      [['Esc'], 'Chiudi qualsiasi dialog aperto'],
+    ],
+  },
+  en: {
+    pressBefore: 'Press',
+    pressAfter: 'anywhere (outside text fields) to open the shortcut legend.',
+    open: 'Open the legend',
+    tryPlaceholder: 'Type ? here: nothing opens',
+    tryLabel: 'Test field',
+    title: 'Shortcuts',
+    close: 'Close',
+    footer: 'These shortcuts are for show — they aren’t wired to the site.',
+    rows: [
+      [['g', 'h'], 'Go to the home page'],
+      [['g', 'i'], 'Go to the chapter index'],
+      [['t'], 'Toggle light/dark theme'],
+      [['l'], 'Switch language IT / EN'],
+      [['?'], 'Open / close this legend'],
+      [['Esc'], 'Close any open dialog'],
+    ],
+  },
+} as const;
+const c = COPY[locale];
 ---
 
 <div class="kbo">
   <div class="kbo__hint">
     <p>
-      Premi <kbd class="kbo__kbd">?</kbd> ovunque (fuori dai campi di testo) per aprire la legenda delle scorciatoie.
+      {c.pressBefore} <kbd class="kbo__kbd">?</kbd> {c.pressAfter}
     </p>
-    <button class="kbo__cta" type="button" data-action="open">Apri la legenda</button>
-    <input class="kbo__try" type="text" placeholder="Prova a digitare qui (in questo campo `?` digita ?, non apre)" aria-label="Campo di prova" />
+    <button class="kbo__cta" type="button" data-action="open">{c.open}</button>
+    <input class="kbo__try" type="text" placeholder={c.tryPlaceholder} aria-label={c.tryLabel} />
   </div>
 
   <dialog class="kbo__dialog" aria-labelledby="kbo-title">
     <div class="kbo__panel">
       <header class="kbo__head">
-        <h2 id="kbo-title" class="kbo__title">Scorciatoie</h2>
-        <button class="kbo__close" type="button" aria-label="Chiudi" data-action="close">
+        <h2 id="kbo-title" class="kbo__title">{c.title}</h2>
+        <button class="kbo__close" type="button" aria-label={c.close} data-action="close">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 4l8 8M12 4l-8 8"/>
           </svg>
         </button>
       </header>
       <dl class="kbo__list">
-        <div class="kbo__row"><dt class="kbo__chord"><kbd>g</kbd><kbd>h</kbd></dt><dd>Vai alla home</dd></div>
-        <div class="kbo__row"><dt class="kbo__chord"><kbd>g</kbd><kbd>i</kbd></dt><dd>Vai all'indice dei capitoli</dd></div>
-        <div class="kbo__row"><dt class="kbo__chord"><kbd>t</kbd></dt><dd>Cambia tema chiaro/scuro</dd></div>
-        <div class="kbo__row"><dt class="kbo__chord"><kbd>l</kbd></dt><dd>Cambia lingua IT / EN</dd></div>
-        <div class="kbo__row"><dt class="kbo__chord"><kbd>?</kbd></dt><dd>Apri / chiudi questa legenda</dd></div>
-        <div class="kbo__row"><dt class="kbo__chord"><kbd>Esc</kbd></dt><dd>Chiudi qualsiasi dialog aperto</dd></div>
+        {c.rows.map(([keys, text]) => (
+          <div class="kbo__row"><dt class="kbo__chord">{keys.map((k) => <kbd>{k}</kbd>)}</dt><dd>{text}</dd></div>
+        ))}
       </dl>
-      <p class="kbo__footer tabular">Le scorciatoie sono dimostrative — non sono cablate al sito.</p>
+      <p class="kbo__footer tabular">{c.footer}</p>
     </div>
   </dialog>
 </div>
@@ -78,7 +120,7 @@
   }
   .kbo__cta:hover { transform: translateY(-1px); }
   .kbo__cta:active { transform: translateY(0); }
-  .kbo__cta:focus-visible { outline: none; box-shadow: var(--halo-focus), var(--shadow-xs); }
+  .kbo__cta:focus-visible { box-shadow: var(--halo-focus), var(--shadow-xs); }
 
   .kbo__try {
     padding: 0.55rem 0.85rem;
@@ -89,7 +131,8 @@
     font-family: inherit;
     font-size: var(--text-xs);
   }
-  .kbo__try:focus { outline: none; border-color: var(--border-strong); box-shadow: var(--halo-focus); }
+  .kbo__try:focus { border-color: var(--border-strong); box-shadow: var(--halo-focus); }
+  .kbo__try:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 
   .kbo__kbd, .kbo__list kbd {
     display: inline-grid;
@@ -170,7 +213,7 @@
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
   .kbo__close:hover { background-color: var(--surface-sunken); color: var(--ink); }
-  .kbo__close:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .kbo__close:focus-visible { box-shadow: var(--halo-focus); }
   .kbo__close svg { inline-size: 0.85rem; block-size: 0.85rem; }
 
   .kbo__list {
@@ -215,7 +258,7 @@
 </style>
 
 <script>
-  const isEditable = (el: EventTarget | null): boolean => {
+  const isEditable = (el: EventTarget | null | undefined): boolean => {
     if (!(el instanceof HTMLElement)) return false;
     if (el.isContentEditable) return true;
     const tag = el.tagName;
@@ -237,7 +280,7 @@
       };
 
       const close = () => {
-        if (!dialog.open) return;
+        if (!dialog.open || dialog.dataset.closing) return;
         dialog.dataset.closing = 'true';
         const onEnd = () => {
           dialog.removeEventListener('animationend', onEnd);
@@ -252,22 +295,30 @@
       openBtn.addEventListener('click', open);
       closeBtn.addEventListener('click', close);
 
+      // Esc: stessa uscita animata
+      dialog.addEventListener('cancel', (e) => {
+        e.preventDefault();
+        close();
+      });
+
       // Light dismiss su click backdrop
       dialog.addEventListener('click', (e) => {
         if (e.target === dialog) close();
       });
 
-      // `?` globale (solo se non sto scrivendo)
+      // `?` globale (solo se non sto scrivendo). composedPath vede anche
+      // i campi dentro uno shadow DOM.
       const onKey = (e: KeyboardEvent) => {
-        if (e.key !== '?') return;
-        if (isEditable(e.target)) return;
-        // Solo se questo specifico componente è in viewport (per evitare doppia apertura
-        // se in futuro ci fossero più overlay nella stessa pagina — qui ne abbiamo uno solo).
+        if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (isEditable(e.composedPath()[0])) return;
         e.preventDefault();
         if (dialog.open) close(); else open();
       };
 
-      document.addEventListener('keydown', onKey);
+      // Il listener sul document vive quanto la pagina
+      const ac = new AbortController();
+      document.addEventListener('keydown', onKey, { signal: ac.signal });
+      document.addEventListener('astro:before-swap', () => ac.abort(), { once: true });
     });
   }
 

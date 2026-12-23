@@ -12,13 +12,24 @@
    mostrerà lo spinner; il "veloce" finirà prima che lo spinner
    abbia il tempo di apparire.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: { fast: 'Veloce', mid: 'Borderline', slow: 'Lenta', threshold: 'Soglia di apparizione spinner:', js: { pending: 'Caricamento…', done: 'Fatto' } },
+  en: { fast: 'Fast', mid: 'Borderline', slow: 'Slow', threshold: 'Spinner threshold:', js: { pending: 'Loading…', done: 'Done' } },
+} as const;
+const c = COPY[locale];
 ---
 
-<div class="delsp">
+<div class="delsp" data-copy={JSON.stringify(c.js)}>
   <div class="delsp__row">
     <button class="delsp__btn" type="button" data-latency="200">
       <span class="delsp__face">
-        <span class="delsp__label">Veloce</span>
+        <span class="delsp__label">{c.fast}</span>
         <span class="delsp__lat">200 ms</span>
       </span>
       <span class="delsp__spinner" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg></span>
@@ -27,7 +38,7 @@
 
     <button class="delsp__btn" type="button" data-latency="600">
       <span class="delsp__face">
-        <span class="delsp__label">Borderline</span>
+        <span class="delsp__label">{c.mid}</span>
         <span class="delsp__lat">600 ms</span>
       </span>
       <span class="delsp__spinner" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg></span>
@@ -36,7 +47,7 @@
 
     <button class="delsp__btn" type="button" data-latency="1500">
       <span class="delsp__face">
-        <span class="delsp__label">Lenta</span>
+        <span class="delsp__label">{c.slow}</span>
         <span class="delsp__lat">1500 ms</span>
       </span>
       <span class="delsp__spinner" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg></span>
@@ -45,8 +56,9 @@
   </div>
 
   <p class="delsp__caption tabular">
-    Soglia di apparizione spinner: <strong>400 ms</strong>
+    {c.threshold} <strong>400 ms</strong>
   </p>
+  <p class="delsp__live sr-only" role="status"></p>
 </div>
 
 <style>
@@ -83,7 +95,7 @@
   }
   .delsp__btn:hover { background-color: var(--surface-raised); border-color: var(--border-strong); transform: translateY(-1px); }
   .delsp__btn:active { transform: translateY(0); }
-  .delsp__btn:focus-visible { outline: none; box-shadow: var(--shadow-xs), var(--halo-focus); }
+  .delsp__btn:focus-visible { box-shadow: var(--shadow-xs), var(--halo-focus); }
   .delsp__btn[data-state='pending'] { pointer-events: none; }
 
   .delsp__face,
@@ -160,7 +172,7 @@
     .delsp__spinner svg { animation: none; }
     .delsp__face,
     .delsp__spinner,
-    .delsp__check { transition-duration: 1ms; }
+    .delsp__check { transition: none; }
   }
 </style>
 
@@ -173,30 +185,31 @@
       btn.dataset.bound = 'true';
 
       const latency = parseInt(btn.dataset.latency ?? '500', 10);
+      const root = btn.closest<HTMLElement>('.delsp')!;
+      const live = root.querySelector<HTMLElement>('.delsp__live')!;
+      const copy = JSON.parse(root.dataset.copy!);
 
       btn.addEventListener('click', async () => {
-        if (btn.dataset.state === 'pending' || btn.dataset.state === 'spinning') return;
+        if (btn.dataset.state && btn.dataset.state !== 'idle') return;
 
         btn.dataset.state = 'pending';
-        let spinnerShown = false;
+        live.textContent = '';
 
+        // Come a schermo: sotto soglia non si annuncia l'attesa
         const spinnerTimer = setTimeout(() => {
-          if (btn.dataset.state === 'pending') {
-            btn.dataset.state = 'spinning';
-            spinnerShown = true;
-          }
+          btn.dataset.state = 'spinning';
+          live.textContent = copy.pending;
         }, SPINNER_THRESHOLD_MS);
 
         await new Promise((r) => setTimeout(r, latency));
         clearTimeout(spinnerTimer);
 
         btn.dataset.state = 'done';
+        live.textContent = copy.done;
         await new Promise((r) => setTimeout(r, 1200));
 
         // Reset
         btn.dataset.state = 'idle';
-        // (variabile usata per evitare warning di TS — implicit any)
-        void spinnerShown;
       });
     });
   }

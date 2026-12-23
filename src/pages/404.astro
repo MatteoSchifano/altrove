@@ -1,0 +1,142 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   404 — la pagina che non c'è, con la voce del capitolo 03.
+
+   Il sito è statico e ha un solo 404.html per entrambe le lingue:
+   le due versioni sono nel markup, e uno script inline lascia
+   quella giusta guardando il path. Senza JS si leggono entrambe.
+   ───────────────────────────────────────────────────────────── */
+
+import Base from '../layouts/Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import { t, localizedPath, getOtherLocales, LOCALES, LOCALE_LABEL, type Locale } from '../lib/i18n';
+import { chapterLink, getChapters } from '../lib/chapters';
+
+const COPY: Record<Locale, Record<'title' | 'lede' | 'asked' | 'read' | 'why', string>> = {
+  it: {
+    title: 'Questa pagina è andata altrove',
+    lede: 'Resto io a tenerti compagnia mentre torniamo da qualche parte di sensato.',
+    asked: 'Cercavi',
+    read: 'Vai ai capitoli',
+    why: 'Il capitolo sulle pagine come questa',
+  },
+  en: {
+    title: 'This page has gone elsewhere',
+    lede: 'I’ll keep you company while we find our way back.',
+    asked: 'You were looking for',
+    read: 'Go to the chapters',
+    why: 'The chapter about pages like this one',
+  },
+};
+
+const voice = await getChapters((data) => data.translationKey === 'chapter-03');
+const versions = LOCALES.map((lang) => {
+  const chapter = voice.find((c) => c.data.lang === lang);
+  return { lang, copy: COPY[lang], chapter: chapter && chapterLink(chapter) };
+});
+---
+
+<Base title="404 · Altrove" noindex>
+  <div class="page">
+    <SiteHeader locale="it" />
+
+    <main id="main" tabindex="-1" class="lost container container--prose">
+      {versions.map(({ lang, copy, chapter }) => (
+        <section class="lost__version" lang={lang} data-lost={lang} data-skip={t('header.skip', lang)}>
+          <p class="eyebrow">404</p>
+          <h1 class="lost__title">{copy.title}</h1>
+          <p class="lost__lede">{copy.lede}</p>
+          {/* Il percorso cercato lo sa solo il browser: senza JS non si mostra. */}
+          <p class="lost__asked" hidden>{copy.asked} <code data-lost-path></code></p>
+          <ul role="list" class="lost__ways">
+            <li><a class="lost__main" href={localizedPath('/#capitoli', lang)}>{copy.read}</a></li>
+            {chapter && <li><a href={chapter.href}>{copy.why}</a></li>}
+            {getOtherLocales(lang).map((other) => (
+              <li><a href={localizedPath('/', other)} hreflang={other} lang={other}>{LOCALE_LABEL[other]}</a></li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      <script is:inline data-astro-rerun>
+        (() => {
+          const lang = /^\/en(\/|$)/.test(location.pathname) ? 'en' : 'it';
+          document.querySelectorAll('[data-lost]').forEach((version) => {
+            version.hidden = version.dataset.lost !== lang;
+            if (version.hidden) return;
+            document.documentElement.lang = lang;
+            document.querySelector('.skip-link').textContent = version.dataset.skip;
+            let path = location.pathname;
+            try { path = decodeURIComponent(path); } catch (_) { /* percorso malformato: si mostra com'è */ }
+            version.querySelector('[data-lost-path]').textContent = path;
+            version.querySelector('.lost__asked').hidden = false;
+          });
+          if (lang === 'en') document.querySelector('.wordmark').href = '/en/';
+        })();
+      </script>
+    </main>
+  </div>
+</Base>
+
+<style>
+  .lost {
+    margin-block: auto;
+    padding-block: var(--rhythm-loose);
+  }
+
+  .lost__version:not([hidden]) + .lost__version {
+    margin-block-start: var(--rhythm);
+    padding-block-start: var(--rhythm);
+    border-block-start: 1px solid var(--border);
+  }
+
+  .lost__title {
+    font-size: var(--text-2xl);
+    margin-block: var(--space-md);
+  }
+
+  .lost__lede {
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+    color: var(--ink-muted);
+  }
+
+  .lost__asked {
+    margin-block-start: var(--space-md);
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .lost__ways {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2xs);
+    margin-block-start: var(--space-lg);
+  }
+  .lost__ways a {
+    display: inline-block;
+    padding-block: var(--space-2xs);
+    color: var(--ink);
+  }
+  .lost__ways a:hover {
+    color: var(--accent-ink);
+  }
+
+  .lost__ways .lost__main {
+    margin-block-end: var(--space-2xs);
+    padding: 0.875rem 1.5rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--ink-strong);
+    color: var(--bg);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow var(--dur-fast) var(--ease-out-soft);
+  }
+  .lost__ways .lost__main:hover {
+    color: var(--bg);
+    box-shadow: var(--shadow-lg);
+  }
+</style>

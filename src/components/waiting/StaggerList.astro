@@ -16,16 +16,51 @@
      "stabile" e non rifarà mai più l'ingresso.
    ───────────────────────────────────────────────────────────── */
 
-const initial = [
-  { title: 'Note del 12 marzo',  meta: 'aggiornata oggi' },
-  { title: 'Domande residue',    meta: '4 voci'           },
-  { title: 'Letture in attesa',  meta: '12 voci'          },
-];
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    add: 'Aggiungi 3',
+    initial: [
+      { title: 'Note del 12 marzo',  meta: 'aggiornata oggi' },
+      { title: 'Domande residue',    meta: '4 voci'          },
+      { title: 'Letture in attesa',  meta: '12 voci'         },
+    ],
+    js: {
+      titles: [
+        'Idee per il prossimo capitolo', 'Segnalibri da leggere', 'Variabili di motion da rivedere',
+        'Frasi per il colofone', 'Tipografia da provare', 'Domande per Anna',
+        'Note di colore', 'Riferimenti di Linear', 'Spunti dal blog di Vercel',
+      ],
+      metas: ['nuova', '2 voci', '5 voci', '8 voci', '11 voci'],
+    },
+  },
+  en: {
+    add: 'Add 3',
+    initial: [
+      { title: 'Notes from March 12', meta: 'updated today' },
+      { title: 'Open questions',      meta: '4 items'       },
+      { title: 'Reading queue',       meta: '12 items'      },
+    ],
+    js: {
+      titles: [
+        'Ideas for the next chapter', 'Bookmarks to read', 'Motion variables to revisit',
+        'Lines for the colophon', 'Typefaces to try', 'Questions for Anna',
+        'Notes on colour', 'References from Linear', 'Sparks from the Vercel blog',
+      ],
+      metas: ['new', '2 items', '5 items', '8 items', '11 items'],
+    },
+  },
+} as const;
+const c = COPY[locale];
 ---
 
-<div class="stag">
+<div class="stag" data-copy={JSON.stringify(c.js)}>
   <ol class="stag__list" role="list">
-    {initial.map((item) => (
+    {c.initial.map((item) => (
       <li class="stag__item">
         <h5 class="stag__title">{item.title}</h5>
         <p class="stag__meta tabular">{item.meta}</p>
@@ -37,7 +72,7 @@ const initial = [
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M8 3v10M3 8h10" />
     </svg>
-    <span>Aggiungi 3</span>
+    <span>{c.add}</span>
   </button>
 </div>
 
@@ -58,7 +93,7 @@ const initial = [
     gap: 0.4rem;
   }
 
-  .stag__item {
+  .stag :global(.stag__item) {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -69,21 +104,21 @@ const initial = [
     box-shadow: var(--shadow-xs);
   }
 
-  .stag__title {
+  .stag :global(.stag__title) {
     margin: 0;
     color: var(--ink-strong);
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
   }
 
-  .stag__meta {
+  .stag :global(.stag__meta) {
     color: var(--ink-subtle);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
   }
 
   /* Solo i nuovi si animano — guidato da data-enter */
-  .stag__item[data-enter='true'] {
+  .stag :global(.stag__item[data-enter='true']) {
     opacity: 0;
     transform: translateY(8px);
     animation: stag-in var(--dur-slow) var(--ease-out-snug) forwards;
@@ -119,11 +154,11 @@ const initial = [
     border-color: var(--border-strong);
   }
   .stag__add:active { transform: scale(0.97); }
-  .stag__add:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .stag__add:focus-visible { box-shadow: var(--halo-focus); }
   .stag__add svg { inline-size: 0.85rem; block-size: 0.85rem; }
 
   @media (prefers-reduced-motion: reduce) {
-    .stag__item[data-enter='true'] {
+    .stag :global(.stag__item[data-enter='true']) {
       animation: none;
       opacity: 1;
       transform: none;
@@ -132,19 +167,6 @@ const initial = [
 </style>
 
 <script>
-  const POOL_TITLES = [
-    'Idee per il prossimo capitolo',
-    'Bookmarks da leggere',
-    'Variabili di motion da rivedere',
-    'Frasi per il colofone',
-    'Tipografia da provare',
-    'Domande per Anna',
-    'Note di colore',
-    'Riferimenti di Linear',
-    'Spunti dal blog di Vercel',
-  ];
-  const POOL_METAS = ['nuova', '2 voci', '5 voci', '8 voci', '11 voci'];
-
   const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
 
   function bind() {
@@ -154,6 +176,7 @@ const initial = [
 
       const list = el.querySelector<HTMLElement>('.stag__list')!;
       const addBtn = el.querySelector<HTMLButtonElement>('.stag__add')!;
+      const copy = JSON.parse(el.dataset.copy!);
 
       addBtn.addEventListener('click', () => {
         for (let i = 0; i < 3; i++) {
@@ -162,8 +185,8 @@ const initial = [
           li.setAttribute('data-enter', 'true');
           li.style.setProperty('--stagger-i', String(i));
           li.innerHTML = `
-            <h5 class="stag__title">${pick(POOL_TITLES)}</h5>
-            <p class="stag__meta tabular">${pick(POOL_METAS)}</p>
+            <h5 class="stag__title">${pick<string>(copy.titles)}</h5>
+            <p class="stag__meta tabular">${pick<string>(copy.metas)}</p>
           `;
 
           /* Stabilizza l'item: rimuoviamo l'enter sia su animationend

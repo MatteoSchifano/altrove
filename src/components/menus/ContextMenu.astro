@@ -17,7 +17,9 @@
    - contextmenu: previene il menu nativo, apre il nostro al punto.
    - Tastiera: anche il tasto "menu"/ Shift+F10 (contextmenu da
      tastiera) apre il pannello, centrato sulla stage.
-   - Esc chiude, focus restore allo stage.
+   - Esc chiude, focus restore allo stage. Anche Tab e lo scroll
+     chiudono: un menu fixed non deve restare staccato dal suo punto.
+   - Chiuso è `inert`: fuori dal Tab order e dall'albero accessibile.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -35,6 +37,7 @@ const COPY = {
       { id: 'move', label: 'Sposta in…' },
       { id: 'delete', label: 'Elimina', danger: true },
     ],
+    done: (l: string) => `Azione: ${l}`,
   },
   en: {
     surface: 'Right-click in here',
@@ -45,31 +48,38 @@ const COPY = {
       { id: 'move', label: 'Move to…' },
       { id: 'delete', label: 'Delete', danger: true },
     ],
+    done: (l: string) => `Action: ${l}`,
   },
 } as const;
 const c = COPY[locale];
 ---
 
 <div class="ctx">
-  <div class="ctx__surface" tabindex="0" role="application" aria-label={c.surface}>
+  <div
+    class="ctx__surface"
+    tabindex="0"
+    role="group"
+    aria-label={c.surface}
+    aria-describedby={`ctx-sub-${locale}`}
+  >
     <span class="ctx__cue">{c.surface}</span>
-    <span class="ctx__sub">{c.sub}</span>
+    <span class="ctx__sub" id={`ctx-sub-${locale}`}>{c.sub}</span>
   </div>
 
-  <div class="ctx__menu" role="menu" aria-label={c.surface} data-state="closed">
+  <div class="ctx__menu" role="menu" aria-label={c.surface} data-state="closed" inert>
     {c.items.map((it) => (
       <button
         class:list={['ctx__item', { 'ctx__item--danger': 'danger' in it && it.danger }]}
         type="button"
         role="menuitem"
-        data-label={it.label}
+        data-done={c.done(it.label)}
       >
         {it.label}
       </button>
     ))}
   </div>
 
-  <p class="ctx__live sr-only" aria-live="polite"></p>
+  <p class="ctx__live" role="status"></p>
 </div>
 
 <style>
@@ -93,7 +103,7 @@ const c = COPY[locale];
     cursor: context-menu;
     user-select: none;
   }
-  .ctx__surface:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .ctx__surface:focus-visible { box-shadow: var(--halo-focus); }
   .ctx__cue { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--ink); }
   .ctx__sub { font-size: var(--text-2xs); color: var(--ink-subtle); letter-spacing: var(--tracking-wide); }
 
@@ -141,17 +151,19 @@ const c = COPY[locale];
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
   .ctx__item:hover { background-color: var(--surface-sunken); }
-  .ctx__item:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .ctx__item:focus-visible { box-shadow: var(--halo-focus); }
   /* Il danger non è SOLO colore: il testo resta leggibile e l’hover
      lo marca con uno sfondo, non con la sola tinta. */
   .ctx__item--danger { color: oklch(0.55 0.18 22); }
   .ctx__item--danger:hover { background-color: color-mix(in oklab, oklch(0.55 0.18 22) 10%, transparent); }
 
-  .sr-only {
-    position: absolute;
-    inline-size: 1px; block-size: 1px;
-    margin: -1px; padding: 0; border: 0;
-    overflow: hidden; clip-path: inset(50%);
+  .ctx__live {
+    margin-block-start: var(--space-2xs);
+    text-align: center;
+    margin-block-end: 0;
+    min-block-size: 1lh;
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -171,38 +183,43 @@ const c = COPY[locale];
       const live = root.querySelector<HTMLElement>('.ctx__live')!;
 
       let lastFocused: HTMLElement | null = null;
+      let clearTimer: number | undefined;
 
       // Riposiziona il menu così da restare SEMPRE nel viewport:
       // partiamo dal punto richiesto, poi ribaltiamo se sfora.
       const place = (x: number, y: number) => {
         const margin = 8;
-        // misura reale: il menu deve essere già visibile/displayed
-        const r = menu.getBoundingClientRect();
+        // misura reale, senza la scala dell’animazione d’entrata
+        const width = menu.offsetWidth;
+        const height = menu.offsetHeight;
         const vw = document.documentElement.clientWidth;
         const vh = document.documentElement.clientHeight;
         let left = x;
         let top = y;
-        if (left + r.width + margin > vw) left = Math.max(margin, x - r.width);
-        if (top + r.height + margin > vh) top = Math.max(margin, y - r.height);
+        if (left + width + margin > vw) left = x - width;
+        if (top + height + margin > vh) top = y - height;
         // ultima rete: clamp ai bordi
-        left = Math.min(Math.max(margin, left), vw - r.width - margin);
-        top = Math.min(Math.max(margin, top), vh - r.height - margin);
+        left = Math.min(Math.max(margin, left), vw - width - margin);
+        top = Math.min(Math.max(margin, top), vh - height - margin);
         menu.style.left = `${left}px`;
         menu.style.top = `${top}px`;
       };
 
       const open = (x: number, y: number) => {
-        lastFocused = document.activeElement as HTMLElement | null;
+        lastFocused = surface;
         menu.dataset.state = 'open';
+        menu.inert = false;
         // posiziona dopo il display (misura affidabile)
         place(x, y);
-        requestAnimationFrame(() => items[0]?.focus());
+        requestAnimationFrame(() => items[0]?.focus({ preventScroll: true }));
       };
 
       const close = (restore = true) => {
         if (menu.dataset.state !== 'open') return;
+        const hadFocus = menu.contains(document.activeElement);
         menu.dataset.state = 'closed';
-        if (restore) (lastFocused ?? surface).focus();
+        if (restore || hadFocus) (lastFocused ?? surface).focus({ preventScroll: true });
+        menu.inert = true;
       };
 
       // Tasto destro dentro la superficie
@@ -225,6 +242,8 @@ const c = COPY[locale];
       // Navigazione nel menu
       menu.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+        // Tab: si torna alla superficie e il browser prosegue da lì.
+        if (e.key === 'Tab') { close(); return; }
         const idx = items.indexOf(document.activeElement as HTMLButtonElement);
         if (idx === -1) return;
         let next = idx;
@@ -239,10 +258,15 @@ const c = COPY[locale];
 
       items.forEach((item) => {
         item.addEventListener('click', () => {
-          live.textContent = item.dataset.label ?? '';
+          live.textContent = item.dataset.done ?? '';
+          clearTimeout(clearTimer);
+          clearTimer = window.setTimeout(() => { live.textContent = ''; }, 2500);
           close();
         });
       });
+
+      const listeners = new AbortController();
+      const { signal } = listeners;
 
       // Click fuori → chiude (senza forzare il focus restore: l’utente
       // sta già guardando altrove).
@@ -250,9 +274,14 @@ const c = COPY[locale];
         if (menu.dataset.state !== 'open') return;
         if (menu.contains(e.target as Node)) return;
         close(false);
-      });
+      }, { signal });
 
-      window.addEventListener('resize', () => close(false));
+      window.addEventListener('resize', () => close(false), { signal });
+      window.addEventListener('scroll', () => close(false), { signal, passive: true, capture: true });
+      document.addEventListener('astro:before-swap', () => {
+        listeners.abort();
+        clearTimeout(clearTimer);
+      }, { once: true });
     });
   }
 

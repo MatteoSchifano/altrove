@@ -5,8 +5,11 @@
    Mostra l'etichetta breve della locale corrente (IT/EN) e
    funziona da link verso la versione corrispondente della stessa
    pagina nell'altra lingua. Per i capitoli, l'`href` è precalcolato
-   nel `Chapter.astro` e passato come prop, perché lo slug può
+   dalla pagina e passato come prop, perché lo slug può
    essere diverso tra le lingue (es. /chapters/01-anatomia → /en/chapters/01-anatomy).
+
+   Il cambio lingua tiene il segno: le due versioni hanno le stesse
+   sezioni, quindi si riparte dallo stesso h2 per indice.
    ───────────────────────────────────────────────────────────── */
 
 import { LOCALE_SHORT, LOCALE_LABEL, t, type Locale } from '../lib/i18n';
@@ -28,6 +31,7 @@ const ariaLabel = `${t('header.langAria', currentLocale)} — ${LOCALE_LABEL[alt
   href={alternateHref}
   aria-label={ariaLabel}
   hreflang={alternateLocale}
+  data-lang-toggle
 >
   <span class="lang-toggle__current" aria-hidden="true">{LOCALE_SHORT[currentLocale]}</span>
   <span class="lang-toggle__sep" aria-hidden="true">/</span>
@@ -39,6 +43,7 @@ const ariaLabel = `${t('header.langAria', currentLocale)} — ${LOCALE_LABEL[alt
     --pad: 0.5rem;
     display: inline-flex;
     align-items: center;
+    flex-shrink: 0;
     gap: 0.3rem;
     block-size: 2.5rem;
     padding-inline: 0.875rem;
@@ -64,12 +69,7 @@ const ariaLabel = `${t('header.langAria', currentLocale)} — ${LOCALE_LABEL[alt
   }
 
   .lang-toggle:hover .lang-toggle__alternate {
-    color: var(--accent);
-  }
-
-  .lang-toggle:focus-visible {
-    outline: none;
-    box-shadow: var(--halo-focus);
+    color: var(--accent-ink);
   }
 
   .lang-toggle__current {
@@ -84,4 +84,45 @@ const ariaLabel = `${t('header.langAria', currentLocale)} — ${LOCALE_LABEL[alt
     color: var(--ink-subtle);
     transition: color var(--dur-fast) var(--ease-out-soft);
   }
+
+  @media (max-width: 19.99rem) {
+    .lang-toggle { padding-inline: 0.5rem; }
+  }
 </style>
+
+<script>
+  /* Un solo listener delegato sul documento (che sopravvive alla
+     navigazione client-side): niente da legare o rilasciare per pagina. */
+  const KEY = 'altrove-lang-section';
+  const sections = () =>
+    Array.from(document.querySelectorAll<HTMLElement>('.chapter__body > h2, .page > main > section h2'));
+
+  document.addEventListener('click', (e) => {
+    const link = (e.target as Element | null)?.closest<HTMLAnchorElement>('[data-lang-toggle]');
+    if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    // L'ultima sezione il cui titolo ha superato il primo terzo di schermo.
+    const index = sections().findLastIndex(
+      (h) => h.getBoundingClientRect().top < window.innerHeight / 3,
+    );
+    if (index < 0) return;
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify({ path: link.pathname, index }));
+    } catch {
+      /* storage bloccato: si riparte dall'alto, com'è normale */
+    }
+  });
+
+  document.addEventListener('astro:after-swap', () => {
+    try {
+      const saved = sessionStorage.getItem(KEY);
+      if (!saved) return;
+      sessionStorage.removeItem(KEY);
+      const { path, index } = JSON.parse(saved);
+      if (path === location.pathname) {
+        sections()[index]?.scrollIntoView({ behavior: 'instant', block: 'start' });
+      }
+    } catch {
+      /* come sopra */
+    }
+  });
+</script>

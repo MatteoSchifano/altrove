@@ -13,6 +13,17 @@
    reali — basta sostituire i src.
    ───────────────────────────────────────────────────────────── */
 
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: { alt: 'Tramonto sopra colline stilizzate', caption: 'aspect-ratio fissato · LQIP', reload: 'Ricarica', loaded: 'Immagine caricata' },
+  en: { alt: 'Sunset over stylised hills', caption: 'fixed aspect-ratio · LQIP', reload: 'Reload', loaded: 'Image loaded' },
+} as const;
+const c = COPY[locale];
+
 const lqip = `data:image/svg+xml;utf8,${encodeURIComponent(`
 <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'>
   <defs>
@@ -45,13 +56,14 @@ const full = `data:image/svg+xml;utf8,${encodeURIComponent(`
 </svg>`)}`;
 ---
 
-<figure class="proimg">
+<figure class="proimg" data-loaded={c.loaded}>
   <div class="proimg__frame" data-state="loading">
     <img class="proimg__lqip" src={lqip} alt="" aria-hidden="true" />
-    <img class="proimg__full" data-src={full} alt="Tramonto sopra colline stilizzate" loading="lazy" decoding="async" />
+    <img class="proimg__full" data-src={full} alt={c.alt} loading="lazy" decoding="async" />
   </div>
-  <figcaption class="proimg__caption tabular">aspect-ratio fissato · LQIP <span class="proimg__sep">→</span> full</figcaption>
-  <button class="proimg__reload" type="button">Ricarica</button>
+  <figcaption class="proimg__caption tabular">{c.caption} <span class="proimg__sep">→</span> full</figcaption>
+  <button class="proimg__reload" type="button">{c.reload}</button>
+  <p class="proimg__live sr-only" role="status"></p>
 </figure>
 
 <style>
@@ -126,11 +138,11 @@ const full = `data:image/svg+xml;utf8,${encodeURIComponent(`
       background-color var(--dur-fast) var(--ease-out-soft);
   }
   .proimg__reload:hover { color: var(--ink-strong); background-color: var(--surface-raised); }
-  .proimg__reload:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .proimg__reload:focus-visible { box-shadow: var(--halo-focus); }
 
   @media (prefers-reduced-motion: reduce) {
     .proimg__full {
-      transition-duration: 1ms;
+      transition: none;
     }
   }
 </style>
@@ -144,25 +156,28 @@ const full = `data:image/svg+xml;utf8,${encodeURIComponent(`
       const frame = el.querySelector<HTMLElement>('.proimg__frame')!;
       const fullImg = el.querySelector<HTMLImageElement>('.proimg__full')!;
       const reload = el.querySelector<HTMLButtonElement>('.proimg__reload')!;
+      const live = el.querySelector<HTMLElement>('.proimg__live')!;
       const fullSrc = fullImg.dataset.src!;
+      let timer = 0;
+      let announce = false;
+
+      fullImg.addEventListener('load', () => {
+        frame.dataset.state = 'ready';
+        if (announce) live.textContent = el.dataset.loaded!;
+      });
 
       const cycle = () => {
         frame.dataset.state = 'loading';
+        live.textContent = '';
         // Reset src per forzare la transizione anche al re-trigger
         fullImg.removeAttribute('src');
 
+        clearTimeout(timer);
         const delay = 1100 + Math.random() * 600;
-        setTimeout(() => {
-          fullImg.addEventListener(
-            'load',
-            () => { frame.dataset.state = 'ready'; },
-            { once: true },
-          );
-          fullImg.src = fullSrc;
-        }, delay);
+        timer = window.setTimeout(() => { fullImg.src = fullSrc; }, delay);
       };
 
-      reload.addEventListener('click', cycle);
+      reload.addEventListener('click', () => { announce = true; cycle(); });
       cycle();
     });
   }

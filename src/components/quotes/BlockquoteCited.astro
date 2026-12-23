@@ -67,8 +67,13 @@ const c = COPY[locale];
     border-inline-start: 3px solid var(--accent);
   }
 
-  .bq__quote {
+  /* Via gli stili globali di <blockquote> e del capitolo: il filetto è
+     uno solo, quello della figura. */
+  .bq .bq__quote {
     margin: 0;
+    padding: 0;
+    border: 0;
+    font-style: normal;
     color: var(--ink-strong);
   }
 
@@ -79,7 +84,7 @@ const c = COPY[locale];
     letter-spacing: var(--tracking-snug);
     /* Le virgolette curve attorno alla citazione, via la proprietà
        CSS `quotes`, coerenti con la lingua del blocco. */
-    quotes: '«' '»' '‘' '’';
+    quotes: '«' '»' '“' '”';
     text-wrap: pretty;
   }
   .bq[lang='en'] .bq__quote p { quotes: '“' '”' '‘' '’'; }

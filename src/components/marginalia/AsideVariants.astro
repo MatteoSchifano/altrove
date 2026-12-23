@@ -39,8 +39,8 @@ const COPY = {
     },
     quote: {
       label: 'Citazione',
-      text: 'Il margine bianco non è vuoto: è la stanza in cui il lettore pensa.',
-      cite: 'Jan Tschichold (parafrasi)',
+      text: 'Il margine bianco non è spazio sprecato — è la stanza in cui il lettore, se vuole, ti risponde.',
+      cite: 'La nota a margine',
     },
     code: {
       label: 'Codice',
@@ -58,8 +58,8 @@ const COPY = {
     },
     quote: {
       label: 'Quote',
-      text: 'The white margin isn’t empty: it’s the room where the reader thinks.',
-      cite: 'Jan Tschichold (paraphrased)',
+      text: 'The white margin isn’t wasted space — it’s the room where the reader, if they wish, replies to you.',
+      cite: 'The side note',
     },
     code: {
       label: 'Code',
@@ -129,10 +129,12 @@ const c = COPY[locale];
   .av {
     inline-size: min(34rem, 100%);
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-sm);
   }
 
   .av__item {
+    min-inline-size: 0;
     --tone: var(--ink-subtle);
     padding: var(--space-sm) var(--space-md);
     border-radius: var(--radius-md);
@@ -177,12 +179,14 @@ const c = COPY[locale];
   .av__item--quote   { --tone: var(--ink-subtle); }
   .av__item--code    { --tone: var(--ink-muted); }
 
-  .av__quote { margin: 0; }
+  /* Il filetto è già quello dell’aside: niente doppione dal blockquote. */
+  .av__item .av__quote { margin: 0; padding: 0; border: 0; }
   .av__cite {
     display: block;
     margin-block-start: var(--space-3xs);
     font-size: var(--text-2xs);
-    font-style: normal;
+    /* È il titolo di un’opera (cap. 17): corsivo. */
+    font-style: italic;
     color: var(--ink-subtle);
   }
   .av__item--quote .av__text {
@@ -192,7 +196,8 @@ const c = COPY[locale];
 
   .av__pre {
     margin: 0;
-    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     color: var(--ink);

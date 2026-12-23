@@ -10,7 +10,7 @@
    servizio.
 
    L’apparizione e la scomparsa rispettano la legge del capitolo
-   01: entra in ~220ms, esce più in fretta. Il click riporta su con
+   04: entra in 220ms, esce più in fretta (160ms). Il click riporta su con
    scroll fluido — salto netto sotto prefers-reduced-motion. Tutto
    dentro un finto contenitore scrollabile, così la demo non muove
    la pagina vera. Il pulsante è un vero <button> con etichetta
@@ -30,12 +30,12 @@ const COPY = {
     btnLabel: 'Torna su',
     btnText: 'Su',
     paras: [
-      'Scorri verso il basso. Per ora, in basso a destra, non c’è niente: sei ancora vicino alla cima, e un "torna su" sarebbe solo un pulsante che dice l’ovvio.',
+      'Scorri verso il basso. Per ora, in basso a destra, non c’è niente: sei ancora vicino alla cima, e un «torna su» sarebbe solo un pulsante che dice l’ovvio.',
       'Continua. La soglia è il 35% della pagina: è lì che tornare in cima smette di essere un gesto da una scrollata e diventa un viaggio. Solo allora il pulsante ha senso di esistere.',
       'Eccolo: ora che sei abbastanza in basso, è comparso con una breve entrata. Non lampeggia, non rimbalza — sale in posizione e si ferma, come si conviene a uno strumento, non a una notifica.',
       'Quando risali sopra la soglia se ne va, e più in fretta di quanto sia arrivato: le cose escono di scena più rapide di come entrano. È la stessa coerenza fisica di un oggetto che si toglie di mezzo.',
       'Premilo e la pagina risale con uno scorrimento fluido — un salto netto, invece, se hai chiesto meno movimento. In entrambi i casi finisci dove volevi: in cima.',
-      'Questo è l’ultimo paragrafo, abbastanza in basso da rendere il pulsante davvero utile. Provalo: l’unico modo onesto di mostrare un "torna su" è darti una pagina da cui valga la pena tornare.',
+      'Questo è l’ultimo paragrafo, abbastanza in basso da rendere il pulsante davvero utile. Provalo: l’unico modo onesto di mostrare un «torna su» è darti una pagina da cui valga la pena tornare.',
     ],
   },
   en: {
@@ -44,12 +44,12 @@ const COPY = {
     btnLabel: 'Back to top',
     btnText: 'Top',
     paras: [
-      'Scroll down. For now, bottom-right, there’s nothing: you’re still near the top, and a "back to top" would just be a button stating the obvious.',
+      'Scroll down. For now, bottom-right, there’s nothing: you’re still near the top, and a “back to top” would just be a button stating the obvious.',
       'Keep going. The threshold is 35% of the page: that’s where returning to the top stops being a one-flick gesture and becomes a journey. Only then does the button earn its place.',
       'There it is: now that you’re far enough down, it has appeared with a brief entrance. It doesn’t flash, it doesn’t bounce — it rises into place and stops, as befits a tool, not a notification.',
       'When you climb back above the threshold it leaves, and faster than it arrived: things exit the stage quicker than they enter. It’s the same physical coherence as an object getting out of the way.',
       'Press it and the page rises with a smooth scroll — a clean jump, instead, if you asked for less motion. Either way you end up where you wanted: at the top.',
-      'This is the last paragraph, far enough down to make the button genuinely useful. Try it: the only honest way to show a "back to top" is to give you a page worth returning from.',
+      'This is the last paragraph, far enough down to make the button genuinely useful. Try it: the only honest way to show a “back to top” is to give you a page worth returning from.',
     ],
   },
 } as const;
@@ -58,7 +58,7 @@ const c = COPY[locale];
 ---
 
 <div class="btt">
-  <div class="btt__scroller" data-scroller tabindex="0" aria-label={c.scrollerLabel}>
+  <div class="btt__scroller" data-scroller tabindex="0" role="region" aria-label={c.scrollerLabel}>
     <article class="btt__article">
       <h4>{c.title}</h4>
       {c.paras.map((p) => <p>{p}</p>)}
@@ -91,7 +91,7 @@ const c = COPY[locale];
     overscroll-behavior: contain;
   }
   .btt__scroller:focus-visible {
-    outline: none;
+    outline-offset: -2px;
     box-shadow: var(--halo-focus);
   }
 
@@ -131,34 +131,39 @@ const c = COPY[locale];
     font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-snug);
     cursor: pointer;
-    /* Stato di partenza: fuori, in basso, trasparente. */
+    /* Stato di partenza: fuori, in basso, trasparente.
+       Questi 160ms sono l’uscita (e coincidono col timer di `hidden`). */
     opacity: 0;
     transform: translateY(0.5rem);
     transition:
-      opacity var(--dur-fast) var(--ease-out-soft),
-      transform var(--dur-normal) var(--ease-out-snug),
+      opacity 160ms var(--ease-out-soft),
+      transform 160ms var(--ease-out-soft),
       box-shadow var(--dur-fast) var(--ease-out-soft);
   }
   /* Visibile quando data-visible: entra in posizione. */
   .btt__btn[data-visible] {
     opacity: 1;
     transform: translateY(0);
+    /* Entrata: 220ms. */
+    transition:
+      opacity 220ms var(--ease-out-soft),
+      transform 220ms var(--ease-out-snug),
+      box-shadow var(--dur-fast) var(--ease-out-soft);
   }
   .btt__btn:hover { box-shadow: var(--shadow-lg); }
   .btt__btn:active { transform: translateY(0) scale(0.97); }
   .btt__btn:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
   }
   .btt__btn-text { line-height: 1; }
 
   @media (prefers-reduced-motion: reduce) {
     .btt__scroller { scroll-behavior: auto; }
-    .btt__btn {
-      transition: opacity 1ms;
+    .btt__btn,
+    .btt__btn[data-visible] {
+      transition: none;
       transform: none;
     }
-    .btt__btn[data-visible] { transform: none; }
     .btt__btn:active { transform: scale(0.97); }
   }
 </style>

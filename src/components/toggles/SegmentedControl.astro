@@ -141,7 +141,8 @@ const initial = 1; // "Normale" — un default mite, non l'estremo
 
   /* Focus sul segmento attivo via tastiera: l'anello va sull'etichetta */
   .seg__input:focus-visible + .seg__text {
-    outline: none;
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
     box-shadow: var(--halo-focus);
   }
 </style>

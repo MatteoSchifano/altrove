@@ -5,6 +5,13 @@
    via [data-theme] su <html>. La transizione visiva è gestita
    da global.css, qui pensiamo solo allo stato.
    ───────────────────────────────────────────────────────────── */
+
+import { t, type Locale } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
 ---
 
 <button
@@ -14,7 +21,10 @@
   data-distance="-2"
   data-scale="1.04"
   data-preset="snappy"
-  aria-label="Cambia tema"
+  aria-label={t('header.themeSystem', locale)}
+  data-label-system={t('header.themeSystem', locale)}
+  data-label-light={t('header.themeLight', locale)}
+  data-label-dark={t('header.themeDark', locale)}
   data-theme-toggle
 >
   {/* Tre icone sovrapposte; la classe attiva determina quale è visibile */}
@@ -35,13 +45,13 @@
       <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
     </svg>
   </span>
-  <span class="sr-only" data-theme-label>Tema sistema</span>
 </button>
 
 <style>
   .theme-toggle {
     --size: 2.5rem;
     position: relative;
+    flex-shrink: 0;
     inline-size: var(--size);
     block-size: var(--size);
     display: inline-grid;
@@ -95,42 +105,38 @@
     light: 'dark',
     dark: 'system',
   };
-  const LABEL: Record<ThemeMode, string> = {
-    system: 'Tema sistema',
-    light: 'Tema chiaro',
-    dark: 'Tema scuro',
-  };
 
   function currentMode(): ThemeMode {
     const t = document.documentElement.dataset.theme;
     return t === 'light' || t === 'dark' ? t : 'system';
   }
 
-  function applyMode(mode: ThemeMode) {
-    if (mode === 'system') {
-      delete document.documentElement.dataset.theme;
-      try { localStorage.removeItem('altrove-theme'); } catch {}
-    } else {
-      document.documentElement.dataset.theme = mode;
-      try { localStorage.setItem('altrove-theme', mode); } catch {}
-    }
-    document.querySelectorAll<HTMLElement>('[data-theme-label]').forEach((el) => {
-      el.textContent = LABEL[mode];
-    });
+  /* Il nome del pulsante dice sempre lo stato corrente. */
+  function syncLabel(btn: HTMLButtonElement) {
+    const label = btn.getAttribute(`data-label-${currentMode()}`) ?? '';
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
   }
 
   function bind() {
     document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
-      // Sincronizza la label all'init
-      const label = btn.querySelector<HTMLElement>('[data-theme-label]');
-      if (label) label.textContent = LABEL[currentMode()];
+      syncLabel(btn);
 
       // Idempotente: se già bound, salta
       if (btn.dataset.themeBound === 'true') return;
       btn.dataset.themeBound = 'true';
 
       btn.addEventListener('click', () => {
-        applyMode(NEXT[currentMode()]);
+        const mode = NEXT[currentMode()];
+        try {
+          if (mode === 'system') localStorage.removeItem('altrove-theme');
+          else localStorage.setItem('altrove-theme', mode);
+        } catch {
+          /* storage bloccato: il tema vale finché la pagina è aperta */
+        }
+        // Attributo e theme-color li applica il bootstrap in Base.astro.
+        document.dispatchEvent(new CustomEvent('altrove:theme', { detail: mode }));
+        syncLabel(btn);
       });
     });
   }

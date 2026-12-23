@@ -25,6 +25,8 @@
    Reduced motion: il pannello appare senza traslazione.
    ───────────────────────────────────────────────────────────── */
 
+import { listChapters } from '../bookindex/chapterData';
+
 interface Props {
   locale?: 'it' | 'en';
 }
@@ -33,11 +35,12 @@ const { locale = 'it' } = Astro.props;
 const COPY = {
   it: {
     label: 'Cerca un capitolo',
-    placeholder: 'prova a sbagliare: «toogle», «scrol»…',
+    placeholder: 'prova a sbagliare: «toogle», «scrool»…',
     hint: 'Sbaglia di una lettera: ti propone la correzione.',
     empty: 'Scrivi il nome di un capitolo.',
     foundOne: 'risultato',
     foundMany: 'risultati',
+    listAria: 'Risultati',
     noneTitle: 'Nessun risultato',
     didYouMean: 'Forse intendevi',
     deadEndTitle: 'Nessun risultato',
@@ -45,11 +48,12 @@ const COPY = {
   },
   en: {
     label: 'Search a chapter',
-    placeholder: 'try a typo: “toogle”, “scrol”…',
+    placeholder: 'try a typo: “toogle”, “scrool”…',
     hint: 'Mistype by one letter: it offers the correction.',
     empty: 'Type a chapter name.',
     foundOne: 'result',
     foundMany: 'results',
+    listAria: 'Results',
     noneTitle: 'No results',
     didYouMean: 'Did you mean',
     deadEndTitle: 'No results',
@@ -58,16 +62,8 @@ const COPY = {
 } as const;
 const c = COPY[locale];
 
-const DATA = [
-  'toggle',
-  'toast',
-  'scroll',
-  'skeleton',
-  'numeri',
-  'ricerca',
-  'calendario',
-  'tipografia',
-];
+/* I titoli veri dei capitoli. */
+const DATA = (await listChapters(locale)).map((ch) => ch.title);
 ---
 
 <div class="nrs">
@@ -87,6 +83,8 @@ const DATA = [
 
   <div
     class="nrs__panel"
+    role="group"
+    aria-label={c.listAria}
     data-empty={c.empty}
     data-one={c.foundOne}
     data-many={c.foundMany}
@@ -132,7 +130,6 @@ const DATA = [
   .nrs__input::placeholder { color: var(--ink-subtle); opacity: 1; }
   .nrs__input:hover { border-color: var(--border-strong); }
   .nrs__input:focus-visible {
-    outline: none;
     border-color: var(--accent);
     box-shadow: var(--halo-focus);
   }
@@ -156,6 +153,8 @@ const DATA = [
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    max-block-size: 16rem;
+    overflow-y: auto;
   }
 
   .nrs__item {
@@ -214,7 +213,7 @@ const DATA = [
       box-shadow var(--dur-fast) var(--ease-out-soft);
   }
   .nrs__suggest:hover { background-color: var(--accent-soft); }
-  .nrs__suggest:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .nrs__suggest:focus-visible { box-shadow: var(--halo-focus); }
 
   @media (prefers-reduced-motion: reduce) {
     .nrs__none { animation: none; }
@@ -225,7 +224,7 @@ const DATA = [
   type Pool = string[];
 
   const fold = (s: string) =>
-    s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+    s.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/’/g, '\'').toLowerCase();
 
   // Distanza di Levenshtein: quante modifiche (inserimenti, rimozioni,
   // sostituzioni) servono per trasformare a in b. È il metro con cui
@@ -269,6 +268,10 @@ const DATA = [
       const tDeadTitle = panel.dataset.deadTitle ?? '';
       const tDead = panel.dataset.dead ?? '';
 
+      // Le voci note per la correzione: le parole dei titoli (4+ lettere).
+      const words = [...new Set(pool.flatMap((t) => fold(t).split(/[^\p{L}]+/u)))]
+        .filter((w) => w.length >= 4);
+
       // Cerca la voce più vicina entro una soglia onesta: la tolleranza
       // cresce con la lunghezza della query (1 errore per ~4 lettere),
       // ma mai oltre 2. Sotto soglia → nessuna proposta: meglio il
@@ -278,8 +281,8 @@ const DATA = [
         const limit = Math.min(2, Math.max(1, Math.floor(fq.length / 4)));
         let best: string | null = null;
         let bestDist = Infinity;
-        for (const item of pool) {
-          const d = editDistance(fq, fold(item));
+        for (const item of words) {
+          const d = editDistance(fq, item);
           if (d < bestDist) { bestDist = d; best = item; }
         }
         return best !== null && bestDist <= limit ? best : null;
@@ -326,6 +329,7 @@ const DATA = [
       const render = () => {
         const q = input.value.trim();
         panel.replaceChildren();
+        panel.removeAttribute('tabindex');
 
         if (q === '') {
           status.textContent = tEmpty;
@@ -348,6 +352,7 @@ const DATA = [
           frag.appendChild(item);
         }
         panel.appendChild(frag);
+        if (panel.scrollHeight > panel.clientHeight) panel.tabIndex = 0;
 
         const noun = results.length === 1 ? tOne : tMany;
         status.textContent = `${results.length} ${noun}`;

@@ -20,7 +20,7 @@
    FLIP — misuriamo la posizione/larghezza della tab attiva e le
    scriviamo in due custom property (--ind-x, --ind-w); il resto è
    una transizione CSS di transform e width. Una barra sola che si
-   sposta, non quattro barre che lampeggiano: è un indicatore di
+   sposta, non tre barre che lampeggiano: è un indicatore di
    posizione, e gli indicatori scivolano, non sfarfallano.
 
    Cambiando pannello NON ri-animiamo il contenuto già visto: lo
@@ -145,7 +145,6 @@ const uid = `ult-${locale}`;
   .ult__tab:hover { color: var(--ink); }
   .ult__tab[aria-selected='true'] { color: var(--accent-ink); }
   .ult__tab:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
   }
 
@@ -157,7 +156,6 @@ const uid = `ult-${locale}`;
   }
   .ult__panel[hidden] { display: none; }
   .ult__panel:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
   }
   .ult__panel p { margin: 0; }
@@ -184,7 +182,7 @@ const uid = `ult-${locale}`;
     if (focus) tabs[idx]?.focus();
 
     // FLIP: misura la geometria della tab attiva relativa alla lista,
-    // e spostaci l’underline. Niente quattro barre, una sola che scorre.
+    // e spostaci l’underline. Niente tre barre, una sola che scorre.
     const active = tabs[idx];
     if (active) {
       indicator.style.setProperty('--ind-x', `${active.offsetLeft}px`);

@@ -52,47 +52,41 @@ const COPY = {
     } as Record<Kind, string>,
     events: [
       {
-        iso: '2026-09-15T09:12:00',
+        iso: '2026-09-15T09:12:00+02:00',
         label: '15 set, 09:12',
         kind: 'commit',
         title: 'Prima bozza del componente',
         detail: 'Markup semantico e token, niente ancora di interattivo.',
       },
       {
-        iso: '2026-09-15T14:40:00',
+        iso: '2026-09-15T14:40:00+02:00',
         label: '15 set, 14:40',
         kind: 'review',
         title: 'Revisione di accessibilità',
         detail: 'Annotati focus order e annunci dello screen reader.',
       },
       {
-        iso: '2026-09-16T10:05:00',
+        iso: '2026-09-16T10:05:00+02:00',
         label: '16 set, 10:05',
         kind: 'commit',
         title: 'Reduced motion e stati finali',
         detail: 'Il movimento si toglie, lo stato resta.',
       },
       {
-        iso: '2026-09-17T16:30:00',
+        iso: '2026-09-17T16:30:00+02:00',
         label: '17 set, 16:30',
         kind: 'merge',
         title: 'Unito nel ramo principale',
         detail: 'Squash di sei commit in uno solo, leggibile.',
       },
       {
-        iso: '2026-09-18T08:00:00',
+        iso: '2026-09-18T08:00:00+02:00',
         label: '18 set, 08:00',
         kind: 'deploy',
         title: 'In produzione',
         detail: 'Rilascio del venerdì, come da calendario.',
       },
     ] as Event[],
-    rel: {
-      now: 'adesso',
-      mins: (n: number) => `${n} min fa`,
-      hours: (n: number) => (n === 1 ? '1 ora fa' : `${n} ore fa`),
-      days: (n: number) => (n === 1 ? 'ieri' : `${n} giorni fa`),
-    },
   },
   en: {
     heading: 'Release history',
@@ -104,53 +98,47 @@ const COPY = {
     } as Record<Kind, string>,
     events: [
       {
-        iso: '2026-09-15T09:12:00',
+        iso: '2026-09-15T09:12:00+02:00',
         label: 'Sep 15, 09:12',
         kind: 'commit',
         title: 'First draft of the component',
         detail: 'Semantic markup and tokens, nothing interactive yet.',
       },
       {
-        iso: '2026-09-15T14:40:00',
+        iso: '2026-09-15T14:40:00+02:00',
         label: 'Sep 15, 14:40',
         kind: 'review',
         title: 'Accessibility review',
         detail: 'Noted focus order and screen-reader announcements.',
       },
       {
-        iso: '2026-09-16T10:05:00',
+        iso: '2026-09-16T10:05:00+02:00',
         label: 'Sep 16, 10:05',
         kind: 'commit',
         title: 'Reduced motion and final states',
         detail: 'The motion goes, the state stays.',
       },
       {
-        iso: '2026-09-17T16:30:00',
+        iso: '2026-09-17T16:30:00+02:00',
         label: 'Sep 17, 16:30',
         kind: 'merge',
         title: 'Merged into the main branch',
         detail: 'Six commits squashed into one readable change.',
       },
       {
-        iso: '2026-09-18T08:00:00',
+        iso: '2026-09-18T08:00:00+02:00',
         label: 'Sep 18, 08:00',
         kind: 'deploy',
         title: 'Shipped to production',
         detail: 'A Friday release, right on schedule.',
       },
     ] as Event[],
-    rel: {
-      now: 'just now',
-      mins: (n: number) => `${n} min ago`,
-      hours: (n: number) => (n === 1 ? '1 hour ago' : `${n} hours ago`),
-      days: (n: number) => (n === 1 ? 'yesterday' : `${n} days ago`),
-    },
   },
 } as const;
 const c = COPY[locale];
 ---
 
-<section class="ev" aria-label={c.heading}>
+<section class="ev" aria-label={c.heading} data-locale={locale}>
   <h4 class="ev__heading">{c.heading}</h4>
 
   <ol class="ev__list" role="list">
@@ -306,16 +294,15 @@ const c = COPY[locale];
       // Etichetta relativa onesta, calcolata sul client (mai new Date nel
       // build). Ancorata a una "adesso" fissa coerente col capitolo, così
       // i campioni restano leggibili anche dopo la data di rilascio.
-      const now = new Date('2026-09-18T09:00:00').getTime();
+      const now = new Date('2026-09-18T09:00:00+02:00').getTime();
+      // "always": «2 giorni fa», non «l’altro ieri».
+      const rtf = new Intl.RelativeTimeFormat(root.dataset.locale ?? 'it', { numeric: 'always' });
       const rel = (iso: string): string => {
-        const t = new Date(iso).getTime();
-        const min = Math.round((now - t) / 60000);
-        if (min < 1) return 'now';
-        if (min < 60) return `${min}m`;
+        const min = Math.round((now - new Date(iso).getTime()) / 60000);
+        if (min < 60) return rtf.format(-min, 'minute');
         const h = Math.round(min / 60);
-        if (h < 24) return `${h}h`;
-        const d = Math.round(h / 24);
-        return `${d}d`;
+        if (h < 24) return rtf.format(-h, 'hour');
+        return rtf.format(-Math.round(h / 24), 'day');
       };
 
       root.querySelectorAll<HTMLTimeElement>('.ev__time[data-iso]').forEach((el) => {

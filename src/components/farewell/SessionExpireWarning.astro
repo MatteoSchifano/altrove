@@ -23,7 +23,7 @@ const { locale = 'it' } = Astro.props;
 
 const COPY = {
   it: {
-    start: 'Avvia una sessione (scade in 12s)',
+    start: 'Avvia una sessione (scade in 13s)',
     active: 'Sessione attiva',
     safe: 'Lavora pure: ti avviseremo per tempo.',
     warnLead: 'La tua sessione si chiuderà tra',
@@ -36,7 +36,7 @@ const COPY = {
     resume: 'Riprendi da dove eri',
   },
   en: {
-    start: 'Start a session (expires in 12s)',
+    start: 'Start a session (expires in 13s)',
     active: 'Session active',
     safe: 'Carry on: we’ll warn you in good time.',
     warnLead: 'Your session will close in',
@@ -57,7 +57,7 @@ const c = COPY[locale];
 
   <div class="sew__panel" data-panel hidden>
     <!-- stato attivo: rassicurante -->
-    <div class="sew__active" data-active>
+    <div class="sew__active" data-active tabindex="-1" role="group" aria-label={c.active}>
       <span class="sew__badge">
         <span class="sew__badge-dot" aria-hidden="true"></span>
         {c.active}
@@ -65,8 +65,8 @@ const c = COPY[locale];
       <p class="sew__active-text">{c.safe}</p>
     </div>
 
-    <!-- stato avviso: gentile, aria-live polite -->
-    <div class="sew__warn" data-warn hidden role="status" aria-live="polite">
+    <!-- stato avviso: gentile. L’annuncio passa dal live region qui sotto, una volta sola -->
+    <div class="sew__warn" data-warn hidden>
       <p class="sew__warn-text">
         {c.warnLead} <span class="sew__count tabular" data-count>0</span> {c.seconds} {c.warnTail}
       </p>
@@ -75,12 +75,14 @@ const c = COPY[locale];
     </div>
 
     <!-- stato scaduto: commiato calmo, mai vicolo cieco -->
-    <div class="sew__expired" data-expired hidden role="status">
+    <div class="sew__expired" data-expired hidden>
       <h4 class="sew__expired-title">{c.expiredTitle}</h4>
       <p class="sew__expired-body">{c.expiredBody}</p>
       <button class="sew__resume" type="button" data-resume>{c.resume}</button>
     </div>
   </div>
+
+  <p class="sr-only" aria-live="polite" data-live></p>
 </div>
 
 <style>
@@ -108,7 +110,7 @@ const c = COPY[locale];
   }
   .sew__start:hover { box-shadow: var(--shadow-lg); transform: translateY(-1px); }
   .sew__start:active { transform: translateY(0); }
-  .sew__start:focus-visible { outline: none; box-shadow: var(--shadow-md), var(--halo-focus); }
+  .sew__start:focus-visible { box-shadow: var(--shadow-md), var(--halo-focus); }
   .sew[data-state='active'] .sew__start,
   .sew[data-state='warn'] .sew__start,
   .sew[data-state='expired'] .sew__start { display: none; }
@@ -198,7 +200,7 @@ const c = COPY[locale];
   }
   .sew__stay:hover { opacity: 0.92; }
   .sew__stay:active { transform: scale(0.97); }
-  .sew__stay:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .sew__stay:focus-visible { box-shadow: var(--halo-focus); }
 
   /* ── scaduto ── */
   .sew__expired { display: flex; flex-direction: column; gap: var(--space-2xs); }
@@ -229,11 +231,11 @@ const c = COPY[locale];
   }
   .sew__resume:hover { border-color: var(--border-strong); }
   .sew__resume:active { transform: scale(0.97); }
-  .sew__resume:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .sew__resume:focus-visible { box-shadow: var(--halo-focus); }
 
   @media (prefers-reduced-motion: reduce) {
     .sew__badge-dot { animation: none; }
-    .sew__fill { transition-duration: 1ms; }
+    /* la barra continua a svuotarsi: è il tempo che resta, non decorazione */
   }
 </style>
 
@@ -252,6 +254,11 @@ const c = COPY[locale];
       const fill = el.querySelector<HTMLElement>('[data-fill]')!;
       const stayBtn = el.querySelector<HTMLButtonElement>('[data-stay]')!;
       const resumeBtn = el.querySelector<HTMLButtonElement>('[data-resume]')!;
+      const live = el.querySelector<HTMLElement>('[data-live]')!;
+      const textOf = (sel: string) => el.querySelector(sel)!.textContent!.replace(/\s+/g, ' ').trim();
+      // Il focus segue la demo solo se era già dentro, e non sposta mai la pagina.
+      const hasFocus = () => el.contains(document.activeElement);
+      const focusQuietly = (target: HTMLElement) => target.focus({ preventScroll: true });
 
       // sessione finta breve: 8s tranquilli + 5s di avviso gentile
       const CALM_MS = 8000;
@@ -274,46 +281,45 @@ const c = COPY[locale];
       };
 
       const enterWarn = () => {
+        const inside = hasFocus(); // da leggere prima che la vista attiva sparisca
         remaining = WARN_S;
         count.textContent = String(remaining);
+        show('warn'); // prima visibile, poi la barra: da nascosta non transisce
         fill.style.transition = 'none';
         fill.style.inlineSize = '100%';
         void fill.offsetHeight;
         fill.style.transition = `inline-size ${WARN_S}s linear`;
         fill.style.inlineSize = '0%';
-        show('warn');
-        stayBtn.focus();
+        live.textContent = textOf('.sew__warn-text');
+        if (inside) focusQuietly(stayBtn);
 
         tickTimer = window.setInterval(() => {
           remaining -= 1;
           if (remaining <= 0) {
             clearTimers();
+            const stillInside = hasFocus();
             count.textContent = '0';
             show('expired');
-            resumeBtn.focus();
+            live.textContent = `${textOf('.sew__expired-title')}. ${textOf('.sew__expired-body')}`;
+            if (stillInside) focusQuietly(resumeBtn);
             return;
           }
           count.textContent = String(remaining);
         }, 1000);
       };
 
+      // Avvio, "Resta connesso" e ripresa fanno la stessa cosa: sessione calma.
       const startSession = () => {
         clearTimers();
         panel.hidden = false;
         show('active');
+        live.textContent = '';
+        focusQuietly(activeView); // il pulsante premuto è sparito
         calmTimer = window.setTimeout(enterWarn, CALM_MS);
       };
 
       startBtn.addEventListener('click', startSession);
-
-      // estende la sessione: torna calma, nessuna punizione
-      stayBtn.addEventListener('click', () => {
-        clearTimers();
-        show('active');
-        startBtn.focus();
-        calmTimer = window.setTimeout(enterWarn, CALM_MS);
-      });
-
+      stayBtn.addEventListener('click', startSession);
       resumeBtn.addEventListener('click', startSession);
 
       // teardown: timer fermati se il nodo sparisce

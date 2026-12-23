@@ -172,7 +172,6 @@ const c = COPY[locale];
   .rl__handle svg { inline-size: 1rem; block-size: 1rem; }
   .rl__handle:hover { color: var(--ink); }
   .rl__handle:focus-visible {
-    outline: none;
     box-shadow: var(--halo-focus);
     color: var(--accent-ink);
   }
@@ -211,6 +210,10 @@ const c = COPY[locale];
     clip-path: inset(50%);
     white-space: nowrap;
   }
+
+  /* Le regole di lista del testo del capitolo non valgono per la demo */
+  .rl .rl__list[class] { margin-block-end: 0; padding-inline-start: 0; }
+  .rl .rl__list[class] li { margin-block-end: 0; }
 </style>
 
 <script>
@@ -363,6 +366,7 @@ const c = COPY[locale];
         startY = e.clientY;
         startTop = el.getBoundingClientRect().top - list.getBoundingClientRect().top;
         targetIdx = items().indexOf(el);
+        el.style.transition = ''; // residuo del FLIP: in volo si segue il dito
         el.dataset.lift = '';
         try { handle.setPointerCapture(e.pointerId); } catch {}
 

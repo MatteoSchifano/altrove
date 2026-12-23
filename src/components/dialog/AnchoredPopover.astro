@@ -12,9 +12,46 @@
    - Focus trap "morbido": Tab dopo l'ultimo elemento esce e
      chiude — l'utente non resta intrappolato.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    trigger: 'Filtri',
+    hint: 'Cliccando fuori si applicano i filtri; Esc annulla.',
+    title: 'Filtra capitoli',
+    apply: 'Applica',
+    options: [
+      ['motion', 'Motion', true],
+      ['typography', 'Tipografia', true],
+      ['accessibility', 'Accessibilità', true],
+      ['editorial', 'Editoriale', false],
+      ['experiments', 'Esperimenti', false],
+    ],
+    js: { applied: 'Filtri applicati:', restored: 'Filtri ripristinati' },
+  },
+  en: {
+    trigger: 'Filters',
+    hint: 'Click outside to apply the filters; Esc cancels.',
+    title: 'Filter chapters',
+    apply: 'Apply',
+    options: [
+      ['motion', 'Motion', true],
+      ['typography', 'Typography', true],
+      ['accessibility', 'Accessibility', true],
+      ['editorial', 'Editorial', false],
+      ['experiments', 'Experiments', false],
+    ],
+    js: { applied: 'Filters applied:', restored: 'Filters restored' },
+  },
+} as const;
+const c = COPY[locale];
 ---
 
-<div class="apop">
+<div class="apop" data-copy={JSON.stringify(c.js)}>
   <div class="apop__bar">
     <button
       class="apop__trigger"
@@ -27,11 +64,11 @@
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M2 4h12M4 8h8M6 12h4"/>
       </svg>
-      <span>Filtri</span>
+      <span>{c.trigger}</span>
       <span class="apop__count tabular" data-count>3</span>
     </button>
 
-    <p class="apop__hint">Cliccando fuori si applicano i filtri; Esc annulla.</p>
+    <p class="apop__hint">{c.hint}</p>
   </div>
 
   <div
@@ -42,16 +79,14 @@
     aria-labelledby="apop-title"
     data-state="closed"
   >
-    <h3 id="apop-title" class="apop__title">Filtra capitoli</h3>
+    <h3 id="apop-title" class="apop__title">{c.title}</h3>
     <ul class="apop__opts" role="list">
-      <li><label class="apop__opt"><input type="checkbox" checked data-filter="motion" /> <span>Motion</span></label></li>
-      <li><label class="apop__opt"><input type="checkbox" checked data-filter="typography" /> <span>Tipografia</span></label></li>
-      <li><label class="apop__opt"><input type="checkbox" checked data-filter="accessibility" /> <span>Accessibilità</span></label></li>
-      <li><label class="apop__opt"><input type="checkbox" data-filter="editorial" /> <span>Editoriale</span></label></li>
-      <li><label class="apop__opt"><input type="checkbox" data-filter="experiments" /> <span>Esperimenti</span></label></li>
+      {c.options.map(([key, label, on]) => (
+        <li><label class="apop__opt"><input type="checkbox" checked={on} data-filter={key} /> <span>{label}</span></label></li>
+      ))}
     </ul>
     <div class="apop__foot">
-      <button class="apop__apply" type="button" data-action="apply">Applica</button>
+      <button class="apop__apply" type="button" data-action="apply">{c.apply}</button>
     </div>
   </div>
 
@@ -93,7 +128,7 @@
     anchor-name: --apop-anchor;
   }
   .apop__trigger:hover { background-color: var(--surface); border-color: var(--border-strong); }
-  .apop__trigger:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .apop__trigger:focus-visible { box-shadow: var(--halo-focus); }
   .apop__trigger[aria-expanded='true'] { border-color: var(--border-strong); background-color: var(--surface); }
   .apop__trigger svg { inline-size: 0.85rem; block-size: 0.85rem; color: var(--ink-muted); }
 
@@ -136,9 +171,12 @@
     transform: scaleY(0.94);
     transform-origin: top center;
     pointer-events: none;
+    /* Chiuso = fuori anche da tastiera e screen reader */
+    visibility: hidden;
     transition:
       opacity var(--dur-fast) var(--ease-out-soft),
-      transform var(--dur-fast) var(--ease-out-soft);
+      transform var(--dur-fast) var(--ease-out-soft),
+      visibility 0s linear var(--dur-fast);
     z-index: var(--z-overlay);
     /* Anchor Positioning (progressive) */
     position-anchor: --apop-anchor;
@@ -157,6 +195,11 @@
     opacity: 1;
     transform: scaleY(1);
     pointer-events: auto;
+    visibility: visible;
+    transition:
+      opacity var(--dur-fast) var(--ease-out-soft),
+      transform var(--dur-fast) var(--ease-out-soft),
+      visibility 0s;
   }
 
   .apop__title {
@@ -210,7 +253,7 @@
     cursor: pointer;
   }
   .apop__apply:hover { opacity: 0.92; }
-  .apop__apply:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .apop__apply:focus-visible { box-shadow: var(--halo-focus); }
 
   .sr-only {
     position: absolute;
@@ -220,7 +263,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .apop__panel { transition-duration: 1ms; transform: none; }
+    .apop__panel,
+    .apop__panel[data-state='open'] { transition: none; transform: none; }
   }
 </style>
 
@@ -235,9 +279,9 @@
       const applyBtn = root.querySelector<HTMLButtonElement>('[data-action="apply"]')!;
       const countEl = root.querySelector<HTMLElement>('[data-count]')!;
       const live = root.querySelector<HTMLElement>('.apop__live')!;
+      const copy = JSON.parse(root.dataset.copy!);
       const supportsAnchor = CSS.supports('position-anchor: --x');
 
-      let previouslyFocused: HTMLElement | null = null;
       let snapshot: Record<string, boolean> = {};
 
       const checkboxes = panel.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
@@ -267,7 +311,7 @@
 
       const open = () => {
         snapshot = snap();
-        previouslyFocused = document.activeElement as HTMLElement | null;
+        live.textContent = '';
         panel.dataset.state = 'open';
         trigger.setAttribute('aria-expanded', 'true');
         position();
@@ -277,23 +321,26 @@
         });
       };
 
-      const commit = () => {
+      // Il focus torna al trigger solo se era nel pannello: chi clicca
+      // altrove deve restare dove ha cliccato.
+      const close = (message: () => string) => {
         if (panel.dataset.state !== 'open') return;
+        const hadFocus = panel.contains(document.activeElement);
         panel.dataset.state = 'closed';
         trigger.setAttribute('aria-expanded', 'false');
-        updateCount();
-        live.textContent = `Filtri applicati: ${countEl.textContent}`;
-        previouslyFocused?.focus();
+        live.textContent = message();
+        if (hadFocus) trigger.focus();
       };
 
-      const cancel = () => {
-        if (panel.dataset.state !== 'open') return;
+      const commit = () => close(() => {
+        updateCount();
+        return `${copy.applied} ${countEl.textContent}`;
+      });
+
+      const cancel = () => close(() => {
         restore(snapshot);
-        panel.dataset.state = 'closed';
-        trigger.setAttribute('aria-expanded', 'false');
-        live.textContent = 'Filtri ripristinati';
-        previouslyFocused?.focus();
-      };
+        return copy.restored;
+      });
 
       trigger.addEventListener('click', () => {
         if (panel.dataset.state === 'open') commit(); else open();
@@ -301,13 +348,18 @@
 
       applyBtn.addEventListener('click', commit);
 
+      // Listener globali: vivono quanto la pagina
+      const ac = new AbortController();
+      const { signal } = ac;
+      document.addEventListener('astro:before-swap', () => ac.abort(), { once: true });
+
       // Esc → annulla
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && panel.dataset.state === 'open') {
           e.preventDefault();
           cancel();
         }
-      });
+      }, { signal });
 
       // Click fuori → commit
       document.addEventListener('click', (e) => {
@@ -315,7 +367,7 @@
         const target = e.target as Node;
         if (panel.contains(target) || trigger.contains(target)) return;
         commit();
-      });
+      }, { signal });
 
       // Focus trap MORBIDO — Tab dopo l'ultimo elemento esce e commit
       panel.addEventListener('keydown', (e) => {
@@ -337,7 +389,7 @@
       // Riposiziona su resize (solo fallback JS)
       window.addEventListener('resize', () => {
         if (panel.dataset.state === 'open') position();
-      });
+      }, { signal });
 
       updateCount();
     });

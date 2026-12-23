@@ -117,7 +117,7 @@ const uid = `fg-${locale}`;
     /* La cella attiva si espande: il fuoco occupa più spazio. */
     transition: flex-grow var(--dur-normal) var(--ease-out-soft);
   }
-  .fg[data-focus] .fg__cell { flex-grow: 1; }
+  .fg__cell:has([aria-current='true']) { flex-grow: 1.6; }
 
   .fg__thumb {
     position: relative;
@@ -147,7 +147,7 @@ const uid = `fg-${locale}`;
     display: block;
   }
   .fg__thumb:hover { opacity: 0.78; }
-  .fg__thumb:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .fg__thumb:focus-visible { box-shadow: var(--halo-focus); }
 
   /* Il fuoco: più nitido, bordo marcato, badge testuale. Tre
      canali (dimensione, bordo, parola), non solo opacità. */
@@ -202,6 +202,16 @@ const uid = `fg-${locale}`;
     .fg__cell,
     .fg__thumb,
     .fg__badge { transition-duration: 1ms; }
+  }
+
+  /* Le regole di lista del testo del capitolo non valgono per la demo */
+  .fg .fg__grid { margin-block-end: 0; padding-inline-start: 0; }
+  .fg .fg__grid li { margin-block-end: 0; }
+
+  /* Su telefono tre colonne: l'immagine a fuoco ne occupa due */
+  @media (max-width: 30rem) {
+    .fg .fg__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .fg .fg__cell:has([aria-current='true']) { grid-column: span 2; grid-row: span 2; }
   }
 </style>
 

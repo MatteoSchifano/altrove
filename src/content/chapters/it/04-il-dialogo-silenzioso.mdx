@@ -3,7 +3,8 @@ lang: "it"
 translationKey: "chapter-04"
 number: "04"
 title: "Il dialogo silenzioso"
-excerpt: "Un dialog è un'interruzione che chiede permesso. Quando deve davvero parlare, lo fa con la tastiera in mano: focus dove serve, Escape che ricuce, animazioni che entrano come un sospiro e mai come un grido."
+excerpt: "Un dialog è un’interruzione che chiede permesso. Quando deve davvero parlare, lo fa con la tastiera in mano: focus dove serve, Escape che ricuce, animazioni che entrano come un sospiro e mai come un grido."
+seoDescription: "Un dialog è un’interruzione che chiede permesso. Quando deve parlare, lo fa con la tastiera in mano: focus dove serve, Escape che ricuce."
 date: "1 maggio 2026"
 releaseDate: "2026-05-01"
 tags: ["interazione", "accessibilità", "tastiera"]
@@ -27,10 +28,10 @@ Apriamo sei dialog diversi — dal più amichevole (un overlay che spiega il pro
 
 Le scorciatoie da tastiera sono un dono che si fa solo a chi le scopre. Ma scoprirle non deve essere un atto di archeologia: una buona interfaccia ha sempre un `?` che chiama un overlay con tutte le combinazioni, raggruppate, leggibili, e che chiude con Escape come una guida che ha finito di parlare.
 
-<Demo title="Overlay scorciatoie · `?` chiama, Esc chiude" tag="04.a">
+<Demo title="Overlay scorciatoie · ? chiama, Esc chiude" tag="04.a">
   <KeyboardOverlay />
   <div slot="note">
-    <p>L'overlay si apre con <code>&lt;dialog&gt;.showModal()</code> — un elemento HTML nativo che ti regala focus trap, gestione di Escape, top-layer rendering e backdrop dismiss. Niente librerie, niente focus-trap manuali. Il listener globale ascolta `?` solo se il focus *non* è in un input — perché chi sta scrivendo "perché" non vuole vedere le scorciatoie.</p>
+    <p>L'overlay si apre con <code>&lt;dialog&gt;.showModal()</code> — un elemento HTML nativo che ti regala focus trap, gestione di Escape, top-layer rendering. Il click sul backdrop si aggiunge con tre righe. Niente librerie, niente focus-trap manuali. Il listener globale ascolta `?` solo se il focus *non* è in un input — perché chi sta scrivendo "perché" non vuole vedere le scorciatoie.</p>
     <p>L'ingresso dura 220 ms, l'uscita 160 ms — regola d'oro del motion: le cose escono più rapidamente di quanto entrano. È coerente con come si comportano gli oggetti fisici (entrano nella vista lentamente, vengono ritirati di scatto) e con come l'utente già si aspetta che funzionino. Reduced-motion riduce tutto a 1 ms, l'overlay è disponibile lo stesso.</p>
   </div>
 </Demo>
@@ -42,8 +43,8 @@ La conferma di un'azione distruttiva ha un compito strano: deve permettere l'azi
 <Demo title="Conferma distruttiva · default sicuro su Annulla" tag="04.b">
   <DestructiveConfirm />
   <div slot="note">
-    <p>Tre note in una lista. Click sul cestino apre il dialog: titolo onesto ("Eliminare questa nota?"), descrizione che ricorda l'irreversibilità ("L'azione non si annulla."), due bottoni — <em>Annulla</em> (primario visivo, <code>autofocus</code>, accent-ink) e <em>Elimina</em> (testo soltanto, color-ink rosso desaturato, secondario). Enter chiude annullando, Esc chiude annullando, click sul backdrop <strong>non</strong> chiude. Per confermare l'eliminazione serve un atto deliberato: Tab + Enter o un click esplicito.</p>
-    <p>Il <code>aria-labelledby</code> punta al titolo, <code>aria-describedby</code> alla descrizione — uno screen reader sa subito di cosa parla il dialog e cosa sta per succedere. Quando l'utente annulla, un <code>aria-live="polite"</code> sussurra "Annullato" — non per celebrare, ma per chiudere la frase iniziata. È un piccolo dettaglio invisibile, ma quando manca si sente.</p>
+    <p>Tre note in una lista. Click sul cestino apre il dialog: titolo onesto ("Eliminare questa nota?"), descrizione che ricorda l'irreversibilità ("L'azione non si annulla."), due bottoni — <em>Annulla</em> (primario visivo, <code>autofocus</code>) e <em>Elimina</em> (testo soltanto, color-ink rosso desaturato, secondario). Enter chiude annullando, Esc chiude annullando, click sul backdrop <strong>non</strong> chiude. Per confermare l'eliminazione serve un atto deliberato: Tab + Enter o un click esplicito.</p>
+    <p>Il <code>aria-labelledby</code> punta al titolo, <code>aria-describedby</code> alla descrizione — uno screen reader sa subito di cosa parla il dialog e cosa sta per succedere. Quando l'utente annulla, un <code>{'aria-live="polite"'}</code> sussurra "Annullato" — non per celebrare, ma per chiudere la frase iniziata. È un piccolo dettaglio invisibile, ma quando manca si sente.</p>
   </div>
 </Demo>
 
@@ -54,7 +55,7 @@ Lo stesso contenuto su un telefono e su un desktop chiede due forme diverse: in 
 <Demo title="Sheet inferiore · viene dal basso su mobile, centrato su desktop" tag="04.c">
   <BottomSheet />
   <div slot="note">
-    <p>Click su "Condividi" apre uno <code>&lt;dialog&gt;</code> nativo. Su `&lt; 640px` lo stile lo fa partire dal bordo inferiore con uno slide-up di 320 ms (preset spring <em>gentle</em>); su `≥ 640px` diventa un dialog centrato standard. Il drag-handle in cima permette di chiuderlo con uno swipe-down (PointerEvent, soglia 60 px) — un gesto naturale per chi è su mobile, invisibile per chi non lo è.</p>
+    <p>Click su "Condividi" apre uno <code>&lt;dialog&gt;</code> nativo. Su `< 640px` lo stile lo fa partire dal bordo inferiore con uno slide-up di 320 ms (ease-out morbido, in CSS); su `≥ 640px` diventa un dialog centrato standard. Il drag-handle in cima permette di chiuderlo con uno swipe-down (PointerEvent, soglia 60 px) — un gesto naturale per chi è su mobile, invisibile per chi non lo è.</p>
     <p>Tre opzioni: copia link, email, altro. Niente avatar, niente icone superflue — è uno sheet che fa una cosa, la fa bene, e si toglie. Tap fuori chiude (lo stato è recuperabile, non c'è perdita di lavoro). Reduced-motion sostituisce lo slide con un fade istantaneo: lo sheet appare e basta, senza spostarsi nello spazio.</p>
   </div>
 </Demo>
@@ -63,11 +64,11 @@ Lo stesso contenuto su un telefono e su un desktop chiede due forme diverse: in 
 
 Il caso più difficile è anche il più frequente di quanto si pensi: un dialog aperto che ne richiede un altro. Le impostazioni di un account che chiedono una conferma per disattivarsi. La risposta sbagliata è chiudere il primo e aprire il secondo — l'utente perde il contesto. La risposta giusta è impilare i dialog, marcare i precedenti come `inert`, e ricucire il focus alla chiusura.
 
-<Demo title="Dialog annidato · uno dentro l'altro, senza intrappolarsi" tag="04.d">
+<Demo title="Dialog annidato · uno dentro l’altro, senza intrappolarsi" tag="04.d">
   <NestedDialog />
   <div slot="note">
     <p>Click su "Impostazioni account" apre il primo dialog. Dentro, "Disattiva account" apre un secondo dialog *sopra* il primo. Il primo resta visibile sotto ma riceve l'attributo <code>inert</code>: Tab, click e screen reader saltano completamente i suoi elementi. Il backdrop del secondo dialog ha un tono più scuro (somma percettiva): si vede chiaramente che è uno strato in più.</p>
-    <p>Il pattern di focus restoration è uno stack manuale: salvo l'elemento attivo prima di ogni apertura, lo ripristino alla chiusura corrispondente. Chiudendo il nested, il focus torna sul bottone "Disattiva account" *dentro* il primo dialog (non sul trigger originale). Chiudendo il primo, torna al trigger nello stage. È una piccola coreografia che, fatta bene, sembra naturale. Fatta male, è il modo più rapido di perdere fiducia.</p>
+    <p>La focus restoration è in parte mia, in parte del browser. Chiudendo il secondo, tolgo l'<code>inert</code> al primo e riporto il focus sul bottone "Disattiva account" che l'aveva aperto, *dentro* il primo dialog (non sul trigger originale). Chiudendo il primo, ci pensa il dialog nativo: il focus torna al trigger nello stage. È una piccola coreografia che, fatta bene, sembra naturale. Fatta male, è il modo più rapido di perdere fiducia.</p>
   </div>
 </Demo>
 
@@ -78,8 +79,8 @@ L'errore più comune nei dialog è... aprirne troppi. Una conferma per ogni picc
 <Demo title="Conferma in linea · quando il modale è troppo" tag="04.e">
   <InlineConfirm />
   <div slot="note">
-    <p>Tre messaggi in una conversazione finta. Hover su un messaggio rivela un cestino. Click <strong>non</strong> apre un dialog: il messaggio si trasforma in un pannello inline — <em>"Eliminare?"</em> + due CTA piccole, <em>Annulla</em> (default, focus, accent) e <em>Sì</em>. Auto-timeout di 5 secondi ripristina lo stato originale. Esc annulla. È il dialog senza il dialog.</p>
-    <p>La voce in <code>aria-live="polite"</code> annuncia "Conferma eliminazione" agli screen reader — c'è una micro-interruzione che però non spezza il filo. È l'anti-pattern del dialog: dimostra che <em>non sempre serve aprirne uno</em>. Quando l'azione è piccola, quando il contesto è già visibile, quando l'errore è reversibile — un dialog è uno spreco di attenzione. L'inline conferma fa lo stesso lavoro, in silenzio.</p>
+    <p>Tre messaggi in una conversazione finta. Ogni messaggio ha un cestino. Click <strong>non</strong> apre un dialog: il messaggio si trasforma in un pannello inline — <em>"Eliminare il messaggio?"</em> + due CTA piccole, <em>Annulla</em> (default, focus) e <em>Sì</em>. Auto-timeout di 5 secondi ripristina lo stato originale. Esc annulla. È il dialog senza il dialog.</p>
+    <p>La voce in <code>{'aria-live="polite"'}</code> annuncia "Eliminare il messaggio?" agli screen reader — c'è una micro-interruzione che però non spezza il filo. È l'anti-pattern del dialog: dimostra che <em>non sempre serve aprirne uno</em>. Quando l'azione è piccola, quando il contesto è già visibile, quando l'errore è reversibile — un dialog è uno spreco di attenzione. L'inline conferma fa lo stesso lavoro, in silenzio.</p>
   </div>
 </Demo>
 
@@ -90,8 +91,8 @@ L'ultimo caso è il dialog *non-modale*: una piccola finestra contestuale che si
 <Demo title="Popover ancorato · non-modale, non interrompe" tag="04.f">
   <AnchoredPopover />
   <div slot="note">
-    <p>Bottone "Filtri" che apre un popover ancorato sotto. Tre checkbox e una CTA "Applica". Niente backdrop, niente blocco: lo sfondo resta cliccabile, e cliccando fuori il popover si chiude (commit dei filtri). Esc chiude annullando (i filtri tornano allo stato precedente). Tab dentro circola tra le opzioni — ma è un focus trap <em>morbido</em>: dopo l'ultimo elemento, Tab esce e chiude il popover. Non si intrappola l'utente.</p>
-    <p>Tecnicamente usiamo la Popover API nativa (<code>popover="auto"</code> + <code>popovertarget</code>) — un'aggiunta recente del web che dà light-dismiss e gestione di Escape gratis. L'ancoraggio sotto il trigger usa CSS Anchor Positioning (<code>anchor-name</code> / <code>position-anchor</code>) dove supportato, con fallback a <code>position: absolute</code> calcolato in JS per browser più vecchi. <code>aria-expanded</code> sul trigger riflette lo stato, sempre.</p>
+    <p>Bottone "Filtri" che apre un popover ancorato sotto. Cinque checkbox e una CTA "Applica". Niente backdrop, niente blocco: lo sfondo resta cliccabile, e cliccando fuori il popover si chiude (commit dei filtri). Esc chiude annullando (i filtri tornano allo stato precedente). Tab scorre le opzioni in ordine — ma è un focus trap <em>morbido</em>: dopo l'ultimo elemento, Tab esce e chiude il popover. Non si intrappola l'utente.</p>
+    <p>Tecnicamente è un <code>{'<div role="dialog">'}</code> aperto e chiuso via <code>data-state</code>: light-dismiss ed Escape sono due listener su <code>document</code>. La Popover API nativa li darebbe gratis. L'ancoraggio sotto il trigger usa CSS Anchor Positioning (<code>anchor-name</code> / <code>position-anchor</code>) dove supportato, con fallback a <code>position: absolute</code> calcolato in JS per browser più vecchi. <code>aria-expanded</code> sul trigger riflette lo stato, sempre.</p>
   </div>
 </Demo>
 

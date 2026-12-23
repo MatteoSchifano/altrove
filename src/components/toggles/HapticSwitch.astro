@@ -72,7 +72,6 @@ const c = COPY[locale];
     gap: 0.7rem;
     cursor: pointer;
   }
-  .haptic:focus-visible { outline: none; }
   .haptic:focus-visible .haptic__track { box-shadow: var(--halo-focus); }
 
   .haptic__track {
@@ -80,7 +79,7 @@ const c = COPY[locale];
     inline-size: 3rem;
     block-size: 1.7rem;
     border-radius: var(--radius-pill);
-    background-color: var(--border-strong);
+    background-color: var(--control-border);
     transition: background-color var(--dur-normal) var(--ease-out-soft);
     overflow: hidden;
     flex-shrink: 0;

@@ -104,7 +104,11 @@ const c = COPY[locale];
 
   .balance__check:checked + .balance__track { background-color: var(--accent); }
   .balance__check:checked + .balance__track .balance__thumb { transform: translateX(0.95rem); }
-  .balance__check:focus-visible + .balance__track { box-shadow: var(--halo-focus); }
+  .balance__check:focus-visible + .balance__track {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+    box-shadow: var(--halo-focus);
+  }
 
   /* ── stage ── */
   .balance__stage {

@@ -34,7 +34,9 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle
 for (const size of [512, 180, 32]) {
   const png = new Resvg(svg, {
     fitTo: { mode: 'width', value: size },
-    background: 'rgba(0,0,0,0)',
+    /* La 180 è l'apple-touch-icon: iOS riempie di nero le trasparenze,
+       quindi ha il fondo chiaro del sito. Le altre restano trasparenti. */
+    background: size === 180 ? '#fafaf9' : 'rgba(0,0,0,0)',
   })
     .render()
     .asPng();

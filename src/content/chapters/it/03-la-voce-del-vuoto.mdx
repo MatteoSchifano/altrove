@@ -3,7 +3,8 @@ lang: "it"
 translationKey: "chapter-03"
 number: "03"
 title: "La voce del vuoto"
-excerpt: "Un'interfaccia che non ha niente da mostrare non è muta — è il momento in cui la sua voce si sente meglio. 404, liste vuote, ricerche senza risultati: piccoli vuoti che pesano molto, e che la cura distingue dall'abbandono."
+excerpt: "Un’interfaccia che non ha niente da mostrare non è muta — è il momento in cui la sua voce si sente meglio. 404, liste vuote, ricerche senza risultati: piccoli vuoti che pesano molto, e che la cura distingue dall’abbandono."
+seoDescription: "Un’interfaccia che non ha niente da mostrare non è muta. 404, liste vuote, ricerche senza risultati: piccoli vuoti che pesano molto."
 date: "24 aprile 2026"
 releaseDate: "2026-04-24"
 tags: ["editoriale", "voce", "stati-vuoti"]
@@ -30,7 +31,7 @@ La 404 è il primo vuoto che chiunque incontra. Per molti siti è una scorciatoi
 <Demo title="404 onesto · una pagina che non scappa" tag="03.a">
   <Voice404 />
   <div slot="note">
-    <p>La versione "cordiale" tratta la 404 come una conversazione: una frase che riconosce la situazione ("Questa pagina è andata altrove. Resto io a tenerti compagnia."), un'azione primaria onesta, una secondaria utile (suggerimenti vicini in fuzzy match sui titoli esistenti). Il toggle <em>"mostrami come non si fa"</em> alterna alla versione sterile — stessa pagina, voce diversa, e si sente la differenza nel petto, non solo negli occhi.</p>
+    <p>La versione "cordiale" tratta la 404 come una conversazione: una frase che riconosce la situazione ("Questa pagina è andata altrove. Resto io a tenerti compagnia."), un'azione primaria onesta, una secondaria utile (suggerimenti vicini: tre titoli esistenti). Il toggle <em>"mostrami come non si fa"</em> alterna alla versione sterile — stessa pagina, voce diversa, e si sente la differenza nel petto, non solo negli occhi.</p>
     <p>Il dettaglio onesto è la URL finta nella barra del browser: replicare un piccolo frammento del contesto che l'utente ha lasciato — non per nostalgia, ma perché conferma <em>cosa</em> non ha trovato. È un atto di trasparenza: "abbiamo capito cosa cercavi". Niente magie, niente schermate generiche. Solo onestà sull'errore.</p>
   </div>
 </Demo>
@@ -42,7 +43,7 @@ Lo stato vuoto di prima volta è un momento delicato: non c'è ancora niente per
 <Demo title="Ancora niente qui · il primo gesto è tuo" tag="03.b">
   <EmptyList />
   <div slot="note">
-    <p>Un'illustrazione SVG minimale — una linea che traccia un segnaposto — si disegna solo alla prima apparizione in viewport, una volta, poi non rifà più la scena. È un piccolo segnale di vita: "questo stato è stato pensato, non dimenticato". Re-animarlo a ogni rilettura sarebbe nervosismo.</p>
+    <p>Un'illustrazione SVG minimale — una linea che traccia un segnalibro — si disegna solo alla prima apparizione in viewport, una volta, poi non rifà più la scena. È un piccolo segnale di vita: "questo stato è stato pensato, non dimenticato". Re-animarlo a ogni rilettura sarebbe nervosismo.</p>
     <p>Il microcopy è il vero pezzo da bottega: <em>"Nessun segnalibro, per ora."</em> "Per ora" è la parolina che cambia tutto — promette un futuro, non lo impone. La CTA primaria usa lo stesso pattern dello stagger del capitolo precedente: l'item nuovo entra con un delay calibrato, gli esistenti restano fermi. La memoria visiva si costruisce, non si interrompe.</p>
   </div>
 </Demo>
@@ -67,7 +68,7 @@ Gli errori bloccanti sono il vuoto più sconfortante: la pagina c'era, l'azione 
   <KindError />
   <div slot="note">
     <p>Il pattern è "errore dentro la card, non sopra l'utente": niente toast distruttivo, niente modal di emergenza. La card "Sincronizzazione note" cambia stato visivo — bordo ambra discreto, icona piccola, titolo che riconosce il problema in linguaggio umano ("Non riesco a parlare con il server"), un timestamp, e due CTA: <em>Riprova</em> (primaria) e <em>Dettagli tecnici</em> (un <code>&lt;details&gt;</code> nativo che apre lo stack-trace solo per chi lo cerca davvero).</p>
-    <p>Il titolo va in <code>role="alert"</code> con <code>aria-live="assertive"</code> — chi usa uno screen reader sente l'errore subito, ma in una sola frase, non in un fiume. I dettagli tecnici sono in <code>aria-live="polite"</code>: arrivano quando l'utente li chiede, non prima. È la stessa differenza di registro fra urlare e spiegare.</p>
+    <p>Il titolo va in <code>{'role="alert"'}</code> con <code>{'aria-live="assertive"'}</code> — chi usa uno screen reader sente l'errore subito, ma in una sola frase, non in un fiume. I dettagli tecnici sono in <code>{'aria-live="polite"'}</code>: arrivano quando l'utente li chiede, non prima. È la stessa differenza di registro fra urlare e spiegare.</p>
   </div>
 </Demo>
 
@@ -78,7 +79,7 @@ I prompt di sistema (posizione, notifiche, foto, microfono) sono dialog brutali 
 <Demo title="Posizione · prima il perché, poi la richiesta" tag="03.e">
   <PermissionAsk />
   <div slot="note">
-    <p>La card "Negozi vicini" non parte chiedendo. Parte motivando: <em>"Per mostrarti i negozi entro 2 km, ci serve la tua posizione approssimativa. Niente tracking, niente storia."</em> Due CTA — <em>"Va bene, mostra"</em> (primaria) e <em>"Non ora"</em> (secondaria, <strong>priva</strong> di tono colpevolizzante). Premendo la primaria parte un finto handshake (skeleton mappa per 1200 ms) e la card transita in uno stato finale — concedere, rifiutare, o errore. Ogni stato ha la sua voce, mai accusatoria.</p>
+    <p>La card "Negozi vicini" non parte chiedendo. Parte motivando: <em>"Per mostrarti i negozi entro 2 km, ci serve la tua posizione approssimativa. Niente tracking, niente storia."</em> Due CTA — <em>"Va bene, mostra"</em> (primaria) e <em>"Non ora"</em> (secondaria, <strong>priva</strong> di tono colpevolizzante). Premendo la primaria parte un finto handshake (skeleton mappa per 1200 ms) e la card transita nello stato "concesso"; "Non ora" porta allo stato "rifiutato". Ogni stato ha la sua voce, mai accusatoria.</p>
     <p>Il "Non ora" è il vero segnale di rispetto: non è "Non voglio mai più sentirti", è "non in questo momento". L'utente sa che potrà tornare, e il rifiuto non gli costa nulla socialmente. La macchina che spiega prima di chiedere ottiene di più — non perché manipola, ma perché si dimostra collaborativa. È esattamente il rovescio del dark pattern.</p>
   </div>
 </Demo>
@@ -90,8 +91,8 @@ La dashboard vuota è la più sottile delle prove. Quattro widget, tutti senza d
 <Demo title="Zero data · una dashboard che insegna se stessa" tag="03.f">
   <ZeroDashboard />
   <div slot="note">
-    <p>Quattro widget — un grafico, un contatore, una lista attività, anelli di progresso. Ognuno mostra un'<em>impronta fantasma</em> della propria forma finale (grafico tratteggiato, numeri "—", lista con righe placeholder etichettate, anelli al 0%), accompagnata da una micro-azione contestuale ("Connetti una sorgente", "Importa CSV", "Aggiungi manualmente"). Il toggle in alto, <em>"Anteprima con dati di esempio"</em>, popola tutti i widget con dati finti — count-up tipografico, anelli che si riempiono, lista che fa stagger.</p>
-    <p>Il count-up dei numeri usa il preset spring <code>expressive</code> dalla nostra libreria di motion — leggero overshoot, perché un numero che si rivela è una piccola celebrazione. Niente Apple Watch ring, però: nessun anello si chiude oltre il 100%. La regola: anche le animazioni d'esempio dicono la verità. Se l'esempio mostra 84% di completamento, è 84%, non 99 per "fare scena".</p>
+    <p>Quattro widget — un grafico, un contatore, una lista attività, anelli di progresso. Ognuno mostra un'<em>impronta fantasma</em> della propria forma finale (grafico tratteggiato, numeri "—", lista con righe placeholder, anelli al 0%), accompagnata da una micro-azione contestuale ("Connetti una sorgente", "Importa CSV", "Aggiungi manualmente"). Il toggle in alto, <em>"Anteprima con dati"</em>, popola tutti i widget con dati finti — count-up tipografico, anelli che si riempiono, lista che fa stagger.</p>
+    <p>Il count-up dei numeri usa un ease-out cubico di 720 ms — parte deciso e si posa senza rimbalzi. Niente Apple Watch ring, però: nessun anello si chiude oltre il 100%. La regola: anche le animazioni d'esempio dicono la verità. Se l'esempio mostra 84% di completamento, è 84%, non 99 per "fare scena".</p>
   </div>
 </Demo>
 

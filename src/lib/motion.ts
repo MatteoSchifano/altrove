@@ -353,7 +353,13 @@ export function bindMotionAttributes(root: ParentNode = document): () => void {
        successive il testo resta intero — niente split, niente nervosismo. */
     if (el.dataset.textGate === 'entrance') {
       const host = el.closest<HTMLElement>('[data-hero]');
-      if (host?.dataset.entrance === 'play') prepareTextReveal(el, opts)?.();
+      if (host?.dataset.entrance !== 'play') return;
+      /* Il CSS tiene nascosto il titolo per poco, poi lo mostra da sé:
+         se siamo arrivati tardi è già leggibile, e lì resta. */
+      if (getComputedStyle(el).opacity !== '0') return;
+      const play = prepareTextReveal(el, opts);
+      el.style.animation = 'none';
+      play?.();
       return;
     }
 

@@ -118,7 +118,11 @@ const c = COPY[locale];
 
   .hyph__check:checked + .hyph__track { background-color: var(--accent); }
   .hyph__check:checked + .hyph__track .hyph__thumb { transform: translateX(0.95rem); }
-  .hyph__check:focus-visible + .hyph__track { box-shadow: var(--halo-focus); }
+  .hyph__check:focus-visible + .hyph__track {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+    box-shadow: var(--halo-focus);
+  }
 
   .hyph__sample {
     margin: 0;

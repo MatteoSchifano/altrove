@@ -19,8 +19,8 @@
 
    Accessibilità: ogni task è una riga di una lista; la campata è
    descritta a parole in un <span> visivamente nascosto ma leggibile
-   ("Design: 15–17 set"), così la barra non è solo un blocco colorato
-   per chi non la vede. <time> per gli estremi.
+   ("Design: dal 14 al 16 set"), così la barra non è solo un blocco
+   colorato per chi non la vede: la frase nomina entrambi gli estremi.
 
    Reduced motion: le barre non crescono da zero; sono già alla loro
    lunghezza (durate-token → 1ms).
@@ -99,14 +99,14 @@ const cols = c.days.length;
     <div class="gt__grid" style={`--cols:${cols}`}>
       {/* Intestazione: i giorni dell’asse X */}
       <div class="gt__axis" aria-hidden="true">
-        {c.days.map((d) => (
-          <time class="gt__day tabular" datetime={d.iso} data-weekend={d.weekend ? 'true' : undefined}>
+        {c.days.map((d, i) => (
+          <time class="gt__day tabular" datetime={d.iso} style={`grid-column:${i + 2}`} data-weekend={d.weekend ? 'true' : undefined}>
             {d.label}
           </time>
         ))}
         {/* righe-guida verticali, una per colonna */}
-        {c.days.map((d) => (
-          <span class="gt__gridline" data-weekend={d.weekend ? 'true' : undefined}></span>
+        {c.days.map((d, i) => (
+          <span class="gt__gridline" style={`grid-column:${i + 2}`} data-weekend={d.weekend ? 'true' : undefined}></span>
         ))}
       </div>
 
@@ -174,7 +174,6 @@ const cols = c.days.length;
     text-align: center;
     padding-block-end: 0.3rem;
   }
-  .gt__day:first-of-type { grid-column: 2; }
   .gt__day[data-weekend] { color: var(--ink-muted); opacity: 0.7; }
 
   .gt__gridline {
@@ -182,13 +181,13 @@ const cols = c.days.length;
     border-inline-start: 1px solid var(--border);
     block-size: 100%;
   }
-  /* far partire le gridline dalla seconda colonna (dopo le etichette) */
-  .gt__axis .gt__gridline:first-of-type { grid-column: 2; }
   .gt__gridline[data-weekend] {
     background-color: color-mix(in oklab, var(--surface-sunken) 60%, transparent);
   }
 
-  .gt__rows {
+  /* due classi: il rientro che il corpo del capitolo dà alle liste
+     sfaserebbe le barre rispetto ai giorni dell’asse */
+  .gt .gt__rows {
     list-style: none;
     margin: 0;
     padding: 0;

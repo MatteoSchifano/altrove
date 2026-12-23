@@ -9,56 +9,77 @@
    Lista di tre note: ogni cestino apre il dialog impostando
    l'item target. Conferma rimuove l'item con un fade discreto.
    ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    notes: [
+      { title: 'Pensieri di domenica', meta: 'aggiornato il 12 maggio' },
+      { title: 'Lista letture', meta: '8 voci' },
+      { title: 'Frammenti per il colofone', meta: '3 voci' },
+    ],
+    deleteWord: 'Elimina',
+    restore: 'Ripristina le note',
+    title: 'Eliminare questa nota?',
+    bodyBefore: 'L’azione non si annulla. La nota',
+    bodyAfter: 'verrà rimossa subito.',
+    cancel: 'Annulla',
+    confirm: 'Elimina',
+    js: { cancelled: 'Annullato', deleted: 'Eliminato' },
+  },
+  en: {
+    notes: [
+      { title: 'Sunday thoughts', meta: 'updated May 12' },
+      { title: 'Reading list', meta: '8 items' },
+      { title: 'Fragments for the colophon', meta: '3 items' },
+    ],
+    deleteWord: 'Delete',
+    restore: 'Restore the notes',
+    title: 'Delete this note?',
+    bodyBefore: 'This can’t be undone. The note',
+    bodyAfter: 'will be removed right away.',
+    cancel: 'Cancel',
+    confirm: 'Delete',
+    js: { cancelled: 'Cancelled', deleted: 'Deleted' },
+  },
+} as const;
+const c = COPY[locale];
 ---
 
-<div class="dconf">
+<div class="dconf" data-copy={JSON.stringify(c.js)}>
   <ol class="dconf__list" role="list">
-    <li class="dconf__item" data-id="1">
-      <div>
-        <h5 class="dconf__item-title">Pensieri di domenica</h5>
-        <p class="dconf__item-meta tabular">aggiornato il 12 maggio</p>
-      </div>
-      <button class="dconf__trash" type="button" aria-label="Elimina pensieri di domenica" data-target="1">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 4.5h10M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M4.5 4.5l.8 8a1 1 0 0 0 1 1h3.4a1 1 0 0 0 1-1l.8-8"/>
-        </svg>
-      </button>
-    </li>
-    <li class="dconf__item" data-id="2">
-      <div>
-        <h5 class="dconf__item-title">Lista letture</h5>
-        <p class="dconf__item-meta tabular">8 voci</p>
-      </div>
-      <button class="dconf__trash" type="button" aria-label="Elimina lista letture" data-target="2">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 4.5h10M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M4.5 4.5l.8 8a1 1 0 0 0 1 1h3.4a1 1 0 0 0 1-1l.8-8"/>
-        </svg>
-      </button>
-    </li>
-    <li class="dconf__item" data-id="3">
-      <div>
-        <h5 class="dconf__item-title">Frammenti per il colofone</h5>
-        <p class="dconf__item-meta tabular">3 voci</p>
-      </div>
-      <button class="dconf__trash" type="button" aria-label="Elimina frammenti per il colofone" data-target="3">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 4.5h10M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M4.5 4.5l.8 8a1 1 0 0 0 1 1h3.4a1 1 0 0 0 1-1l.8-8"/>
-        </svg>
-      </button>
-    </li>
+    {c.notes.map((note, i) => (
+      <li class="dconf__item" data-id={i + 1}>
+        <div>
+          <h5 class="dconf__item-title">{note.title}</h5>
+          <p class="dconf__item-meta tabular">{note.meta}</p>
+        </div>
+        <button class="dconf__trash" type="button" aria-label={`${c.deleteWord} ${note.title}`} data-target={i + 1}>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 4.5h10M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M4.5 4.5l.8 8a1 1 0 0 0 1 1h3.4a1 1 0 0 0 1-1l.8-8"/>
+          </svg>
+        </button>
+      </li>
+    ))}
   </ol>
+
+  <button class="dconf__restore" type="button" hidden>{c.restore}</button>
 
   <p class="dconf__live sr-only" aria-live="polite"></p>
 
   <dialog class="dconf__dialog" aria-labelledby="dconf-title" aria-describedby="dconf-body">
     <div class="dconf__panel">
-      <h2 id="dconf-title" class="dconf__title">Eliminare questa nota?</h2>
+      <h2 id="dconf-title" class="dconf__title">{c.title}</h2>
       <p id="dconf-body" class="dconf__body">
-        L'azione non si annulla. La nota <em data-target-name>—</em> verrà rimossa subito.
+        {c.bodyBefore} <em data-target-name>—</em> {c.bodyAfter}
       </p>
       <div class="dconf__actions">
-        <button class="dconf__cancel" type="button" autofocus data-action="cancel">Annulla</button>
-        <button class="dconf__confirm" type="button" data-action="confirm">Elimina</button>
+        <button class="dconf__cancel" type="button" autofocus data-action="cancel">{c.cancel}</button>
+        <button class="dconf__confirm" type="button" data-action="confirm">{c.confirm}</button>
       </div>
     </div>
   </dialog>
@@ -131,7 +152,7 @@
       border-color var(--dur-fast) var(--ease-out-soft);
   }
   .dconf__trash:hover { color: oklch(0.55 0.18 22); background-color: var(--surface-sunken); border-color: var(--border); }
-  .dconf__trash:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .dconf__trash:focus-visible { box-shadow: var(--halo-focus); }
   .dconf__trash svg { inline-size: 0.95rem; block-size: 0.95rem; }
 
   .sr-only {
@@ -213,7 +234,7 @@
     border: 1px solid var(--ink-strong);
   }
   .dconf__cancel:hover { opacity: 0.92; }
-  .dconf__cancel:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .dconf__cancel:focus-visible { box-shadow: var(--halo-focus); }
 
   .dconf__confirm {
     background: transparent;
@@ -221,13 +242,23 @@
     border: 1px solid var(--border);
   }
   .dconf__confirm:hover { border-color: oklch(0.55 0.18 22); background-color: color-mix(in oklab, oklch(0.55 0.18 22) 8%, transparent); }
-  .dconf__confirm:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .dconf__confirm:focus-visible { box-shadow: var(--halo-focus); }
   .dconf__confirm:active { transform: scale(0.97); }
 
   @media (prefers-reduced-motion: reduce) {
     .dconf__dialog[open] .dconf__panel,
     .dconf__dialog[data-closing='true'] .dconf__panel { animation-duration: 1ms; }
-    .dconf__item { transition-duration: 1ms; }
+    .dconf__item { transition: none; transform: none; }
+  }
+
+  /* Lista vuota: il modo per ricominciare la demo */
+  .dconf__restore {
+    align-self: center;
+    padding: 0.45rem 0.9rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    color: var(--ink-muted);
+    font-size: var(--text-xs);
   }
 </style>
 
@@ -242,51 +273,69 @@
       const cancelBtn = el.querySelector<HTMLButtonElement>('[data-action="cancel"]')!;
       const confirmBtn = el.querySelector<HTMLButtonElement>('[data-action="confirm"]')!;
       const live = el.querySelector<HTMLElement>('.dconf__live')!;
+      const list = el.querySelector<HTMLElement>('.dconf__list')!;
+      const restore = el.querySelector<HTMLButtonElement>('.dconf__restore')!;
+      const copy = JSON.parse(el.dataset.copy!);
+      // Copia della lista iniziale per "Ripristina"
+      const initial = list.innerHTML;
 
       let targetId: string | null = null;
 
-      const close = () => {
-        if (!dialog.open) return;
+      // L'annuncio parte a dialog chiuso: finché è modale, il resto è inerte
+      const close = (message: string) => {
+        if (!dialog.open || dialog.dataset.closing) return;
+        live.textContent = '';
         dialog.dataset.closing = 'true';
         const onEnd = () => {
           dialog.removeEventListener('animationend', onEnd);
           dialog.close();
           delete dialog.dataset.closing;
+          live.textContent = message;
         };
         dialog.addEventListener('animationend', onEnd);
         setTimeout(() => { if (dialog.dataset.closing) onEnd(); }, 200);
       };
 
-      el.querySelectorAll<HTMLButtonElement>('.dconf__trash').forEach((trash) => {
-        trash.addEventListener('click', () => {
-          targetId = trash.dataset.target ?? null;
-          const item = el.querySelector<HTMLElement>(`.dconf__item[data-id="${targetId}"]`);
-          const title = item?.querySelector('.dconf__item-title')?.textContent ?? '—';
-          targetName.textContent = title;
-          dialog.showModal();
-        });
+      // Delega: vale anche per le righe ripristinate
+      list.addEventListener('click', (e) => {
+        const trash = (e.target as HTMLElement).closest<HTMLButtonElement>('.dconf__trash');
+        if (!trash) return;
+        targetId = trash.dataset.target ?? null;
+        const item = trash.closest<HTMLElement>('.dconf__item')!;
+        targetName.textContent = item.querySelector('.dconf__item-title')?.textContent ?? '—';
+        dialog.showModal();
       });
 
-      cancelBtn.addEventListener('click', () => {
-        live.textContent = 'Annullato';
-        close();
-      });
+      cancelBtn.addEventListener('click', () => close(copy.cancelled));
 
       confirmBtn.addEventListener('click', () => {
-        const item = el.querySelector<HTMLElement>(`.dconf__item[data-id="${targetId}"]`);
+        if (dialog.dataset.closing) return;
+        const item = list.querySelector<HTMLElement>(`.dconf__item[data-id="${targetId}"]`);
         if (item) {
           item.dataset.removing = 'true';
-          setTimeout(() => item.remove(), 280);
+          setTimeout(() => {
+            // La riga sparisce: il focus passa alla vicina
+            const next = item.nextElementSibling ?? item.previousElementSibling;
+            const hadFocus = item.contains(document.activeElement) || document.activeElement === document.body;
+            item.remove();
+            restore.hidden = list.children.length > 0;
+            if (!hadFocus) return;
+            (next?.querySelector<HTMLElement>('.dconf__trash') ?? restore).focus();
+          }, 280);
         }
-        live.textContent = 'Eliminato';
-        close();
+        close(copy.deleted);
+      });
+
+      restore.addEventListener('click', () => {
+        list.innerHTML = initial;
+        restore.hidden = true;
+        list.querySelector<HTMLElement>('.dconf__trash')?.focus();
       });
 
       // Esc → cancel (dialog dispatches 'cancel' event)
       dialog.addEventListener('cancel', (e) => {
         e.preventDefault(); // intercetta per usare la nostra animazione
-        live.textContent = 'Annullato';
-        close();
+        close(copy.cancelled);
       });
 
       // Backdrop NON dismiss (azione distruttiva). Niente listener su backdrop click.

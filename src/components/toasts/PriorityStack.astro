@@ -15,6 +15,9 @@
    - aria-live="polite": lo screen reader annuncia i toast quando
      può, senza interrompere ciò che l’utente sta facendo. È la
      voce giusta per un’informazione che non è un’emergenza.
+   - L’errore non scade: resta finché non lo si chiude. Gli altri
+     hanno un tempo, sospeso finché puntatore o focus sono sullo
+     stack.
    - Lo stack si ricompone con un riflow lieve: i superstiti scivolano
      a colmare il vuoto, non sobbalzano.
    - Reduced motion: niente entrata né uscita animata, lo stato finale
@@ -30,6 +33,7 @@ const COPY = {
   it: {
     launch: 'Lancia un toast',
     clear: 'Svuota',
+    close: 'Chiudi notifica',
     region: 'Notifiche',
     levels: {
       info: { tag: 'Info', text: 'Backup pianificato per stanotte alle 03:00.' },
@@ -41,6 +45,7 @@ const COPY = {
   en: {
     launch: 'Launch a toast',
     clear: 'Clear',
+    close: 'Close notification',
     region: 'Notifications',
     levels: {
       info: { tag: 'Info', text: 'Backup scheduled for tonight at 03:00.' },
@@ -61,13 +66,10 @@ const order = ['info', 'success', 'warning', 'error'] as const;
     <button type="button" class="pstack__btn pstack__btn--ghost" data-clear>{c.clear}</button>
   </div>
 
-  <ul
-    class="pstack__list"
-    role="status"
-    aria-live="polite"
-    aria-label={c.region}
-    data-stack
-  ></ul>
+  {/* La regione viva sta attorno alla lista: la lista resta una lista */}
+  <div aria-live="polite">
+    <ul class="pstack__list" aria-label={c.region} data-stack></ul>
+  </div>
 
   {/* Template nascosti: copia onesta per ogni livello */}
   <template data-levels>
@@ -99,6 +101,13 @@ const order = ['info', 'success', 'warning', 'error'] as const;
           <span class="pstack__tag">{c.levels[level].tag}</span>
           <span class="pstack__text">{c.levels[level].text}</span>
         </span>
+        {level === 'error' && (
+          <button type="button" class="pstack__close" data-close aria-label={c.close}>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 4l8 8M12 4l-8 8" />
+            </svg>
+          </button>
+        )}
       </li>
     ))}
   </template>
@@ -132,7 +141,7 @@ const order = ['info', 'success', 'warning', 'error'] as const;
   }
   .pstack__btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
   .pstack__btn:active { transform: translateY(0); }
-  .pstack__btn:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .pstack__btn:focus-visible { box-shadow: var(--halo-focus); }
   .pstack__btn--ghost {
     background: transparent;
     color: var(--ink-muted);
@@ -183,6 +192,8 @@ const order = ['info', 'success', 'warning', 'error'] as const;
   .pstack__icon svg { inline-size: 100%; block-size: 100%; }
 
   .pstack__body {
+    flex: 1;
+    min-inline-size: 0;
     display: flex;
     flex-direction: column;
     gap: 0.1rem;
@@ -199,6 +210,21 @@ const order = ['info', 'success', 'warning', 'error'] as const;
     color: var(--ink);
     line-height: var(--leading-snug);
   }
+
+  .pstack__close {
+    flex-shrink: 0;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .pstack__close:hover { color: var(--ink-strong); background-color: var(--surface-sunken); }
+  .pstack__close svg { inline-size: 0.7rem; block-size: 0.7rem; }
 
   @keyframes pstack-in {
     from { opacity: 0; transform: translateY(-6px); }
@@ -237,37 +263,93 @@ const order = ['info', 'success', 'warning', 'error'] as const;
       });
 
       const levels: Level[] = ['info', 'success', 'warning', 'error'];
-      const timers = new Set<number>();
       // Tempi di vita onesti: più alta la priorità, più resta leggibile.
-      const lifeFor: Record<Level, number> = {
+      // L’errore non ne ha: si chiude a mano.
+      const lifeFor: Record<Level, number | null> = {
         info: 4000,
         success: 3500,
         warning: 5500,
-        error: 7000,
+        error: null,
+      };
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const clocks = new Map<HTMLElement, { left: number; at: number; id: number }>();
+      let pointerOver = false;
+      let held = false;
+
+      const run = (toast: HTMLElement) => {
+        const clock = clocks.get(toast)!;
+        clock.at = performance.now();
+        clock.id = window.setTimeout(() => dismiss(toast), clock.left);
+      };
+
+      // Puntatore o focus sullo stack: i tempi si fermano.
+      const sync = () => {
+        const next = pointerOver || list.contains(document.activeElement);
+        if (next === held) return;
+        held = next;
+        clocks.forEach((clock, toast) => {
+          if (!held) { run(toast); return; }
+          clearTimeout(clock.id);
+          clock.left = Math.max(1000, clock.left - (performance.now() - clock.at));
+        });
+      };
+
+      // Il toast esce; i superstiti colmano il vuoto scivolando (FLIP).
+      const remove = (toast: HTMLElement) => {
+        if (!toast.isConnected) return;
+        const rest = Array.from(list.children).filter((el) => el !== toast) as HTMLElement[];
+        const before = rest.map((el) => el.getBoundingClientRect().top);
+        const hadFocus = toast.contains(document.activeElement);
+        toast.remove();
+        if (hadFocus) (list.querySelector<HTMLElement>('[data-close]') ?? launch).focus({ preventScroll: true });
+        if (!rest.length) pointerOver = false;
+        sync();
+        if (reduce.matches) return;
+        rest.forEach((el, i) => {
+          const delta = before[i]! - el.getBoundingClientRect().top;
+          if (!delta) return;
+          el.animate(
+            [{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }],
+            { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          );
+        });
       };
 
       const dismiss = (toast: HTMLElement) => {
         if (toast.dataset.leaving === 'true') return;
         toast.dataset.leaving = 'true';
-        const done = () => toast.remove();
+        clearTimeout(clocks.get(toast)?.id);
+        clocks.delete(toast);
+        if (reduce.matches) { remove(toast); return; }
+        const done = () => remove(toast);
         toast.addEventListener('animationend', done, { once: true });
-        // Fallback se l’animazione è disattivata (reduced motion).
-        const t = window.setTimeout(done, 260);
-        timers.add(t);
+        window.setTimeout(done, 260); // rete di sicurezza
       };
 
       const spawn = () => {
         const level = levels[Math.floor(Math.random() * levels.length)]!;
         const node = models.get(level)!.cloneNode(true) as HTMLElement;
         list.appendChild(node);
-        const t = window.setTimeout(() => dismiss(node), lifeFor[level]);
-        timers.add(t);
+        node.querySelector('[data-close]')?.addEventListener('click', () => dismiss(node));
+        const life = lifeFor[level];
+        if (life === null) return;
+        clocks.set(node, { left: life, at: performance.now(), id: 0 });
+        if (!held) run(node);
       };
 
       launch.addEventListener('click', spawn);
       clear.addEventListener('click', () => {
         list.querySelectorAll<HTMLElement>('.pstack__toast').forEach(dismiss);
       });
+      list.addEventListener('pointerenter', (e) => { pointerOver = e.pointerType === 'mouse'; sync(); });
+      list.addEventListener('pointerleave', () => { pointerOver = false; sync(); });
+      list.addEventListener('focusin', sync);
+      list.addEventListener('focusout', () => window.setTimeout(sync, 0));
+
+      document.addEventListener('astro:before-swap', () => {
+        clocks.forEach((clock) => clearTimeout(clock.id));
+        clocks.clear();
+      }, { once: true });
     });
   }
 

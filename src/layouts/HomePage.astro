@@ -71,7 +71,7 @@ const titleText = t('home.title', locale).replace(/\.$/, '');
       alternateHref={alternateHref}
     />
 
-    <main>
+    <main id="main" tabindex="-1">
       {/* ─── 1 · Hero ─── */}
       <section class="hero" data-hero>
         <div class="container">
@@ -380,6 +380,9 @@ const titleText = t('home.title', locale).replace(/\.$/, '');
      fill backwards, non both: a fine corsa l'animazione si stacca. Il
      default senza attributo è tutto visibile: nessuna pagina vuota
      senza JS. */
+  @keyframes hero-title-failsafe {
+    from { opacity: 0; }
+  }
   @keyframes hero-rise {
     from { opacity: 0; transform: translateY(16px); }
     to   { opacity: 1; transform: none; }
@@ -392,8 +395,12 @@ const titleText = t('home.title', locale).replace(/\.$/, '');
   }
   @media (prefers-reduced-motion: no-preference) {
     /* Il titolo lo compone Motion lettera per lettera: qui resta nascosto
-       fino al primo frame, per non mostrarlo intero prima dello split. */
-    .hero[data-entrance='play'] .hero__title { opacity: 0; }
+       fino al primo frame, per non mostrarlo intero prima dello split. È
+       un'attesa a tempo, non uno stato: se il modulo non arriva entro
+       1.5s il titolo si mostra da sé. */
+    .hero[data-entrance='play'] .hero__title {
+      animation: hero-title-failsafe 1ms 1500ms backwards;
+    }
     .hero[data-entrance='play'] .hero__dot {
       animation: hero-dot-leaves 720ms var(--ease-out-soft) 480ms backwards;
     }

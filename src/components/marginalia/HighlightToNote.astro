@@ -25,6 +25,7 @@
    frase annotata prende sfondo + segno + numero).
    ───────────────────────────────────────────────────────────── */
 
+
 interface Props {
   locale?: 'it' | 'en';
 }
@@ -177,7 +178,11 @@ const c = COPY[locale];
     opacity: 1;
   }
   .h2n__annotate:hover { background-color: var(--surface-sunken); }
-  .h2n__annotate:focus-visible { outline: none; box-shadow: var(--halo-focus); opacity: 1; }
+  .h2n__annotate:focus-visible { box-shadow: var(--halo-focus); opacity: 1; }
+  /* Senza hover (touch) il pulsante dev’essere visibile da subito. */
+  @media (hover: none) {
+    .h2n__annotate { opacity: 1; }
+  }
   .h2n__sentence[data-noted] .h2n__annotate { display: none; }
 
   .h2n__aside {
@@ -195,7 +200,9 @@ const c = COPY[locale];
     max-inline-size: none;
   }
 
-  .h2n__notes {
+  /* Selettore a tre classi: il padding degli <ol> del capitolo non deve
+     stringere le note. */
+  .h2n .h2n__aside .h2n__notes {
     margin: 0;
     padding: 0;
     list-style: none;
@@ -248,7 +255,7 @@ const c = COPY[locale];
     line-height: 1;
   }
   .h2n__note-remove:hover { color: var(--accent-ink); background-color: var(--surface-raised); }
-  .h2n__note-remove:focus-visible { outline: none; box-shadow: var(--halo-focus); }
+  .h2n__note-remove:focus-visible { box-shadow: var(--halo-focus); }
 
   .h2n__live {
     position: absolute;
@@ -342,12 +349,21 @@ const c = COPY[locale];
         announce(COPY.added);
       };
 
+      // Le «×» in lista sono in ordine di numero, come le note.
+      const removeButtons = () => list.querySelectorAll<HTMLButtonElement>('.h2n__note-remove');
+
       const removeNote = (idx: number) => {
+        const position = [...notes.values()].sort((a, b) => a.num - b.num).findIndex((n) => n.idx === idx);
         if (!notes.delete(idx)) return;
         const sentence = sentenceAt(idx);
         if (sentence) { delete sentence.dataset.noted; delete sentence.dataset.num; }
         render();
         announce(COPY.removed);
+        // Il focus va alla «×» successiva, o torna al pulsante «Annota».
+        const rest = removeButtons();
+        const next = rest[Math.min(position, rest.length - 1)]
+          ?? sentence?.querySelector<HTMLButtonElement>('.h2n__annotate');
+        next?.focus();
       };
 
       // ── Via 1: il bottone "Annota" (sempre disponibile, da tastiera) ──
@@ -355,7 +371,11 @@ const c = COPY[locale];
         const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.h2n__annotate');
         if (!btn) return;
         const idx = Number(btn.dataset.idx);
-        if (Number.isFinite(idx)) addNote(idx);
+        if (!Number.isFinite(idx)) return;
+        addNote(idx);
+        // «Annota» sparisce: il focus passa alla nota appena creata.
+        const position = [...notes.values()].sort((a, b) => a.num - b.num).findIndex((n) => n.idx === idx);
+        removeButtons()[position]?.focus({ preventScroll: true });
       };
       text.addEventListener('click', onClick);
 
@@ -376,11 +396,6 @@ const c = COPY[locale];
       };
       // mouseup è il momento onesto: la selezione è conclusa, non in corso.
       text.addEventListener('mouseup', onSelect);
-
-      root.addEventListener('astro:before-swap', () => {
-        text.removeEventListener('click', onClick);
-        text.removeEventListener('mouseup', onSelect);
-      }, { once: true });
     });
   }
 

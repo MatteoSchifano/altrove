@@ -16,6 +16,9 @@
      «se contieni un link su cui c’è il puntatore, illuminati». È la
      card a reagire come un tutt’uno, non le sue parti scollegate.
 
+   Il pezzo è di esempio: il link porta a una pagina vera, ma il click
+   semplice resta qui e lo dice.
+
    Reduced motion: le transizioni collassano via token (--dur-*),
    lo stato finale resta identico — niente viaggio, stessa meta.
    ───────────────────────────────────────────────────────────── */
@@ -32,6 +35,7 @@ const COPY = {
     title: 'La luce delle sei del mattino, e perché nessuno la fotografa bene',
     lede: 'Un’ora che i manuali chiamano “magica” e che quasi sempre esce piatta. Non è la macchina: è quello che facciamo nei dieci minuti prima.',
     cta: 'Leggi il pezzo',
+    sample: 'Card d’esempio: questo pezzo non esiste.',
   },
   en: {
     eyebrow: 'Reportage',
@@ -39,12 +43,16 @@ const COPY = {
     title: 'Six in the morning, and why nobody photographs that light well',
     lede: 'An hour the manuals call “magic” and that almost always comes out flat. It isn’t the camera: it’s what we do in the ten minutes before.',
     cta: 'Read the piece',
+    sample: 'Sample card: this piece doesn’t exist.',
   },
 } as const;
 const c = COPY[locale];
+const href = locale === 'en'
+  ? '/en/chapters/13-anatomy-of-a-card/'
+  : '/chapters/13-anatomia-di-una-scheda/';
 ---
 
-<article class="ec">
+<article class="ec" data-editorial-card data-sample={c.sample}>
   <div class="ec__media" aria-hidden="true">
     <span class="ec__media-grain"></span>
   </div>
@@ -57,7 +65,7 @@ const c = COPY[locale];
     </div>
 
     <h3 class="ec__title">
-      <a class="ec__link" href="#editorial-card">{c.title}</a>
+      <a class="ec__link" href={href}>{c.title}</a>
     </h3>
 
     <p class="ec__lede">{c.lede}</p>
@@ -68,6 +76,8 @@ const c = COPY[locale];
         <path d="M3 8h10M9 4l4 4-4 4" />
       </svg>
     </span>
+
+    <p class="ec__status" role="status"></p>
   </div>
 </article>
 
@@ -160,13 +170,11 @@ const c = COPY[locale];
     transition: color var(--dur-fast) var(--ease-out-soft);
   }
   .ec__link::after {
-    /* stretched-link: il link copre tutta la card, ma il testo resta
-       selezionabile (l’overlay è ::after, non il testo del link) */
+    /* stretched-link: il link copre tutta la card */
     content: '';
     position: absolute;
     inset: 0;
   }
-  .ec__link:focus-visible { outline: none; }
 
   .ec:has(.ec__link:hover) .ec__link,
   .ec:has(.ec__link:focus-visible) .ec__link {
@@ -176,6 +184,13 @@ const c = COPY[locale];
   .ec:has(.ec__link:focus-visible) {
     box-shadow: var(--shadow-lg), var(--halo-focus);
   }
+
+  .ec__status {
+    margin: 0;
+    font-size: var(--text-2xs);
+    color: var(--ink-muted);
+  }
+  .ec__status:empty { display: none; }
 
   .ec__lede {
     font-size: var(--text-sm);
@@ -207,3 +222,23 @@ const c = COPY[locale];
     gap: var(--space-2xs);
   }
 </style>
+
+<script>
+  function bind() {
+    document.querySelectorAll<HTMLElement>('[data-editorial-card]').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const link = root.querySelector<HTMLAnchorElement>('.ec__link')!;
+      const status = root.querySelector<HTMLElement>('.ec__status')!;
+      link.addEventListener('click', (e) => {
+        // ⌘/Ctrl/Maiusc-click aprono la pagina come sempre
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        status.textContent = root.dataset.sample ?? '';
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

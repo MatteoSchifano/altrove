@@ -3,7 +3,8 @@ lang: "en"
 translationKey: "chapter-25"
 number: "25"
 title: "The gesture"
-excerpt: "Touching isn't clicking: the finger follows, drags, pulls. But every gesture here has a button and a shortcut that do the same thing — because a gesture is an accelerator, not a gate."
+excerpt: "Touching isn’t clicking: the finger follows, drags, pulls. But every gesture here has a button and a shortcut that do the same thing — because a gesture is an accelerator, not a gate."
+seoDescription: "Touching isn’t clicking: the finger follows, drags, pulls. But every gesture here has a button and a shortcut: an accelerator, not a gate."
 date: "September 25, 2026"
 releaseDate: "2026-09-25"
 readMinutes: 12
@@ -25,12 +26,12 @@ And there's a second commitment, more technical but just as much about respect: 
 
 ## Dismiss with a finger, or with a button
 
-The first gesture is swipe-to-dismiss: a card you drag away. The finger moves it 1:1, with resistance growing near the threshold, and it either flies off or springs back. But beside it there's always the "Dismiss" button.
+The first gesture is swipe-to-dismiss: a card you drag away. The finger moves it 1:1, with resistance growing past the threshold, and it either flies off or springs back. But beside it there's always the "Dismiss" button.
 
 <Demo title="Swipe-to-dismiss · the finger follows, but there’s a button" tag="25.a">
   <SwipeToDismiss locale="en" />
   <div slot="note">
-    <p>Drag the card sideways: it follows the finger exactly, with resistance building past the midpoint — the square root of the displacement saying “I'm giving, but you'll have to insist”. Past the threshold it leaves from the side of the gesture; below it, it returns into place with a soft curve. We use Pointer Events with <code>setPointerCapture</code> and <code>touch-action: pan-y</code>, so the horizontal drag never steals the page's vertical scroll: the gesture stays inside the card.</p>
+    <p>Drag the card sideways: it follows the finger exactly, with resistance building past the threshold — the square root of the displacement saying “you're past the threshold, you can let go”. Past the threshold it leaves from the side of the gesture; below it, it returns into place with a soft curve. We use Pointer Events with <code>setPointerCapture</code> and <code>touch-action: pan-y</code>, so the horizontal drag never steals the page's vertical scroll: the gesture stays inside the card.</p>
     <p>Here's the chapter's honesty. The swipe is an <strong>accelerator</strong> for those who know it — the "Dismiss" button does the exact same thing, reachable with Tab and Enter, and after dismissal focus moves to "Restore" so nobody is orphaned. If the swipe were the only way, it would be a gate: keyboard users couldn't archive anything. With reduced motion the elastic return and the decorative exit collapse via tokens: the card disappears all the same, only the journey is gone.</p>
   </div>
 </Demo>
@@ -49,12 +50,12 @@ Pull-to-refresh is the quintessential mobile gesture, and also the easiest to ge
 
 ## The arrows for fingers already trained
 
-Not every gesture is the finger's. Vim-style navigation — `j`/`k` to go up and down, `h`/`l` to close and open — is a keyboard gesture: invisible, optional, lightning-fast for those who know it. The risk is that it becomes a secret language.
+Not every gesture is the finger's. Vim-style navigation — `j`/`k` to go down and up, `h`/`l` to close and open — is a keyboard gesture: invisible, optional, lightning-fast for those who know it. The risk is that it becomes a secret language.
 
 <Demo title="Vim navigation · optional shortcut, never forced" tag="25.c">
   <KeyboardVimNav locale="en" />
   <div slot="note">
-    <p>Focus the list and <kbd>j</kbd>/<kbd>k</kbd> move you between items, <kbd>h</kbd>/<kbd>l</kbd> close and reopen the detail. But it's an <em>extra</em>: the <kbd>↑</kbd>/<kbd>↓</kbd> arrows, <kbd>Home</kbd>/<kbd>End</kbd>, Tab and click work exactly as always. The list is a roving-tabindex menu — one tabbable item at a time — so the standard keyboard comes for free and <code>j</code>/<code>k</code> merely accelerate it. Focus is always visible: the <code>--halo-focus</code> ring plus a bar beside the item, because position isn't read from colour alone.</p>
+    <p>Focus the list and <kbd>j</kbd>/<kbd>k</kbd> move you between items, <kbd>h</kbd>/<kbd>l</kbd> close and reopen the detail. But it's an <em>extra</em>: the <kbd>↑</kbd>/<kbd>↓</kbd> arrows, <kbd>Home</kbd>/<kbd>End</kbd>, Tab and click work exactly as always. The list uses a roving tabindex — one tabbable item at a time — so the standard keyboard comes for free and <code>j</code>/<code>k</code> merely accelerate it. Focus is always visible: the <code>{"--halo-focus"}</code> ring plus a bar beside the item, because position isn't read from colour alone.</p>
     <p>Two honesty details. First: the keys are <strong>scoped</strong> — the <code>keydown</code> is bound to the list, not to <code>window</code>, so "j" isn't intercepted while you read elsewhere on the page. Second: a hint appears on focus (“Keyboard navigation active”), because a shortcut nobody announces isn't a shortcut, it's a secret. The accelerator must declare itself, or it helps no one but those who already knew.</p>
   </div>
 </Demo>
