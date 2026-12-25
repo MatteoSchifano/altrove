@@ -3,8 +3,8 @@
    HighlightToNote — il lettore evidenzia, nasce una nota collegata.
 
    L’idea: invece di note calate dall’alto dall’autore, lasciare che
-   sia il lettore a scegliere cosa annotare. Seleziona una frase e
-   compare un’ancora a margine — la sua nota, agganciata a quel passo.
+   sia il lettore a scegliere cosa annotare. Preme «Annota» su una
+   frase e nasce la sua nota: il passo citato, e un campo per scriverci.
    È il dialogo col lettore portato al limite: non gli parli soltanto,
    gli dai la penna.
 
@@ -12,17 +12,19 @@
    mouse (selezione → trascinamento). Ma il gesto di selezione è
    scomodo da tastiera, impossibile per chi non usa il puntatore, e
    invisibile finché non lo si scopre per caso. Quindi: la selezione
-   è una *scorciatoia*, non l’unica via. Ogni frase ha anche un
-   bottone "Annota" sempre presente e raggiungibile da tastiera, e la
-   barra di azione che spunta è essa stessa fatta di <button> veri.
+   è un *di più*, non una via obbligata. Ogni frase ha un bottone
+   "Annota" sempre visibile e raggiungibile da tastiera; se prima hai
+   selezionato qualche parola, la nota cita quelle invece della frase.
 
-   Selection API: leggiamo window.getSelection() per sapere cosa è
-   stato evidenziato; ancoriamo la nota all’elemento di frase, non a
-   un range fragile, così resta valida anche dopo un re-render.
+   Selection API: leggiamo window.getSelection() solo quando il lettore
+   preme «Annota». Selezionare serve anche a copiare: da solo non crea
+   niente, e la selezione non la cancelliamo noi.
 
-   Accessibilità: aria-live annuncia "nota aggiunta"; le note sono in
-   un <aside> con role="list"; nessun colore è l’unico segnale (la
-   frase annotata prende sfondo + segno + numero).
+   Le note vivono in memoria: chiusa la pagina, spariscono.
+
+   Accessibilità: aria-live annuncia "nota aggiunta"; il focus passa al
+   campo della nota, mai al bottone che la elimina; nessun colore è
+   l’unico segnale (la frase annotata prende sfondo + segno + numero).
    ───────────────────────────────────────────────────────────── */
 
 
@@ -33,65 +35,68 @@ const { locale = 'it' } = Astro.props;
 
 const COPY = {
   it: {
-    intro: 'Seleziona una frase qui sotto — o usa il pulsante «Annota» —',
-    introTail: 'per agganciarle una nota a margine.',
+    intro: 'Premi «Annota» accanto a una frase per scriverci una nota.',
+    introTail: 'Se prima selezioni qualche parola, la nota cita solo quelle.',
     sentences: [
       'La nota a margine è il modo più antico di parlare al lettore senza interromperlo.',
       'Un buon margine non è spazio sprecato: è spazio offerto a una seconda voce.',
       'Quando il lettore annota, smette di subire il testo e comincia a rispondergli.',
     ],
     annotate: 'Annota',
-    annotateThis: 'Annota questa frase',
+    annotateThis: 'Annota la frase',
     asideLabel: 'Le tue note',
-    empty: 'Nessuna nota, per ora. Evidenzia o premi «Annota».',
+    empty: 'Nessuna nota, per ora. Premi «Annota».',
     added: 'Nota aggiunta.',
     removed: 'Nota rimossa.',
-    noteFor: 'Nota su',
+    noteFor: 'La tua nota su',
+    goToNote: 'Vai alla nota',
     remove: 'Rimuovi',
   },
   en: {
-    intro: 'Select a sentence below — or use the “Annotate” button —',
-    introTail: 'to attach a side note to it.',
+    intro: 'Press “Annotate” beside a sentence to write a note on it.',
+    introTail: 'If you select a few words first, the note quotes only those.',
     sentences: [
       'The side note is the oldest way to speak to the reader without interrupting them.',
       'A good margin isn’t wasted space: it’s space offered to a second voice.',
       'When the reader annotates, they stop enduring the text and start replying to it.',
     ],
     annotate: 'Annotate',
-    annotateThis: 'Annotate this sentence',
+    annotateThis: 'Annotate sentence',
     asideLabel: 'Your notes',
-    empty: 'No notes yet. Highlight or press “Annotate”.',
+    empty: 'No notes yet. Press “Annotate”.',
     added: 'Note added.',
     removed: 'Note removed.',
-    noteFor: 'Note on',
+    noteFor: 'Your note on',
+    goToNote: 'Go to note',
     remove: 'Remove',
   },
 } as const;
 const c = COPY[locale];
 ---
 
-<div class="h2n" data-added={c.added} data-removed={c.removed} data-notefor={c.noteFor} data-remove={c.remove}>
+<div class="h2n" data-added={c.added} data-removed={c.removed} data-notefor={c.noteFor} data-annotate={c.annotateThis} data-gotonote={c.goToNote} data-remove={c.remove}>
   <p class="h2n__intro">{c.intro} <em>{c.introTail}</em></p>
 
   <div class="h2n__layout">
+    <!-- L’ultima parola e il bottone vanno a capo insieme: da solo a inizio
+         riga, «Annota» sembrerebbe quello della frase dopo. -->
     <div class="h2n__text">
       {c.sentences.map((s, i) => (
-        <span class="h2n__sentence" data-idx={i}>
-          <span class="h2n__sentence-text">{s}</span>
-          <button type="button" class="h2n__annotate" data-idx={i} aria-label={c.annotateThis}>
+        <Fragment>
+        <span class="h2n__sentence" data-idx={i}><span class="h2n__sentence-text">{s.slice(0, s.lastIndexOf(' ') + 1)}</span><span class="h2n__tail"><span class="h2n__sentence-text">{s.slice(s.lastIndexOf(' ') + 1)}</span><button type="button" class="h2n__annotate" data-idx={i} aria-label={`${c.annotateThis} ${i + 1}`}>
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M11 2.5 13.5 5 6 12.5l-3 .5.5-3L11 2.5Z" />
             </svg>
             <span>{c.annotate}</span>
-          </button>
-        </span>
+          </button></span></span>{' '}
+        </Fragment>
       ))}
     </div>
 
-    <aside class="h2n__aside" aria-label={c.asideLabel}>
+    <div class="h2n__aside" role="group" aria-label={c.asideLabel}>
       <p class="h2n__empty" data-empty>{c.empty}</p>
       <ol class="h2n__notes" role="list"></ol>
-    </aside>
+    </div>
   </div>
 
   <p class="h2n__live" aria-live="polite" role="status"></p>
@@ -117,7 +122,7 @@ const c = COPY[locale];
   }
   @container (min-width: 32rem) {
     .h2n__layout {
-      grid-template-columns: 1fr 11rem;
+      grid-template-columns: 1fr 13rem;
       align-items: start;
     }
   }
@@ -130,28 +135,27 @@ const c = COPY[locale];
 
   .h2n__sentence {
     position: relative;
+  }
+  .h2n__tail { white-space: nowrap; }
+  .h2n__sentence-text {
     border-radius: var(--radius-xs);
-    padding: 0.05em 0.1em;
+    padding-block: 0.05em;
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
-  /* Frase annotata: sfondo + numero + sottolineatura. Tre canali. */
-  .h2n__sentence[data-noted] {
-    background-color: var(--accent-soft);
-    box-shadow: inset 0.18em 0 0 var(--accent);
-  }
-  .h2n__sentence[data-noted]::after {
-    content: attr(data-num);
-    font-size: 0.62em;
-    vertical-align: super;
-    margin-inline-start: 0.15em;
-    color: var(--accent-ink);
-    font-weight: var(--weight-semibold);
-    font-family: var(--font-mono);
+  /* Frase annotata: sfondo + segno sul bordo + numero. Tre canali. Il segno
+     sta fuori dalla prima lettera, nello spazio che la precede. */
+  .h2n__sentence[data-noted] .h2n__sentence-text { background-color: var(--accent-soft); }
+  .h2n__sentence[data-noted] > .h2n__sentence-text {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    box-shadow: -0.14em 0 0 var(--accent);
   }
 
-  /* Il bottone "Annota": piccolo, sempre presente, appare al
-     hover/focus della frase — ma raggiungibile da tastiera comunque. */
+  /* Il bottone "Annota": piccolo e sempre visibile. Nasconderlo fino
+     al hover lo toglierebbe a chi non sa che c’è. */
   .h2n__annotate {
+    position: relative;
+    inset-block-start: -0.15em; /* sulla mezzeria delle maiuscole, non delle minuscole */
     appearance: none;
     border: 1px solid var(--border);
     background-color: var(--surface-raised);
@@ -159,31 +163,36 @@ const c = COPY[locale];
     display: inline-flex;
     align-items: center;
     gap: 0.25em;
-    margin-inline-start: 0.3em;
-    padding: 0.1em 0.45em;
+    margin-inline: 0.5em 0.25em;
+    padding: 0.1em 0.55em;
+    min-block-size: 1.5rem;
     border-radius: var(--radius-pill);
     font-size: var(--text-2xs);
     font-weight: var(--weight-medium);
     cursor: pointer;
     vertical-align: middle;
     white-space: nowrap;
-    opacity: 0;
-    transition:
-      opacity var(--dur-fast) var(--ease-out-soft),
-      background-color var(--dur-fast) var(--ease-out-soft);
+    user-select: none;
+    transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
   .h2n__annotate svg { inline-size: 0.75rem; block-size: 0.75rem; }
-  .h2n__sentence:hover .h2n__annotate,
-  .h2n__annotate:focus-visible {
-    opacity: 1;
-  }
   .h2n__annotate:hover { background-color: var(--surface-sunken); }
-  .h2n__annotate:focus-visible { box-shadow: var(--halo-focus); opacity: 1; }
-  /* Senza hover (touch) il pulsante dev’essere visibile da subito. */
-  @media (hover: none) {
-    .h2n__annotate { opacity: 1; }
+  .h2n__annotate:focus-visible { box-shadow: var(--halo-focus); }
+  /* Annotata: al posto di «Annota» c’è il numero, nella stessa pillola. Se
+     sparisse, il testo si ricomporrebbe sotto gli occhi di chi legge. */
+  .h2n__sentence[data-noted] .h2n__annotate {
+    background-color: var(--accent-soft);
+    border-color: var(--accent);
   }
-  .h2n__sentence[data-noted] .h2n__annotate { display: none; }
+  .h2n__sentence[data-noted] .h2n__annotate > * { visibility: hidden; }
+  .h2n__sentence[data-noted] .h2n__annotate::after {
+    content: attr(data-num);
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-weight: var(--weight-semibold);
+  }
 
   .h2n__aside {
     padding: var(--space-sm);
@@ -207,7 +216,7 @@ const c = COPY[locale];
     padding: 0;
     list-style: none;
     display: grid;
-    gap: var(--space-2xs);
+    gap: var(--space-sm);
   }
 
   .h2n__note {
@@ -217,6 +226,7 @@ const c = COPY[locale];
     align-items: start;
     animation: h2n-in var(--dur-normal) var(--ease-out-soft);
   }
+  .h2n__note:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--radius-xs); }
   .h2n__note-num {
     inline-size: 1.1rem;
     block-size: 1.1rem;
@@ -241,19 +251,36 @@ const c = COPY[locale];
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
   }
+  .h2n__note-input {
+    grid-column: 1 / -1;
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin-block-start: var(--space-2xs); /* l’anello di focus non tocca la citazione */
+    padding: 0.2em 0.4em;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-xs);
+    background-color: var(--surface-raised);
+    color: var(--ink);
+    /* Mai sotto 1rem: iOS ingrandisce la pagina sui campi più piccoli. */
+    font: inherit;
+    font-size: var(--text-base);
+  }
   .h2n__note-remove {
     appearance: none;
     border: 0;
     background: transparent;
     color: var(--ink-subtle);
     cursor: pointer;
-    inline-size: 1.25rem;
-    block-size: 1.25rem;
+    inline-size: 1.5rem; /* 24px: il minimo di WCAG 2.5.8 */
+    block-size: 1.5rem;
+    /* Più grande del disegno: rientra nei margini, e la × resta sulla riga del numero */
+    margin: -0.2rem -0.35rem -0.2rem 0;
+    padding: 0;
     display: grid;
     place-items: center;
     border-radius: var(--radius-xs);
-    line-height: 1;
   }
+  .h2n__note-remove svg { inline-size: 0.75rem; block-size: 0.75rem; }
   .h2n__note-remove:hover { color: var(--accent-ink); background-color: var(--surface-raised); }
   .h2n__note-remove:focus-visible { box-shadow: var(--halo-focus); }
 
@@ -273,12 +300,12 @@ const c = COPY[locale];
   }
   @media (prefers-reduced-motion: reduce) {
     .h2n__note { animation: none; }
-    .h2n__sentence, .h2n__annotate { transition: none; }
+    .h2n__sentence-text, .h2n__annotate { transition: none; }
   }
 </style>
 
 <script>
-  interface NoteState { idx: number; num: number; quote: string; }
+  interface NoteState { idx: number; quote: string; body: string; }
 
   function bind() {
     document.querySelectorAll<HTMLElement>('.h2n').forEach((root) => {
@@ -295,107 +322,134 @@ const c = COPY[locale];
         added: root.dataset.added ?? '',
         removed: root.dataset.removed ?? '',
         remove: root.dataset.remove ?? 'Remove',
+        noteFor: root.dataset.notefor ?? '',
+        annotate: root.dataset.annotate ?? '',
+        goToNote: root.dataset.gotonote ?? '',
       };
 
       const notes = new Map<number, NoteState>();
-      let counter = 0;
 
       const sentenceAt = (idx: number) =>
         text.querySelector<HTMLElement>(`.h2n__sentence[data-idx="${idx}"]`);
+
+      const buttonAt = (idx: number) =>
+        sentenceAt(idx)?.querySelector<HTMLButtonElement>('.h2n__annotate');
+
+      const ordered = () => [...notes.values()].sort((a, b) => a.idx - b.idx);
 
       const announce = (msg: string) => { if (live) live.textContent = msg; };
 
       const render = () => {
         empty.hidden = notes.size > 0;
         list.replaceChildren();
-        // Ordine stabile per numero crescente.
-        [...notes.values()].sort((a, b) => a.num - b.num).forEach((n) => {
+        // I numeri seguono il testo, non l’ordine in cui sono nate le note.
+        ordered().forEach((n, i) => {
+          const mark = buttonAt(n.idx);
+          if (mark) {
+            mark.dataset.num = String(i + 1);
+            mark.setAttribute('aria-label', `${COPY.goToNote} ${i + 1}`);
+          }
+
           const li = document.createElement('li');
           li.className = 'h2n__note';
+          li.tabIndex = -1;
 
           const num = document.createElement('span');
           num.className = 'h2n__note-num';
-          num.textContent = String(n.num);
+          num.textContent = String(i + 1);
 
           const body = document.createElement('div');
           body.className = 'h2n__note-body';
           const q = document.createElement('span');
           q.className = 'h2n__note-quote';
           q.textContent = n.quote;
-          body.appendChild(q);
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'h2n__note-input';
+          input.value = n.body;
+          input.setAttribute('aria-label', `${COPY.noteFor}: ${n.quote}`);
+          input.addEventListener('input', () => { n.body = input.value; });
+          body.append(q);
 
           const rm = document.createElement('button');
           rm.type = 'button';
           rm.className = 'h2n__note-remove';
           rm.setAttribute('aria-label', `${COPY.remove} — ${n.quote.slice(0, 32)}`);
-          rm.textContent = '×';
+          rm.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
           rm.addEventListener('click', () => removeNote(n.idx));
 
-          li.append(num, body, rm);
+          li.append(num, body, rm, input);
           list.appendChild(li);
         });
       };
 
-      const addNote = (idx: number) => {
+      // La frase sta in due pezzi: l’ultima parola è legata al bottone.
+      const wordsOf = (idx: number) =>
+        [...(sentenceAt(idx)?.querySelectorAll('.h2n__sentence-text') ?? [])].map((el) => el.firstChild as Text);
+
+      // Le parole selezionate dentro questa frase; niente se non ce ne sono.
+      const selectedIn = (idx: number) => {
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed || sel.rangeCount === 0) return '';
+        const range = sel.getRangeAt(0);
+        return wordsOf(idx).map((node) => {
+          if (!range.intersectsNode(node)) return '';
+          const from = range.startContainer === node ? range.startOffset : 0;
+          const to = range.endContainer === node ? range.endOffset : undefined;
+          return node.data.slice(from, to);
+        }).join('').trim();
+      };
+
+      const addNote = (idx: number, selected: string) => {
         if (notes.has(idx)) return; // idempotente: una nota per frase
         const sentence = sentenceAt(idx);
-        const quote = sentence?.querySelector('.h2n__sentence-text')?.textContent?.trim() ?? '';
+        const quote = selected || wordsOf(idx).map((node) => node.data).join('').trim();
         if (!sentence || !quote) return;
-        counter += 1;
-        notes.set(idx, { idx, num: counter, quote });
+        notes.set(idx, { idx, quote, body: '' });
         sentence.dataset.noted = '';
-        sentence.dataset.num = String(counter);
         render();
         announce(COPY.added);
       };
 
-      // Le «×» in lista sono in ordine di numero, come le note.
-      const removeButtons = () => list.querySelectorAll<HTMLButtonElement>('.h2n__note-remove');
-
       const removeNote = (idx: number) => {
-        const position = [...notes.values()].sort((a, b) => a.num - b.num).findIndex((n) => n.idx === idx);
+        const position = ordered().findIndex((n) => n.idx === idx);
         if (!notes.delete(idx)) return;
         const sentence = sentenceAt(idx);
-        if (sentence) { delete sentence.dataset.noted; delete sentence.dataset.num; }
+        if (sentence) delete sentence.dataset.noted;
+        buttonAt(idx)?.setAttribute('aria-label', `${COPY.annotate} ${idx + 1}`);
         render();
         announce(COPY.removed);
-        // Il focus va alla «×» successiva, o torna al pulsante «Annota».
-        const rest = removeButtons();
+        // Il focus va alla nota vicina, non alla sua «×»: un secondo Invio
+        // cancellerebbe anche quella. Senza più note, torna ad «Annota».
+        const rest = list.querySelectorAll<HTMLElement>('.h2n__note');
         const next = rest[Math.min(position, rest.length - 1)]
-          ?? sentence?.querySelector<HTMLButtonElement>('.h2n__annotate');
+          ?? buttonAt(idx);
         next?.focus();
       };
 
-      // ── Via 1: il bottone "Annota" (sempre disponibile, da tastiera) ──
-      const onClick = (e: Event) => {
-        const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.h2n__annotate');
+      // Il clic può svuotare la selezione prima di arrivare: la leggiamo
+      // quando il puntatore scende. Da tastiera è ancora lì al clic.
+      let picked: { idx: number; quote: string } | null = null;
+      const buttonOf = (e: Event) =>
+        (e.target as HTMLElement).closest<HTMLButtonElement>('.h2n__annotate');
+
+      text.addEventListener('pointerdown', (e) => {
+        const btn = buttonOf(e);
+        const idx = Number(btn?.dataset.idx);
+        picked = btn ? { idx, quote: selectedIn(idx) } : null;
+      });
+
+      text.addEventListener('click', (e) => {
+        const btn = buttonOf(e);
         if (!btn) return;
         const idx = Number(btn.dataset.idx);
-        if (!Number.isFinite(idx)) return;
-        addNote(idx);
-        // «Annota» sparisce: il focus passa alla nota appena creata.
-        const position = [...notes.values()].sort((a, b) => a.num - b.num).findIndex((n) => n.idx === idx);
-        removeButtons()[position]?.focus({ preventScroll: true });
-      };
-      text.addEventListener('click', onClick);
-
-      // ── Via 2: la Selection API (scorciatoia col puntatore) ──
-      const onSelect = () => {
-        const sel = window.getSelection();
-        if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
-        const node = sel.getRangeAt(0).commonAncestorContainer;
-        const el = (node.nodeType === Node.TEXT_NODE ? node.parentElement : node as HTMLElement);
-        const sentence = el?.closest<HTMLElement>('.h2n__sentence');
-        if (sentence && text.contains(sentence)) {
-          const idx = Number(sentence.dataset.idx);
-          if (Number.isFinite(idx)) {
-            addNote(idx);
-            sel.removeAllRanges(); // niente selezione "appiccicata" dopo l’azione
-          }
-        }
-      };
-      // mouseup è il momento onesto: la selezione è conclusa, non in corso.
-      text.addEventListener('mouseup', onSelect);
+        addNote(idx, (picked?.idx === idx && picked.quote) || selectedIn(idx));
+        picked = null;
+        // Il focus passa al campo della nota: nuova, o già scritta se qui
+        // al posto di «Annota» c’è il numero.
+        const position = ordered().findIndex((n) => n.idx === idx);
+        list.querySelectorAll<HTMLInputElement>('.h2n__note-input')[position]?.focus({ preventScroll: true });
+      });
     });
   }
 

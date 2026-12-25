@@ -5,11 +5,12 @@
    Pattern: niente <dialog>. Il messaggio si trasforma nel suo
    stesso "sei sicuro?" — expand-in-place senza spostare il
    contesto, senza intrappolare il focus, senza disturbare lo
-   sfondo. Auto-timeout 5s ripristina lo stato originale
-   (in pausa se stai puntando o sei su "Sì"). Esc annulla.
+   sfondo. Aperta col puntatore, dopo 5s torna com'era (in pausa
+   se ti muovi sul pannello o ci navighi da tastiera). Aperta da tastiera
+   (o da un clic sintetico, detail 0) non scade. Esc annulla.
 
-   Dimostra che NON sempre serve un dialog. Quando l'azione è
-   piccola e l'errore è reversibile, l'inline confirm è onesto.
+   Dimostra che NON sempre serve un dialog, quando l'azione è
+   piccola e il suo oggetto è già sotto gli occhi.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -29,6 +30,7 @@ const COPY = {
     cancel: 'Annulla',
     yes: 'Sì',
     restore: 'Ripristina i messaggi',
+    js: { deleted: 'Messaggio eliminato' },
   },
   en: {
     messages: [
@@ -41,12 +43,13 @@ const COPY = {
     cancel: 'Cancel',
     yes: 'Yes',
     restore: 'Restore the messages',
+    js: { deleted: 'Message deleted' },
   },
 } as const;
 const c = COPY[locale];
 ---
 
-<div class="incf">
+<div class="incf" data-copy={JSON.stringify(c.js)}>
   <ol class="incf__list" role="list">
     {c.messages.map((msg, i) => (
       <li class="incf__item" data-id={`m${i + 1}`}>
@@ -77,7 +80,10 @@ const c = COPY[locale];
 
 <style>
   .incf {
+    --danger: light-dark(oklch(0.55 0.18 22), oklch(0.72 0.16 22));
     inline-size: min(30rem, 100%);
+    display: flex;
+    flex-direction: column;
   }
   .incf__list {
     list-style: none;
@@ -147,12 +153,13 @@ const c = COPY[locale];
       color var(--dur-fast) var(--ease-out-soft),
       background-color var(--dur-fast) var(--ease-out-soft);
   }
-  .incf__trash:hover { color: oklch(0.55 0.18 22); background-color: var(--surface-sunken); }
+  .incf__trash:hover { color: var(--danger); background-color: var(--surface-sunken); }
   .incf__trash:focus-visible { box-shadow: var(--halo-focus); }
   .incf__trash svg { inline-size: 0.95rem; block-size: 0.95rem; }
 
   .incf__confirm {
-    grid-column: 1 / -1;
+    /* Senza grid-column: con quella, inset partirebbe dalla cella e il
+       margine della riga conterebbe due volte. */
     position: absolute;
     inset: 0;
     padding: 0 var(--space-sm);
@@ -171,6 +178,8 @@ const c = COPY[locale];
     font-weight: var(--weight-medium);
     margin-inline-end: auto;
   }
+  /* La domanda su una riga, le risposte insieme sotto */
+  @media (width < 30rem) { .incf__c-text { flex-basis: 100%; } }
 
   .incf__c-cancel,
   .incf__c-yes {
@@ -191,16 +200,18 @@ const c = COPY[locale];
 
   .incf__c-yes {
     background: transparent;
-    color: oklch(0.55 0.18 22);
+    color: var(--danger);
   }
-  .incf__c-yes:hover { border-color: oklch(0.55 0.18 22); background-color: color-mix(in oklab, oklch(0.55 0.18 22) 8%, transparent); }
+  .incf__c-yes:hover { border-color: var(--danger); background-color: color-mix(in oklab, var(--danger) 8%, transparent); }
   .incf__c-yes:focus-visible { box-shadow: var(--halo-focus); }
 
   .incf__c-count {
     color: var(--ink-subtle);
     font-size: var(--text-2xs);
-    min-inline-size: 1ch;
-    text-align: end;
+    /* Largo quanto il cestino, e al suo posto: il secondo clic di un doppio
+       clic cade qui, non su «Sì». */
+    inline-size: 2rem;
+    text-align: center;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -214,9 +225,10 @@ const c = COPY[locale];
   }
 
   /* Lista vuota: il modo per ricominciare la demo */
+  .incf__list:empty { display: none; }
+  .incf__restore[hidden] { display: none; }
   .incf__restore {
-    display: block;
-    margin-inline: auto;
+    margin: auto;
     padding: 0.45rem 0.9rem;
     border-radius: var(--radius-pill);
     border: 1px solid var(--border);
@@ -234,8 +246,9 @@ const c = COPY[locale];
       const list = root.querySelector<HTMLElement>('.incf__list')!;
       const restore = root.querySelector<HTMLButtonElement>('.incf__restore')!;
       const live = root.querySelector<HTMLElement>('.incf__live')!;
+      const copy = JSON.parse(root.dataset.copy!);
       const initial = list.innerHTML;
-      // Un timer per ogni riga in attesa di risposta
+      // Un timer per ogni riga in attesa di risposta (0: aspetta e basta)
       const pending = new Map<HTMLElement, number>();
       const hovered = new WeakSet<HTMLElement>();
 
@@ -253,7 +266,7 @@ const c = COPY[locale];
         if (hadFocus) item.querySelector<HTMLElement>('[data-action="ask"]')!.focus();
       };
 
-      const ask = (item: HTMLElement) => {
+      const ask = (item: HTMLElement, timed: boolean) => {
         if (pending.has(item)) return;
         item.dataset.asking = 'true';
         item.querySelector('[data-confirm]')!.removeAttribute('hidden');
@@ -263,11 +276,16 @@ const c = COPY[locale];
         item.querySelector<HTMLElement>('[data-action="cancel"]')!.focus();
 
         const count = item.querySelector<HTMLElement>('.incf__c-count')!;
+        count.textContent = '';
+        if (!timed) {
+          pending.set(item, 0);
+          return;
+        }
         let remaining = 5;
         count.textContent = String(remaining);
         pending.set(item, window.setInterval(() => {
-          // In pausa mentre si sta decidendo: puntatore sul pannello o focus su "Sì"
-          if (hovered.has(item) || document.activeElement === item.querySelector('[data-action="yes"]')) return;
+          // In pausa mentre si sta decidendo: puntatore o tastiera sul pannello
+          if (hovered.has(item) || item.querySelector(':focus-visible')) return;
           remaining--;
           count.textContent = String(Math.max(0, remaining));
           if (remaining <= 0) cancel(item);
@@ -277,9 +295,12 @@ const c = COPY[locale];
       const yes = (item: HTMLElement) => {
         const hadFocus = item.contains(document.activeElement);
         close(item);
+        live.textContent = copy.deleted;
         item.dataset.removed = 'true';
         setTimeout(() => {
           const next = item.nextElementSibling ?? item.previousElementSibling;
+          // Il blocco è centrato: accorciandosi porterebbe via le righe rimaste
+          root.style.minBlockSize ||= `${root.offsetHeight}px`;
           item.remove();
           restore.hidden = list.children.length > 0;
           if (hadFocus) (next?.querySelector<HTMLElement>('[data-action="ask"]') ?? restore).focus();
@@ -290,9 +311,15 @@ const c = COPY[locale];
         const button = (e.target as HTMLElement).closest<HTMLElement>('[data-action]');
         const item = button?.closest<HTMLElement>('.incf__item');
         if (!button || !item) return;
-        if (button.dataset.action === 'ask') ask(item);
+        if (button.dataset.action === 'ask') ask(item, e.detail > 0); // detail 0: tastiera o clic sintetico
         else if (button.dataset.action === 'cancel') cancel(item);
         else yes(item);
+      });
+
+      // Il secondo clic di un doppio clic cade fra i bottoni: il focus resta su Annulla
+      list.addEventListener('mousedown', (e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest('[data-confirm]') && !target.closest('button')) e.preventDefault();
       });
 
       // Il puntatore che si muove sul pannello mette in pausa; uscendo, riparte
@@ -306,12 +333,15 @@ const c = COPY[locale];
       restore.addEventListener('click', () => {
         list.innerHTML = initial;
         restore.hidden = true;
+        root.style.minBlockSize = '';
         list.querySelector<HTMLElement>('[data-action="ask"]')?.focus();
       });
 
       const ac = new AbortController();
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape' || pending.size === 0) return;
+        // Con un modale aperto, Esc è suo
+        if (document.querySelector('dialog:modal')) return;
         e.preventDefault();
         [...pending.keys()].forEach(cancel);
       }, { signal: ac.signal });

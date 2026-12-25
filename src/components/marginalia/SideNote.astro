@@ -19,10 +19,11 @@
    lo permette), così la soglia si vede all’opera.
 
    Accessibilità: il riferimento nel testo è un vero <button> con
-   aria-expanded e aria-controls; la nota è un <aside> collegato.
-   Su desktop il bottone resta operabile (apre/chiude l’evidenza),
-   ma la nota è comunque sempre visibile a margine: nessuna
-   informazione è nascosta dietro un gesto.
+   aria-expanded e aria-controls; la nota è un <aside role="note">.
+   Nel layout largo non c’è niente da aprire: aria-expanded sparisce
+   e il bottone porta il focus sulla nota, che è sempre visibile.
+   Con JavaScript disattivato la nota resta aperta, anche nello
+   stretto: per questo aria-expanded lo mette lo script.
    ───────────────────────────────────────────────────────────── */
 
 
@@ -42,7 +43,7 @@ const COPY = {
       ', i richiami, le seconde voci — senza mai mettersi in mezzo alla frase principale.',
     noteLabel: 'Nota a margine',
     note:
-      'Questo riquadro è volutamente stretto: prova a immaginarlo dentro una sidebar. Non c’è spazio per il margine, quindi la nota si raccoglie qui dentro, in linea, come un piccolo popover.',
+      'Questo riquadro è volutamente stretto: prova a immaginarlo dentro una sidebar. Non c’è spazio per il margine, quindi la nota si raccoglie qui dentro, in linea, e si apre solo se la chiedi.',
     noteWide:
       'Qui il contenitore è abbastanza largo: la nota sta nel margine, accanto al testo, sempre visibile.',
     widen: 'Allarga il contenitore',
@@ -57,7 +58,7 @@ const COPY = {
       ', callouts and second voices settle, without ever cutting into the main sentence.',
     noteLabel: 'Side note',
     note:
-      'This panel is deliberately narrow: picture it inside a sidebar. There’s no room for a margin, so the note gathers in here, inline, like a small popover.',
+      'This panel is deliberately narrow: picture it inside a sidebar. There’s no room for a margin, so the note gathers in here, inline, and opens only if you ask for it.',
     noteWide:
       'Here the container is wide enough: the note sits in the margin, beside the text, always visible.',
     widen: 'Widen the container',
@@ -79,14 +80,13 @@ const noteId = 'sidenote-aside';
         <button
           type="button"
           class="sn__ref"
-          aria-expanded="false"
           aria-controls={noteId}
         >
-          {c.mark}<sup class="sn__sup" aria-hidden="true">1</sup>
+          <span class="sn__mark">{c.mark}</span><sup class="sn__sup" aria-hidden="true">1</sup>
         </button>{c.bodyTail}
       </p>
 
-      <aside class="sn__note" id={noteId} aria-label={c.noteLabel}>
+      <aside class="sn__note" id={noteId} role="note" aria-label={c.noteLabel} tabindex="-1">
         <span class="sn__note-mark" aria-hidden="true">1</span>
         <span class="sn__note-label">{c.noteLabel}</span>
         <p class="sn__note-text">
@@ -116,7 +116,10 @@ const noteId = 'sidenote-aside';
     color: var(--ink);
     font-size: var(--text-xs);
     font-weight: var(--weight-medium);
+    transition: border-color var(--dur-fast) var(--ease-out-soft);
   }
+  .sn__widen:hover { border-color: var(--border-strong); }
+  .sn__widen:focus-visible { box-shadow: var(--halo-focus); }
   .sn__widen[aria-pressed='true'] {
     border-color: var(--accent);
     color: var(--ink-strong);
@@ -164,27 +167,30 @@ const noteId = 'sidenote-aside';
     appearance: none;
     border: 0;
     background: transparent;
-    padding: 0;
+    padding: 0.1em 0; /* 24px anche sul telefono, senza allargare la riga */
+    margin-block: -0.1em;
     cursor: pointer;
     color: var(--accent-ink);
     font: inherit;
+    border-radius: var(--radius-xs);
+  }
+  /* Sottolineate le parole, non il numero: è un esponente, sta più su. */
+  .sn__mark {
     text-decoration: underline;
     text-decoration-color: color-mix(in oklab, var(--accent) 50%, transparent);
     text-underline-offset: 0.18em;
-    border-radius: var(--radius-xs);
   }
-  .sn__ref:hover {
-    text-decoration-color: var(--accent);
-  }
-  .sn__ref:focus-visible {
-    box-shadow: var(--halo-focus);
-  }
+  .sn__ref:hover .sn__mark { text-decoration-color: var(--accent); }
+  /* Dentro la frase resta l’outline: lo stacco pieno di --halo-focus
+     coprirebbe la virgola che segue. */
+  .sn__ref:focus-visible { box-shadow: none; }
   .sn__sup {
     font-size: 0.7em;
-    margin-inline-start: 0.05em;
+    line-height: 0; /* se no l’esponente allarga la sua riga */
+    margin-inline-start: 0.1em;
   }
 
-  /* ── Base (stretto): la nota è un popover inline, chiuso di default ──
+  /* ── Base (stretto): la nota è in linea, chiusa di default ──
      Niente margine disponibile → la nota si raccoglie sotto il richiamo. */
   .sn__note {
     display: none;
@@ -201,6 +207,16 @@ const noteId = 'sidenote-aside';
   .sn.is-open .sn__note {
     display: grid;
     animation: sn-slide var(--dur-normal) var(--ease-out-soft);
+  }
+
+  /* Senza script nessuno potrebbe aprirla: resta aperta. */
+  @media (scripting: none) {
+    .sn__note { display: grid; }
+    .sn-demo .sn__widen { display: none; }
+  }
+  .sn__note:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
   }
 
   .sn__note-mark {
@@ -241,7 +257,7 @@ const noteId = 'sidenote-aside';
 
   /* ── Largo (≥ 34rem di CONTENITORE): la nota va nel margine destro ──
      Qui c’è spazio: la nota esce dal flusso e si affianca al testo,
-     sempre visibile. Il bottone resta utile come ancora di focus. */
+     sempre visibile. Il bottone ci porta il focus. */
   @container (min-width: 34rem) {
     .sn__box {
       padding-inline-end: calc(var(--space-lg) + 13rem);
@@ -292,7 +308,9 @@ const noteId = 'sidenote-aside';
       const isWide = () => getComputedStyle(note).position === 'absolute';
 
       const sync = () => {
-        ref.setAttribute('aria-expanded', String(isWide() || box.classList.contains('is-open')));
+        // Nel margine non c’è uno stato aperto/chiuso da dichiarare.
+        if (isWide()) ref.removeAttribute('aria-expanded');
+        else ref.setAttribute('aria-expanded', String(box.classList.contains('is-open')));
       };
 
       const ro = new ResizeObserver(sync);
@@ -300,8 +318,11 @@ const noteId = 'sidenote-aside';
       document.addEventListener('astro:before-swap', () => ro.disconnect(), { once: true });
 
       ref.addEventListener('click', () => {
-        // Nel layout largo la nota resta visibile: il click non la chiude.
-        if (isWide()) return;
+        // Nel layout largo la nota è già visibile: il click ci porta.
+        if (isWide()) {
+          note.focus();
+          return;
+        }
         box.classList.toggle('is-open');
         sync();
       });

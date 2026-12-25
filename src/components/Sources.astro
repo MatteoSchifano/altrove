@@ -1,0 +1,79 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   Sources — le fonti di un capitolo.
+
+   Un libro che dà numeri deve dire da dove li prende. Qui stanno solo
+   le pagine aperte e lette davvero, ognuna con ciò che sostiene: un
+   link senza quella riga è un ornamento, non una prova.
+
+   Il titolo è un h3 scritto a mano (non in Markdown), così non entra
+   nell'indice di pagina: le fonti chiudono il capitolo, non sono una
+   sua sezione.
+   ───────────────────────────────────────────────────────────── */
+
+interface Source {
+  /** Titolo della pagina, nella sua lingua originale. */
+  title: string;
+  /** Chi la pubblica: autore, ente, anno se serve. */
+  by: string;
+  url: string;
+  /** Cosa sostiene, in mezza frase, nella lingua del capitolo. */
+  note: string;
+  /** Lingua del titolo, se diversa dall'inglese. */
+  lang?: string;
+}
+interface Props {
+  locale?: 'it' | 'en';
+  items: Source[];
+}
+const { locale = 'it', items } = Astro.props;
+
+const COPY = {
+  it: { title: 'Fonti' },
+  en: { title: 'Sources' },
+} as const;
+const c = COPY[locale];
+---
+
+<section class="sources" aria-labelledby="sources-title">
+  <h3 class="sources__title" id="sources-title">{c.title}</h3>
+  <ul class="sources__list" role="list">
+    {items.map((s) => (
+      <li class="sources__item">
+        <a href={s.url} lang={(s.lang ?? 'en') === locale ? undefined : (s.lang ?? 'en')}>{s.title}</a>
+        <span class="sources__by">{s.by}</span>
+        <span class="sources__note">{s.note}</span>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .sources { margin-block-start: var(--space-xl); }
+
+  /* Due classi: il corpo del capitolo stila i suoi h3 e i suoi li. */
+  .sources .sources__title {
+    margin: 0 0 var(--space-sm);
+    font-size: var(--text-md);
+    line-height: var(--leading-snug);
+  }
+
+  .sources .sources__list { margin: 0; padding: 0; }
+
+  .sources .sources__item {
+    margin: 0;
+    padding-block: var(--space-xs);
+    border-block-start: 1px solid var(--border);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+  }
+
+  .sources__item a {
+    color: var(--ink-strong);
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+  }
+  .sources__by { color: var(--ink-muted); }
+  .sources__by::before { content: ' · '; }
+  .sources__note { display: block; color: var(--ink-muted); }
+</style>

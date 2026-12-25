@@ -17,8 +17,10 @@
    La regola: l’auto-dismiss è per ciò che l’utente può ignorare;
    la persistenza è per ciò che non può permettersi di perdere.
 
-   - Entrambi accessibili: il persistente ha una X reale con
-     aria-label; l’auto annuncia via aria-live e basta.
+   - Le voci stanno in due regioni a parte, vuote e sempre presenti:
+     una regione che nasce insieme al messaggio può restare muta, e
+     una che contiene la X la legge come parte dell’avviso.
+   - Il conto dell’auto-dismiss si ferma sotto il puntatore.
    - Reduced motion: nessun viaggio, stesso stato finale.
    ───────────────────────────────────────────────────────────── */
 
@@ -70,7 +72,6 @@ const c = COPY[locale];
     <div class="pva__slot">
       <div
         class="pva__toast pva__toast--error"
-        role="alert"
         data-toast="persist"
         data-state="hidden"
       >
@@ -81,7 +82,7 @@ const c = COPY[locale];
         </span>
         <span class="pva__body">
           <span class="pva__tag">{c.persistTag}</span>
-          <span class="pva__text" data-text={c.persistMsg}>{c.persistMsg}</span>
+          <span class="pva__text">{c.persistMsg}</span>
         </span>
         <button type="button" class="pva__close" data-close aria-label={c.close}>
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
@@ -101,8 +102,6 @@ const c = COPY[locale];
     <div class="pva__slot">
       <div
         class="pva__toast pva__toast--ok"
-        role="status"
-        aria-live="polite"
         data-toast="auto"
         data-state="hidden"
       >
@@ -113,11 +112,14 @@ const c = COPY[locale];
         </span>
         <span class="pva__body">
           <span class="pva__tag">{c.autoTag}</span>
-          <span class="pva__text" data-text={c.autoMsg}>{c.autoMsg}</span>
+          <span class="pva__text">{c.autoMsg}</span>
         </span>
       </div>
     </div>
   </section>
+
+  <p class="sr-only" role="alert" data-live="persist"></p>
+  <p class="sr-only" role="status" data-live="auto"></p>
 </div>
 
 <style>
@@ -127,14 +129,13 @@ const c = COPY[locale];
     grid-template-columns: 1fr 1fr;
     gap: var(--space-md);
   }
+  /* Righe comuni: se una spiegazione va a capo, i due bottoni restano alla stessa altezza */
+  @media (min-width: 32.01rem) {
+    .pva__col { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: var(--space-sm); justify-items: start; }
+  }
   @media (max-width: 32rem) {
     .pva { grid-template-columns: 1fr; }
-  }
-
-  .pva__col {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-sm);
+    .pva__col { display: flex; flex-direction: column; gap: var(--space-sm); }
   }
 
   .pva__head { display: flex; flex-direction: column; gap: 0.1rem; }
@@ -168,8 +169,6 @@ const c = COPY[locale];
   .pva__btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
   .pva__btn:active { transform: translateY(0); }
   .pva__btn:focus-visible { box-shadow: var(--halo-focus); }
-
-  .pva__slot { min-block-size: 5.5rem; }
 
   .pva__toast {
     display: flex;
@@ -217,7 +216,7 @@ const c = COPY[locale];
     font-weight: var(--weight-semibold);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
-    color: var(--tone);
+    color: color-mix(in oklab, var(--tone) 70%, var(--ink-strong)); /* il tono puro è sotto 4.5:1 */
   }
   .pva__text {
     font-size: var(--text-sm);
@@ -226,9 +225,10 @@ const c = COPY[locale];
   }
 
   .pva__close {
+    position: relative;
     flex-shrink: 0;
-    inline-size: 1.4rem;
-    block-size: 1.4rem;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
     display: grid;
     place-items: center;
     background: transparent;
@@ -238,6 +238,7 @@ const c = COPY[locale];
     cursor: pointer;
     transition: color var(--dur-fast) var(--ease-out-soft), background-color var(--dur-fast) var(--ease-out-soft);
   }
+  .pva__close::after { content: ''; position: absolute; inset: -0.5rem; } /* bersaglio più largo del disegno */
   .pva__close:hover { color: var(--ink-strong); background-color: var(--surface-sunken); }
   .pva__close:focus-visible { box-shadow: var(--halo-focus); }
   .pva__close svg { inline-size: 0.7rem; block-size: 0.7rem; }
@@ -263,20 +264,25 @@ const c = COPY[locale];
       const AUTO_LIFE = 3500;
       const leaving = new Map<HTMLElement, number>();
 
+      const liveFor = (toast: HTMLElement) => root.querySelector<HTMLElement>(`[data-live="${toast.dataset.toast}"]`)!;
+
       const show = (toast: HTMLElement) => {
         clearTimeout(leaving.get(toast));
-        const text = toast.querySelector<HTMLElement>('[data-text]')!;
         // Re-trigger pulito: torna a hidden, reflow, poi shown.
         toast.dataset.state = 'hidden';
         void toast.offsetWidth;
         toast.dataset.state = 'shown';
-        // Il testo si reinserisce: è la mutazione che lo screen reader annuncia.
-        text.textContent = '';
-        requestAnimationFrame(() => { text.textContent = text.dataset.text ?? ''; });
+        // Svuotata e riempita: anche lo stesso messaggio, la seconda volta, è un cambiamento.
+        const live = liveFor(toast);
+        live.textContent = '';
+        requestAnimationFrame(() => {
+          live.textContent = `${toast.querySelector('.pva__tag')!.textContent}: ${toast.querySelector('.pva__text')!.textContent}`;
+        });
       };
 
       const leave = (toast: HTMLElement) => {
         toast.dataset.state = 'leaving';
+        liveFor(toast).textContent = '';
         leaving.set(toast, window.setTimeout(() => { toast.dataset.state = 'hidden'; }, 200));
       };
 
@@ -288,10 +294,16 @@ const c = COPY[locale];
       });
 
       // Auto: appare e se ne va da solo dopo AUTO_LIFE.
-      autoBtn.addEventListener('click', () => {
-        if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
-        show(autoToast);
+      const startAuto = () => {
+        if (autoTimer) clearTimeout(autoTimer);
         autoTimer = window.setTimeout(() => leave(autoToast), AUTO_LIFE);
+      };
+      autoBtn.addEventListener('click', () => { show(autoToast); startAuto(); });
+      autoToast.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'mouse' && autoTimer) clearTimeout(autoTimer);
+      });
+      autoToast.addEventListener('pointerleave', () => {
+        if (autoToast.dataset.state === 'shown') startAuto();
       });
 
       document.addEventListener('astro:before-swap', () => {

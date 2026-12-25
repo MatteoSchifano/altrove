@@ -9,8 +9,10 @@
    estraneo: vedi il bottone CHE FA la cosa.
 
    Implementazione
-   - 3 stati: idle → loading → done → idle (auto reset dopo 2s)
-   - Width animata (sfrutta clip-path o min-width per evitare jank)
+   - 3 stati: idle → loading → done → idle (auto reset dopo 1,3 s)
+   - inline-size animata: la pillola si chiude in cerchio
+   - L'annuncio sta FUORI dal bottone: i figli di un button sono
+     presentazionali, e una regione viva lì dentro può non parlare
    - Spring "snappy" per la trasformazione, easing soft per il colore
    ───────────────────────────────────────────────────────────── */
 
@@ -26,6 +28,7 @@ const COPY = {
 const c = COPY[locale];
 ---
 
+<span class="morph-wrap">
 <button class="morph" type="button" data-state="idle" data-copy={JSON.stringify(c.js)}>
   <span class="morph__face morph__face--idle">{c.save}</span>
   <span class="morph__face morph__face--loading" aria-hidden="true">
@@ -38,10 +41,13 @@ const c = COPY[locale];
       <path d="M4 12.5 9.5 18l11-12" />
     </svg>
   </span>
-  <span class="sr-only morph__announce" aria-live="polite"></span>
 </button>
+<span class="sr-only morph__announce" role="status"></span>
+</span>
 
 <style>
+  .morph-wrap { position: relative; display: inline-grid; place-items: center; }
+
   .morph {
     position: relative;
     display: inline-grid;
@@ -73,7 +79,7 @@ const c = COPY[locale];
     pointer-events: none;
   }
 
-  /* Stato done: torna largo ma diventa accent verde-soft */
+  /* Stato done: resta cerchio e diventa verde */
   .morph[data-state='done'] {
     inline-size: 2.75rem;
     padding-inline: 0;
@@ -139,7 +145,9 @@ const c = COPY[locale];
   @media (prefers-reduced-motion: reduce) {
     .morph,
     .morph__face { transition: none; }
+    /* Fermo, un arco sembra un errore: diventa un anello di punti. */
     .morph__spinner { animation: none; }
+    .morph__spinner circle { stroke-dasharray: 0.1 6.97; }
     .morph[data-state='done'] .morph__check {
       animation: none;
       stroke-dashoffset: 0;
@@ -155,7 +163,7 @@ const c = COPY[locale];
       if (btn.dataset.morphBound === 'true') return;
       btn.dataset.morphBound = 'true';
 
-      const announce = btn.querySelector<HTMLElement>('.morph__announce');
+      const announce = btn.parentElement!.querySelector<HTMLElement>('.morph__announce');
       const copy = JSON.parse(btn.dataset.copy!);
 
       const setState = (s: State) => {

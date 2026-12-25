@@ -9,15 +9,16 @@
    *non* sono allineati — e lo legge come disordine.
 
    Qui costruiamo una griglia a 12 colonne fluide con *named lines*:
-   invece di contare "dalla 4 alla 7", un blocco dice di appoggiarsi
-   a [col-4] / [col-8]. Le linee hanno un nome, e il layout diventa
-   un linguaggio leggibile invece che un conteggio fragile.
+   invece di contare "dalla 1 alla 9", un blocco dice di appoggiarsi
+   a [title-start] / [title-end]. Il nome dice il ruolo, non la
+   posizione ([col-9] sarebbe un numero col cappello): se la gabbia
+   cambia, si sposta il nome e i blocchi lo seguono.
 
    L’overlay che rivela le colonne è puro ponteggio: serve a chi
    *progetta*, non a chi legge. Per questo è aria-hidden — decorazione
    diagnostica — e i blocchi reali restano nel flusso, leggibili
-   anche a overlay spento. Un toggle (button role=switch nativo) lo
-   accende e spegne: tastiera e stato annunciato gratis.
+   anche a overlay spento. Un <button role=switch> lo accende e
+   spegne: la tastiera è gratis, aria-checked lo aggiorna lo script.
 
    Motion: minima. L’overlay sfuma con durate-token; sotto
    prefers-reduced-motion le durate collassano a 1ms — lo stato
@@ -35,10 +36,10 @@ const COPY = {
     on: 'Visibile',
     off: 'Nascosta',
     blocks: [
-      { name: 'Titolo', span: 'da [col-1] a [col-9]' },
-      { name: 'Meta', span: 'da [col-9] a [col-13]' },
-      { name: 'Corpo', span: 'da [col-1] a [col-8]' },
-      { name: 'Nota', span: 'da [col-8] a [col-13]' },
+      { name: 'Titolo', span: ['da [title-start]', 'a [title-end]'] },
+      { name: 'Meta', span: ['da [meta-start]', 'a [meta-end]'] },
+      { name: 'Corpo', span: ['da [body-start]', 'a [body-end]'] },
+      { name: 'Nota', span: ['da [note-start]', 'a [note-end]'] },
     ],
   },
   en: {
@@ -46,10 +47,10 @@ const COPY = {
     on: 'Visible',
     off: 'Hidden',
     blocks: [
-      { name: 'Title', span: 'from [col-1] to [col-9]' },
-      { name: 'Meta', span: 'from [col-9] to [col-13]' },
-      { name: 'Body', span: 'from [col-1] to [col-8]' },
-      { name: 'Note', span: 'from [col-8] to [col-13]' },
+      { name: 'Title', span: ['from [title-start]', 'to [title-end]'] },
+      { name: 'Meta', span: ['from [meta-start]', 'to [meta-end]'] },
+      { name: 'Body', span: ['from [body-start]', 'to [body-end]'] },
+      { name: 'Note', span: ['from [note-start]', 'to [note-end]'] },
     ],
   },
 } as const;
@@ -69,7 +70,7 @@ const c = COPY[locale];
       <span class="twelve__toggle-thumb"></span>
     </span>
     <span class="twelve__toggle-label">{c.toggle}</span>
-    <span class="twelve__toggle-state tabular" aria-hidden="true">{c.off}</span>
+    <span class="twelve__toggle-state" data-on={c.on} data-off={c.off} aria-hidden="true"><span class="twelve__toggle-word">{c.off}</span></span>
   </button>
 
   <div class="twelve__page">
@@ -81,32 +82,33 @@ const c = COPY[locale];
     <!-- Blocchi reali, appoggiati alle named lines -->
     <div class="twelve__block twelve__block--title">
       <span class="twelve__block-name">{c.blocks[0].name}</span>
-      <span class="twelve__block-span">{c.blocks[0].span}</span>
+      <span class="twelve__block-span"><span>{c.blocks[0].span[0]}</span> <span>{c.blocks[0].span[1]}</span></span>
     </div>
     <div class="twelve__block twelve__block--meta">
       <span class="twelve__block-name">{c.blocks[1].name}</span>
-      <span class="twelve__block-span">{c.blocks[1].span}</span>
+      <span class="twelve__block-span"><span>{c.blocks[1].span[0]}</span> <span>{c.blocks[1].span[1]}</span></span>
     </div>
     <div class="twelve__block twelve__block--body">
       <span class="twelve__block-name">{c.blocks[2].name}</span>
-      <span class="twelve__block-span">{c.blocks[2].span}</span>
+      <span class="twelve__block-span"><span>{c.blocks[2].span[0]}</span> <span>{c.blocks[2].span[1]}</span></span>
     </div>
     <div class="twelve__block twelve__block--note">
       <span class="twelve__block-name">{c.blocks[3].name}</span>
-      <span class="twelve__block-span">{c.blocks[3].span}</span>
+      <span class="twelve__block-span"><span>{c.blocks[3].span[0]}</span> <span>{c.blocks[3].span[1]}</span></span>
     </div>
   </div>
 </div>
 
 <style>
   .twelve {
+    container-type: inline-size;
     inline-size: min(40rem, 100%);
     display: flex;
     flex-direction: column;
     gap: var(--space-md);
   }
 
-  /* ── Toggle (switch nativo) ── */
+  /* ── Toggle ── */
   .twelve__toggle {
     appearance: none;
     border: 1px solid var(--border);
@@ -118,7 +120,9 @@ const c = COPY[locale];
     gap: 0.6rem;
     cursor: pointer;
     align-self: flex-start;
+    transition: border-color var(--dur-fast) var(--ease-out-soft);
   }
+  .twelve__toggle:hover { border-color: var(--border-strong); }
   .twelve__toggle:focus-visible { box-shadow: var(--halo-focus); }
 
   .twelve__toggle-track {
@@ -126,7 +130,7 @@ const c = COPY[locale];
     inline-size: 2.2rem;
     block-size: 1.25rem;
     border-radius: var(--radius-pill);
-    background-color: var(--border-strong);
+    background-color: var(--control-border);
     transition: background-color var(--dur-normal) var(--ease-out-soft);
     flex-shrink: 0;
   }
@@ -153,20 +157,38 @@ const c = COPY[locale];
   .twelve__toggle-state {
     font-size: var(--text-xs);
     color: var(--ink-muted);
-    inline-size: 4rem;
-    text-align: start;
+    display: inline-grid;
   }
+  /* Le due parole occupano la stessa cella, invisibili: la pillola è larga
+     quanto la più lunga e non si muove quando cambia. */
+  .twelve__toggle-state::before,
+  .twelve__toggle-state::after,
+  .twelve__toggle-word { grid-area: 1 / 1; }
+  .twelve__toggle-state::before,
+  .twelve__toggle-state::after { visibility: hidden; }
+  .twelve__toggle-state::before { content: attr(data-on); }
+  .twelve__toggle-state::after { content: attr(data-off); }
   .twelve__toggle[aria-checked='true'] .twelve__toggle-state { color: var(--accent-ink); }
+
+  /* Forced colors: i fondi spariscono, e con loro binario e pomello. */
+  @media (forced-colors: active) {
+    .twelve__toggle-track { outline: 1px solid ButtonText; outline-offset: -1px; }
+    .twelve__toggle-thumb { background-color: ButtonText; }
+    .twelve__toggle[aria-checked='true'] .twelve__toggle-track { background-color: Highlight; }
+    .twelve__toggle[aria-checked='true'] .twelve__toggle-thumb { background-color: HighlightText; }
+  }
 
   /* ── La pagina con la griglia a 12 colonne fluide e named lines ── */
   .twelve__page {
     position: relative;
     display: grid;
-    /* Named lines: [col-1] … [col-13]. Le 12 tracce sono fluide (1fr). */
+    /* 12 tracce fluide. Una linea può avere più nomi, uno per ogni
+       blocco che ci si appoggia: il nome dice il ruolo, non il numero. */
     grid-template-columns:
-      [col-1] 1fr [col-2] 1fr [col-3] 1fr [col-4] 1fr
-      [col-5] 1fr [col-6] 1fr [col-7] 1fr [col-8] 1fr
-      [col-9] 1fr [col-10] 1fr [col-11] 1fr [col-12] 1fr [col-13];
+      [title-start body-start] repeat(7, minmax(0, 1fr))
+      [body-end note-start] minmax(0, 1fr)
+      [title-end meta-start] repeat(4, minmax(0, 1fr))
+      [meta-end note-end];
     gap: var(--space-xs);
     padding: var(--space-md);
     border-radius: var(--radius-lg);
@@ -174,14 +196,16 @@ const c = COPY[locale];
     border: 1px solid var(--border);
   }
 
-  /* Overlay: una colonna decorativa per traccia, allineata alla griglia */
+  /* Overlay: una colonna decorativa per traccia, allineata alla griglia.
+     Sta sopra i blocchi, che sono opachi e la coprirebbero. */
   .twelve__overlay {
     position: absolute;
     inset: var(--space-md);
     display: grid;
-    grid-template-columns: repeat(12, 1fr);
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: var(--space-xs);
     pointer-events: none;
+    z-index: calc(var(--z-raised) + 1);
     opacity: 0;
     transition: opacity var(--dur-normal) var(--ease-out-soft);
   }
@@ -205,10 +229,10 @@ const c = COPY[locale];
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
   }
-  .twelve__block--title { grid-column: col-1 / col-9; }
-  .twelve__block--meta  { grid-column: col-9 / col-13; }
-  .twelve__block--body  { grid-column: col-1 / col-8; }
-  .twelve__block--note  { grid-column: col-8 / col-13; }
+  .twelve__block--title { grid-column: title; }
+  .twelve__block--meta  { grid-column: meta; }
+  .twelve__block--body  { grid-column: body; }
+  .twelve__block--note  { grid-column: note; }
 
   .twelve__block-name {
     font-size: var(--text-sm);
@@ -220,14 +244,16 @@ const c = COPY[locale];
     font-size: var(--text-2xs);
     color: var(--ink-muted);
   }
+  /* Si va a capo fra una linea e l’altra, mai dentro il nome di una linea */
+  .twelve__block-span > span { white-space: nowrap; }
 
-  /* Su schermo stretto, 12 colonne minuscole diventano illeggibili:
+  /* In un contenitore stretto, 12 colonne minuscole diventano illeggibili:
      i blocchi collassano a tutta larghezza, in ordine di lettura. */
-  @media (max-width: 34rem) {
+  @container (max-width: 28rem) {
     .twelve__block--title,
     .twelve__block--meta,
     .twelve__block--body,
-    .twelve__block--note { grid-column: col-1 / col-13; }
+    .twelve__block--note { grid-column: 1 / -1; }
   }
 </style>
 
@@ -238,7 +264,7 @@ const c = COPY[locale];
       root.dataset.bound = 'true';
 
       const toggle = root.querySelector<HTMLButtonElement>('.twelve__toggle');
-      const state = root.querySelector<HTMLElement>('.twelve__toggle-state');
+      const state = root.querySelector<HTMLElement>('.twelve__toggle-word');
       if (!toggle) return;
 
       const on = toggle.dataset.on ?? 'On';

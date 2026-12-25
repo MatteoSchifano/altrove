@@ -12,9 +12,10 @@
    error, blu+"i" per info. Chi non distingue i colori legge l’icona
    e l’etichetta — il colore è il terzo canale, mai l’unico.
 
-   - aria-live="polite": lo screen reader annuncia i toast quando
-     può, senza interrompere ciò che l’utente sta facendo. È la
-     voce giusta per un’informazione che non è un’emergenza.
+   - aria-live="polite", in una regione a parte: ogni toast vi
+     aggiunge una riga e la X resta fuori dall’annuncio. Anche
+     l’errore parla piano: non blocca niente e non scade, può
+     aspettare una pausa.
    - L’errore non scade: resta finché non lo si chiude. Gli altri
      hanno un tempo, sospeso finché puntatore o focus sono sullo
      stack.
@@ -66,10 +67,10 @@ const order = ['info', 'success', 'warning', 'error'] as const;
     <button type="button" class="pstack__btn pstack__btn--ghost" data-clear>{c.clear}</button>
   </div>
 
-  {/* La regione viva sta attorno alla lista: la lista resta una lista */}
-  <div aria-live="polite">
-    <ul class="pstack__list" aria-label={c.region} data-stack></ul>
-  </div>
+  <ul class="pstack__list" aria-label={c.region} data-stack></ul>
+
+  {/* Regione viva a parte: si legge il messaggio, non il bottone che lo chiude */}
+  <div class="sr-only" aria-live="polite" data-live></div>
 
   {/* Template nascosti: copia onesta per ogni livello */}
   <template data-levels>
@@ -119,10 +120,15 @@ const order = ['info', 'success', 'warning', 'error'] as const;
     display: flex;
     flex-direction: column;
     gap: var(--space-md);
+    /* il posto di due toast: i primi arrivano senza spostare i bottoni né la pagina */
+    align-self: start;
+    min-block-size: 12.5rem;
   }
+  @media (max-width: 30rem) { .pstack { min-block-size: 14.25rem; } }
 
   .pstack__controls {
     display: flex;
+    justify-content: center;
     gap: var(--space-2xs);
   }
 
@@ -203,7 +209,7 @@ const order = ['info', 'success', 'warning', 'error'] as const;
     font-weight: var(--weight-semibold);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
-    color: var(--tone);
+    color: color-mix(in oklab, var(--tone) 70%, var(--ink-strong)); /* il tono puro è sotto 4.5:1 */
   }
   .pstack__text {
     font-size: var(--text-sm);
@@ -212,6 +218,7 @@ const order = ['info', 'success', 'warning', 'error'] as const;
   }
 
   .pstack__close {
+    position: relative;
     flex-shrink: 0;
     inline-size: 1.5rem;
     block-size: 1.5rem;
@@ -223,6 +230,7 @@ const order = ['info', 'success', 'warning', 'error'] as const;
     color: var(--ink-muted);
     cursor: pointer;
   }
+  .pstack__close::after { content: ''; position: absolute; inset: -0.5rem; } /* bersaglio più largo del disegno */
   .pstack__close:hover { color: var(--ink-strong); background-color: var(--surface-sunken); }
   .pstack__close svg { inline-size: 0.7rem; block-size: 0.7rem; }
 
@@ -254,6 +262,7 @@ const order = ['info', 'success', 'warning', 'error'] as const;
       const launch = root.querySelector<HTMLButtonElement>('[data-launch]')!;
       const clear = root.querySelector<HTMLButtonElement>('[data-clear]')!;
       const list = root.querySelector<HTMLElement>('[data-stack]')!;
+      const live = root.querySelector<HTMLElement>('[data-live]')!;
       const template = root.querySelector<HTMLTemplateElement>('[data-levels]')!;
 
       // I quattro <li> modello, indicizzati per livello.
@@ -330,6 +339,11 @@ const order = ['info', 'success', 'warning', 'error'] as const;
         const level = levels[Math.floor(Math.random() * levels.length)]!;
         const node = models.get(level)!.cloneNode(true) as HTMLElement;
         list.appendChild(node);
+        // Una riga per toast: aggiunta, mai sovrascritta, così nessuna si perde.
+        const line = document.createElement('p');
+        line.textContent = `${node.dataset.tag}: ${node.querySelector('.pstack__text')!.textContent}`;
+        live.appendChild(line);
+        window.setTimeout(() => line.remove(), 10000);
         node.querySelector('[data-close]')?.addEventListener('click', () => dismiss(node));
         const life = lifeFor[level];
         if (life === null) return;

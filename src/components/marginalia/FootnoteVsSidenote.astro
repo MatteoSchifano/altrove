@@ -10,8 +10,8 @@
      bibliografica: roba che a margine non ci sta. Il costo è il
      salto — l’occhio lascia la riga, scende, torna. Si paga
      attenzione.
-   - La SIDENOTE tiene il lettore *dov’è*: la nota appare accanto,
-     alla stessa altezza della riga. Vince quando è breve e vuoi che
+   - La SIDENOTE tiene il lettore *dov’è*: la nota appare accanto
+     al paragrafo. Vince quando è breve e vuoi che
      sia letta nel flusso, senza far perdere il segno. Il costo è lo
      spazio: serve un margine, e la nota dev’essere corta.
 
@@ -21,7 +21,9 @@
    cambia solo dove va la precisazione.
 
    Accessibilità: il riferimento è un <a href="#…"> reale verso la
-   footnote (navigabile, con back-link), e la sidenote è un <aside>.
+   footnote (navigabile, con back-link), e la sidenote è un
+   <aside role="note">. A margine il numero smette di essere un link:
+   non c’è nessun posto dove andare.
    Niente colore come unico segnale: il numero del richiamo è sempre
    presente in entrambe le modalità.
    ───────────────────────────────────────────────────────────── */
@@ -40,7 +42,7 @@ const COPY = {
     before: 'La giustezza ideale di una riga si aggira sui 66 caratteri',
     after: ', spazi inclusi: abbastanza per non spezzare il pensiero, non così tanta da perdere il rigo successivo tornando a capo.',
     noteLabel: 'Nota',
-    note: 'Il numero esatto varia per lingua e carattere. Bringhurst considera soddisfacente 45–75 e ideale 66.',
+    note: 'Il numero esatto varia per lingua e carattere. Bringhurst considera soddisfacente 45⁠–⁠75 e ideale 66.',
     backToText: 'Torna al testo',
     hintFoot: 'Il numero è un link: porta giù alla nota, con ritorno.',
     hintSide: 'La nota resta vicina alla frase: nessun salto, nessuna pagina da scorrere.',
@@ -52,7 +54,7 @@ const COPY = {
     before: 'The ideal line length sits around 66 characters',
     after: ', spaces included: enough not to chop the thought, not so much that you lose the next line on the way back.',
     noteLabel: 'Note',
-    note: 'The exact number varies by language and typeface. Bringhurst calls 45–75 satisfactory and 66 ideal.',
+    note: 'The exact number varies by language and typeface. Bringhurst calls 45⁠–⁠75 satisfactory and 66 ideal.',
     backToText: 'Back to text',
     hintFoot: 'The number is a link: it jumps down to the note, with a way back.',
     hintSide: 'The note stays close to the sentence: no jump, no page to scroll.',
@@ -61,7 +63,7 @@ const COPY = {
 const c = COPY[locale];
 const refId = 'fvs-ref';
 const noteId = 'fvs-foot';
-const sideId = 'fvs-side';
+const noteTextId = 'fvs-foot-text';
 ---
 
 <div class="fvs" data-mode="foot">
@@ -80,12 +82,12 @@ const sideId = 'fvs-side';
   <div class="fvs__doc">
     <p class="fvs__text">
       {c.before}<sup class="fvs__ref"
-        ><a id={refId} href={`#${noteId}`} aria-describedby={noteId}>1</a></sup
+        ><a id={refId} href={`#${noteId}`} aria-describedby={noteTextId}>1</a></sup
       >{c.after}
     </p>
 
-    <!-- SIDENOTE: vive a margine, alla stessa altezza, sempre visibile -->
-    <aside class="fvs__sidenote" id={sideId} aria-label={c.noteLabel}>
+    <!-- SIDENOTE: vive a margine, accanto al paragrafo, sempre visibile -->
+    <aside class="fvs__sidenote" role="note" aria-label={`${c.noteLabel} 1`}>
       <span class="fvs__sidenote-num" aria-hidden="true">1</span>
       <p class="fvs__sidenote-text">{c.note}</p>
     </aside>
@@ -97,7 +99,7 @@ const sideId = 'fvs-side';
       <li id={noteId} class="fvs__footnote">
         <span class="fvs__footnote-num" aria-hidden="true">1.</span>
         <span class="fvs__footnote-text">
-          {c.note}
+          <span id={noteTextId}>{c.note}</span>
           <a href={`#${refId}`} class="fvs__backlink" aria-label={c.backToText}>↩</a>
         </span>
       </li>
@@ -134,8 +136,8 @@ const sideId = 'fvs-side';
   .fvs__mode {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-3xs);
-    padding: var(--space-3xs) var(--space-sm);
+    gap: 0.4rem;
+    padding: var(--space-3xs) var(--space-sm) var(--space-3xs) 0.6rem;
     border-radius: var(--radius-pill);
     border: 1px solid var(--border);
     background-color: var(--surface-raised);
@@ -147,15 +149,22 @@ const sideId = 'fvs-side';
       color var(--dur-fast) var(--ease-out-soft);
   }
   .fvs__mode input {
+    flex-shrink: 0;
+    inline-size: 1rem;
+    block-size: 1rem;
     accent-color: var(--accent);
     margin: 0;
   }
+  .fvs__mode:hover { border-color: var(--border-strong); }
+  /* L’anello lo porta la pillola: quello del pallino sarebbe il secondo */
+  .fvs__mode input:focus-visible { outline: none; box-shadow: none; }
   .fvs__mode:has(input:checked) {
     border-color: var(--accent);
     color: var(--ink-strong);
   }
   .fvs__mode:has(input:focus-visible) {
-    box-shadow: var(--halo-focus);
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   /* ── Documento ── */
@@ -183,7 +192,9 @@ const sideId = 'fvs-side';
     padding: 0 0.1em;
     border-radius: var(--radius-xs);
   }
-  .fvs__ref a:focus-visible { box-shadow: var(--halo-focus); }
+  /* Solo outline: lo stacco pieno di --halo-focus coprirebbe le lettere accanto */
+  .fvs__ref a:focus-visible,
+  .fvs__backlink:focus-visible { box-shadow: none; outline-offset: 1px; }
 
   /* La sidenote: nascosta in modalità footnote, a margine in modalità side. */
   .fvs__sidenote {
@@ -193,7 +204,7 @@ const sideId = 'fvs-side';
     display: grid;
     grid-template-columns: auto 1fr;
     column-gap: var(--space-2xs);
-    align-items: start;
+    align-items: first baseline;
   }
   .fvs__sidenote-num {
     color: var(--accent-ink);
@@ -239,9 +250,12 @@ const sideId = 'fvs-side';
     display: grid;
     grid-template-columns: auto 1fr;
     column-gap: var(--space-2xs);
+    align-items: first baseline;
     scroll-margin-block: var(--space-md);
     border-radius: var(--radius-sm);
-    padding: var(--space-3xs);
+    /* Il fondo dell’arrivo sporge; il numero resta sul filo del testo sopra */
+    padding: var(--space-3xs) var(--space-2xs);
+    margin-inline: calc(var(--space-2xs) * -1);
   }
   .fvs__footnote:target {
     background-color: var(--accent-soft);
@@ -260,11 +274,11 @@ const sideId = 'fvs-side';
   }
   .fvs__backlink {
     color: var(--accent-ink);
-    text-decoration: none;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
     margin-inline-start: 0.25em;
     border-radius: var(--radius-xs);
   }
-  .fvs__backlink:focus-visible { box-shadow: var(--halo-focus); }
   /* In modalità side il piede non serve: la nota è già a margine. */
   .fvs[data-mode='side'] .fvs__feet { display: none; }
   .fvs[data-mode='side'] .fvs__doc { border-radius: var(--radius-lg); border-block-end: 1px solid var(--border); }
@@ -294,10 +308,14 @@ const sideId = 'fvs-side';
       const sync = () => {
         const mode = [...radios].find((r) => r.checked)?.value ?? 'foot';
         root.dataset.mode = mode;
-        // Il richiamo punta sempre alla nota che si vede.
-        const target = mode === 'side' ? 'fvs-side' : 'fvs-foot';
-        ref?.setAttribute('href', `#${target}`);
-        ref?.setAttribute('aria-describedby', target);
+        // A margine la nota è già lì: il numero resta, il salto no.
+        if (mode === 'side') {
+          ref?.removeAttribute('href');
+          ref?.removeAttribute('aria-describedby');
+        } else {
+          ref?.setAttribute('href', '#fvs-foot');
+          ref?.setAttribute('aria-describedby', 'fvs-foot-text');
+        }
         if (hint) hint.textContent = mode === 'side' ? hintSide : hintFoot;
       };
 

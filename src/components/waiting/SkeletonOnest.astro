@@ -4,13 +4,13 @@
 
    Pattern: il placeholder NON è una serie di rettangoli grigi
    identici. Ha la *stessa* anatomia della card finale — avatar
-   tondo, titolo a una riga, lede a tre righe, footer-meta corto.
+   tondo, titolo a una riga, lede con l'ultima riga corta.
    Quando il contenuto arriva, il salto percettivo è minimo:
    l'occhio non si riconfigura, sa già dove guardare.
 
-   Lo shimmer è un gradient lineare animato sulla position-x
-   (GPU friendly, niente reflow). Si attenua nel dark mode per
-   non risultare aggressivo.
+   Lo shimmer è un gradient lineare animato sulla position-x:
+   niente reflow, ma si ridipinge a ogni frame. Per questo si
+   ferma appena il contenuto è arrivato.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -21,6 +21,7 @@ const { locale = 'it' } = Astro.props;
 const COPY = {
   it: {
     reload: 'Ricarica',
+    loading: 'Caricamento…',
     loaded: 'Contenuto caricato',
     meta: '3 minuti fa · in Lettura',
     title: 'Le pause sono parte della frase',
@@ -28,6 +29,7 @@ const COPY = {
   },
   en: {
     reload: 'Reload',
+    loading: 'Loading…',
     loaded: 'Content loaded',
     meta: '3 minutes ago · in Reading',
     title: 'Pauses are part of the sentence',
@@ -37,7 +39,7 @@ const COPY = {
 const c = COPY[locale];
 ---
 
-<div class="onest" data-state="loading" data-loaded={c.loaded}>
+<div class="onest" data-state="loading" data-loading={c.loading} data-loaded={c.loaded}>
   <button class="onest__reload" type="button" aria-label={c.reload}>
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 3.5v3h-3" />
@@ -55,6 +57,10 @@ const c = COPY[locale];
         </div>
       </div>
       <div class="onest__sk-line onest__sk-line--title"></div>
+      <div class="onest__sk-line onest__sk-line--title onest__sk-line--narrow onest__sk-line--short"></div>
+      <div class="onest__sk-line onest__sk-line--lede onest__sk-line--narrow"></div>
+      <div class="onest__sk-line onest__sk-line--lede onest__sk-line--narrow"></div>
+      <div class="onest__sk-line onest__sk-line--lede"></div>
       <div class="onest__sk-line onest__sk-line--lede"></div>
       <div class="onest__sk-line onest__sk-line--lede"></div>
       <div class="onest__sk-line onest__sk-line--lede onest__sk-line--short"></div>
@@ -80,6 +86,7 @@ const c = COPY[locale];
 <style>
   .onest {
     position: relative;
+    container-type: inline-size;
     inline-size: min(28rem, 100%);
   }
 
@@ -136,7 +143,12 @@ const c = COPY[locale];
 
   /* Le linee skeleton imitano la forma del contenuto:
      stesso gap del co-row, stessa larghezza/proporzione,
-     altezze relative al font-size della riga rappresentata. */
+     altezze relative al font-size della riga rappresentata.
+     Barra + margini = interlinea vera: alla larghezza piena ogni
+     barra sta dove arriverà la sua riga (flex: i margini non
+     collassano). Dove la card è stretta la prosa va a capo prima:
+     là compaiono le righe --narrow. */
+  .onest__sk { display: flex; flex-direction: column; }
   .onest__sk-row {
     display: flex;
     align-items: center;
@@ -153,7 +165,7 @@ const c = COPY[locale];
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.1rem;
   }
   .onest__sk-line {
     border-radius: 0.35em;
@@ -161,11 +173,13 @@ const c = COPY[locale];
   .onest__sk-line--name  {
     font-size: var(--text-sm);
     block-size: 0.95em;
+    margin-block: calc((var(--leading-relaxed) * 1em - 0.95em) / 2);
     inline-size: 8rem;
   }
   .onest__sk-line--meta  {
     font-size: var(--text-xs);
     block-size: 0.85em;
+    margin-block: calc((var(--leading-relaxed) * 1em - 0.85em) / 2);
     inline-size: 6rem;
     opacity: 0.75;
   }
@@ -173,15 +187,22 @@ const c = COPY[locale];
     font-size: var(--text-md);
     block-size: 1.05em;
     inline-size: 80%;
-    margin-block-end: var(--space-2xs);
+    --half: calc((var(--leading-snug) * 1em - 1.05em) / 2);
+    margin-block: var(--half) calc(var(--half) + var(--space-2xs));
   }
   .onest__sk-line--lede  {
     font-size: var(--text-sm);
     block-size: 0.75em;
     inline-size: 100%;
-    margin-block-end: 0.65em;
+    margin-block: calc((var(--leading-relaxed) * 1em - 0.75em) / 2);
   }
   .onest__sk-line--short { inline-size: 60%; }
+  .onest__sk-line--narrow { display: none; }
+  @container (inline-size < 20rem) {
+    .onest__sk-line--narrow { display: block; }
+    /* Due righe di un titolo solo: il distacco dalla prosa sta sotto la seconda */
+    .onest__sk-line--title:not(.onest__sk-line--narrow) { margin-block-end: var(--half); }
+  }
 
   /* Shimmer — gradient animato sulla position-x */
   .onest__sk-avatar,
@@ -195,6 +216,10 @@ const c = COPY[locale];
       );
     background-size: 200% 100%;
     animation: onest-shimmer 1.6s linear infinite;
+  }
+
+  .onest[data-state='ready'] :is(.onest__sk-avatar, .onest__sk-line) {
+    animation-play-state: paused;
   }
 
   @keyframes onest-shimmer {
@@ -281,14 +306,14 @@ const c = COPY[locale];
         el.dataset.state = 'loading';
         card.setAttribute('aria-busy', 'true');
         content.inert = true;
-        live.textContent = '';
+        // Si annuncia solo ciò che l'utente ha chiesto: l'attesa e l'esito
+        live.textContent = announce ? el.dataset.loading! : '';
         clearTimeout(timer);
         const delay = 1500 + Math.random() * 800;
         timer = window.setTimeout(() => {
           el.dataset.state = 'ready';
           card.setAttribute('aria-busy', 'false');
           content.inert = false;
-          // Si annuncia solo ciò che l'utente ha chiesto
           if (announce) live.textContent = el.dataset.loaded!;
         }, delay);
       };

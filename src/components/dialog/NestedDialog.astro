@@ -2,15 +2,15 @@
 /* ─────────────────────────────────────────────────────────────
    NestedDialog — un dialog dentro un dialog, senza inciampare.
 
-   Pattern: due <dialog> nativi. Quando si apre il secondo, il
-   primo riceve l'attributo `inert` (Tab, click e screen reader
-   lo saltano) e il backdrop del secondo è più scuro per dare
-   somma percettiva di "strato in più".
+   Pattern: due <dialog> nativi. showModal() rende inerte tutto ciò
+   che sta fuori dal dialog in cima, quindi anche il primo (Tab,
+   click e screen reader lo saltano): nessun `inert` a mano. Il
+   backdrop del secondo è più scuro per dare somma percettiva di
+   "strato in più".
 
-   Focus restoration: chiudendo il nested togliamo l'inert e
-   riportiamo il focus al "Disattiva account" *dentro* il primo
-   dialog. Chiudendo il primo ci pensa il dialog nativo: il focus
-   torna al trigger nello stage.
+   Focus restoration: la fa il dialog nativo. Chiudendo il nested lo
+   riportiamo anche a mano su "Disattiva account": Safari non dà il
+   focus a un bottone cliccato, e potrebbe non sapere dove tornare.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -53,7 +53,7 @@ const c = COPY[locale];
   <button class="nstd__trigger" type="button" data-action="open-outer">{c.settings}</button>
 
   {/* Outer dialog */}
-  <dialog class="nstd__dialog nstd__dialog--outer" aria-labelledby="nstd-outer-title">
+  <dialog class="nstd__dialog nstd__dialog--outer" closedby="any" aria-labelledby="nstd-outer-title">
     <div class="nstd__panel">
       <header class="nstd__head">
         <h2 id="nstd-outer-title" class="nstd__title">{c.settings}</h2>
@@ -66,13 +66,15 @@ const c = COPY[locale];
           <div class="nstd__row"><dt>{term}</dt><dd>{value}</dd></div>
         ))}
       </dl>
-      <button class="nstd__danger" type="button" data-action="open-inner">{c.deactivate}</button>
-      <div class="nstd__live" role="status"></div>
+      <div class="nstd__foot">
+        <button class="nstd__danger" type="button" data-action="open-inner">{c.deactivate}</button>
+        <div class="nstd__live" role="status"></div>
+      </div>
     </div>
   </dialog>
 
   {/* Inner dialog (nested) */}
-  <dialog class="nstd__dialog nstd__dialog--inner" aria-labelledby="nstd-inner-title" aria-describedby="nstd-inner-body">
+  <dialog class="nstd__dialog nstd__dialog--inner" closedby="any" aria-labelledby="nstd-inner-title" aria-describedby="nstd-inner-body">
     <div class="nstd__panel">
       <h2 id="nstd-inner-title" class="nstd__title">{c.confirmTitle}</h2>
       <p id="nstd-inner-body" class="nstd__body">
@@ -88,6 +90,7 @@ const c = COPY[locale];
 
 <style>
   .nstd {
+    --danger: light-dark(oklch(0.55 0.18 22), oklch(0.72 0.16 22));
     inline-size: min(28rem, 100%);
     display: flex;
     flex-direction: column;
@@ -95,7 +98,7 @@ const c = COPY[locale];
   }
 
   .nstd__trigger {
-    align-self: flex-start;
+    align-self: center;
     padding: 0.55rem 1rem;
     border-radius: var(--radius-pill);
     background-color: var(--surface-raised);
@@ -210,20 +213,25 @@ const c = COPY[locale];
   .nstd__row dt { margin: 0; color: var(--ink-subtle); font-size: var(--text-xs); }
   .nstd__row dd { margin: 0; color: var(--ink); font-size: var(--text-sm); }
 
+  /* L'esito accanto al bottone: sotto, allungherebbe il dialog */
+  .nstd__foot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+  }
   .nstd__live {
-    margin: 0;
+    line-height: var(--leading-snug);
     color: var(--ink-muted);
     font-size: var(--text-xs);
   }
-  .nstd__live:empty { position: absolute; }
 
   .nstd__danger {
-    align-self: flex-start;
+    flex: none;
     padding: 0.5rem 0.9rem;
     border-radius: var(--radius-pill);
     background: transparent;
     border: 1px solid var(--border);
-    color: oklch(0.55 0.18 22);
+    color: var(--danger);
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
     cursor: pointer;
@@ -231,7 +239,7 @@ const c = COPY[locale];
       border-color var(--dur-fast) var(--ease-out-soft),
       background-color var(--dur-fast) var(--ease-out-soft);
   }
-  .nstd__danger:hover { border-color: oklch(0.55 0.18 22); background-color: color-mix(in oklab, oklch(0.55 0.18 22) 8%, transparent); }
+  .nstd__danger:hover { border-color: var(--danger); background-color: color-mix(in oklab, var(--danger) 8%, transparent); }
   .nstd__danger:focus-visible { box-shadow: var(--halo-focus); }
 
   .nstd__actions {
@@ -257,13 +265,13 @@ const c = COPY[locale];
     padding: 0.5rem 1rem;
     border-radius: var(--radius-pill);
     background: transparent;
-    color: oklch(0.55 0.18 22);
+    color: var(--danger);
     border: 1px solid var(--border);
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
     cursor: pointer;
   }
-  .nstd__confirm:hover { border-color: oklch(0.55 0.18 22); background-color: color-mix(in oklab, oklch(0.55 0.18 22) 8%, transparent); }
+  .nstd__confirm:hover { border-color: var(--danger); background-color: color-mix(in oklab, var(--danger) 8%, transparent); }
   .nstd__confirm:focus-visible { box-shadow: var(--halo-focus); }
 
   @media (prefers-reduced-motion: reduce) {
@@ -308,19 +316,15 @@ const c = COPY[locale];
       });
       closeOuter.addEventListener('click', () => closeDialog(outer));
       outer.addEventListener('cancel', (e) => { e.preventDefault(); closeDialog(outer); });
-      outer.addEventListener('click', (e) => { if (e.target === outer) closeDialog(outer); });
 
       // ─── Inner
       openInner.addEventListener('click', () => {
         live.textContent = '';
-        // Marca l'outer come inert: Tab e screen reader lo saltano.
-        outer.setAttribute('inert', '');
         inner.showModal();
       });
 
-      const closeInnerAndUnlock = (message: string) => {
+      const closeInnerAndReturn = (message: string) => {
         closeDialog(inner, () => {
-          outer.removeAttribute('inert');
           // Riporta il focus al bottone che ha aperto il nested
           openInner.focus();
           // L'esito sta nel dialog esterno, ora di nuovo vivo
@@ -328,18 +332,26 @@ const c = COPY[locale];
         });
       };
 
-      closeInner.addEventListener('click', () => closeInnerAndUnlock(copy.cancelled));
+      closeInner.addEventListener('click', () => closeInnerAndReturn(copy.cancelled));
       inner.addEventListener('cancel', (e) => {
         e.preventDefault();
-        closeInnerAndUnlock(copy.cancelled);
-      });
-      // Backdrop click sul nested: chiude (lo stato è ancora recuperabile —
-      // l'azione "Disattiva" deve essere esplicita)
-      inner.addEventListener('click', (e) => {
-        if (e.target === inner) closeInnerAndUnlock(copy.cancelled);
+        closeInnerAndReturn(copy.cancelled);
       });
 
-      confirmInner.addEventListener('click', () => closeInnerAndUnlock(copy.done));
+      confirmInner.addEventListener('click', () => closeInnerAndReturn(copy.done));
+
+      // Clic fuori: ci pensa closedby="any" (chiudere non perde nulla,
+      // "Disattiva" resta un gesto esplicito). Dove non c'è, vale solo se
+      // anche la pressione è cominciata fuori: selezionare testo non chiude.
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const onOutside = (d: HTMLDialogElement, dismiss: () => void) => {
+          let downOutside = false;
+          d.addEventListener('pointerdown', (e) => { downOutside = e.target === d; });
+          d.addEventListener('click', (e) => { if (downOutside && e.target === d) dismiss(); });
+        };
+        onOutside(outer, () => closeDialog(outer));
+        onOutside(inner, () => closeInnerAndReturn(copy.cancelled));
+      }
     });
   }
 

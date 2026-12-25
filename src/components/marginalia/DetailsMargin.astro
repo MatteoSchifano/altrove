@@ -9,23 +9,22 @@
    del testo resta pulito.
 
    Perché <details>/<summary> nativi e non un div + JS?
-   - Lo stato aperto/chiuso è REALE: lo screen reader annuncia
-     "comprimi/espandi", la tastiera (Invio/Spazio sul summary)
+   - Lo stato aperto/chiuso è REALE: di solito lo screen reader lo
+     annuncia (non ovunque), la tastiera (Invio/Spazio sul summary)
      funziona gratis, e il browser gestisce il focus.
-   - È cercabile: "Trova nella pagina" apre i <details> che contengono
-     il match (nei browser che supportano hidden=until-found). Una
-     finta disclosure JS si perderebbe quel testo.
+   - È cercabile: "Trova nella pagina" può aprire il <details> che
+     contiene il match (Chrome 97, Firefox 148, Safari 26.2 in parte).
+     Una finta disclosure JS si perderebbe quel testo.
    - Funziona anche senza JS: è HTML che fa quello che promette.
 
-   Il marker ruota in puro CSS; il nostro unico tocco JS è
-   l’etichetta: ascoltiamo l’evento nativo "toggle" — non
-   reinventiamo lo stato, lo riflettiamo. E se
-   l’utente preferisce meno motion, il marker non ruota animando: si
+   Il marker ruota in puro CSS e non c’è nessuno script. L’etichetta
+   non cambia: con due note aperte, due "Chiudi" identici non
+   direbbero più che cosa chiudono. E se l’utente preferisce meno motion, il marker non ruota animando: si
    trova già nella posizione giusta (durata-token a 1ms).
 
    Accessibilità extra: il triangolo del marker NON è l’unico segnale —
-   accanto c’è sempre la parola "Approfondisci"/"Chiudi", che cambia
-   con lo stato.
+   accanto c’è sempre l’argomento della nota, e da aperta si vede il
+   testo.
    ───────────────────────────────────────────────────────────── */
 
 
@@ -37,17 +36,15 @@ const { locale = 'it' } = Astro.props;
 const COPY = {
   it: {
     body:
-      'La gerarchia tipografica guida l’occhio prima ancora della lettura: dimensione, peso e spazio dicono "comincia da qui".',
+      'La gerarchia tipografica guida l’occhio prima ancora della lettura: dimensione, peso e spazio dicono «comincia da qui».',
     notes: [
       {
-        summaryClosed: 'Approfondisci · gerarchia',
-        summaryOpen: 'Chiudi',
+        summary: 'Approfondisci · gerarchia',
         text:
           'La gerarchia non è solo grandezza. Tre titoli tutti grandi non hanno gerarchia: serve contrasto — uno grande, uno medio, uno piccolo — perché l’occhio capisca l’ordine.',
       },
       {
-        summaryClosed: 'Approfondisci · spazio',
-        summaryOpen: 'Chiudi',
+        summary: 'Approfondisci · spazio',
         text:
           'Lo spazio bianco attorno a un elemento ne aumenta il peso percepito: isolare è enfatizzare. Spesso si ottiene più con il margine che con il grassetto.',
       },
@@ -55,17 +52,15 @@ const COPY = {
   },
   en: {
     body:
-      'Typographic hierarchy guides the eye before reading even begins: size, weight and space say "start here".',
+      'Typographic hierarchy guides the eye before reading even begins: size, weight and space say “start here”.',
     notes: [
       {
-        summaryClosed: 'Read more · hierarchy',
-        summaryOpen: 'Close',
+        summary: 'Read more · hierarchy',
         text:
           'Hierarchy isn’t just size. Three headings all large have no hierarchy: you need contrast — one large, one medium, one small — so the eye grasps the order.',
       },
       {
-        summaryClosed: 'Read more · space',
-        summaryOpen: 'Close',
+        summary: 'Read more · space',
         text:
           'White space around an element raises its perceived weight: to isolate is to emphasise. Often you achieve more with margin than with bold.',
       },
@@ -81,12 +76,12 @@ const c = COPY[locale];
 
     <div class="dm__notes">
       {c.notes.map((n) => (
-        <details class="dm__note" data-open={n.summaryOpen} data-closed={n.summaryClosed}>
+        <details class="dm__note">
           <summary class="dm__summary">
             <svg class="dm__marker" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 4l4 4-4 4" />
             </svg>
-            <span class="dm__summary-label">{n.summaryClosed}</span>
+            <span>{n.summary}</span>
           </summary>
           <p class="dm__note-text">{n.text}</p>
         </details>
@@ -101,6 +96,9 @@ const c = COPY[locale];
   .dm {
     inline-size: min(40rem, 100%);
     container-type: inline-size;
+    /* In alto, non al centro: aprendo una nota il blocco cresce, e da centrato
+       si sposterebbe sotto il puntatore. */
+    align-self: start;
   }
   .dm__layout {
     display: grid;
@@ -121,7 +119,7 @@ const c = COPY[locale];
   }
   /* Largo: le note vivono in colonna a margine, accanto al testo. */
   @container (min-width: 32rem) {
-    .dm__layout { grid-template-columns: 1fr 13rem; align-items: start; }
+    .dm__layout { grid-template-columns: 1fr 14.5rem; align-items: start; }
     .dm__notes { grid-column: 2; }
   }
 
@@ -147,9 +145,9 @@ const c = COPY[locale];
   }
   .dm__summary::-webkit-details-marker { display: none; }
   .dm__summary:focus-visible {
-    outline-offset: -2px;
-    box-shadow: var(--halo-focus);
-    border-radius: var(--radius-sm);
+    outline-offset: -3px; /* dentro: la nota ritaglia, e taglierebbe l’alone */
+    box-shadow: none;
+    border-radius: var(--radius-md);
   }
   .dm__summary:hover { background-color: var(--surface-sunken); }
 
@@ -184,26 +182,3 @@ const c = COPY[locale];
     .dm__note[open] .dm__note-text { animation: none; }
   }
 </style>
-
-<script>
-  function bind() {
-    document.querySelectorAll<HTMLDetailsElement>('.dm__note').forEach((note) => {
-      if (note.dataset.bound === 'true') return;
-      note.dataset.bound = 'true';
-
-      const label = note.querySelector<HTMLElement>('.dm__summary-label');
-      const closed = note.dataset.closed ?? '';
-      const open = note.dataset.open ?? '';
-      if (!label) return;
-
-      // Non reinventiamo lo stato: ascoltiamo l’evento nativo "toggle"
-      // e aggiorniamo solo l’etichetta testuale (secondo canale del marker).
-      const onToggle = () => {
-        label.textContent = note.open ? open : closed;
-      };
-      note.addEventListener('toggle', onToggle);
-    });
-  }
-
-  document.addEventListener('astro:page-load', bind);
-</script>

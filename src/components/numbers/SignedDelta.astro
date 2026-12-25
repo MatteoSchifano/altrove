@@ -3,8 +3,8 @@
    SignedDelta — il segno che dice subito.
 
    Pattern: tre pill di "delta" con valore, segno, freccia e
-   colore. Il segno (▲/▼/•) è la prima cosa che si legge — il
-   colore conferma, non sostituisce. Mai colore-only: l'utente
+   colore. La freccia (▲/▼/•) è la prima cosa che si legge, poi
+   il segno — il colore conferma, non sostituisce. Mai colore-only: l'utente
    daltonico legge il segno e la freccia, non l'hex.
 
    La cifra usa `tabular-nums`: cifre di uguale larghezza, così
@@ -26,26 +26,29 @@ const { locale = 'it' } = Astro.props;
 const COPY = {
   it: {
     intl: 'it-IT',
-    zero: '±0,0%',
+    zero: '0,0%',
     change: 'Variazione',
     items: [
       { label: 'lettori · oggi',          value: 12.4, meta: 'vs ieri' },
-      { label: 'tempo medio · sessione',  value: -4.2, meta: 'vs settimana' },
+      { label: 'tempo medio · sessione',  value: -4.2, meta: 'vs settimana scorsa' },
       { label: 'errori 5xx · ultime 24h', value: 0,    meta: 'invariato' },
     ] as Delta[],
   },
   en: {
     intl: 'en',
-    zero: '±0.0%',
-    change: 'Variation',
+    zero: '0.0%',
+    change: 'Change',
     items: [
       { label: 'readers · today',        value: 12.4, meta: 'vs yesterday' },
-      { label: 'average time · session', value: -4.2, meta: 'vs week' },
+      { label: 'average time · session', value: -4.2, meta: 'vs last week' },
       { label: '5xx errors · last 24h',  value: 0,    meta: 'unchanged' },
     ] as Delta[],
   },
 } as const;
 const c = COPY[locale];
+
+// Prima si arrotonda, poi si sceglie il segno: −0,04 è zero, non «−0,0%»
+const round = (v: number) => Math.round(v * 10) / 10;
 
 function classify(v: number): 'pos' | 'neg' | 'zero' {
   if (v > 0) return 'pos';
@@ -64,11 +67,12 @@ function format(v: number): string {
 
 <div class="sd">
   {c.items.map((it) => {
-    const kind = classify(it.value);
+    const value = round(it.value);
+    const kind = classify(value);
     return (
       <div class={`sd__row sd__row--${kind}`}>
         <span class="sd__label">{it.label}</span>
-        <div class="sd__pill" data-kind={kind} role="img" aria-label={`${c.change} ${format(it.value)}`}>
+        <div class="sd__pill" data-kind={kind} role="img" aria-label={`${c.change} ${format(value)}`}>
           <span class="sd__glyph" aria-hidden="true">
             {kind === 'pos' && (
               <svg viewBox="0 0 10 10" width="10" height="10"><path d="M5 2 L9 8 H1 Z" fill="currentColor"/></svg>
@@ -80,7 +84,7 @@ function format(v: number): string {
               <svg viewBox="0 0 10 10" width="10" height="10"><circle cx="5" cy="5" r="2" fill="currentColor"/></svg>
             )}
           </span>
-          <span class="sd__num tabular">{format(it.value)}</span>
+          <span class="sd__num tabular">{format(value)}</span>
         </div>
         {it.meta && <span class="sd__meta">{it.meta}</span>}
       </div>
@@ -107,6 +111,13 @@ function format(v: number): string {
     gap: var(--space-md);
   }
 
+  /* Le righe condividono le colonne: le cifre finiscono sulla stessa verticale */
+  @media (min-width: 30.01rem) {
+    .sd { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--space-md); }
+    .sd__row { grid-column: 1 / -1; grid-template-columns: subgrid; }
+    .sd__pill { justify-self: end; }
+  }
+
   /* Su schermo stretto l'etichetta prende una riga tutta sua */
   @media (max-width: 30rem) {
     .sd__row { grid-template-columns: auto 1fr; gap: var(--space-2xs) var(--space-sm); }
@@ -131,13 +142,15 @@ function format(v: number): string {
     border: 1px solid transparent;
   }
 
+  /* Si mescola con l'inchiostro, non con l'accent: il corallo
+     trasformava il verde in marrone. */
   .sd__pill[data-kind='pos'] {
-    color: color-mix(in oklab, var(--accent-ink) 70%, oklch(70% 0.18 150));
+    color: color-mix(in oklab, var(--ink-strong) 40%, oklch(70% 0.18 150));
     background-color: color-mix(in oklab, oklch(70% 0.18 150) 12%, transparent);
     border-color:    color-mix(in oklab, oklch(70% 0.18 150) 24%, transparent);
   }
   .sd__pill[data-kind='neg'] {
-    color: color-mix(in oklab, var(--accent-ink) 70%, oklch(65% 0.20 25));
+    color: color-mix(in oklab, var(--ink-strong) 40%, oklch(65% 0.20 25));
     background-color: color-mix(in oklab, oklch(65% 0.20 25) 12%, transparent);
     border-color:    color-mix(in oklab, oklch(65% 0.20 25) 24%, transparent);
   }

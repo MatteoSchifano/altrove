@@ -7,7 +7,6 @@ excerpt: "Una ricerca che risponde mentre scrivi sembra magia, ma è regia: debo
 seoDescription: "Una ricerca che risponde mentre scrivi è regia: debounce, token che invalidano le risposte vecchie, una soglia sotto cui lo spinner non appare."
 date: "4 settembre 2026"
 releaseDate: "2026-09-04"
-readMinutes: 12
 tags: ["componenti", "interazione", "accessibilità"]
 ---
 
@@ -17,12 +16,14 @@ import MatchHighlight from '../../../components/search/MatchHighlight.astro';
 import GroupedSuggestions from '../../../components/search/GroupedSuggestions.astro';
 import NoResultsSuggest from '../../../components/search/NoResultsSuggest.astro';
 import ComboboxNav from '../../../components/search/ComboboxNav.astro';
+import ResponseRace from '../../../components/search/ResponseRace.astro';
+import Sources from '../../../components/Sources.astro';
 
 La ricerca as-you-type — i risultati che appaiono mentre digiti, senza premere Invio — è una delle interazioni che sembrano più semplici e sono fra le più insidiose. A guardarla da fuori è una sola cosa: scrivo, e la lista si aggiorna. Ma fra una battitura e l'altra c'è una piccola regia invisibile, e la domanda di questo capitolo è proprio quella: *cosa succede tra ogni tasto premuto?* La risposta decide se l'esperienza è calma o nevrotica, onesta o ansiogena.
 
-Il rischio non è di non funzionare — funziona quasi sempre, anche fatta male. Il rischio è il rumore: una richiesta per ogni lettera, risultati che lampeggiano e si riscrivono, uno spinner che appare e sparisce a ogni respiro, una risposta lenta di «ric» che sovrascrive quella già arrivata di «ricerca». Sono tutti difetti di *regia*, non di logica. E si risolvono con tre strumenti che tornano in ogni demo: il debounce che aspetta una pausa, il token che invalida le risposte vecchie, la soglia di pudore sotto cui non si mostra alcun loader.
+Il rischio non è di non funzionare — funziona quasi sempre, anche fatta male. Il rischio è il rumore: una richiesta per ogni lettera, risultati che lampeggiano e si riscrivono, uno spinner che appare e sparisce a ogni respiro, una risposta lenta di «ric» che sovrascrive quella già arrivata di «ricerca». Sono tutti difetti di *regia*, non di logica. E si risolvono con tre strumenti, tutti nella prima demo: il debounce che aspetta una pausa, il token che invalida le risposte vecchie, la soglia di pudore sotto cui non si mostra alcun loader.
 
-In tutto il capitolo i dati sono statici e dentro il componente; la latenza è simulata con `setTimeout`, e la cancellazione delle richieste con un token monotono che fa da `AbortController`. Niente rete vera — ma la regia è esattamente quella che servirebbe con una rete vera. Cinque demo, cinque pezzi del mestiere: la temporizzazione, l'evidenziazione, il raggruppamento, il vuoto onesto e la navigazione da tastiera.
+In tutto il capitolo i dati sono statici e dentro il componente; dove serve una latenza è simulata con `setTimeout`, e le risposte superate le scarta un token monotono. Niente rete vera — ma la regia è esattamente quella che servirebbe con una rete vera. Sei demo, sei pezzi del mestiere: la temporizzazione, l'evidenziazione, il raggruppamento, il vuoto onesto, la navigazione da tastiera e la gara fra le risposte.
 
 ## La temporizzazione tra un tasto e l'altro
 
@@ -31,8 +32,8 @@ Il primo pezzo è il più nascosto e il più importante: *quando* si interroga, 
 <Demo title="Ricerca con debounce, token e soglia di pudore" tag="22.a">
   <DebouncedSearch locale="it" />
   <div slot="note">
-    <p>Scrivi in fretta e guarda cosa <em>non</em> succede: non parte una richiesta per ogni lettera. Il debounce (~250ms) aspetta che le dita si fermino un attimo, poi interroga una volta sola. E lo spinner appare <em>solo</em> se l'attesa supera i ~400ms — la «soglia di pudore» del capitolo 02: per una risposta lampo non vedi nulla, perché un loader che vive 120ms è solo sfarfallio, «cattiveria gratuita». La latenza qui è finta e variabile apposta, così a volte il loader appare e a volte no: è la dimostrazione che la soglia è una decisione, non un caso.</p>
-    <p>Il difetto più sottile è invisibile a occhio nudo: le richieste partono in ordine ma non tornano in ordine. «ric» può rispondere dopo «ricerca» e sovrascrivere il risultato giusto con uno vecchio. La difesa è un token monotono: ogni query nuova lo incrementa, e una risposta che torna con un token superato viene <em>ignorata</em>. È l'<code>AbortController</code> dei poveri — l'unica regola che garantisce che a schermo finisca sempre l'ultima cosa che hai digitato, non l'ultima che è tornata dalla rete. Il conteggio dei risultati è annunciato via <code>aria-live</code>, così la ricerca esiste anche per chi non vede la lista cambiare.</p>
+    <p>Scrivi in fretta e guarda cosa <em>non</em> succede: non parte una richiesta per ogni lettera. Il debounce (~250ms) aspetta che le dita si fermino un attimo, poi interroga una volta sola. E lo spinner appare <em>solo</em> se l'attesa supera i ~400ms — la «soglia di pudore» del capitolo 02: per una risposta lampo non vedi nulla, perché un loader che vive 120ms è solo sfarfallio, «cattiveria gratuita». Se appare, resta almeno mezzo secondo. La latenza qui è finta e variabile apposta, così a volte il loader appare e a volte no: è la dimostrazione che la soglia è una decisione, non un caso.</p>
+    <p>Il difetto più sottile è invisibile a occhio nudo: le richieste partono in ordine ma non tornano in ordine. «ric» può rispondere dopo «ricerca» e sovrascrivere il risultato giusto con uno vecchio. La difesa è un token monotono: ogni tasto lo incrementa, e una risposta che torna con un token superato viene <em>ignorata</em>. È l'<code>AbortController</code> dei poveri: non ferma il viaggio, ignora chi arriva tardi. Tanto basta a garantire che a schermo finisca sempre l'ultima cosa che hai digitato, non l'ultima che è tornata dalla rete. Il conteggio dei risultati è annunciato via <code>aria-live</code>, così la ricerca esiste anche per chi non vede la lista cambiare.</p>
   </div>
 </Demo>
 
@@ -55,8 +56,8 @@ Quando i risultati arrivano da fonti diverse — capitoli, tag, persone — una 
 <Demo title="Suggerimenti raggruppati per tipo, con intestazioni" tag="22.c">
   <GroupedSuggestions locale="it" />
   <div slot="note">
-    <p>Cerca «a» e i risultati si dividono in colonne logiche: Capitoli, Tag, Persone, ognuno con la sua intestazione. L'ordine dei gruppi è <em>fisso</em> — la gerarchia non deve ballare a ogni tasto — e i gruppi vuoti spariscono del tutto: un'intestazione senza voci sotto è un cassetto vuoto che mente sulla presenza di contenuto. Lo smistamento riduce il carico cognitivo: l'occhio salta al tipo che gli interessa invece di leggere una colonna indistinta.</p>
-    <p>Sul piano dell'accessibilità, l'intestazione di gruppo è un cartello, non una scelta: è <code>aria-hidden</code>, e il gruppo porta il nome del tipo via <code>{'role="group"'}</code> + <code>aria-label</code>, così lo screen reader annuncia «gruppo Capitoli» senza trasformare il titolo in una falsa opzione selezionabile. Le voci sono <code>{'role="option"'}</code> dentro una <code>{'role="listbox"'}</code>. Qui la listbox è solo presentativa — la navigazione completa da tastiera è il mestiere dell'ultima demo — ma la struttura semantica è già quella giusta, pronta a reggere la tastiera quando serve.</p>
+    <p>Cerca «a» e i risultati si dividono in blocchi: Capitoli, Tag, Persone, ognuno con la sua intestazione. L'ordine dei gruppi è <em>fisso</em> — la gerarchia non deve ballare a ogni tasto — e i gruppi vuoti spariscono del tutto: un'intestazione senza voci sotto è un cassetto vuoto che mente sulla presenza di contenuto. Lo smistamento riduce il carico cognitivo: l'occhio salta al tipo che gli interessa invece di leggere una colonna indistinta.</p>
+    <p>Sul piano dell'accessibilità, ogni gruppo è una lista vera, che prende il nome dalla sua intestazione con <code>aria-labelledby</code>. Verrebbe voglia di mettere <code>{'role="option"'}</code> dentro una <code>{'role="listbox"'}</code>, che sembra più completo; ma una listbox annuncia una scelta, e qui le voci si leggono e basta. Quando i gruppi entrano in un combobox vero, come quello della 22.e, i ruoli cambiano: <code>{'role="group"'}</code> con il suo <code>aria-label</code>, e l'intestazione <code>aria-hidden</code>, perché è un cartello e non un'opzione.</p>
   </div>
 </Demo>
 
@@ -67,25 +68,82 @@ Lo stato «nessun risultato» è il momento più fragile di una ricerca: è faci
 <Demo title="Nessun risultato che propone alternative oneste" tag="22.d">
   <NoResultsSuggest locale="it" />
   <div slot="note">
-    <p>Scrivi «toogle» con la O di troppo: invece di un secco «niente», il pannello propone «forse intendevi… <em>toggle</em>?», e la correzione è un <code>&lt;button&gt;</code> vero — ci arrivi con la tastiera, lo premi con Invio, e la ricerca riparte corretta. L'alternativa si trova con la distanza di edit (Levenshtein) fra la query e ogni voce nota: se c'è qualcosa a una o due modifiche, lo si propone. È la differenza fra una ricerca che sbatte la porta e una che ti accompagna alla maniglia.</p>
-    <p>Ma c'è una linea di onestà da non superare. Se <em>niente</em> è abbastanza vicino, non si inventa un suggerimento pur di riempire il vuoto: si è onesti fino in fondo — «nessun risultato, prova un'altra parola». Proporre un'alternativa lontana solo per non lasciare la pagina vuota sarebbe un suggerimento che mente, e mina la fiducia in <em>tutti</em> i suggerimenti successivi. La soglia cresce con la lunghezza della query (un errore ogni ~4 lettere, mai oltre due): un «forse intendevi» si guadagna la riga solo quando è davvero probabile.</p>
+    <p>Scrivi «toogle», con una O al posto della G: invece di un secco «niente», il pannello propone «forse intendevi… <em>toggle</em>?», e la correzione è un <code>&lt;button&gt;</code> vero — ci arrivi con la tastiera, lo premi con Invio, e la ricerca riparte corretta. L'alternativa si trova con la distanza di edit (Levenshtein, contando due lettere scambiate come un errore solo) fra la query e ogni voce nota: se c'è qualcosa a una o due modifiche, lo si propone. È la differenza fra una ricerca che sbatte la porta e una che ti accompagna alla maniglia.</p>
+    <p>Ma c'è una linea di onestà da non superare. Se <em>niente</em> è abbastanza vicino, non si inventa un suggerimento pur di riempire il vuoto: si è onesti fino in fondo — «nessun risultato, prova un'altra parola». Proporre un'alternativa lontana solo per non lasciare la pagina vuota sarebbe un suggerimento che mente, e mina la fiducia in <em>tutti</em> i suggerimenti successivi. La soglia cresce con la lunghezza della query (un errore ogni ~4 lettere, mai oltre due, quindi il secondo arriva a otto; nel [capitolo 03](/chapters/03-la-voce-del-vuoto/) arrivava già a sei, e fra le due scale non ho una prova che scelga): un «forse intendevi» si guadagna la riga solo quando è davvero probabile.</p>
   </div>
 </Demo>
 
 ## La ricerca che si guida da tastiera
 
-L'ultima demo raccoglie tutto il capitolo nel pattern che rende la ricerca usabile *senza* mouse: l'ARIA combobox completo. Non è un vezzo per power-user — è ciò che permette a uno screen reader di annunciare «menu aperto, quattro opzioni, opzione uno di quattro evidenziata».
+Questa demo è il pattern che rende la ricerca usabile *senza* mouse: l'ARIA combobox completo. Non è un vezzo per power-user — è ciò che permette a uno screen reader di dire che si è aperta una lista e quale opzione è evidenziata. Le parole esatte le sceglie lui, e cambiano da uno all'altro.
 
 <Demo title="Combobox ARIA completo, navigabile da tastiera" tag="22.e">
   <ComboboxNav locale="it" />
   <div slot="note">
-    <p>Scrivi qualche lettera e la listbox si apre con il <em>primo risultato pertinente già evidenziato</em>: così Invio sceglie subito la cosa più probabile, senza nemmeno premere ↓. Da lì la tastiera fa tutto — <kbd>↓</kbd>/<kbd>↑</kbd> muovono l'evidenziazione (con ciclo ai bordi), <kbd>Home</kbd>/<kbd>End</kbd> saltano al primo e all'ultimo, <kbd>Invio</kbd> seleziona, <kbd>Esc</kbd> chiude. Il cuore del pattern è che il focus del DOM <em>resta nell'input</em> mentre l'evidenziazione viaggia: continui a scrivere, e <code>aria-activedescendant</code> dice allo screen reader quale opzione è attiva senza spostargli il focus sotto le dita.</p>
-    <p>Il contratto ARIA è per intero: l'input è <code>{'role="combobox"'}</code> con <code>aria-expanded</code> e <code>aria-controls</code> verso la <code>{'role="listbox"'}</code>, ogni voce è <code>{'role="option"'}</code> con un id stabile. L'evidenziazione non si affida al solo colore: l'opzione attiva ha anche un peso tipografico diverso, e la corrispondenza è sottolineata, non solo colorata. È la sintesi del capitolo: la regia invisibile della demo 22.a, l'onestà del vuoto della 22.d, l'evidenziazione sicura della 22.b — tutte dentro un controllo che una persona può usare interamente con la tastiera e con lo screen reader, dall'inizio alla fine.</p>
+    <p>Scrivi qualche lettera e la listbox si apre con il <em>primo risultato pertinente già evidenziato</em>: così Invio prende il primo titolo che corrisponde, nell'ordine del libro, senza nemmeno premere ↓. Da lì la tastiera fa tutto — <kbd>↓</kbd>/<kbd>↑</kbd> muovono l'evidenziazione (con ciclo ai bordi), <kbd>Home</kbd>/<kbd>End</kbd> saltano al primo e all'ultimo, <kbd>Invio</kbd> seleziona, <kbd>Esc</kbd> chiude. Il cuore del pattern è che il focus del DOM <em>resta nell'input</em> mentre l'evidenziazione viaggia: continui a scrivere, e <code>aria-activedescendant</code> dice allo screen reader quale opzione è attiva senza spostargli il focus sotto le dita.</p>
+    <p>Il contratto ARIA è per intero: l'input è <code>{'role="combobox"'}</code> con <code>aria-expanded</code> e <code>aria-controls</code> verso la <code>{'role="listbox"'}</code>, ogni voce è <code>{'role="option"'}</code> con un id stabile. L'evidenziazione non si affida al solo colore: l'opzione attiva ha anche un peso tipografico diverso, e la corrispondenza è sottolineata, non solo colorata. Debounce e token qui mancano, e non è una dimenticanza: i titoli sono già nella pagina, non c'è niente da aspettare. Con una rete dietro servirebbero entrambi, perché Invio non deve mai aprire un risultato della query di prima.</p>
   </div>
 </Demo>
 
+## La gara che di solito non si vede
+
+La prima demo promette che una risposta vecchia non sovrascriverà mai quella nuova. Quando mantiene la promessa, non vedi niente: è il guaio delle cose che funzionano. Qui il difetto lo lascio accadere, a comando e con i tempi fissi.
+
+<Demo title="La gara fra due risposte" tag="22.f">
+  <ResponseRace locale="it" />
+  <div slot="note">
+    <p>Nel campo compare «ric» e, 300 ms dopo, «ricerca». La prima richiesta impiega 1200 ms, la seconda 400: partono in ordine e arrivano al contrario. La prima volta lascia la casella spenta e guarda solo il riquadro sotto. Per mezzo secondo è giusto, poi arriva «ric» e lo guasta. In rete succede ogni tanto, e quasi mai mentre stai provando.</p>
+    <p>Con la casella accesa la risposta tardiva arriva lo stesso, e la corsia lo dice a parole: <em>scartata</em>. Durante la gara non si annuncia niente; alla fine una frase sola dice quali risultati ci sono a schermo e cosa c'è nel campo. La frase si ricava da ciò che è rimasto a schermo, non da ciò che la casella promette. Con il movimento ridotto le barre non avanzano: si riempiono all'arrivo, e i tempi restano scritti.</p>
+  </div>
+</Demo>
+
+## Appunti sulle decisioni difficili
+
+In questo capitolo mi ero fidato di quello che avevo scritto, senza andare a controllare il codice. Riletti insieme, non dicevano la stessa cosa.
+
+### La guardia che non è mai scattata
+
+Una risposta in ritardo si può fermare o si può ignorare, e sono due mestieri. [`abort()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort) ferma una richiesta, e risparmia lavoro. Il token la lascia finire e ne ignora l'esito, e protegge lo schermo. Con una rete vera li userei insieme; dovendo tenerne uno terrei il token, che vale anche quando la funzione che cerca non sa cosa sia un segnale di annullamento.
+
+Io li avevo confusi. La nota della 22.a raccontava di una risposta vecchia che torna, trova un token più nuovo e viene ignorata, e nella demo non succedeva mai. A ogni query nuova il codice cancellava anche il timer che fingeva la rete, quindi la risposta vecchia non tornava proprio: avevo messo una guardia davanti a una porta murata. Dove la porta era aperta, invece, la guardia dormiva. Il token avanzava solo alla fine del debounce, e per 250 millisecondi, con «ricer» già nel campo, una risposta a «ric» poteva ancora scrivere a schermo.
+
+Adesso il token scatta a ogni tasto, e le risposte vecchie tornano tutte, per essere scartate. Prima non me n'ero accorto, perché il risultato finale era quasi sempre giusto. La gara qui sopra esiste per questo.
+
+### Duecentocinquanta millisecondi, ma per chi
+
+Uno studio del 2018 ha raccolto la digitazione di 168.000 volontari: fra un tasto e l'altro passano in media [circa 239 millisecondi](https://userinterfaces.aalto.fi/136Mkeystrokes/resources/chi-18-analysis.pdf), intorno a 120 per i più veloci, oltre 480 per i più lenti. Il mio debounce ne aspetta 250. Messi vicini, i due numeri sono imbarazzanti: ho tarato la pausa su una persona media, cioè su nessuno. Chi scrive in fretta fa partire una richiesta sola. Chi scrive piano supera la soglia quasi a ogni lettera, e si ritrova con l'attesa in più e la lista che si riscrive lo stesso.
+
+Allungare la pausa aiuta lui e fa aspettare tutti gli altri. Lo studio, poi, misurava persone che ricopiavano frasi, non persone che cercavano qualcosa, e chi cerca si ferma a pensare. Se qualcuno ha misurato il valore giusto di un debounce, con un confronto controllato, io non l'ho scovato. Tengo 250 perché sotto le mie dita va bene, che è esattamente il problema.
+
+### L'occhio può non guardare, l'orecchio no
+
+Il conteggio che cambia sopra la lista, l'occhio lo ignora finché non gli serve. Una voce, invece, parla sopra ai tasti. Le WCAG vogliono che quel conteggio [si possa annunciare senza spostare il focus](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html), e la stessa pagina avverte del rischio opposto: un'applicazione troppo loquace per chi la ascolta.
+
+L'autocompletamento del governo britannico risolve con una seconda pausa, solo per la voce: [1400 millisecondi](https://github.com/alphagov/accessible-autocomplete/blob/main/src/status.js), e silenzio se intanto hai già scelto o sei uscito dal campo. Perché proprio 1400, il codice non lo dice. A me però ha fatto vedere che la pausa della richiesta e quella dell'annuncio sono due tempi diversi, e io ne avevo in testa uno solo.
+
+Nelle mie demo la seconda pausa manca ancora. La 22.a eredita quella del debounce; dalla 22.b alla 22.e l'annuncio si aggiorna a ogni tasto. Potrei copiare quel 1400, ma sarebbe un altro numero preso senza ascoltarlo. Quando il governo britannico ha fatto provare il suo componente, sono uscite [cose che non si vedono leggendo il codice](https://accessibility.blog.gov.uk/2018/05/15/what-we-learned-from-getting-our-autocomplete-tested-for-accessibility/): uno dei tester, che comandava il computer a voce, ha detto «click Egypt» e si è ritrovato le due parole scritte nel campo. Questa parte si chiude con uno screen reader acceso e qualcuno che lo usa ogni giorno.
+
+### Di chi è l'Invio
+
+Nella 22.e il primo risultato è già evidenziato, e Invio lo prende. Per saltare a un capitolo va bene: l'elenco è finito, e fuori dall'elenco non c'è niente da chiedere. In una ricerca libera sarebbe un furto. Chi scrive una frase e preme Invio vuole la propria frase, non quella che gli ho messo sotto il dito. La guida del W3C descrive [tutte e due le strade](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/), con la prima voce già scelta e senza; io guardo che cosa si perde sbagliando.
+
+Il primo posto pesa più di quanto sembri. In uno studio con l'eye-tracking, venticinque persone, i suggerimenti in cima attiravano l'attenzione [anche quando l'ordine era stato peggiorato apposta](https://bhaskar-mitra.github.io/files/2661829.2661922.pdf). Se la prima voce è già accesa, quel peso, immagino, cresce ancora. È una mia deduzione, non un loro risultato.
+
+E c'era un Invio che non era nemmeno per la lista. In giapponese, in cinese, in coreano i tasti compongono un carattere, e spesso è Invio a confermarlo. La demo l'avrebbe preso per suo, e avrebbe scelto un capitolo a metà parola. Il browser lo segnala con [`isComposing`](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/isComposing), Safari solo in parte, e adesso la lista in quel momento si fa da parte. L'ho corretto leggendo la documentazione: con una tastiera giapponese vera non l'ho ancora provato.
+
+<Sources locale="it" items={[
+  { title: "AbortController: abort() method", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort", note: "che cosa ferma un annullamento: richiesta, corpo, stream" },
+  { title: "Observations on Typing from 136 Million Keystrokes", by: "Dhakal, Feit, Kristensson, Oulasvirta, 2018", url: "https://userinterfaces.aalto.fi/136Mkeystrokes/resources/chi-18-analysis.pdf", note: "quanto passa fra un tasto e l’altro, misurato su 168.000 persone" },
+  { title: "Understanding Success Criterion 4.1.3: Status Messages", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html", note: "il conteggio dei risultati come messaggio di stato" },
+  { title: "accessible-autocomplete/src/status.js", by: "GOV.UK, GitHub", url: "https://github.com/alphagov/accessible-autocomplete/blob/main/src/status.js", note: "1400 millisecondi di silenzio prima dell’annuncio" },
+  { title: "What we learned from getting our autocomplete tested for accessibility", by: "GOV.UK, 2018", url: "https://accessibility.blog.gov.uk/2018/05/15/what-we-learned-from-getting-our-autocomplete-tested-for-accessibility/", note: "cosa è venuto fuori provandolo con persone vere" },
+  { title: "Combobox Pattern", by: "W3C, ARIA Authoring Practices Guide", url: "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/", note: "tastiera, ruoli, selezione automatica o manuale" },
+  { title: "An Eye-tracking Study of User Interactions with Query Auto Completion", by: "Hofmann, Mitra, Radlinski, Shokouhi, 2014", url: "https://bhaskar-mitra.github.io/files/2661829.2661922.pdf", note: "la prima posizione attira anche quando non lo merita" },
+  { title: "KeyboardEvent: isComposing property", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/isComposing", note: "come riconoscere un Invio che appartiene alla composizione" },
+]} />
+
 ---
 
-Cinque demo, un'unica idea: la ricerca as-you-type è quasi tutta nello spazio fra un tasto e l'altro, dove l'utente non guarda. Il debounce che aspetta una pausa, il token che butta via le risposte sorpassate, la soglia che tace finché l'attesa non è reale, l'evidenziazione che spiega, il raggruppamento che orienta, il vuoto che propone, la tastiera che guida — nessuno di questi pezzi si vede da solo, e proprio per questo funzionano. Una buona ricerca non sembra intelligente: sembra solo che capisca, e lo fa lavorando in silenzio mentre tu pensi a cosa stai cercando, non a come cercarlo.
+Sei demo, un'unica idea: la ricerca as-you-type è quasi tutta nello spazio fra un tasto e l'altro, dove l'utente non guarda. Il debounce che aspetta una pausa, il token che butta via le risposte sorpassate, la soglia che tace finché l'attesa non è reale, l'evidenziazione che spiega, il raggruppamento che orienta, il vuoto che propone, la tastiera che guida — nessuno di questi pezzi si vede da solo, e proprio per questo funzionano. Una buona ricerca non sembra intelligente: sembra solo che capisca, e lo fa lavorando in silenzio mentre tu pensi a cosa stai cercando, non a come cercarlo.
 
 Il prossimo capitolo resta sugli input ma cambia oggetto, e affronta uno dei controlli più maltrattati del web: il calendario. *Come si chiede una data senza odiare il browser?* — fra il campo nativo che nessuno ama e il date-picker custom che rompe la tastiera, c'è una strada onesta, e vale la pena percorrerla.

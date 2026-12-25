@@ -11,7 +11,7 @@
    ed è proprio la confusione tra i due che disorienta.
 
    La pillola di sfondo è un solo elemento che trasla per --idx.
-   I segmenti sono a larghezza uguale (grid 1fr × N), così la
+   I segmenti sono a larghezza uguale (grid minmax(0, 1fr) × N), così la
    pillola è esattamente 100%/N e si sposta di idx·100%: nessuna
    misura in JS, solo una custom property che cambia. Densa e
    compatta, sta dove la barra underline sarebbe troppo "ariosa".
@@ -42,7 +42,7 @@ const COPY = {
     label: 'Range',
     tabs: [
       { id: 'day', tab: 'Day', body: 'The last 24 hours, hour by hour. A narrow view for whoever wants to know “what’s happening right now”, without the noise of the whole week.' },
-      { id: 'week', tab: 'Week', body: 'Seven days aggregated. It’s the default range because it’s where a trend starts to read: wide enough to show a movement, narrow enough to stay legible.' },
+      { id: 'week', tab: 'Week', body: 'Seven days aggregated. It’s the default range because it’s where a trend starts to show: wide enough to show a movement, narrow enough to stay legible.' },
       { id: 'month', tab: 'Month', body: 'Thirty days, grouped by week. Switching range doesn’t recompute everything before your eyes: the pill slides and the panel changes, but you stay in the same place on the page.' },
     ],
   },
@@ -83,7 +83,7 @@ const uid = `plt-${locale}`;
       id={`${uid}-panel-${t.id}`}
       aria-labelledby={`${uid}-tab-${t.id}`}
       tabindex="0"
-      hidden={i !== initial}
+      data-active={i === initial ? 'true' : 'false'}
     >
       <p>{t.body}</p>
     </div>
@@ -93,8 +93,8 @@ const uid = `plt-${locale}`;
 <style>
   .plt {
     inline-size: min(30rem, 100%);
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-sm);
   }
   .plt__heading {
@@ -107,7 +107,7 @@ const uid = `plt-${locale}`;
   .plt__list {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(var(--count), 1fr);
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
     padding: 0.25rem;
     border-radius: var(--radius-pill);
     background-color: var(--surface-sunken);
@@ -135,7 +135,7 @@ const uid = `plt-${locale}`;
     appearance: none;
     border: 0;
     background: transparent;
-    padding: 0.4rem 0.75rem;
+    padding: 0.4rem 0.25rem;
     font: inherit;
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
@@ -151,17 +151,29 @@ const uid = `plt-${locale}`;
     box-shadow: var(--halo-focus);
   }
 
+  /* Tutti i pannelli nella stessa cella: vince l’altezza del più lungo, e
+     cambiando tab la fila non si sposta. */
   .plt__panel {
+    grid-area: 3 / 1;
+    visibility: hidden;
     color: var(--ink);
     font-size: var(--text-sm);
     line-height: var(--leading-relaxed);
     border-radius: var(--radius-sm);
   }
-  .plt__panel[hidden] { display: none; }
+  .plt__panel[data-active='true'] { visibility: visible; }
   .plt__panel:focus-visible {
     box-shadow: var(--halo-focus);
   }
   .plt__panel p { margin: 0; }
+
+  @media (max-width: 24rem) {
+    .plt__tab { font-size: var(--text-xs); }
+  }
+  /* Colori forzati: sfondo e ombra della pillola spariscono, resta un bordo. */
+  @media (forced-colors: active) {
+    .plt__pill { border: 2px solid Highlight; }
+  }
 </style>
 
 <script>
@@ -183,7 +195,7 @@ const uid = `plt-${locale}`;
           const selected = i === idx;
           tab.setAttribute('aria-selected', selected ? 'true' : 'false');
           tab.tabIndex = selected ? 0 : -1;
-          if (panels[i]) panels[i].hidden = !selected;
+          if (panels[i]) panels[i].dataset.active = String(selected);
         });
         // La pillola si sposta cambiando solo --idx: niente misure.
         list.style.setProperty('--idx', String(idx));
@@ -193,6 +205,8 @@ const uid = `plt-${locale}`;
       tabs.forEach((tab, i) => {
         tab.addEventListener('click', () => set(i, false));
         tab.addEventListener('keydown', (e: KeyboardEvent) => {
+          // Alt/Cmd+← è «Indietro» del browser: non è una freccia nostra.
+          if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
           let next: number | null = null;
           if (e.key === 'ArrowRight') next = (current + 1) % tabs.length;
           else if (e.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;

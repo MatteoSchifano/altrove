@@ -8,9 +8,12 @@
    risposta tarda — non subito. Sotto soglia, l'azione si
    completa silenziosamente, come dovrebbe.
 
-   Demo: tre bottoni con latenza diversa. Solo quello "lento"
-   mostrerà lo spinner; il "veloce" finirà prima che lo spinner
-   abbia il tempo di apparire.
+   La soglia da sola sposta il lampo, non lo toglie: a 401 ms lo
+   spinner apparirebbe per sparire subito. Perciò, una volta
+   comparso, resta almeno 500 ms, anche se la risposta è già qui.
+
+   Demo: tre bottoni con latenza diversa. Il "veloce" finisce prima
+   che lo spinner appaia; il "borderline" paga il minimo (600 → 900 ms).
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -19,8 +22,8 @@ interface Props {
 const { locale = 'it' } = Astro.props;
 
 const COPY = {
-  it: { fast: 'Veloce', mid: 'Borderline', slow: 'Lenta', threshold: 'Soglia di apparizione spinner:', js: { pending: 'Caricamento…', done: 'Fatto' } },
-  en: { fast: 'Fast', mid: 'Borderline', slow: 'Slow', threshold: 'Spinner threshold:', js: { pending: 'Loading…', done: 'Done' } },
+  it: { fast: 'Veloce', mid: 'Borderline', slow: 'Lenta', threshold: 'Lo spinner appare dopo', floor: 'e resta almeno', js: { pending: 'Caricamento…', done: 'Fatto' } },
+  en: { fast: 'Fast', mid: 'Borderline', slow: 'Slow', threshold: 'The spinner appears after', floor: 'and stays for at least', js: { pending: 'Loading…', done: 'Done' } },
 } as const;
 const c = COPY[locale];
 ---
@@ -56,7 +59,7 @@ const c = COPY[locale];
   </div>
 
   <p class="delsp__caption tabular">
-    {c.threshold} <strong>400 ms</strong>
+    {c.threshold} <strong>400 ms</strong> {c.floor} <strong>500 ms</strong>
   </p>
   <p class="delsp__live sr-only" role="status"></p>
 </div>
@@ -162,14 +165,18 @@ const c = COPY[locale];
   .delsp__caption {
     color: var(--ink-subtle);
     font-size: var(--text-xs);
+    text-align: center;
+    text-wrap: balance;
   }
-  .delsp__caption strong {
+  .delsp__caption strong { white-space: nowrap;
     color: var(--ink);
     font-weight: var(--weight-medium);
   }
 
   @media (prefers-reduced-motion: reduce) {
+    /* Fermo, un arco sembra un'icona rotta: diventa un anello di punti. */
     .delsp__spinner svg { animation: none; }
+    .delsp__spinner circle { stroke-dasharray: 0.1 6.97; }
     .delsp__face,
     .delsp__spinner,
     .delsp__check { transition: none; }
@@ -178,6 +185,7 @@ const c = COPY[locale];
 
 <script>
   const SPINNER_THRESHOLD_MS = 400;
+  const SPINNER_MIN_MS = 500;
 
   function bind() {
     document.querySelectorAll<HTMLButtonElement>('.delsp__btn').forEach((btn) => {
@@ -196,13 +204,20 @@ const c = COPY[locale];
         live.textContent = '';
 
         // Come a schermo: sotto soglia non si annuncia l'attesa
+        let shownAt = 0;
         const spinnerTimer = setTimeout(() => {
+          shownAt = performance.now();
           btn.dataset.state = 'spinning';
           live.textContent = copy.pending;
         }, SPINNER_THRESHOLD_MS);
 
         await new Promise((r) => setTimeout(r, latency));
         clearTimeout(spinnerTimer);
+        // Se lo spinner si è fatto vedere, gli si lascia il tempo di essere letto
+        if (shownAt) {
+          const left = SPINNER_MIN_MS - (performance.now() - shownAt);
+          if (left > 0) await new Promise((r) => setTimeout(r, left));
+        }
 
         btn.dataset.state = 'done';
         live.textContent = copy.done;

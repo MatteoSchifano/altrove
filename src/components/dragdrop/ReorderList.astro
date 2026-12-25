@@ -14,12 +14,18 @@
    e una *linea di rilascio* compare TRA gli elementi, esattamente
    dove cadrà. La linea è il modello: dice "qui", non "su questo".
 
-   La tastiera fa la stessa cosa senza il gesto: dai il focus a un
-   item, premi ↑/↓ per spostarlo di una posizione, e una regione
-   aria-live="polite" pronuncia "spostato in posizione 2 di 5". Il
+   La tastiera fa la stessa cosa senza il gesto: dai il focus a una
+   maniglia, premi ↑/↓ per spostare la riga di una posizione, e una
+   regione aria-live="polite" pronuncia "posizione 2 di 5". Il
    colore e la linea sono per chi vede; l’annuncio è per chi ascolta.
    Nessuno dei due è un di più: sono lo stesso significato in due
    lingue diverse.
+
+   Annullare: Esc a metà volo, o il sistema che interrompe il gesto
+   (pointercancel), rimettono la riga dov’era. Solo il rilascio posa.
+
+   Cosa manca: una strada per chi usa il puntatore ma non trascina
+   (WCAG 2.5.7). La mostra MoveList, la demo 21.f.
 
    Motion: il ricomporsi della lista usa FLIP (misura prima, sposta,
    inverti, lascia animare), guardato da matchMedia — sotto
@@ -35,7 +41,7 @@ const { locale = 'it' } = Astro.props;
 const COPY = {
   it: {
     label: 'Ordine di lettura',
-    hint: 'Trascina la maniglia, oppure dai il focus a una riga e usa ↑/↓.',
+    hint: 'Trascina la maniglia (Esc annulla), oppure dalle il focus e usa ↑/↓.',
     handle: 'Trascina per riordinare',
     items: [
       'Bozza dell’introduzione',
@@ -45,13 +51,16 @@ const COPY = {
       'Pubblicazione',
     ],
     // {0}=titolo {1}=pos {2}=tot
-    picked: '{0}, preso. Posizione {1} di {2}. Usa le frecce per spostarlo.',
-    moved: '{0}, spostato in posizione {1} di {2}.',
-    dropped: '{0}, rilasciato in posizione {1} di {2}.',
+    // Formule senza participi: i titoli hanno generi diversi.
+    picked: 'Hai preso {0}, posizione {1} di {2}. Rilascia per posare, Esc per annullare.',
+    moved: '{0}, ora in posizione {1} di {2}.',
+    cancelled: 'Annullato. {0}, di nuovo in posizione {1} di {2}.',
+    top: '{0}: già in cima.',
+    bottom: '{0}: già in fondo.',
   },
   en: {
     label: 'Reading order',
-    hint: 'Drag the handle, or focus a row and use ↑/↓.',
+    hint: 'Drag the handle (Esc cancels), or focus it and use ↑/↓.',
     handle: 'Drag to reorder',
     items: [
       'Intro draft',
@@ -60,9 +69,11 @@ const COPY = {
       'Link check',
       'Publish',
     ],
-    picked: '{0}, picked up. Position {1} of {2}. Use the arrows to move it.',
-    moved: '{0}, moved to position {1} of {2}.',
-    dropped: '{0}, dropped at position {1} of {2}.',
+    picked: 'You picked up {0}, position {1} of {2}. Release to drop, Esc to cancel.',
+    moved: '{0}, now at position {1} of {2}.',
+    cancelled: 'Cancelled. {0}, back at position {1} of {2}.',
+    top: '{0}: already at the top.',
+    bottom: '{0}: already at the bottom.',
   },
 } as const;
 const c = COPY[locale];
@@ -72,7 +83,9 @@ const c = COPY[locale];
   class="rl"
   data-msg-picked={c.picked}
   data-msg-moved={c.moved}
-  data-msg-dropped={c.dropped}
+  data-msg-cancelled={c.cancelled}
+  data-msg-top={c.top}
+  data-msg-bottom={c.bottom}
 >
   <div class="rl__head">
     <span class="rl__label">{c.label}</span>
@@ -233,7 +246,9 @@ const c = COPY[locale];
 
       const msgPicked = root.dataset.msgPicked ?? '';
       const msgMoved = root.dataset.msgMoved ?? '';
-      const msgDropped = root.dataset.msgDropped ?? '';
+      const msgCancelled = root.dataset.msgCancelled ?? '';
+      const msgTop = root.dataset.msgTop ?? '';
+      const msgBottom = root.dataset.msgBottom ?? '';
 
       const reduce = () =>
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -267,15 +282,20 @@ const c = COPY[locale];
             el.style.transform = '';
           });
         });
+        void list.offsetHeight; // fissa il punto di partenza anche dell’ultima riga
       };
 
       // Sposta l’item all’indice `to` (0..n), ricalcolando via DOM.
-      const moveTo = (el: HTMLElement, to: number) => {
+      // `settle` toglie la presa dopo la prima misura: così il viaggio
+      // parte da dove il dito ha lasciato la riga, non dalla sua origine.
+      const moveTo = (el: HTMLElement, to: number, settle?: () => void) => {
         const els = items();
         const clamped = Math.max(0, Math.min(els.length - 1, to));
         const ref = els[clamped];
-        if (ref === el) return clamped;
+        if (ref === el && !settle) return clamped;
         flip(() => {
+          settle?.();
+          if (ref === el) return;
           if (clamped > els.indexOf(el)) ref.after(el);
           else ref.before(el);
         });
@@ -293,8 +313,14 @@ const c = COPY[locale];
         else if (e.key === 'ArrowDown') delta = 1;
         else return;
         e.preventDefault();
+        if (dragging) return; // la riga è già in mano al puntatore
         const total = items().length;
-        const at = moveTo(el, items().indexOf(el) + delta);
+        const from = items().indexOf(el);
+        if (from + delta < 0 || from + delta >= total) {
+          announce(fmt(delta < 0 ? msgTop : msgBottom, titleOf(el)));
+          return;
+        }
+        const at = moveTo(el, from + delta);
         handle.focus();
         announce(fmt(msgMoved, titleOf(el), String(at + 1), String(total)));
       });
@@ -304,11 +330,13 @@ const c = COPY[locale];
       let dragging: HTMLElement | null = null;
       let startY = 0;
       let startTop = 0;
+      let originIdx = 0;
       let targetIdx = 0;
+      let pointerId = -1;
       let activeHandle: HTMLElement | null = null;
 
       const onMove = (e: PointerEvent) => {
-        if (!dragging || !line) return;
+        if (!dragging || !line || e.pointerId !== pointerId) return;
         const dy = e.clientY - startY;
         dragging.style.setProperty('--lift-y', `${dy}px`);
 
@@ -334,28 +362,42 @@ const c = COPY[locale];
         line.style.setProperty('--drop-y', `${y}px`);
       };
 
-      const endDrag = (e: PointerEvent) => {
+      const unlisten = () => {
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
+        document.removeEventListener('pointercancel', onCancel);
+        document.removeEventListener('keydown', onEscape, true);
+      };
+
+      const endDrag = (commit: boolean) => {
         if (!dragging) return;
         const el = dragging;
-        const handle = activeHandle;
-        document.removeEventListener('pointermove', onMove);
-        document.removeEventListener('pointerup', endDrag);
-        document.removeEventListener('pointercancel', endDrag);
-        try { handle?.releasePointerCapture(e.pointerId); } catch {}
-
-        el.style.removeProperty('--lift-y');
-        delete el.dataset.lift;
+        unlisten();
+        try { activeHandle?.releasePointerCapture(pointerId); } catch {}
         if (line) { line.remove(); line = null; }
 
         const total = items().length;
-        const at = moveTo(el, targetIdx);
+        const at = moveTo(el, commit ? targetIdx : originIdx, () => {
+          el.style.removeProperty('--lift-y');
+          delete el.dataset.lift;
+        });
         dragging = null;
         activeHandle = null;
-        announce(fmt(msgDropped, titleOf(el), String(at + 1), String(total)));
+        announce(fmt(commit ? msgMoved : msgCancelled, titleOf(el), String(at + 1), String(total)));
+      };
+
+      const onUp = (e: PointerEvent) => { if (e.pointerId === pointerId) endDrag(true); };
+      // Il sistema si è ripreso il gesto: non è un rilascio, non posa niente.
+      const onCancel = (e: PointerEvent) => { if (e.pointerId === pointerId) endDrag(false); };
+      const onEscape = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        endDrag(false);
       };
 
       list.addEventListener('pointerdown', (e: PointerEvent) => {
-        if (e.button !== 0) return;
+        if (e.button !== 0 || !e.isPrimary || dragging) return;
         const handle = (e.target as HTMLElement)?.closest<HTMLElement>('.rl__handle');
         if (!handle) return;
         const el = handle.closest<HTMLElement>('.rl__item');
@@ -365,7 +407,9 @@ const c = COPY[locale];
         activeHandle = handle;
         startY = e.clientY;
         startTop = el.getBoundingClientRect().top - list.getBoundingClientRect().top;
-        targetIdx = items().indexOf(el);
+        originIdx = items().indexOf(el);
+        targetIdx = originIdx;
+        pointerId = e.pointerId;
         el.style.transition = ''; // residuo del FLIP: in volo si segue il dito
         el.dataset.lift = '';
         try { handle.setPointerCapture(e.pointerId); } catch {}
@@ -379,15 +423,12 @@ const c = COPY[locale];
         announce(fmt(msgPicked, titleOf(el), String(targetIdx + 1), String(total)));
 
         document.addEventListener('pointermove', onMove);
-        document.addEventListener('pointerup', endDrag);
-        document.addEventListener('pointercancel', endDrag);
+        document.addEventListener('pointerup', onUp);
+        document.addEventListener('pointercancel', onCancel);
+        document.addEventListener('keydown', onEscape, true);
       });
 
-      const cleanup: Cleanup = () => {
-        document.removeEventListener('pointermove', onMove);
-        document.removeEventListener('pointerup', endDrag);
-        document.removeEventListener('pointercancel', endDrag);
-      };
+      const cleanup: Cleanup = unlisten;
       document.addEventListener('astro:before-swap', cleanup, { once: true });
     });
   }

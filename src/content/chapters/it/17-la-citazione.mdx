@@ -7,7 +7,6 @@ excerpt: "Dare la parola a un altro sembra questione di due virgolette. Ma quali
 seoDescription: "Dare la parola a un altro non è solo due virgolette: quali, in che lingua, con quale fonte e quanta enfasi cambia chi sta parlando."
 date: "31 luglio 2026"
 releaseDate: "2026-07-31"
-readMinutes: 10
 tags: ["editoriale", "tipografia"]
 ---
 
@@ -17,8 +16,9 @@ import BlockquoteCited from '../../../components/quotes/BlockquoteCited.astro';
 import InlineQuote from '../../../components/quotes/InlineQuote.astro';
 import DropCapQuote from '../../../components/quotes/DropCapQuote.astro';
 import TranslatedQuote from '../../../components/quotes/TranslatedQuote.astro';
+import Sources from '../../../components/Sources.astro';
 
-Il capitolo scorso era ancora dentro la pagina, fra peso e misura; questo si ferma su un gesto editoriale antichissimo e quasi mai fatto bene: dare la parola a qualcun altro. «Quando si cita, come la si presenta?» La domanda sembra banale — si mettono due virgolette e via — ma sotto ci sono almeno quattro decisioni separate, ognuna con la sua trappola. Quali virgolette, perché la convenzione cambia con la lingua. Quale tag, perché citare *adesso* parole altrui non è la stessa cosa che ripescare una frase del proprio testo. Quale fonte, e dove metterla. Quanta enfasi dare, perché una citazione può essere un sussurro in mezzo alla riga o un monumento a inizio capitolo.
+Il capitolo scorso era ancora dentro la pagina, fra colonne e misure; questo si ferma su un gesto editoriale antichissimo e quasi mai fatto bene: dare la parola a qualcun altro. «Quando si cita, come la si presenta?» La domanda sembra banale — si mettono due virgolette e via — ma sotto ci sono almeno quattro decisioni separate, ognuna con la sua trappola. Quali virgolette, perché la convenzione cambia con la lingua. Quale tag, perché citare *adesso* parole altrui non è la stessa cosa che ripescare una frase del proprio testo. Quale fonte, e dove metterla. Quanta enfasi dare, perché una citazione può essere un sussurro in mezzo alla riga o un monumento a inizio capitolo.
 
 La citazione è il punto in cui la tipografia smette di essere decorazione e diventa *semantica*: il segno tipografico, qui, dice chi sta parlando. Una virgoletta dritta tradisce un testo battuto a macchina; un `<cite>` messo sul nome della persona invece che sul titolo dell’opera tradisce chi non conosce la regola; un blocco in due lingue senza `lang` corretto tradisce lo screen reader e la sillabazione. Sono errori invisibili a chi non li sa nominare, e tutti insieme fanno sembrare una pagina meno seria senza che si capisca perché — esattamente come nel capitolo sulla micro-tipografia.
 
@@ -28,35 +28,35 @@ Cinque dimostrazioni, cinque modi di presentare la parola di un altro. E come se
 
 Il primo non è nemmeno una citazione vera, ed è il fraintendimento più comune. Il pull quote è una frase del testo stesso, ripescata e ingrandita per dare ritmo alla lettura: non porta attribuzione, perché la fonte è la pagina che hai sotto gli occhi.
 
-<Demo title="Pull quote tipografico · fuori griglia, virgoletta sporgente" tag="17.a">
+<Demo title="Pull quote tipografico · scala grande, virgoletta sporgente" tag="17.a">
   <PullQuoteType locale="it" />
   <div slot="note">
-    <p>È grande, esce dalla colonna di prosa, e la virgoletta d’apertura <em>sporge</em> oltre il margine sinistro (<code>hanging-punctuation</code> fatta a mano con un margine negativo): così il bordo del testo resta otticamente dritto invece di sembrare rientrato. È il dettaglio che separa un pull quote <em>composto</em> da uno semplicemente incollato. Niente <code>&lt;blockquote&gt;</code> qui, ed è una scelta semantica precisa: non è parola di un altro, è materiale editoriale interno — usarne uno sarebbe mentire allo screen reader.</p>
-    <p>La virgoletta enorme è <code>aria-hidden</code>: è puro ornamento, e il testo si legge benissimo senza. Il colore d’accento è il <em>secondo</em> segnale, non il primo — la scala e la posizione sporgente dicono già «citazione» a chi non distingue i colori. E niente motion: un pull quote si presenta fermo, non si anima. Serve a far respirare la lettura, non a chiedere attenzione.</p>
+    <p>È grande, più stretto della prosa, e la virgoletta d’apertura <em>sporge</em> a sinistra delle righe, da sola nel rientro (<code>hanging-punctuation</code> rifatta a mano, con una posizione assoluta): così il bordo del testo resta otticamente dritto invece di sembrare rientrato. È il dettaglio che separa un pull quote <em>composto</em> da uno semplicemente incollato. Niente <code>&lt;blockquote&gt;</code> qui, ed è una scelta semantica precisa: non è parola di un altro, è materiale editoriale interno — usarne uno sarebbe mentire nel markup.</p>
+    <p>La frase viene da questa pagina: la ritrovi, parola per parola, nella nota della 17.c. Per questo tutto il pull quote è <code>aria-hidden</code>: per chi ascolta sarebbe solo una ripetizione. Il colore d’accento è il <em>secondo</em> segnale, non il primo — la scala e la posizione sporgente dicono già «citazione» a chi non distingue i colori. E niente motion: un pull quote si presenta fermo, non si anima. Serve a far respirare la lettura, non a chiedere attenzione.</p>
   </div>
 </Demo>
 
 ## La citazione con la fonte, fatta bene
 
-Qui si dà la parola a un altro per davvero, e la semantica conta fino all’ultimo tag. La regola HTML è precisa e quasi sempre sbagliata: `<blockquote>` avvolge *solo* le parole citate, l’attribuzione sta fuori, e `<cite>` è per il titolo dell’opera — non per il nome della persona.
+Qui si dà la parola a un altro per davvero, e la semantica conta fino all’ultimo tag. La regola HTML è precisa e quasi sempre disattesa: `<blockquote>` avvolge *solo* le parole citate, l’attribuzione sta fuori, e `<cite>` è per il titolo dell’opera — non per il nome della persona.
 
 <Demo title="Blockquote con attribuzione · cite per l’opera, non per chi parla" tag="17.b">
   <BlockquoteCited locale="it" />
   <div slot="note">
-    <p>Il <code>&lt;blockquote&gt;</code> contiene la sola frase di Saint-Exupéry; l’«— Antoine de Saint-Exupéry, <em>Terra degli uomini</em>» vive in un <code>&lt;figcaption&gt;</code> fuori dal blocco, perché non è una cosa che <em>lui</em> ha detto: è il nostro commento su chi l’ha detta. E l’errore più diffuso lo evitiamo qui: <code>&lt;cite&gt;</code> avvolge il <em>titolo dell’opera</em>, non il nome della persona — per questo il titolo è in corsivo e il nome no. L’attributo <code>{'cite="URL"'}</code> sul blockquote dà la fonte leggibile dalla macchina, invisibile ma onesta verso chi legge il markup.</p>
-    <p>Il filetto a sinistra è il segno «questo è di un altro»: forma più colore, mai colore da solo, così chi non vede l’accento legge comunque il rientro e la barra. Le virgolette attorno alla frase non sono scritte a mano nel testo — le mette il CSS via <code>quotes</code> e <code>open-quote</code>/<code>close-quote</code>, coerenti con la lingua del blocco. Scriverle a mano sarebbe il modo più sicuro di sbagliarle quando cambia la lingua.</p>
+    <p>Il <code>&lt;blockquote&gt;</code> contiene la sola frase di Saint-Exupéry; l’«— Antoine de Saint-Exupéry, <em>Terra degli uomini</em>», con l’edizione, vive in un <code>&lt;figcaption&gt;</code> fuori dal blocco, perché non è una cosa che <em>lui</em> ha detto: è il nostro commento su chi l’ha detta. E l’errore più diffuso lo evitiamo qui: <code>&lt;cite&gt;</code> avvolge il <em>titolo dell’opera</em>, non il nome della persona — per questo il titolo è in corsivo e il nome no. L’attributo <code>{'cite="URL"'}</code> sul blockquote dà la fonte agli script; per chi legge, lo stesso indirizzo è un link visibile accanto al titolo.</p>
+    <p>Il filetto a sinistra è il segno «questo è di un altro»: forma più colore, mai colore da solo, così chi non vede l’accento legge comunque il rientro e la barra. Le virgolette attorno alla frase non sono scritte a mano nel testo — le mette il CSS via <code>quotes</code> e <code>open-quote</code>/<code>close-quote</code>, scelte in base alla lingua del blocco. Scriverle a mano è altrettanto corretto, ma tocca a te ricordarti di cambiarle quando cambia la lingua.</p>
   </div>
 </Demo>
 
 ## La citazione dentro la riga, annidata
 
-Citare dentro una frase sembra il caso più semplice, e nasconde due raffinatezze che quasi nessuno cura: il tag giusto è `<q>`, non virgolette battute a mano — e `<q>` sa fare una cosa che a mano è impossibile, annidare i livelli.
+Citare dentro una frase sembra il caso più semplice, e nasconde due raffinatezze che quasi nessuno cura: il tag `<q>`, che lascia scegliere i segni al foglio di stile, e l’annidamento dei livelli, che a mano va ricordato ogni volta e che `<q>` risolve da solo.
 
 <Demo title="Citazione inline · virgolette annidate, consapevoli della lingua" tag="17.c">
   <InlineQuote locale="it" />
   <div slot="note">
-    <p>Una <code>&lt;q&gt;</code> dentro un’altra <code>&lt;q&gt;</code>: il browser mette i segni da solo e usa <em>automaticamente</em> il livello giusto — in italiano i caporali «» al primo livello e le doppie curve “” al secondo. Non scriviamo una sola virgoletta nel markup: le risolve il CSS dalla proprietà <code>quotes</code>. Provare a comporle a mano sarebbe l’errore garantito, perché l’annidamento corretto va calcolato, non indovinato.</p>
-    <p>E qui sta il bug silenzioso più comune: <em>quali</em> segni metta <code>&lt;q&gt;</code> dipende dalla lingua dichiarata. Senza il <code>lang</code> giusto, il browser userebbe la sua convenzione di default — spesso quella inglese «“ ”», anche su testo italiano. Qui il blocco porta <code>{'lang="it"'}</code> e la proprietà <code>quotes</code> con i caporali fuori e le curve dentro; la versione inglese cambia in doppie curve fuori, singole dentro. La convenzione cambia con la lingua, e fingere che sia universale è il primo errore.</p>
+    <p>Una <code>&lt;q&gt;</code> dentro un’altra <code>&lt;q&gt;</code>: il browser mette i segni da solo e usa <em>automaticamente</em> il livello giusto — in italiano i caporali «» al primo livello e le doppie curve “” al secondo. Non scriviamo una sola virgoletta nel markup: le risolve il CSS dalla proprietà <code>quotes</code>. Batterle a mano è altrettanto corretto; l’errore vero è fare tutte e due le cose, e trovarsi le virgolette doppie.</p>
+    <p>E qui sta il bug silenzioso più comune: <em>quali</em> segni metta <code>&lt;q&gt;</code> dipende dalla lingua dichiarata. Con il <code>lang</code> giusto i browser di oggi scelgono da soli, perché il valore iniziale di <code>quotes</code> è <code>auto</code>. Se manca o è sbagliato, possono uscire le “ ” inglesi anche su testo italiano. Qui il blocco porta <code>{'lang="it"'}</code>, e in più fissiamo <code>quotes</code> noi, caporali fuori e curve dentro, per non dipendere dalle tabelle del browser; la versione inglese cambia in doppie curve fuori, singole dentro. La convenzione cambia con la lingua, e fingere che sia universale è il primo errore.</p>
   </div>
 </Demo>
 
@@ -68,7 +68,7 @@ Quando una citazione deve aprire qualcosa — un capitolo, una sezione, un momen
   <DropCapQuote locale="it" />
   <div slot="note">
     <p>La proprietà <em>giusta</em> è <code>initial-letter: 3</code>: dice «questa lettera vale tre righe» e il browser calcola da solo l’affondamento e l’allineamento alla baseline. È supportata da Chrome, Edge e Safari (quest’ultimo con il prefisso -webkit-), non ancora da Firefox. Per tutti gli altri c’è il <em>fallback</em> universale, <code>::first-letter</code> con <code>float</code> e una scala grande: meno preciso sulla baseline, ma robusto ovunque. Dove <code>initial-letter</code> è supportata vince via <code>@supports</code>, altrove regge il float. Miglioramento progressivo, non una promessa che il browser non può mantenere.</p>
-    <p>Resta un <code>&lt;blockquote&gt;</code> vero, con la fonte in <code>&lt;cite&gt;</code>: il capolettera è vestito, non semantica. Per questo la lettera ingrandita è ancora <em>dentro</em> il testo, non un glifo separato: lo screen reader legge «Mentre», parola intera, non «M» seguita da «entre». È la stessa disciplina di tutto il playground — l’effetto visivo non deve mai rompere quello che il controllo, o qui il testo, significa davvero.</p>
+    <p>Resta un <code>&lt;blockquote&gt;</code> vero, con la fonte in <code>&lt;cite&gt;</code>: il capolettera è vestito, non semantica. Per questo la lettera ingrandita è ancora <em>dentro</em> il testo, non un glifo separato: nel DOM «Mentre» resta una parola sola, non «M» seguita da «entre». È la stessa disciplina di tutto il playground — l’effetto visivo non deve mai rompere quello che il controllo, o qui il testo, significa davvero.</p>
   </div>
 </Demo>
 
@@ -79,13 +79,71 @@ L’ultimo caso è quello in cui si cita qualcuno che parlava un’altra lingua:
 <Demo title="Citazione tradotta · originale + traduzione, lang corretto su ciascuna" tag="17.e">
   <TranslatedQuote locale="it" />
   <div slot="note">
-    <p>L’originale francese e la traduzione italiana stanno affiancati; il <code>&lt;button&gt;</code> con <code>aria-pressed</code> scambia <em>solo</em> la gerarchia visiva — chi è grande e opaco, chi è piccolo e attenuato — non il testo. La gerarchia passa per scala più opacità, non solo colore, e la transizione usa le durate-token: con <code>prefers-reduced-motion</code> commuta secca, stesso stato finale senza il viaggio. È un controllo vero, quindi tastiera e anello di focus arrivano gratis.</p>
-    <p>La parte non negoziabile è il <code>lang</code> su ciascun blocco: <code>fr</code> sull’originale, <code>it</code> sulla traduzione. Serve allo screen reader, che cambia pronuncia; alla sillabazione, che vuole il dizionario giusto (la lezione del capitolo 08); e alle virgolette, perché la proprietà <code>quotes</code> segue la lingua — così il francese prende i caporali con lo spazio fine, l’italiano i caporali asciutti, l’inglese le doppie curve. Un solo blocco con due lingue mescolate le sbaglierebbe entrambe, in silenzio.</p>
+    <p>L’originale francese e la traduzione italiana stanno uno sopra l’altro; il <code>&lt;button&gt;</code> con <code>aria-pressed</code> scambia <em>solo</em> la gerarchia visiva — chi sta sopra, grande e opaco, e chi sotto, piccolo e attenuato — non il testo. La gerarchia passa per scala più opacità, non solo colore, e la transizione usa le durate-token: con <code>prefers-reduced-motion</code> commuta secca, stesso stato finale senza il viaggio. È un controllo vero, quindi tastiera e anello di focus arrivano gratis.</p>
+    <p>La parte non negoziabile è il <code>lang</code> su ciascun blocco: <code>fr</code> sull’originale, <code>it</code> sulla traduzione. Serve allo screen reader, che cambia pronuncia; alla sillabazione, che vuole il dizionario giusto (la lezione del capitolo 08); e alle virgolette, che qui un selettore assegna lingua per lingua — il francese prende i caporali con lo spazio fine, l’italiano i caporali asciutti, l’inglese le doppie curve. Un solo blocco con due lingue mescolate ne sbaglierebbe almeno una, in silenzio.</p>
   </div>
 </Demo>
 
+## Appunti sulle decisioni difficili
+
+In un capitolo sul dare la parola agli altri, gli errori peggiori erano nelle parole degli altri.
+
+### La frase che non aveva scritto
+
+Nella prima versione della 17.b, sotto il nome di Saint-Exupéry, si leggeva: «La perfezione si raggiunge non quando non c’è più niente da aggiungere, ma quando non c’è più niente da togliere». Il `<blockquote>` era giusto, le virgolette pure, il titolo stava nel suo `<cite>`. Le parole no. In francese la frase comincia con [*Il semble que*](https://fr.wikiquote.org/wiki/Antoine_de_Saint-Exup%C3%A9ry), «sembra che», e nella mia versione il dubbio era sparito. Una riga prudente sugli aeroplani era diventata una massima da parete. È una frase sul togliere: qualcuno ci aveva preso gusto.
+
+Il dubbio, del resto, si perde facilmente. Nella traduzione inglese del 1939 la perfezione è [*finally attained*](https://en.wikiquote.org/wiki/Antoine_de_Saint_Exup%C3%A9ry), raggiunta e basta. Una citazione può essere falsa per sottrazione, e nessun validatore se ne accorge: l’unico controllo è aprire la fonte. Ora la demo porta la frase intera, con l’edizione da cui viene, così come la riporta Wikiquote. Il libro francese non l’ho aperto, e qui è giusto dirlo.
+
+### La fonte che non vedeva nessuno
+
+L’attributo `cite` può indicare la pagina sbagliata per anni senza che un lettore se ne accorga: l’indirizzo non compare da nessuna parte, e lo standard stesso dice che serve [soprattutto agli script, non ai lettori](https://html.spec.whatwg.org/multipage/grouping-content.html#the-blockquote-element). Il mio portava alla voce di Wikipedia sul libro, dove quella frase non c’è. L’avevo chiamato onesto. Era un’onestà che non correva rischi.
+
+Adesso c’è un link che si vede. Costa una riga in più sotto una frase che stava meglio da sola, e un giorno punterà a una pagina scomparsa. Lo preferisco: una fonte che si può smentire vale più di una che si può solo intuire.
+
+Anche un pull quote promette una fonte, la pagina che hai sotto gli occhi, e la mia frase veniva dalla home. Ora viene davvero da qui, il che apre un altro problema: chi ascolta la sentirebbe due volte. L’ho nascosta agli screen reader, perché è un doppione. Quanto disturbi davvero un doppione del genere non saprei dirlo: l’ho supposto, e non ho una misura.
+
+### Il nome dentro `<cite>`
+
+All’inizio ho scritto che un `<cite>` sul nome della persona tradisce chi non conosce la regola. Sono stato severo: forse ne conosce un’altra. HTML 5.2, la versione del W3C, ammetteva lì dentro [anche il nome dell’autore](https://web.archive.org/web/2019/https://www.w3.org/TR/html52/textlevel-semantics.html), e lasciava stare l’attribuzione [dentro il `<blockquote>`](https://web.archive.org/web/2019/https://www.w3.org/TR/html52/grouping-content.html). Il WHATWG dice [il contrario](https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-cite-element) su tutti e due i punti.
+
+```html
+<!-- HTML 5.2, W3C -->
+<blockquote><p>…</p><footer>— <cite>Nome Cognome</cite></footer></blockquote>
+
+<!-- HTML Standard, WHATWG -->
+<figure>
+  <blockquote><p>…</p></blockquote>
+  <figcaption>— Nome Cognome, <cite>Titolo</cite></figcaption>
+</figure>
+```
+
+Oggi l’indirizzo del W3C rimanda al WHATWG, quindi la regola è una sola e la seguo. Ma non ho trovato prove che uno screen reader tratti diversamente i due casi. Correggere mille `<cite>` in un archivio vecchio è un lavoro di pulizia, non un soccorso.
+
+### Le virgolette che restano sulla pagina
+
+Seleziona la frase della 17.c e incollala in una mail. I segni li disegna il CSS, e il CSS non viaggia col testo: le parole del nonno possono arrivare senza virgolette, cioè come tue. In Firefox è un [difetto noto e ancora aperto](https://bugzilla.mozilla.org/show_bug.cgi?id=758580) alla fine del 2026; WebKit ha chiuso [una richiesta simile](https://bugs.webkit.org/show_bug.cgi?id=7562) decidendo di non intervenire. Non ho rifatto la prova sui browser di oggi, e non so quante attribuzioni si perdano per strada.
+
+Lo standard non prende le parti del tag: le virgolette battute a mano sono [altrettanto corrette](https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-q-element), purché non si sommino a `<q>`. Qui tengo il CSS, perché la demo parla di annidamento. In un’intervista o in una sentenza, testi fatti per essere copiati, le scriverei nel testo.
+
+### Chi parla, quando parla in un’altra lingua
+
+Una citazione tradotta ha due autori, e io ne firmavo uno. In Italia la legge chiede di nominare [anche il traduttore](https://brocardi.it/legge-diritto-autore/titolo-i/capo-v/sezione-i/art70.html), quando l’opera lo indica. Nella 17.e quel nome mancava, e per trovarlo ho dovuto fare la strada al contrario, dalle parole a chi le ha scelte: «non si vede bene che col cuore» è di [Nini Bompiani Bregoli](https://ojs.unito.it/index.php/ricognizioni/article/view/2089/2020), 1949; la versione inglese, nella pagina gemella, è di [Katherine Woods](https://www.cjvlang.com/petitprince/foxsecret/foxsecretall.html), 1943. Adesso il nome sta accanto al titolo.
+
+Poi ci sono i segni. Se cito una frase inglese dentro una riga italiana, le virgolette di chi sono? La specifica CSS risponde che `quotes: auto` guarda [la lingua di chi ospita](https://www.w3.org/TR/css-content-3/#quotes), non quella della citazione: caporali, quindi, mentre `lang="en"` continua a guidare la pronuncia. Mi convince: i segni sono di chi cita, la voce di chi parla. Nella 17.e ho fatto l’opposto, ogni lingua con i propri, perché lì i due testi sono blocchi interi e nessuno ospita l’altro. È una scelta che difendo a metà.
+
+<Sources locale="it" items={[
+  { title: "Antoine de Saint-Exupéry - Wikiquote, le recueil de citations libres", by: "Wikiquote", url: "https://fr.wikiquote.org/wiki/Antoine_de_Saint-Exup%C3%A9ry", note: "la frase francese, con il suo «Il semble que»", lang: "fr" },
+  { title: "Antoine de Saint-Exupéry - Wikiquote", by: "Wikiquote", url: "https://en.wikiquote.org/wiki/Antoine_de_Saint_Exup%C3%A9ry", note: "la frase intera, nella traduzione di Galantière del 1939" },
+  { title: "HTML Standard", by: "WHATWG", url: "https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-cite-element", note: "<cite> è per i titoli, e le virgolette a mano valgono quanto <q>" },
+  { title: "HTML 5.2: 4.5. Text-level semantics", by: "W3C, 2017", url: "https://web.archive.org/web/2019/https://www.w3.org/TR/html52/textlevel-semantics.html", note: "la vecchia regola, che ammetteva il nome dell’autore" },
+  { title: "Quotation marks that come from tag <q> are copied and searched badly", by: "Mozilla Bugzilla, bug 758580", url: "https://bugzilla.mozilla.org/show_bug.cgi?id=758580", note: "virgolette generate che si perdono nella copia" },
+  { title: "CSS Generated Content Module Level 3", by: "W3C", url: "https://www.w3.org/TR/css-content-3/#quotes", note: "quale lingua decide i segni con quotes: auto" },
+  { title: "Art. 70 legge sulla protezione del diritto d’autore", by: "Brocardi.it", url: "https://brocardi.it/legge-diritto-autore/titolo-i/capo-v/sezione-i/art70.html", note: "citare è libero entro certi limiti, nominando anche il traduttore", lang: "it" },
+  { title: "The Little Prince Unbound. New Translations in the Digital Environment", by: "Federica Pogliano, RiCOGNIZIONI, 2017", url: "https://ojs.unito.it/index.php/ricognizioni/article/view/2089/2020", note: "le versioni italiane a confronto, con la frase della volpe; l’articolo è in italiano" },
+]} />
+
 ---
 
-Cinque modi di dare la parola a un altro, un’unica intuizione: la citazione è il punto in cui il segno tipografico smette di essere ornamento e dichiara *chi sta parlando*. Il pull quote che cita la pagina stessa, il blockquote che attribuisce con la fonte giusta nel tag giusto, la `<q>` che annida le virgolette nella lingua corretta, il capolettera che apre con solennità, le due lingue affiancate con ciascuna il suo `lang`. Nessuno di questi dettagli si nota quando è fatto bene — si nota solo che la pagina sa tenere insieme voci diverse senza confonderle. Presentare la parola di un altro, alla fine, è soprattutto una questione di rispetto: per chi ha parlato, per la lingua in cui l’ha fatto, e per il lettore che deve capire al volo di chi è quella frase.
+Cinque modi di dare la parola a un altro, un’unica intuizione: la citazione è il punto in cui il segno tipografico smette di essere ornamento e dichiara *chi sta parlando*. Il pull quote che cita la pagina stessa, il blockquote che attribuisce con la fonte giusta nel tag giusto, la `<q>` che annida le virgolette nella lingua corretta, il capolettera che apre con solennità, le due lingue una sopra l’altra, ciascuna con il suo `lang`. Nessuno di questi dettagli si nota quando è fatto bene — si nota solo che la pagina sa tenere insieme voci diverse senza confonderle. Presentare la parola di un altro, alla fine, è soprattutto una questione di rispetto: per chi ha parlato, per la lingua in cui l’ha fatto, e per il lettore che deve capire al volo di chi è quella frase.
 
 Il prossimo capitolo resta sul margine fra il testo dell’autore e quello del lettore, ma abbassa ancora la voce: *la nota a margine*. «Come si dialoga col proprio lettore senza interrompere il filo?» — l’aside, il footnote, la postilla che aggiunge senza spezzare, e dove la si mette quando lo schermo è troppo stretto per stare davvero «a margine».

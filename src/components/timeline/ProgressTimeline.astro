@@ -11,10 +11,11 @@
    I tre stati — completato / corrente / pendente — devono essere
    leggibili senza colore:
      • completato → segno di spunta (✓) dentro il nodo;
-     • corrente   → nodo pieno + aria-current="step" + l’etichetta in
+     • corrente   → nodo ad anello + aria-current="step" + l’etichetta in
                     grassetto, marcata "· in corso";
      • pendente   → nodo vuoto, testo attenuato.
-   Il colore è il terzo segnale, mai il primo.
+   Il colore è il terzo segnale, mai il primo. Spunta e cerchio vuoto
+   sono solo disegno: per chi ascolta lo stato è una parola nascosta.
 
    <ol> perché le tappe hanno un ordine; aria-current="step" perché
    è esattamente ciò per cui l’attributo esiste — "lo step corrente
@@ -42,6 +43,7 @@ const COPY = {
   it: {
     heading: 'Stato dell’ordine',
     current: 'in corso',
+    spoken: { done: 'completata', pending: 'ancora da venire' },
     steps: [
       { label: 'Ordine confermato', meta: 'lun 14', status: 'done' },
       { label: 'In preparazione', meta: 'mar 15', status: 'done' },
@@ -53,6 +55,7 @@ const COPY = {
   en: {
     heading: 'Order status',
     current: 'in progress',
+    spoken: { done: 'done', pending: 'still to come' },
     steps: [
       { label: 'Order confirmed', meta: 'Mon 14', status: 'done' },
       { label: 'Preparing', meta: 'Tue 15', status: 'done' },
@@ -82,10 +85,12 @@ const c = COPY[locale];
             </svg>
           )}
         </span>
-        <span class="pg__label">{s.label}</span>
+        <span class="pg__label">
+          {s.label}{s.status !== 'current' && <span class="sr-only">, {c.spoken[s.status]}</span>}
+        </span>
         <span class="pg__meta tabular">
           {s.meta}
-          {s.status === 'current' && <span class="pg__badge"> · {c.current}</span>}
+          {s.status === 'current' && <span class="pg__badge"><span class="pg__sep"> · </span>{c.current}</span>}
         </span>
       </li>
     ))}
@@ -109,13 +114,15 @@ const c = COPY[locale];
     letter-spacing: var(--tracking-snug);
   }
 
+  /* Pallino, nome e data su tre righe comuni a tutte le tappe: se un nome
+     va a capo, le date restano allineate. */
   .pg__list {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     grid-template-columns: repeat(var(--count), 1fr);
-    gap: var(--space-2xs);
+    gap: 0.4rem var(--space-2xs);
   }
 
   .pg__step {
@@ -124,6 +131,8 @@ const c = COPY[locale];
     justify-items: center;
     gap: 0.4rem;
     text-align: center;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
   }
 
   /* La linea di collegamento fra un nodo e il successivo. Parte dal
@@ -131,7 +140,7 @@ const c = COPY[locale];
   .pg__step::before {
     content: '';
     position: absolute;
-    inset-block-start: 0.6rem;
+    inset-block-start: calc(0.625rem - 1px);
     inset-inline-start: 50%;
     inline-size: 100%;
     block-size: 2px;
@@ -168,7 +177,7 @@ const c = COPY[locale];
     block-size: 0.8rem;
   }
 
-  /* Corrente: nodo pieno con anello, l’anello è il "tu sei qui". */
+  /* Corrente: nodo vuoto con anello, l’anello è il "tu sei qui". */
   .pg__step[data-status='current'] .pg__node {
     background-color: var(--surface-raised);
     border-color: var(--accent);
@@ -200,16 +209,22 @@ const c = COPY[locale];
   .pg__badge {
     color: var(--accent-ink);
     font-weight: var(--weight-medium);
+    display: block;
   }
 
   /* Su schermi stretti la fila orizzontale diventa una colonna
      leggibile: la spina ruota di lato. */
+  .pg__sep { display: none; } /* a capo il punto resterebbe appeso */
+
   @media (max-width: 32rem) {
+    .pg { padding-inline: var(--space-sm); }
     .pg__list {
       grid-template-columns: 1fr;
       gap: var(--space-sm);
     }
     .pg__step {
+      grid-row: auto;
+      grid-template-rows: auto;
       grid-template-columns: auto 1fr auto;
       justify-items: start;
       align-items: center;
@@ -218,10 +233,12 @@ const c = COPY[locale];
     }
     .pg__step::before {
       inset-block-start: 1.25rem;
-      inset-inline-start: 0.6rem;
+      inset-inline-start: calc(0.625rem - 1px);
       inline-size: 2px;
       block-size: 100%;
     }
     .pg__meta { justify-self: end; }
+    .pg__badge,
+    .pg__sep { display: inline; }
   }
 </style>

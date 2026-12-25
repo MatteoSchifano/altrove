@@ -1,0 +1,386 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   WaysBack — pixel, percentuale o frase: dove riporta un segno.
+
+   Un segno messo una volta, sulla stessa frase, e ricordato in tre
+   modi: quanti pixel dall’inizio, che percentuale dell’altezza,
+   quale paragrafo. Finché la pagina non cambia i tre coincidono.
+   Poi si ingrandisce il testo o si stringe la colonna, e si vede
+   quale dei tre ritrova la frase.
+
+   Niente è simulato: a ogni cambio il componente rimisura la pagina
+   com’era quando il segno è stato messo, poi quella di adesso, e
+   porta i tre segni dove cadrebbero davvero. La figura fa da
+   zavorra: resta alta uguale mentre il testo si allunga, e per
+   questo anche la percentuale sbaglia.
+
+   I segni stanno su tre binari separati, così non si coprono quando
+   coincidono. Hanno una sigla, non solo una posizione, e sono
+   aria-hidden: l’esito in parole sta in una sola role="status",
+   sopra il testo, dove non si sposta quando la pagina si allunga.
+
+   Radio nativi: frecce, Spazio e nome del gruppo li dà il browser.
+   Reduced motion: i segni saltano, non scivolano.
+   ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    legend: 'La pagina, adesso',
+    views: [
+      { id: 'base', label: 'Come l’hai lasciata' },
+      { id: 'large', label: 'Testo più grande' },
+      { id: 'narrow', label: 'Colonna più stretta' },
+    ],
+    keyLabel: 'I tre segni',
+    keys: [
+      { sign: 'px', label: 'Pixel' },
+      { sign: '%', label: 'Percentuale' },
+      { sign: '¶', label: 'Paragrafo' },
+    ],
+    base: 'I tre segni coincidono: la pagina è come l’hai lasciata.',
+    // {px} e {pct} diventano una delle frasi qui sotto.
+    moved: 'Il pixel cade {px}, la percentuale {pct}; il paragrafo ritrova la frase.',
+    exact: 'sulla riga giusta',
+    before: ['una riga prima', '{n} righe prima'],
+    after: ['una riga dopo', '{n} righe dopo'],
+    title: 'Il biglietto fra le pagine',
+    paras: [
+      'C’è chi piega l’angolo e chi usa uno scontrino, un biglietto del treno, una foglia. Un segno nella carta è un gesto senza istruzioni.',
+      'Funziona perché il libro collabora. Dopo dieci anni quella pagina ha ancora le stesse righe, e il biglietto indica ancora la stessa.',
+      'Sullo schermo la pagina si rifà ogni volta.',
+      'Giri il telefono, ingrandisci un poco il testo, e la riga che leggevi è finita da un’altra parte. Il segno non se n’è accorto.',
+      'Per ritrovarla bisogna avergli detto che cosa guardare, non quanto scendere.',
+    ],
+  },
+  en: {
+    legend: 'The page, now',
+    views: [
+      { id: 'base', label: 'As you left it' },
+      { id: 'large', label: 'Larger text' },
+      { id: 'narrow', label: 'Narrower column' },
+    ],
+    keyLabel: 'The three marks',
+    keys: [
+      { sign: 'px', label: 'Pixel' },
+      { sign: '%', label: 'Percentage' },
+      { sign: '¶', label: 'Paragraph' },
+    ],
+    base: 'The three marks coincide: the page is as you left it.',
+    moved: 'The pixel lands {px}, the percentage {pct}; the paragraph finds the sentence.',
+    exact: 'on the right line',
+    before: ['one line early', '{n} lines early'],
+    after: ['one line late', '{n} lines late'],
+    title: 'The ticket between the pages',
+    paras: [
+      'Some people fold the corner, others use a receipt, a train ticket, a leaf. A mark in paper is a gesture without instructions.',
+      'It works because the book cooperates. Ten years on, that page still has the same lines, and the ticket still points at the same one.',
+      'On screen the page is remade every time.',
+      'You turn the phone, enlarge the text a little, and the line you were reading has slid somewhere else. The mark never noticed.',
+      'To find it again you have to tell the mark what to look at, not how far to go down.',
+    ],
+  },
+} as const;
+
+const c = COPY[locale];
+const MARKED = 2; // il paragrafo che porta il segno
+const uid = `wb-${locale}`;
+---
+
+<div
+  class="wb"
+  data-base={c.base}
+  data-moved={c.moved}
+  data-exact={c.exact}
+  data-before={JSON.stringify(c.before)}
+  data-after={JSON.stringify(c.after)}
+>
+  <fieldset class="wb__views">
+    <legend class="wb__legend">{c.legend}</legend>
+    {c.views.map((v, i) => (
+      <label class="wb__view">
+        <input type="radio" name={`${uid}-view`} value={v.id} checked={i === 0} autocomplete="off" />
+        {v.label}
+      </label>
+    ))}
+  </fieldset>
+
+  <p class="wb__status" role="status">{c.base}</p>
+
+  <ul class="wb__keys" role="list" aria-label={c.keyLabel}>
+    {c.keys.map((k) => (
+      <li class="wb__key">
+        <span class="wb__sign" aria-hidden="true">{k.sign}</span>
+        {k.label}
+      </li>
+    ))}
+  </ul>
+
+  <div class="wb__page" data-page data-view="base">
+    <div class="wb__rails" aria-hidden="true">
+      {c.keys.map((k) => (
+        <span class="wb__rail"><span class="wb__sign wb__flag" data-flag>{k.sign}</span></span>
+      ))}
+    </div>
+    <article class="wb__text" data-text>
+      <h4>{c.title}</h4>
+      <p>{c.paras[0]}</p>
+      <svg class="wb__figure" viewBox="0 0 200 80" aria-hidden="true" focusable="false">
+        <path d="M20 64h160" />
+        <path d="M100 64V22M100 22C84 12 58 12 40 18v42c18-6 44-6 60 4M100 22c16-10 42-10 60-4v42c-18-6-44-6-60 4" />
+        <path class="wb__ticket" d="M118 10h12v34l-6-5-6 5z" />
+      </svg>
+      {c.paras.slice(1).map((p, i) => (
+        <p>{i + 1 === MARKED ? <mark class="wb__mark" data-mark>{p}</mark> : p}</p>
+      ))}
+    </article>
+  </div>
+</div>
+
+<style>
+  .wb {
+    inline-size: min(34rem, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    font-size: var(--text-sm);
+  }
+
+  .wb__views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-sm);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+  .wb__legend {
+    padding: 0;
+    font-weight: var(--weight-medium);
+    color: var(--ink-strong);
+    letter-spacing: var(--tracking-snug);
+  }
+  .wb__view {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: 2.25rem;
+    /* aria per l’anello di focus, senza spostare il tondo dal margine */
+    padding-inline: 0.4rem;
+    margin-inline: -0.4rem;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .wb__view input { accent-color: var(--accent); margin: 0; }
+  /* L’anello abbraccia anche la parola: attorno al solo tondo il browser lo
+     disegna quadrato. L’outline trasparente torna visibile in forced-colors. */
+  .wb__view input:focus-visible { outline-color: transparent; box-shadow: none; }
+  .wb__view:has(input:focus-visible) { border-radius: var(--radius-sm); box-shadow: var(--halo-focus); }
+  @media (pointer: coarse) {
+    .wb__view { min-block-size: 2.75rem; }
+  }
+
+  /* Due righe riservate, quattro sullo stretto: la frase cambia, la
+     pagina sotto non scende. */
+  .wb .wb__status {
+    margin: 0;
+    max-inline-size: none;
+    min-block-size: calc(2em * var(--leading-normal));
+    color: var(--ink-muted);
+    line-height: var(--leading-normal);
+  }
+
+  .wb .wb__keys {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem var(--space-sm);
+    margin: 0;
+    padding: 0;
+  }
+  .wb .wb__key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: var(--text-xs);
+  }
+
+  .wb__sign {
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.25rem;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-xs);
+    background-color: var(--surface-raised);
+    color: var(--ink-strong);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    line-height: 1;
+  }
+
+  .wb__page {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-sm);
+    padding: var(--space-sm);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-raised);
+  }
+  .wb__rails {
+    display: grid;
+    grid-template-columns: repeat(3, 1.5rem);
+    gap: 0.2rem;
+  }
+  .wb__rail {
+    position: relative;
+    background: linear-gradient(var(--border), var(--border)) center / 1px 100% no-repeat;
+  }
+  .wb__flag {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    transform: translateY(var(--y, 0));
+    transition: transform var(--dur-normal) var(--ease-out-soft);
+  }
+
+  /* Il riferimento per le misure: le altezze si leggono da qui. */
+  .wb__text {
+    position: relative;
+    min-inline-size: 0;
+    align-self: start;
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+    color: var(--ink);
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .wb__page[data-view='large'] .wb__text { font-size: calc(var(--text-sm) * 1.4); }
+  .wb__page[data-view='narrow'] .wb__text { max-inline-size: 62%; }
+
+  .wb .wb__text h4 {
+    margin: 0 0 0.4em;
+    font-size: 1.15em;
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-snug);
+    color: var(--ink-strong);
+  }
+  .wb .wb__text p { margin: 0 0 0.8em; max-inline-size: none; }
+  .wb .wb__text p:last-child { margin-block-end: 0; }
+  .wb__mark {
+    background-color: var(--accent-soft);
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.2em;
+  }
+
+  .wb__figure {
+    display: block;
+    inline-size: 100%;
+    block-size: 6rem;
+    margin-block-end: 0.8em;
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-sunken);
+    fill: none;
+    stroke: var(--ink-subtle);
+    stroke-width: 1.25;
+    stroke-linejoin: round;
+  }
+  .wb__ticket { fill: var(--accent); stroke: none; }
+
+  /* Sul telefono i binari cedono spazio al testo, e «stretta» stringe meno. */
+  @media (max-width: 30rem) {
+    .wb .wb__status { min-block-size: calc(4em * var(--leading-normal)); }
+    .wb__page { gap: 0.6rem; padding: 0.6rem; }
+    .wb__rails { grid-template-columns: repeat(3, 1.2rem); gap: 0.1rem; }
+    .wb__flag { inline-size: 1.2rem; }
+    .wb__text { font-size: var(--text-xs); }
+    .wb__page[data-view='large'] .wb__text { font-size: calc(var(--text-xs) * 1.4); }
+    .wb__page[data-view='narrow'] .wb__text { max-inline-size: 78%; }
+  }
+
+  @media (forced-colors: active) {
+    .wb__mark { background-color: Mark; color: MarkText; }
+    .wb__rail { background: none; border-inline-start: 1px solid CanvasText; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wb__flag { transition: none; }
+  }
+</style>
+
+<script>
+  function bind() {
+    document.querySelectorAll<HTMLElement>('.wb').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const page = root.querySelector<HTMLElement>('[data-page]');
+      const text = root.querySelector<HTMLElement>('[data-text]');
+      const mark = root.querySelector<HTMLElement>('[data-mark]');
+      const status = root.querySelector<HTMLElement>('.wb__status');
+      const flags = Array.from(root.querySelectorAll<HTMLElement>('[data-flag]'));
+      const radios = Array.from(root.querySelectorAll<HTMLInputElement>('.wb__view input'));
+      if (!page || !text || !mark || !status || flags.length !== 3) return;
+
+      const before = JSON.parse(root.dataset.before ?? '[]') as string[];
+      const after = JSON.parse(root.dataset.after ?? '[]') as string[];
+
+      // La frase e l’altezza totale, nella pagina com’è in questo momento.
+      const measure = () => {
+        const box = text.getBoundingClientRect();
+        return { y: mark.getBoundingClientRect().top - box.top, height: box.height };
+      };
+
+      const lines = (distance: number): string => {
+        const n = Math.round(distance / parseFloat(getComputedStyle(text).lineHeight));
+        if (n === 0) return root.dataset.exact ?? '';
+        const [one = '', many = ''] = n < 0 ? before : after;
+        return Math.abs(n) === 1 ? one : many.replace('{n}', String(Math.abs(n)));
+      };
+
+      const update = () => {
+        const view = radios.find((r) => r.checked)?.value ?? 'base';
+        // Prima la pagina in cui il segno è stato messo, poi quella scelta:
+        // tutto nello stesso frame, a schermo si vede solo la seconda.
+        page.dataset.view = 'base';
+        const then = measure();
+        page.dataset.view = view;
+        const now = measure();
+
+        const pixel = then.y;
+        const percent = (then.y / then.height) * now.height;
+        [pixel, percent, now.y].forEach((y, i) => flags[i]?.style.setProperty('--y', `${y}px`));
+
+        const said =
+          view === 'base'
+            ? root.dataset.base ?? ''
+            : (root.dataset.moved ?? '')
+                .replace('{px}', lines(pixel - now.y))
+                .replace('{pct}', lines(percent - now.y));
+        // Riscrivere la stessa frase la farebbe annunciare di nuovo.
+        if (status.textContent !== said) status.textContent = said;
+      };
+
+      radios.forEach((r) => r.addEventListener('change', update));
+      // Larghezza della finestra e arrivo del font cambiano le righe.
+      const observer = new ResizeObserver(update);
+      observer.observe(root);
+      void document.fonts.ready.then(update);
+
+      document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

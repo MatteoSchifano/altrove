@@ -7,7 +7,6 @@ excerpt: "Una nota non deve interrompere per essere letta. Vive a margine, si ri
 seoDescription: "Una nota non deve interrompere per essere letta: vive a margine, si ripiega quando serve e lascia che sia il lettore a decidere."
 date: "7 agosto 2026"
 releaseDate: "2026-08-07"
-readMinutes: 11
 tags: ["editoriale", "layout", "accessibilità"]
 ---
 
@@ -17,12 +16,14 @@ import AsideVariants from '../../../components/marginalia/AsideVariants.astro';
 import HighlightToNote from '../../../components/marginalia/HighlightToNote.astro';
 import FootnoteVsSidenote from '../../../components/marginalia/FootnoteVsSidenote.astro';
 import DetailsMargin from '../../../components/marginalia/DetailsMargin.astro';
+import ReanchoredNotes from '../../../components/marginalia/ReanchoredNotes.astro';
+import Sources from '../../../components/Sources.astro';
 
 Ogni testo, prima o poi, ha qualcosa da aggiungere a se stesso: una precisazione, una fonte, una seconda voce che commenta la prima. La domanda non è *se* dirlo, ma *dove* — perché il posto sbagliato fa più danno del silenzio. Infilare l’aggiunta in mezzo alla frase la appesantisce; metterla in un riquadro che esplode al centro dello schermo interrompe la lettura come una telefonata di notte. La tradizione editoriale ha risolto il problema secoli fa, e l’ha risolto con lo spazio bianco: la nota a margine, che vive *accanto* al testo senza mai mettersi in mezzo.
 
 È un gesto di rispetto travestito da impaginazione. La nota a margine non pretende attenzione: la offre, e lascia che sia il lettore a prenderla o lasciarla. Chi ha fretta tira dritto sul filo principale; chi vuole approfondire gira l’occhio di pochi gradi a destra. Nessuno viene fermato, nessuno viene costretto. È l’opposto del modal «Sapevi che…?» che si pianta davanti al contenuto: lì l’aggiunta è un pedaggio, qui è un dono.
 
-Cinque dimostrazioni per cinque modi di dialogare col lettore senza interromperlo. Dove va la nota quando lo spazio cambia, come si distingue una voce d’avviso da una di citazione senza fidarsi del solo colore, come si lascia che sia il lettore a scrivere le sue note, quando conviene una footnote e quando una sidenote, e come si ripiega un approfondimento perché non tutti lo vogliono adesso. E come sempre niente librerie: il margine, il `<details>`, la Selection API — il browser sa già fare quasi tutto.
+Sei dimostrazioni per sei modi di dialogare col lettore senza interromperlo. Dove va la nota quando lo spazio cambia, come si distingue una voce d’avviso da una di citazione senza fidarsi del solo colore, come si lascia che sia il lettore a scrivere le sue note, quando conviene una footnote e quando una sidenote, come si ripiega un approfondimento perché non tutti lo vogliono adesso, e come fa una nota a ritrovare il suo passo quando il testo cambia. E come sempre niente librerie: il margine, il `<details>`, la Selection API — il browser sa già fare quasi tutto.
 
 ## La nota che sa dove vivere
 
@@ -31,8 +32,8 @@ La prima decisione è geometrica: una nota a margine ha bisogno di un margine. E
 <Demo title="SideNote · @container, non la larghezza finestra" tag="18.a">
   <SideNote locale="it" />
   <div slot="note">
-    <p>Il riquadro qui sopra è volutamente stretto: simula una nota dentro una colonna ridotta — una sidebar, un riquadro — dove il margine non c’è, anche su uno schermo enorme. In quel caso la nota si raccoglie in linea, come un piccolo popover che si apre solo se richiesto. Allarga il contenitore oltre la soglia e la stessa nota scivola nel margine destro, sempre visibile. La differenza non la decide il vetro, la decide il testo: ed è l’unico modo onesto di farlo, perché una `@media (min-width)` guarderebbe lo schermo e sbaglierebbe ogni volta che il componente vive dentro qualcosa di stretto.</p>
-    <p>Il richiamo nel testo è un `<button>` vero con `aria-expanded`, non una parola colorata e basta: chi naviga da tastiera lo raggiunge e lo apre, lo screen reader annuncia lo stato. E nel layout largo la nota non è mai nascosta dietro un gesto — il bottone diventa un’àncora di focus, ma l’informazione resta a margine, leggibile da chiunque. Nascondere contenuto dietro un click, quando c’è spazio per mostrarlo, sarebbe disclosure fabbricata: la riserviamo solo allo stretto, dove serve davvero.</p>
+    <p>Il riquadro qui sopra è volutamente stretto: simula una nota dentro una colonna ridotta — una sidebar, un riquadro — dove il margine non c’è, anche su uno schermo enorme. In quel caso la nota si raccoglie in linea, e si apre solo se richiesta. Allarga il contenitore oltre la soglia e la stessa nota scivola nel margine destro, sempre visibile. La differenza non la decide il vetro, la decide il testo: ed è l’unico modo onesto di farlo, perché una `@media (min-width)` guarderebbe lo schermo e sbaglierebbe ogni volta che il componente vive dentro qualcosa di stretto.</p>
+    <p>Il richiamo nel testo è un `<button>` vero con `aria-expanded`, non una parola colorata e basta: chi naviga da tastiera lo raggiunge e lo apre, lo screen reader annuncia lo stato. E nel layout largo la nota non è mai nascosta dietro un gesto — il bottone non apre più niente, porta il focus sulla nota, e l’informazione resta a margine, leggibile da chiunque. Nascondere contenuto dietro un click, quando c’è spazio per mostrarlo, sarebbe disclosure fabbricata: la riserviamo solo allo stretto, dove serve davvero.</p>
   </div>
 </Demo>
 
@@ -44,19 +45,19 @@ Un margine ospita toni diversi: un’informazione, un avviso, una citazione, un 
   <AsideVariants locale="it" />
   <div slot="note">
     <p>Quattro `<aside>` veri, quattro toni, e ciascuno porta tre segnali ridondanti: un’icona (il cerchio dell’info, il triangolo dell’avviso, le virgolette della citazione, le parentesi angolari del codice), un’etichetta testuale in chiaro, e un bordo colorato. Il colore è il *terzo* canale, mai il primo: togli il colore — stampa in bianco e nero, daltonismo, dark mode estrema — e la nota resta perfettamente leggibile, perché il triangolo e la parola «Attenzione» dicono già tutto. È la regola di accessibilità del playground applicata alla lettera: segno, poi etichetta, poi colore, in quest’ordine.</p>
-    <p>La semantica segue il tono: le note informative e d’avviso sono `aside[role="note"]`, la citazione è un `<blockquote>` con il suo `<cite>`, il codice un `<pre>`. Non è pedanteria: è quello che permette a un assistente vocale di annunciare «citazione» invece di leggere un muro di testo indistinto. E nessuna animazione, qui: una nota a margine sta ferma. Appare già al suo posto, perché saltellare all’ingresso la trasformerebbe da nota in notifica — il contrario di ciò che deve essere.</p>
+    <p>La semantica segue il tono: le note informative e d’avviso sono `aside[role="note"]`, la citazione è un `<blockquote>` con il suo `<cite>` subito fuori, il codice un `<pre>`. Non è pedanteria: è quello che permette a uno screen reader, quando lo fa, di annunciare «citazione» invece di leggere un muro di testo indistinto. E nessuna animazione, qui: una nota a margine sta ferma. Appare già al suo posto, perché saltellare all’ingresso la trasformerebbe da nota in notifica — il contrario di ciò che deve essere.</p>
   </div>
 </Demo>
 
 ## La penna passata al lettore
 
-Finora le note le mette l’autore. Ma il dialogo più vero comincia quando è il lettore a scegliere cosa annotare: evidenzia una frase, e nasce una nota agganciata a quel passo. È la marginalia rovesciata — non tu che parli a lui, ma lui che risponde al testo.
+Finora le note le mette l’autore. Ma il dialogo più vero comincia quando è il lettore a scegliere cosa annotare: indica una frase, e nasce una nota agganciata a quel passo, con lo spazio per scriverci. È la marginalia rovesciata — non tu che parli a lui, ma lui che risponde al testo.
 
 <Demo title="HighlightToNote · Selection API, ma onesta e accessibile" tag="18.c">
   <HighlightToNote locale="it" />
   <div slot="note">
-    <p>Seleziona una frase col mouse e compare la sua nota a margine: la Selection API legge cosa hai evidenziato e aggancia l’ancora alla frase. Comodo — ma la trappola sarebbe fermarsi qui. Il gesto di selezione è scomodo da tastiera, impossibile senza puntatore, e invisibile finché non lo scopri per caso. Per questo la selezione è una *scorciatoia*, non l’unica via: ogni frase ha anche un pulsante «Annota» sempre presente e raggiungibile col Tab, e tutto ciò che spunta — l’ancora, il «Rimuovi» — è fatto di `<button>` veri. La gesture è il di più per chi può; la base funziona per tutti.</p>
-    <p>L’onestà sta nei dettagli che non si vedono: un `aria-live` annuncia «nota aggiunta» a chi non vede comparire l’ancora, la frase annotata prende sfondo *più* numero *più* segno di bordo (mai solo colore), e l’azione è idempotente — una nota per frase, niente doppioni se selezioni due volte. Ancoriamo la nota all’elemento di frase, non a un range di caratteri fragile, così resta valida anche se la pagina si ri-renderizza. Dare la penna al lettore è facile; darla in modo che funzioni anche senza mouse è il lavoro vero.</p>
+    <p>Premi «Annota» e accanto al testo nasce una nota con la frase citata e un campo per scrivere. Se prima selezioni qualche parola, la Selection API legge quali e la nota cita solo quelle. La trappola sarebbe affidare tutto alla selezione: è un gesto scomodo da tastiera, e invisibile finché non lo scopri per caso. Per questo è un *di più*, non l’unica via: ogni frase ha un pulsante «Annota» sempre visibile e raggiungibile col Tab (una volta annotata la frase, al suo posto c’è il numero, che porta alla nota), e anche il «Rimuovi» è un `<button>` vero. La gesture è il di più per chi può; la base funziona per tutti.</p>
+    <p>L’onestà sta nei dettagli che non si vedono: un `aria-live` annuncia «nota aggiunta» a chi non la vede comparire, la frase annotata prende sfondo *più* numero *più* segno di bordo (mai solo colore), e l’azione è idempotente — una nota per frase, niente doppioni. I numeri seguono l’ordine del testo, non quello in cui hai annotato. E un limite va detto: qui le note vivono finché la pagina resta aperta, poi si perdono. Dare la penna al lettore è facile; darla in modo che funzioni anche senza mouse è il lavoro vero.</p>
   </div>
 </Demo>
 
@@ -67,25 +68,93 @@ Footnote e sidenote non sono la stessa cosa con due nomi: sono due risposte alla
 <Demo title="FootnoteVsSidenote · quando l’una, quando l’altra" tag="18.d">
   <FootnoteVsSidenote locale="it" />
   <div slot="note">
-    <p>Lo stesso identico testo, due modalità commutabili con un `<fieldset>` di radio veri. In modalità *footnote*, il numerino è un link reale: porta giù alla nota a piè di pagina, separata dalla linea tipografica del «piede», con un back-link che riporta su. Vince quando la nota è lunga, densa, bibliografica — roba che a margine non ci starebbe. Il costo è il salto: l’occhio lascia la riga, scende, risale. In modalità *sidenote*, la stessa nota appare accanto, alla stessa altezza, senza far perdere il segno. Vince quando è breve e vuoi che sia letta nel flusso.</p>
-    <p>La scelta, quindi, non è di gusto ma di contenuto: lunghezza della nota e spazio disponibile. Una sidenote lunga sfonda il margine e diventa illeggibile; una footnote per una battuta di tre parole costringe a un salto che vale più della nota stessa. Il numero del richiamo resta in entrambe le modalità — è il filo che lega testo e nota, e non dipende dal colore per essere capito. La regola pratica: nota breve e margine c’è → sidenote; nota lunga o margine assente → footnote.</p>
+    <p>Lo stesso identico testo, due modalità commutabili con un `<fieldset>` di radio veri. In modalità *footnote*, il numerino è un link reale: porta giù alla nota a piè di pagina, separata dalla linea tipografica del «piede», con un back-link che riporta su. Vince quando la nota è lunga, densa, bibliografica — roba che a margine non ci starebbe. Il costo è il salto: l’occhio lascia la riga, scende, risale. In modalità *sidenote*, la stessa nota appare accanto al paragrafo, senza far perdere il segno, e il numero smette di essere un link: non c’è nessun posto dove andare. Vince quando è breve e vuoi che sia letta nel flusso.</p>
+    <p>La scelta, quindi, non è di gusto ma di contenuto: lunghezza della nota e spazio disponibile. Una sidenote lunga sfonda il margine e diventa illeggibile; una footnote per una battuta di tre parole costringe a un salto che vale più della nota stessa. Il numero del richiamo resta in entrambe le modalità — è il filo che lega testo e nota, e non dipende dal colore per essere capito. La mia regola pratica: nota breve e margine c’è → sidenote; nota lunga o margine assente → footnote.</p>
   </div>
 </Demo>
 
 ## L’approfondimento che si offre ripiegato
 
-L’ultima nota è quella che non tutti vogliono adesso. La progressive disclosure onesta non *nasconde* per ingannare: *offre ripiegato*, lasciando il filo pulito per chi tira dritto e l’approfondimento a portata per chi lo cerca. E l’HTML ha già l’elemento giusto.
+Poi c’è la nota che non tutti vogliono adesso. La progressive disclosure onesta non *nasconde* per ingannare: *offre ripiegato*, lasciando il filo pulito per chi tira dritto e l’approfondimento a portata per chi lo cerca. E l’HTML ha già l’elemento giusto.
 
 <Demo title="DetailsMargin · <details> nativi, disclosure onesta" tag="18.e">
   <DetailsMargin locale="it" />
   <div slot="note">
-    <p>Le note a margine qui sono `<details>/<summary>` nativi, e la scelta non è pigrizia ma rispetto. Lo stato aperto/chiuso è *reale*: lo screen reader annuncia «espandi/comprimi», la tastiera funziona da sola con Invio o Spazio sul summary, il browser gestisce il focus. In più sono cercabili — «Trova nella pagina» può aprire un `<details>` che contiene il testo cercato, cosa che una finta disclosure fatta con un `<div>` e un po’ di JS si perderebbe per strada. È HTML che fa quello che promette, anche senza JavaScript.</p>
-    <p>Il marker ruota in puro CSS; il nostro unico tocco di script è l’etichetta che passa da «Approfondisci» a «Chiudi»: non reinventiamo lo stato, ascoltiamo l’evento nativo `toggle` e lo *riflettiamo*. E il triangolino non è mai l’unico segnale — accanto c’è sempre la parola, perché un’icona da sola non basta. Sotto `prefers-reduced-motion` il marker non ruota animando e il testo non scivola in entrata: si trovano già in posizione, stesso stato finale, nessun viaggio. La disclosure più onesta è quella che funziona identica con o senza animazione.</p>
+    <p>Le note a margine qui sono `<details>/<summary>` nativi, e la scelta non è pigrizia ma rispetto. Lo stato aperto/chiuso è *reale*, la tastiera funziona da sola con Invio o Spazio sul summary, il browser gestisce il focus. Lo screen reader di solito annuncia lo stato, ma non ovunque: [nelle prove del 2022](https://www.scottohara.me/blog/2022/09/12/details-summary.html) togliere il triangolino nativo, come faccio qui, rendeva l’annuncio incostante. In più le note sono cercabili — «Trova nella pagina» può aprire un `<details>` che contiene il testo cercato ([non ancora in ogni browser](/chapters/13-anatomia-di-una-scheda/) allo stesso modo), cosa che una finta disclosure fatta con un `<div>` e un po’ di JS si perderebbe per strada. È HTML che fa quello che promette, anche senza JavaScript.</p>
+    <p>Il marker ruota in puro CSS, e di script non ce n’è. L’etichetta resta la stessa anche da aperta: se diventasse «Chiudi», con due note aperte avresti due «Chiudi» identici, e nessuno dei due direbbe che cosa chiude. E il triangolino non è mai l’unico segnale — accanto c’è sempre l’argomento della nota, perché un’icona da sola non basta. Sotto `prefers-reduced-motion` il marker non ruota animando e il testo non scivola in entrata: si trovano già in posizione, stesso stato finale, nessun viaggio. La disclosure più onesta è quella che funziona identica con o senza animazione.</p>
   </div>
 </Demo>
 
+## La nota che ritrova il suo passo
+
+Una nota agganciata a un passo è una promessa, e il testo sotto può cambiare. L’autore aggiunge una frase, ne riscrive un’altra, e la nota deve decidere dove andare. Tutto dipende da che cosa ha salvato il giorno in cui è nata.
+
+<Demo title="ReanchoredNotes · ritrovare il passo, o dire di averlo perso" tag="18.f">
+  <ReanchoredNotes locale="it" />
+  <div slot="note">
+    <p>Modifica il testo con l’aggancio *per posizione*: ogni nota ricorda da quale carattere a quale carattere andava, una frase nuova in cima sposta tutto, e l’evidenziazione cade su parole a caso. La riga di stato dice che va tutto bene, ed è questo il guaio. Le specifiche del W3C sulle annotazioni chiamano questo modo di puntare [molto fragile](https://www.w3.org/TR/annotation-model/), e propongono anche l’altro: salvare le parole esatte, con un pezzetto di testo prima e dopo. *Per citazione* le prime due note ritrovano il loro posto, anche se «la luce» adesso compare due volte: decidono i sedici caratteri prima e i sedici dopo. La terza non lo ritrova, lo dichiara e conserva le parole di prima.</p>
+    <p>Il collegamento va nei due sensi: il numero porta alla nota, «Vai al passo» riporta al testo, e il focus arriva dove arriva l’occhio. Se due candidati si somigliano allo stesso modo, la nota si dà per persa invece di tirare a indovinare. Ha un prezzo: basta correggere un refuso dentro le parole citate e il passo risulta perduto, anche se una persona lo riconoscerebbe subito. Preferisco una nota che ammette di essersi persa a una che indica con sicurezza la riga sbagliata.</p>
+  </div>
+</Demo>
+
+## Appunti sulle decisioni difficili
+
+Le note di questo capitolo sono poche, brevi e ben distanziate. Quelle vere no. Qui sotto c’è quello che ho dovuto rifare, e quello che non ho chiuso.
+
+### La penna senza inchiostro
+
+Chi seleziona un testo non sta ancora chiedendo niente. Lo fa per copiare, per tenere il segno, a volte per abitudine. La prima versione della 18.c lo prendeva per un ordine: un doppio clic su una parola creava una nota sull’intera frase e cancellava la selezione. Un secondo Invio, dato in fretta dopo «Annota», eliminava la nota appena nata, perché il focus era finito sulla «×». E la nota era solo la frase copiata, con un numero davanti: in una sezione che si chiama «La penna passata al lettore», la penna non scriveva.
+
+Ora c’è un campo dove scrivere, il focus arriva lì, e la selezione resta di chi l’ha fatta. Costa un gesto in più: prima selezioni, poi premi. Lo pago volentieri.
+
+Quello che la demo ancora non sa fare è ricordare. Chiudi la pagina e le tue parole spariscono. Salvarle sarebbe la parte facile; ritrovare il punto giusto fra un mese è il problema della sesta prova.
+
+### Due note lunghe, vicine
+
+Nelle demo 18.a e 18.d c’è una nota sola, e corta. È un trucco da vetrina. Quando va a margine è posizionata in assoluto: sta fuori dal flusso e non occupa altezza. Mettine due da sei righe su due righe vicine, e la seconda si stampa sopra la prima.
+
+[Tufte CSS](https://github.com/edwardtufte/tufte-css/blob/gh-pages/tufte.css), il foglio di stile che imita i libri di Edward Tufte, se la cava con una proprietà vecchissima. L’idea, ridotta all’osso:
+
+```css
+.sidenote {
+  float: right;
+  clear: right;
+  width: 11rem;
+  margin-right: -13rem;
+}
+```
+
+Con `clear` le note si impilano invece di coprirsi. Il conto lo paga l’allineamento: ogni nota lunga spinge in giù la successiva, e dopo tre note fitte la quarta commenta una riga che hai già passato. Si possono calcolare le posizioni con uno script, ma chi ha [confrontato le varie soluzioni](https://gwern.net/sidenote) mette in conto un caricamento più pesante, il testo che si riassesta sotto gli occhi e qualche difetto che resta. Io scelgo la deriva: una nota un po’ in basso si legge, una nota coperta no. E quando la deriva diventa troppa, di solito il CSS non c’entra. Ho scritto troppe note.
+
+### Accanto, ma solo per chi guarda
+
+Una nota messa accanto a una riga è collegata solo per chi la vede. Nella 18.a l’avevo dimenticato: nel layout largo il richiamo si dichiarava «espanso», e a premerlo non succedeva niente. Chi guarda aveva già la nota lì a destra; chi ascolta aveva un bottone rotto. Adesso premerlo porta il focus sulla nota.
+
+L’anchor positioning renderà questo errore più comune. Dal 2026 `position-anchor` è [in tutti i motori principali](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/position-anchor#browser_compatibility), e appendere una nota a una parola qualsiasi è questione di poche righe. La specifica però [avverte](https://www.w3.org/TR/css-anchor-position-1/) che ancorare due elementi non crea nessun legame per l’accessibilità: quello va scritto nel markup. E le posizioni di riserva controllano solo che la nota non esca dal suo contenitore, non che finisca sopra un’altra.
+
+### Quando il margine sparisce
+
+Su uno schermo stretto ogni nota a margine diventa qualcos’altro. Sotto i 760 pixel Tufte CSS la nasconde dietro un’etichetta da toccare, collegata a una casella di spunta, senza una riga di script. È ingegnoso, e ha un buco: la casella è `display: none`, quindi non riceve il focus, e un’etichetta da sola nemmeno. Se leggo bene quel codice, da tastiera la nota non si apre. Non l’ho provato con uno screen reader.
+
+Il mio buco era un altro: nello stretto la nota si apriva solo con JavaScript, e senza restava un bottone muto. Ora, con JavaScript disattivato, la nota è già aperta; se invece lo script si perde per un errore di rete, il bottone resta muto. Se rifacessi la demo da capo partirei da `<details>`, come nella 18.e, sapendo che nemmeno il nativo è uguale dappertutto: in [prove del 2022](https://www.scottohara.me/blog/2022/09/12/details-summary.html) VoiceOver su iOS non annunciava se era aperto o chiuso.
+
+### Vince davvero, quando è breve?
+
+«Vince quando è breve», ho scritto delle sidenote, con il tono di una regola. È il mio giudizio. Ho cercato un confronto, sullo schermo, fra note a piè di pagina e note a margine per chi legge nella propria lingua, e non è saltato fuori.
+
+La cosa più vicina è [una ricerca del 2013](https://files.eric.ed.gov/fulltext/EJ1176159.pdf): cinquanta studenti, un testo con le note a piè di pagina e uno con i link che portavano fuori dalla pagina. Con le note ricordavano di più: 35,6 % contro 20,6 % fra i madrelingua inglesi. Ma i due testi erano articoli diversi, il campione era piccolo, e il margine non c’era. Forse dice qualcosa su quanto costa andarsene. Non dice niente su quanto costa girare l’occhio di pochi gradi a destra, che è l’idea con cui ho aperto il capitolo.
+
+<Sources locale="it" items={[
+  { title: "Web Annotation Data Model", by: "W3C", url: "https://www.w3.org/TR/annotation-model/", note: "agganciare una nota per posizione o per citazione" },
+  { title: "tufte.css", by: "Tufte CSS", url: "https://github.com/edwardtufte/tufte-css/blob/gh-pages/tufte.css", note: "note che si impilano con clear, e sotto i 760 pixel si nascondono dietro una casella" },
+  { title: "Sidenotes In Web Design", by: "Gwern Branwen", url: "https://gwern.net/sidenote", note: "una rassegna delle soluzioni, con i loro difetti" },
+  { title: "CSS Anchor Positioning Module Level 1", by: "W3C", url: "https://www.w3.org/TR/css-anchor-position-1/", note: "ancorare non collega, e non evita le altre note" },
+  { title: "The details and summary elements, again", by: "Scott O’Hara, 2022", url: "https://www.scottohara.me/blog/2022/09/12/details-summary.html", note: "come browser e screen reader annunciano la disclosure nativa" },
+  { title: "Native and Emergent Bilingual University-level English Speakers Reading Online: The Influence of Hypertext on Comprehension", by: "Ebsworth, McDonell, 2013", url: "https://files.eric.ed.gov/fulltext/EJ1176159.pdf", note: "note a piè di pagina contro link, su cinquanta studenti" },
+]} />
+
 ---
 
-Cinque note, un’unica disciplina: aggiungere senza interrompere. La nota che sa dove vivere a seconda dello spazio reale, la voce che si riconosce senza fidarsi del colore, la penna passata al lettore in modo che funzioni anche senza mouse, le due strade — vicino o in fondo — scelte in base al contenuto, e l’approfondimento offerto ripiegato a chi lo vuole. Sotto sta sempre lo stesso rispetto: l’aggiunta è un dono, non un pedaggio. Il margine bianco non è spazio sprecato — è la stanza in cui il lettore, se vuole, ti risponde.
+Sei note, un’unica disciplina: aggiungere senza interrompere. La nota che sa dove vivere a seconda dello spazio reale, la voce che si riconosce senza fidarsi del colore, la penna passata al lettore in modo che funzioni anche senza mouse, le due strade — vicino o in fondo — scelte in base al contenuto, l’approfondimento offerto ripiegato a chi lo vuole, e il passo ritrovato, o dichiarato perso, quando il testo cambia. Sotto sta sempre lo stesso rispetto: l’aggiunta è un dono, non un pedaggio. Il margine bianco non è spazio sprecato — è la stanza in cui il lettore, se vuole, ti risponde.
 
 Il prossimo capitolo allarga lo sguardo dalla singola nota all’intera opera. *L’indice del libro* — un sito che parla di sé, come si orienta al suo interno? Come si dà al lettore una mappa che lo aiuti a muoversi senza trasformarsi in un menu che grida.

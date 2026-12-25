@@ -10,7 +10,10 @@
    strade complete.
 
    Puntatore: prendi una card, sorvola una colonna (che si illumina)
-   e rilascia. Tastiera: dai il focus alla card e premi ←/→ per
+   e rilascia; oppure un clic o un tocco, senza trascinare, la passano
+   nell’altra colonna (WCAG 2.5.7). Col dito si trascina solo dalla
+   maniglia: sul resto della card il dito scorre la pagina. Esc o un
+   gesto interrotto dal sistema rimettono la card dov’era. Tastiera: dai il focus alla card e premi ←/→ per
    mandarla nella colonna a sinistra o a destra (Invio o Spazio la
    passano nell’altra colonna); ogni spostamento è
    annunciato via aria-live ("spostata in Fatto"). La colonna non è
@@ -33,7 +36,7 @@ const { locale = 'it' } = Astro.props;
 
 const COPY = {
   it: {
-    hint: 'Trascina una card tra le colonne, oppure dai il focus e usa ←/→.',
+    hint: 'Trascina una card dalla maniglia, toccala per passarla nell’altra colonna, oppure dalle il focus e usa ←/→.',
     cols: [
       { id: 'todo', name: 'Da fare' },
       { id: 'done', name: 'Fatto' },
@@ -51,7 +54,7 @@ const COPY = {
     edge: '{0} è già nella colonna di bordo: non c’è una colonna oltre.',
   },
   en: {
-    hint: 'Drag a card between columns, or focus it and use ←/→.',
+    hint: 'Drag a card by its handle, tap it to send it to the other column, or focus it and use ←/→.',
     cols: [
       { id: 'todo', name: 'To do' },
       { id: 'done', name: 'Done' },
@@ -65,7 +68,7 @@ const COPY = {
       { col: 'done', text: 'Update dependencies' },
     ],
     moved: '{0}, moved to “{1}”.',
-    edge: '{0} is already in the edge column: there’s no column beyond.',
+    edge: '{0} stays put: there’s no column on that side.',
   },
 } as const;
 const c = COPY[locale];
@@ -102,10 +105,12 @@ const countLabel = (n: number) => `${n} ${n === 1 ? c.countOne : c.countMany}`;
             >
               <span class="kan__grip" aria-hidden="true">
                 <svg viewBox="0 0 16 16" fill="none">
-                  <circle cx="6" cy="5" r="1.1" fill="currentColor" />
-                  <circle cx="10" cy="5" r="1.1" fill="currentColor" />
-                  <circle cx="6" cy="11" r="1.1" fill="currentColor" />
-                  <circle cx="10" cy="11" r="1.1" fill="currentColor" />
+                  <circle cx="6" cy="4" r="1.1" fill="currentColor" />
+                  <circle cx="10" cy="4" r="1.1" fill="currentColor" />
+                  <circle cx="6" cy="8" r="1.1" fill="currentColor" />
+                  <circle cx="10" cy="8" r="1.1" fill="currentColor" />
+                  <circle cx="6" cy="12" r="1.1" fill="currentColor" />
+                  <circle cx="10" cy="12" r="1.1" fill="currentColor" />
                 </svg>
               </span>
               <span class="kan__card-text">{card.text}</span>
@@ -127,7 +132,11 @@ const countLabel = (n: number) => `${n} ${n === 1 ? c.countOne : c.countMany}`;
     flex-direction: column;
     gap: var(--space-sm);
   }
-  .kan__hint { font-size: var(--text-xs); color: var(--ink-muted); }
+  .kan__hint {
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+    padding-inline: calc(var(--space-2xs) + 1.5px); /* a filo con le card */
+  }
 
   .kan__board {
     display: grid;
@@ -159,7 +168,7 @@ const countLabel = (n: number) => `${n} ${n === 1 ? c.countOne : c.countMany}`;
     align-items: baseline;
     justify-content: space-between;
     gap: var(--space-2xs);
-    padding: var(--space-2xs) var(--space-2xs) 0;
+    padding: var(--space-2xs) 0 0;
   }
   .kan__col-name {
     font-size: var(--text-xs);
@@ -168,8 +177,12 @@ const countLabel = (n: number) => `${n} ${n === 1 ? c.countOne : c.countMany}`;
     letter-spacing: var(--tracking-wide);
     color: var(--ink-muted);
   }
-  .kan__col-count { font-size: var(--text-2xs); color: var(--ink-subtle); }
+  .kan__col-count {
+    font-size: var(--text-2xs);
+    color: var(--ink-muted);
+  }
 
+  /* Tre card di posto: spostarne una non allunga la pagina. */
   .kan__cards {
     list-style: none;
     margin: 0;
@@ -177,7 +190,7 @@ const countLabel = (n: number) => `${n} ${n === 1 ? c.countOne : c.countMany}`;
     display: flex;
     flex-direction: column;
     gap: var(--space-2xs);
-    min-block-size: 3rem;
+    min-block-size: 8.75rem;
   }
 
   .kan__card {
@@ -186,14 +199,14 @@ const countLabel = (n: number) => `${n} ${n === 1 ? c.countOne : c.countMany}`;
     display: flex;
     align-items: center;
     gap: var(--space-2xs);
-    padding: var(--space-2xs) var(--space-xs);
+    padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-xs);
     border-radius: var(--radius-md);
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
     color: var(--ink);
     font-size: var(--text-sm);
     cursor: grab;
-    touch-action: none;
+    touch-action: manipulation;
     will-change: transform;
     transition: box-shadow var(--dur-fast) var(--ease-out-soft);
   }
@@ -211,8 +224,21 @@ const countLabel = (n: number) => `${n} ${n === 1 ? c.countOne : c.countMany}`;
     transition: none;
   }
 
-  .kan__grip { display: inline-flex; color: var(--ink-subtle); flex-shrink: 0; }
-  .kan__grip svg { inline-size: 0.9rem; block-size: 0.9rem; }
+  /* Solo la maniglia toglie lo scorrimento al dito; il padding la
+     allarga senza spostare il testo. */
+  .kan__grip {
+    display: inline-flex;
+    flex-shrink: 0;
+    padding: var(--space-2xs);
+    margin: calc(var(--space-2xs) * -1);
+    margin-inline-end: 0;
+    color: var(--ink-subtle);
+    touch-action: none;
+  }
+  .kan__grip svg {
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
   .kan__card-text { flex: 1; min-inline-size: 0; }
 
   .kan__live {
@@ -227,6 +253,11 @@ const countLabel = (n: number) => `${n} ${n === 1 ? c.countOne : c.countMany}`;
   /* Le regole di lista del testo del capitolo non valgono per la demo */
   .kan .kan__cards { margin-block-end: 0; padding-inline-start: 0; }
   .kan .kan__cards li { margin-block-end: 0; }
+
+  @media (max-width: 32rem) {
+    .kan__board { align-content: start; min-block-size: 19rem; }
+    .kan__cards { min-block-size: 3rem; }
+  }
 </style>
 
 <script>
@@ -291,15 +322,18 @@ const countLabel = (n: number) => `${n} ${n === 1 ? c.countOne : c.countMany}`;
             el.style.transform = '';
           });
         });
+        void board.offsetHeight; // fissa il punto di partenza di ogni card
       };
 
       const colIndexOf = (card: HTMLElement) =>
         cols.findIndex((col) => col.contains(card));
 
-      const moveToCol = (card: HTMLElement, target: HTMLElement, focus: boolean) => {
-        flip(() => listOf(target).appendChild(card.parentElement!));
+      // `settle` toglie la presa dopo la prima misura: il viaggio parte da
+      // dove il dito ha lasciato la card.
+      const moveToCol = (card: HTMLElement, target: HTMLElement, settle?: () => void) => {
+        flip(() => { settle?.(); listOf(target).appendChild(card.parentElement!); });
         refreshCounts();
-        if (focus) card.focus();
+        card.focus(); // reinserirla nel DOM le ha tolto il focus
         const name = target.getAttribute('aria-label') ?? '';
         announce(fmt(msgMoved, textOf(card), name));
       };
@@ -313,25 +347,30 @@ const countLabel = (n: number) => `${n} ${n === 1 ? c.countOne : c.countMany}`;
         else if (e.key === 'ArrowRight') dir = 1;
         else return;
         e.preventDefault();
+        if (dragging) return; // la card è già in mano al puntatore
         const at = colIndexOf(card);
         const to = at + dir;
         if (to < 0 || to >= cols.length) {
           announce(fmt(msgEdge, textOf(card)));
           return;
         }
-        moveToCol(card, cols[to], true);
+        moveToCol(card, cols[to]);
       });
 
-      // Invio/Spazio: il click «da tastiera» (detail 0) passa la card
-      // nell’altra colonna. Il click del puntatore no: lì si trascina.
+      // Invio, Spazio, un clic o un tocco passano la card nell’altra
+      // colonna. Non il click che segue un trascinamento, né il secondo di
+      // un doppio clic: finirebbe sulla card che ha preso il posto.
       board.addEventListener('click', (e: MouseEvent) => {
         const card = (e.target as HTMLElement)?.closest<HTMLElement>('.kan__card');
-        if (!card || e.detail !== 0) return;
-        moveToCol(card, cols[(colIndexOf(card) + 1) % cols.length], true);
+        if (!card || e.detail > 1) return;
+        if (e.detail !== 0 && dragged) { dragged = false; return; }
+        moveToCol(card, cols[(colIndexOf(card) + 1) % cols.length]);
       });
 
       // ── Puntatore: trascina e rilascia sulla colonna ──
       let dragging: HTMLElement | null = null;
+      let dragged = false; // oltre 4px non è più un tocco
+      let pointerId = -1;
       let startX = 0;
       let startY = 0;
       let overCol: HTMLElement | null = null;
@@ -345,7 +384,8 @@ const countLabel = (n: number) => `${n} ${n === 1 ? c.countOne : c.countMany}`;
       };
 
       const onMove = (e: PointerEvent) => {
-        if (!dragging) return;
+        if (!dragging || e.pointerId !== pointerId) return;
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 4) dragged = true;
         dragging.style.setProperty('--dx', `${e.clientX - startX}px`);
         dragging.style.setProperty('--dy', `${e.clientY - startY}px`);
         const col = colUnder(e.clientX, e.clientY);
@@ -356,43 +396,63 @@ const countLabel = (n: number) => `${n} ${n === 1 ? c.countOne : c.countMany}`;
         }
       };
 
-      const endDrag = (e: PointerEvent) => {
+      const unlisten = () => {
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
+        document.removeEventListener('pointercancel', onCancel);
+        document.removeEventListener('keydown', onEscape, true);
+      };
+
+      const endDrag = (commit: boolean) => {
         if (!dragging) return;
         const card = dragging;
-        document.removeEventListener('pointermove', onMove);
-        document.removeEventListener('pointerup', endDrag);
-        document.removeEventListener('pointercancel', endDrag);
-        try { card.releasePointerCapture(e.pointerId); } catch {}
-        card.style.removeProperty('--dx');
-        card.style.removeProperty('--dy');
-        delete card.dataset.lift;
+        unlisten();
+        try { card.releasePointerCapture(pointerId); } catch {}
+        const settle = () => {
+          card.style.removeProperty('--dx');
+          card.style.removeProperty('--dy');
+          delete card.dataset.lift;
+        };
         const target = overCol;
         if (overCol) { delete overCol.dataset.over; overCol = null; }
         dragging = null;
-        if (target && !target.contains(card)) moveToCol(card, target, false);
+        if (!commit) dragged = true; // il click che può seguire non vale
+        if (commit && dragged && target && !target.contains(card)) moveToCol(card, target, settle);
+        else flip(settle);
+      };
+
+      const onUp = (e: PointerEvent) => { if (e.pointerId === pointerId) endDrag(true); };
+      // Il sistema si è ripreso il gesto: non è un rilascio, non sposta.
+      const onCancel = (e: PointerEvent) => { if (e.pointerId === pointerId) endDrag(false); };
+      const onEscape = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        endDrag(false);
       };
 
       board.addEventListener('pointerdown', (e: PointerEvent) => {
-        if (e.button !== 0) return;
-        const card = (e.target as HTMLElement)?.closest<HTMLElement>('.kan__card');
+        if (e.button !== 0 || !e.isPrimary || dragging) return;
+        dragged = false;
+        const target = e.target as HTMLElement;
+        const card = target.closest<HTMLElement>('.kan__card');
         if (!card) return;
+        if (e.pointerType !== 'mouse' && !target.closest('.kan__grip')) return;
         e.preventDefault();
         dragging = card;
+        pointerId = e.pointerId;
         startX = e.clientX;
         startY = e.clientY;
         card.style.transition = ''; // residuo del FLIP: in volo si segue il dito
         card.dataset.lift = '';
         try { card.setPointerCapture(e.pointerId); } catch {}
         document.addEventListener('pointermove', onMove);
-        document.addEventListener('pointerup', endDrag);
-        document.addEventListener('pointercancel', endDrag);
+        document.addEventListener('pointerup', onUp);
+        document.addEventListener('pointercancel', onCancel);
+        document.addEventListener('keydown', onEscape, true);
       });
 
-      const cleanup: Cleanup = () => {
-        document.removeEventListener('pointermove', onMove);
-        document.removeEventListener('pointerup', endDrag);
-        document.removeEventListener('pointercancel', endDrag);
-      };
+      const cleanup: Cleanup = unlisten;
       document.addEventListener('astro:before-swap', cleanup, { once: true });
     });
   }

@@ -5,13 +5,13 @@
 
    È il rovescio del dropdown: invece di navigare gerarchie, scrivi
    cosa vuoi e l’azione emerge. Risponde alla domanda del capitolo
-   spingendola all’estremo — la scelta non nasconde *nessun*
-   contesto, perché parte dall’intenzione scritta dell’utente.
+   spingendola all’estremo: non chiede di ricordare dove sta un
+   comando. In cambio, finché è aperta, copre tutto.
 
    Il contenitore è un <dialog> nativo, e qui sta il guadagno:
-     • focus trap GRATIS — showModal() intrappola il Tab dentro il
-       dialog, senza un solo addEventListener('keydown') per ciclare
-       i focusable. È l’esempio-manifesto del capitolo «native batte
+     • pagina inerte GRATIS — con showModal() il Tab non torna a ciò
+       che sta sotto, senza un solo addEventListener('keydown') per
+       ciclare i focusable. È l’esempio-manifesto del capitolo «native batte
        le librerie»;
      • Esc chiude di default (evento `cancel`);
      • ::backdrop per l’oscuramento, inerte tutto il resto.
@@ -109,7 +109,7 @@ const optId = (i: number) => `${listId}-opt-${i}`;
             aria-selected="false"
             data-id={cmd.id}
             data-ran={c.ran(cmd.label)}
-            data-search={cmd.label.toLowerCase()}
+            data-search={`${cmd.label} ${cmd.hint}`.toLowerCase().replaceAll('’', "'")}
           >
             <span class="cmdk__opt-label">{cmd.label}</span>
             <span class="cmdk__opt-hint">{cmd.hint}</span>
@@ -134,7 +134,7 @@ const optId = (i: number) => `${listId}-opt-${i}`;
   }
 
   .cmdk__open {
-    align-self: flex-start;
+    align-self: center;
     display: inline-flex;
     align-items: center;
     gap: var(--space-2xs);
@@ -164,7 +164,9 @@ const optId = (i: number) => `${listId}-opt-${i}`;
   }
 
   .cmdk__dialog {
-    margin: auto;
+    /* Ancorata in alto, non centrata: la lista si accorcia mentre scrivi,
+       e il campo non deve scendere. 10rem è metà del pannello pieno. */
+    margin: max(1rem, 50dvh - 10rem) auto auto;
     padding: 0;
     border: 0;
     background: transparent;
@@ -200,13 +202,16 @@ const optId = (i: number) => `${listId}-opt-${i}`;
     display: flex;
     align-items: center;
     gap: var(--space-2xs);
-    padding: var(--space-sm) var(--space-md);
+    padding: 0.65rem var(--space-md);
     border-block-end: 1px solid var(--border);
   }
   .cmdk__search { inline-size: 1rem; block-size: 1rem; color: var(--ink-muted); flex-shrink: 0; }
   .cmdk__input {
     inline-size: 100%;
+    /* aria fra il testo e l’anello di focus, che qui si vede sempre */
+    padding: 0.35rem 0.6rem;
     border: 0;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--ink-strong);
     font-size: var(--text-base);
@@ -243,6 +248,9 @@ const optId = (i: number) => `${listId}-opt-${i}`;
   .cmdk__opt[data-active='true'] {
     background-color: var(--surface-sunken);
     box-shadow: inset 0 0 0 1px var(--border-strong);
+    /* visibile solo in forced colors, dove ombre e sfondi spariscono */
+    outline: 2px solid transparent;
+    outline-offset: -2px;
   }
   .cmdk__opt-hint {
     font-size: var(--text-2xs);
@@ -262,6 +270,7 @@ const optId = (i: number) => `${listId}-opt-${i}`;
 
   .cmdk__live {
     margin: 0;
+    text-align: center;
     min-block-size: 1lh;
     font-size: var(--text-xs);
     color: var(--ink-muted);
@@ -307,7 +316,7 @@ const optId = (i: number) => `${listId}-opt-${i}`;
       };
 
       const filter = () => {
-        const q = input.value.trim().toLowerCase();
+        const q = input.value.trim().toLowerCase().replaceAll('’', "'");
         visible = options.filter((o) => {
           const match = q === '' || (o.dataset.search ?? '').includes(q);
           o.hidden = !match;
@@ -354,6 +363,9 @@ const optId = (i: number) => `${listId}-opt-${i}`;
 
       openBtn.addEventListener('click', open);
 
+      const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+      if (!mac) root.querySelector('.cmdk__kbd')!.textContent = 'Ctrl K';
+
       // ⌘K / Ctrl+K apre la barra (scope: documento, finché la pagina resta).
       const listeners = new AbortController();
       document.addEventListener('astro:before-swap', () => {
@@ -361,7 +373,10 @@ const optId = (i: number) => `${listId}-opt-${i}`;
         clearTimeout(clearTimer);
       }, { once: true });
       document.addEventListener('keydown', (e) => {
-        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        // Solo il modificatore della piattaforma: su Mac Ctrl+K taglia
+        // la riga, altrove Ctrl+Shift+K è già del browser.
+        const mod = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+        if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
           e.preventDefault();
           if (!dialog.open) open();
         }
@@ -370,6 +385,7 @@ const optId = (i: number) => `${listId}-opt-${i}`;
       input.addEventListener('input', filter);
 
       input.addEventListener('keydown', (e) => {
+        if (e.isComposing) return; // Invio qui conferma la parola, non il comando
         if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
         else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
         else if (e.key === 'Home') { e.preventDefault(); setActive(0); }
@@ -379,13 +395,20 @@ const optId = (i: number) => `${listId}-opt-${i}`;
 
       options.forEach((opt) => {
         opt.addEventListener('click', () => run(opt));
+        // La voce sotto il mouse è quella che Invio esegue.
+        opt.addEventListener('pointermove', () => {
+          if (opt !== visible[active]) setActive(visible.indexOf(opt));
+        });
       });
 
       // Esc: il dialog emette `cancel`; lo intercettiamo per animare l’uscita.
       dialog.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
-      // Click sul backdrop chiude.
+      // Click sul backdrop chiude, ma solo se è anche cominciato lì:
+      // chi seleziona il testo e rilascia fuori non voleva uscire.
+      let pressed: EventTarget | null = null;
+      dialog.addEventListener('pointerdown', (e) => { pressed = e.target; });
       dialog.addEventListener('click', (e) => {
-        if (e.target === dialog) close();
+        if (e.target === dialog && pressed === dialog) close();
       });
     });
   }

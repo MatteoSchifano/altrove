@@ -6,7 +6,10 @@
    non *misure derivabili*. Mantenere `readMinutes` a mano è una
    piccola tassa che, weekend dopo weekend, diventa attrito.
 
-   Formula: 200 parole/minuto (media web/prosa tecnica).
+   Formula: 200 parole/minuto. È una scelta prudente, non una media:
+   la meta-analisi di Brysbaert (2019) trova circa 238 parole/minuto
+   per la saggistica letta in inglese. Qui si va più piano, perché in
+   mezzo al testo ci sono le demo.
    Lo schema della collection mantiene `readMinutes` come campo
    opzionale: se l'autore lo specifica, vince — utile quando un
    capitolo è quasi solo demo e il conteggio automatico

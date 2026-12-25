@@ -16,6 +16,14 @@
    combacia con nessun pattern noto, lo diciamo chiaro — niente
    fallback inventato. La fiducia si costruisce ammettendo i limiti.
 
+   E c'è un caso peggiore del non capire: capire una di due cose.
+   Detto di mercoledì, "venerdì prossimo" può essere fra due giorni o
+   nella settimana dopo. Quando le due letture non coincidono si
+   mostrano entrambe, e sceglie chi scrive.
+
+   "Non ho capito" aspetta: a metà parola nessuno ha ancora sbagliato.
+   Arriva con Invio, uscendo dal campo, o dopo un secondo di pausa.
+
    L’eco della data interpretata usa Intl.DateTimeFormat (giorno
    della settimana incluso, perché "ah, è un venerdì" è metà del
    valore). Niente librerie di parsing: una manciata di regole
@@ -35,18 +43,20 @@ const COPY = {
   it: {
     label: 'Quando?',
     placeholder: 'es. domani, venerdì prossimo, +3 giorni',
-    hint: 'Scrivi in parole. Capisco «oggi», «domani», «+N giorni», «fra N settimane», i giorni della settimana.',
+    hint: 'Scrivi in parole. Capisco «oggi», «domani», «+3 giorni», «fra due settimane», i giorni della settimana.',
     understood: 'Ho capito:',
     unknown: 'Non ho capito questa data — prova «domani» o «+3 giorni».',
     empty: 'In attesa…',
+    ask: 'Può voler dire due date. Quale?',
   },
   en: {
     label: 'When?',
     placeholder: 'e.g. tomorrow, next friday, +3 days',
-    hint: 'Type it in words. I understand “today”, “tomorrow”, “+N days”, “in N weeks”, the weekdays.',
+    hint: 'Type it in words. I understand “today”, “tomorrow”, “+3 days”, “in two weeks”, the weekdays.',
     understood: 'Got it:',
     unknown: 'I didn’t understand that date — try “tomorrow” or “+3 days”.',
     empty: 'Waiting…',
+    ask: 'That can mean two dates. Which one?',
   },
 } as const;
 const c = COPY[locale];
@@ -59,6 +69,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
   data-understood={c.understood}
   data-unknown={c.unknown}
   data-empty={c.empty}
+  data-ask={c.ask}
   novalidate
 >
   <label class="sdi__label" for={`sdi-${locale}`}>{c.label}</label>
@@ -80,6 +91,15 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     data-state="empty"
     aria-live="polite"
   >{c.empty}</p>
+  <fieldset class="sdi__choice" data-sdi-choice hidden>
+    <legend class="sr-only">{c.ask}</legend>
+    {[0, 1].map((i) => (
+      <label class="sdi__option">
+        <input type="radio" name={`sdi-choice-${locale}`} value={i} />
+        <span class="tabular" data-sdi-option></span>
+      </label>
+    ))}
+  </fieldset>
 </form>
 
 <style>
@@ -88,6 +108,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
+    min-block-size: 13.5rem; /* il posto delle due letture */
   }
 
   .sdi__label {
@@ -111,8 +132,15 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     transition:
       border-color var(--dur-fast) var(--ease-out-soft),
       box-shadow var(--dur-fast) var(--ease-out-soft);
+    text-overflow: ellipsis;
   }
-  .sdi__input::placeholder { color: var(--ink-subtle); opacity: 1; }
+  /* Il segnaposto ritaglia ciò che esce dalla sua riga: l’imbottitura
+     lascia intere le gambe di g e p. */
+  .sdi__input::placeholder {
+    color: var(--ink-subtle);
+    opacity: 1;
+    padding-block-end: 0.2em;
+  }
   .sdi__input:hover { border-color: var(--border-strong); }
   .sdi__input:focus-visible {
     border-color: var(--accent);
@@ -136,7 +164,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     align-items: center;
     gap: 0.4rem;
   }
-  /* Tre stati, tre canali — testo + segno + colore, mai solo colore. */
+  /* Quattro stati, tre canali — testo + segno + colore, mai solo colore. */
   .sdi__echo::before {
     font-family: var(--font-mono);
     font-weight: var(--weight-bold);
@@ -147,10 +175,47 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
   .sdi__echo[data-state='ok']::before { content: '✓'; color: var(--accent-ink); }
   .sdi__echo[data-state='unknown'] { color: var(--ink-muted); }
   .sdi__echo[data-state='unknown']::before { content: '?'; color: var(--accent-ink); }
+  .sdi__echo[data-state='ask'] { color: var(--ink-strong); }
+  .sdi__echo[data-state='ask']::before { content: '⇄'; color: var(--accent-ink); }
+
+  .sdi__choice {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+    font-size: var(--text-sm);
+    color: var(--ink);
+  }
+  .sdi__option {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    line-height: var(--leading-snug);
+    cursor: pointer;
+    min-block-size: 2.25rem;
+  }
+  .sdi__option input {
+    flex: none;
+    margin: 0;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    accent-color: var(--accent);
+  }
+  .sdi__option input:focus-visible { border-radius: 50%; }
+
+  @media (max-width: 30rem) {
+    .sdi { min-block-size: 14.1rem; }
+  }
 </style>
 
 <script>
-  type Parsed = { date: Date } | null;
+  const IDLE_MS = 1000; // prima di dire "non ho capito"
+
+  // I numeri che si dicono a parole ("fra due settimane"), nelle due lingue.
+  const WORDS: Record<string, number> = {
+    un: 1, uno: 1, una: 1, due: 2, tre: 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, nove: 9, dieci: 10,
+    a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  };
 
   function bind() {
     document.querySelectorAll<HTMLFormElement>('.sdi').forEach((root) => {
@@ -164,6 +229,12 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
       const understood = root.dataset.understood ?? '';
       const unknown = root.dataset.unknown ?? '';
       const empty = root.dataset.empty ?? '';
+      const ask = root.dataset.ask ?? '';
+      const choice = root.querySelector<HTMLFieldSetElement>('[data-sdi-choice]')!;
+      const radios = [...choice.querySelectorAll<HTMLInputElement>('input')];
+      const optionLabels = [...choice.querySelectorAll<HTMLElement>('[data-sdi-option]')];
+      let options: Date[] = [];
+      let idle = 0;
 
       const echoFmt = new Intl.DateTimeFormat(bcp, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -183,71 +254,80 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
         dayNames.push(norm(dnFmt.format(new Date(2026, 2, 1 + i))));
       }
 
-      const parse = (raw: string): Parsed => {
+      // Nessuna data: non capito. Una: capito. Due: la frase ha due letture.
+      const parse = (raw: string): Date[] => {
         const s = norm(raw);
-        if (!s) return null;
         const now = new Date();
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-        // oggi / today
-        if (s === 'oggi' || s === 'today') return { date: today };
-        // domani / tomorrow
-        if (s === 'domani' || s === 'tomorrow') return { date: addDays(today, 1) };
-        // dopodomani / day after tomorrow
-        if (s === 'dopodomani' || s === 'day after tomorrow') return { date: addDays(today, 2) };
-        // ieri / yesterday
-        if (s === 'ieri' || s === 'yesterday') return { date: addDays(today, -1) };
+        if (s === 'oggi' || s === 'today') return [today];
+        if (s === 'domani' || s === 'tomorrow') return [addDays(today, 1)];
+        if (s === 'dopodomani' || s === 'day after tomorrow') return [addDays(today, 2)];
+        if (s === 'ieri' || s === 'yesterday') return [addDays(today, -1)];
 
-        // +N / -N giorni|days
-        let m = s.match(/^([+-]?\d+)\s*(giorni|giorno|days?|d)$/);
-        if (m) return { date: addDays(today, parseInt(m[1], 10)) };
-
-        // fra/in N settimane|weeks
-        m = s.match(/^(?:fra|tra|in)\s+(\d+)\s*(settimane|settimana|weeks?)$/);
-        if (m) return { date: addDays(today, parseInt(m[1], 10) * 7) };
-
-        // fra/in N giorni|days
-        m = s.match(/^(?:fra|tra|in)\s+(\d+)\s*(giorni|giorno|days?)$/);
-        if (m) return { date: addDays(today, parseInt(m[1], 10)) };
-
-        // [prossimo] <giorno> / next <weekday> / <weekday>
-        const cleaned = s
-          .replace(/^(prossimo|prossima)\s+/, '')
-          .replace(/^next\s+/, '')
-          .replace(/\s+(prossimo|prossima)$/, '');
-        const idx = dayNames.indexOf(cleaned);
-        if (idx >= 0) {
-          // il prossimo giorno-della-settimana a partire da domani
-          const cur = today.getDay();
-          let delta = (idx - cur + 7) % 7;
-          if (delta === 0) delta = 7; // "venerdì" quando oggi è venerdì → fra 7
-          return { date: addDays(today, delta) };
+        // "+3 giorni", "-2 weeks", "fra due settimane", "in 10 days"
+        const m =
+          s.match(/^([+-]?\d+)\s*(giorn[oi]|days?|d|settiman[ae]|weeks?)$/) ??
+          s.match(/^(?:fra|tra|in)\s+(\d+|[a-z]+)\s*(giorn[oi]|days?|settiman[ae]|weeks?)$/);
+        if (m) {
+          const n = WORDS[m[1]] ?? Number(m[1]);
+          const date = addDays(today, n * (/^(s|w)/.test(m[2]) ? 7 : 1));
+          // un numero assurdo dà una data non valida: è un "non capito"
+          return Number.isNaN(date.getTime()) ? [] : [date];
         }
 
-        return null; // onestà: non capito ≠ indovinato
+        // <giorno>, questo <giorno>, <giorno> prossimo / this, next <weekday>
+        const bare = s.replace(/^(quest[oa]|this)\s+/, '');
+        const name = bare.replace(/^(prossim[oa]|next)\s+/, '').replace(/\s+prossim[oa]$/, '');
+        const idx = dayNames.indexOf(name);
+        if (idx < 0) return []; // onestà: non capito ≠ indovinato
+
+        // il primo che arriva, da domani in poi
+        const cur = today.getDay();
+        const first = addDays(today, (idx - cur + 7) % 7 || 7);
+        if (name === bare) return [first];
+        // "prossimo": può essere anche quello della settimana che viene. In
+        // inglese la settimana comincia di domenica o di lunedì, secondo chi
+        // parla: vale la lettura più lontana, o "next sunday" sembrerebbe chiaro.
+        const inNextWeek = (weekStart: number) =>
+          7 - ((cur - weekStart + 7) % 7) + ((idx - weekStart + 7) % 7);
+        const second = addDays(today, Math.max(...(isIt ? [1] : [0, 1]).map(inNextWeek)));
+        return first.getTime() === second.getTime() ? [first] : [first, second];
       };
 
-      const reflect = () => {
+      const show = (state: string, text: string) => {
+        echo.dataset.state = state;
+        if (echo.textContent !== text) echo.textContent = text;
+      };
+
+      const reflect = (settled: boolean) => {
+        window.clearTimeout(idle);
         const raw = input.value;
-        if (!raw.trim()) {
-          echo.dataset.state = 'empty';
-          echo.textContent = empty;
-          return;
+        const dates = raw.trim() ? parse(raw) : [];
+        const twice = dates.length === 2;
+        // Rileggere la stessa frase (uscendo dal campo) non cancella la scelta.
+        if (!twice || String(dates) !== String(options)) {
+          radios.forEach((r) => { r.checked = false; });
         }
-        const res = parse(raw);
-        // un numero assurdo dà una data non valida: è un "non capito"
-        if (res && !Number.isNaN(res.date.getTime())) {
-          echo.dataset.state = 'ok';
-          echo.textContent = `${understood} ${echoFmt.format(res.date)}`;
-        } else {
-          echo.dataset.state = 'unknown';
-          echo.textContent = unknown;
+        options = twice ? dates : [];
+        options.forEach((d, i) => { optionLabels[i].textContent = echoFmt.format(d); });
+        choice.hidden = !twice;
+
+        const picked = twice ? options[radios.findIndex((r) => r.checked)] : dates[0];
+        if (picked) show('ok', `${understood} ${echoFmt.format(picked)}`);
+        else if (twice) show('ask', ask);
+        else if (raw.trim() && settled) show('unknown', unknown);
+        else {
+          show('empty', empty);
+          if (raw.trim()) idle = window.setTimeout(() => reflect(true), IDLE_MS);
         }
       };
 
-      input.addEventListener('input', reflect);
+      radios.forEach((radio) => radio.addEventListener('change', () => reflect(true)));
+      input.addEventListener('input', () => reflect(false));
+      input.addEventListener('blur', () => reflect(true));
       // Invio non deve ricaricare la pagina (è dentro un <form>).
-      root.addEventListener('submit', (e) => { e.preventDefault(); reflect(); });
+      root.addEventListener('submit', (e) => { e.preventDefault(); reflect(true); });
     });
   }
 

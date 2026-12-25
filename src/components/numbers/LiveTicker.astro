@@ -17,7 +17,7 @@
    sommergerebbe lo screen reader.
    ───────────────────────────────────────────────────────────── */
 
-interface Metric { key: string; label: string; start: number; range: [number, number]; unit?: string; }
+interface Metric { key: string; label: string; start: number; step: number; unit?: string; }
 
 interface Props {
   locale?: 'it' | 'en';
@@ -27,6 +27,7 @@ const { locale = 'it' } = Astro.props;
 const COPY = {
   it: {
     title: 'live · ultimi 2s',
+    stopped: 'fermo · in pausa',
     pause: 'pausa',
     resume: 'riprendi',
     paused: 'Aggiornamento in pausa',
@@ -35,6 +36,7 @@ const COPY = {
   },
   en: {
     title: 'live · last 2s',
+    stopped: 'still · paused',
     pause: 'pause',
     resume: 'resume',
     paused: 'Updates paused',
@@ -45,25 +47,25 @@ const COPY = {
 const c = COPY[locale];
 
 const metrics: Metric[] = [
-  { key: 'visitors', label: c.labels[0], start: 38,  range: [-3, 4],   unit: '' },
-  { key: 'requests', label: c.labels[1], start: 124, range: [-12, 16], unit: '/s' },
-  { key: 'latency',  label: c.labels[2], start: 87,  range: [-6, 8],   unit: ' ms' },
-  { key: 'queue',    label: c.labels[3], start: 4,   range: [-1, 2],   unit: '' },
+  { key: 'visitors', label: c.labels[0], start: 38,  step: 4,  unit: '' },
+  { key: 'requests', label: c.labels[1], start: 124, step: 14, unit: '/s' },
+  { key: 'latency',  label: c.labels[2], start: 87,  step: 7,  unit: ' ms' },
+  { key: 'queue',    label: c.labels[3], start: 4,   step: 2,  unit: '' },
 ];
 ---
 
-<div class="lt" data-pause={c.pause} data-resume={c.resume} data-paused-msg={c.paused} data-resumed-msg={c.resumed}>
+<div class="lt" data-pause={c.pause} data-resume={c.resume} data-paused-msg={c.paused} data-resumed-msg={c.resumed} data-title={c.title} data-stopped={c.stopped}>
   <div class="lt__head">
     <span class="lt__dot" aria-hidden="true"></span>
     <span class="lt__title">{c.title}</span>
-    <button type="button" class="lt__pause" data-paused="false">{c.pause}</button>
+    <button type="button" class="lt__pause" data-paused="false" data-a={c.pause} data-b={c.resume}>{c.pause}</button>
   </div>
 
   <ul role="list" class="lt__grid">
     {metrics.map((m) => (
       <li class="lt__cell">
         <span class="lt__label">{m.label}</span>
-        <span class="lt__num tabular" data-value={m.start} data-min={m.range[0]} data-max={m.range[1]} data-unit={m.unit ?? ''}>{m.start}{m.unit ?? ''}</span>
+        <span class="lt__num tabular" data-value={m.start} data-start={m.start} data-step={m.step} data-unit={m.unit ?? ''}>{m.start}{m.unit ?? ''}</span>
       </li>
     ))}
   </ul>
@@ -98,6 +100,9 @@ const metrics: Metric[] = [
     animation: lt-pulse 2s ease-in-out infinite;
   }
 
+  /* In pausa il puntino non può dire «sono viva» */
+  .lt[data-still] .lt__dot { animation: none; box-shadow: none; background-color: var(--ink-subtle); }
+
   @keyframes lt-pulse {
     0%, 100% { box-shadow: 0 0 0 4px color-mix(in oklab, oklch(70% 0.18 150) 22%, transparent); }
     50%      { box-shadow: 0 0 0 6px color-mix(in oklab, oklch(70% 0.18 150) 10%, transparent); }
@@ -113,6 +118,8 @@ const metrics: Metric[] = [
 
   .lt__pause {
     margin-inline-start: auto;
+    display: inline-grid;
+    justify-items: center;
     appearance: none;
     border: 1px solid var(--border);
     background-color: var(--surface);
@@ -121,7 +128,8 @@ const metrics: Metric[] = [
     font-size: var(--text-2xs);
     letter-spacing: var(--tracking-wider);
     text-transform: uppercase;
-    padding: 0.25rem 0.6rem;
+    /* il tracking lascia uno spazio dopo l'ultima lettera: lo si pareggia prima della prima */
+    padding: 0.25rem 0.6rem 0.25rem calc(0.6rem + var(--tracking-wider));
     border-radius: var(--radius-pill);
     cursor: pointer;
     transition:
@@ -129,20 +137,31 @@ const metrics: Metric[] = [
       background-color var(--dur-fast) var(--ease-out-soft),
       border-color var(--dur-fast) var(--ease-out-soft);
   }
+  /* Le due parole occupano sempre il posto della più lunga: cambiando, non spostano niente */
+  .lt__pause::before,
+  .lt__pause::after {
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  .lt__pause::before { content: attr(data-a); }
+  .lt__pause::after { content: attr(data-b); }
   .lt__pause:hover { color: var(--ink-strong); border-color: var(--border-strong); }
   .lt__pause[data-paused='true'] { color: var(--accent-ink); border-color: var(--accent); }
 
   .lt__grid {
     display: grid;
     gap: var(--space-md);
-    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* quattro schede: 2×2, nessuna resta sola */
     margin: 0; padding: 0;
   }
 
+  /* Righe comuni: le cifre affiancate stanno sulla stessa linea anche se un'etichetta va a capo */
   .lt__cell {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2xs);
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: var(--space-2xs);
     padding: var(--space-sm);
     border-radius: var(--radius-md);
     background-color: var(--surface);
@@ -167,6 +186,12 @@ const metrics: Metric[] = [
   }
   .lt__num[data-flash='true'] { color: var(--accent); }
 
+  @media (max-width: 30rem) {
+    .lt { padding-inline: var(--space-md); }
+    .lt__head { gap: var(--space-xs); }
+    .lt__grid { grid-template-columns: minmax(0, 1fr); }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .lt__dot { animation: none; }
     .lt__num { transition: none; }
@@ -181,20 +206,30 @@ const metrics: Metric[] = [
       root.dataset.bound = 'true';
 
       const live = root.querySelector<HTMLElement>('.lt__live')!;
+      const title = root.querySelector<HTMLElement>('.lt__title')!;
       const pauseBtn = root.querySelector<HTMLButtonElement>('.lt__pause')!;
       const nums = Array.from(root.querySelectorAll<HTMLElement>('.lt__num'));
 
       let paused = false;
 
       const tick = () => {
-        if (paused) return;
         for (const el of nums) {
-          const lo = Number(el.dataset.min);
-          const hi = Number(el.dataset.max);
-          const delta = lo + Math.random() * (hi - lo);
-          const next = Math.max(0, Math.round(Number(el.dataset.value) + delta));
-          el.dataset.value = String(next);
-          el.textContent = `${next}${el.dataset.unit ?? ''}`;
+          const value = Number(el.dataset.value);
+          const step = Number(el.dataset.step);
+          // Passo casuale, con un richiamo al valore di partenza: senza, la serie va alla deriva
+          const delta = (Number(el.dataset.start) - value) * 0.1 + (Math.random() * 2 - 1) * step;
+          el.dataset.value = String(Math.max(0, Math.round(value + delta)));
+        }
+        if (!paused) show();
+      };
+
+      // In pausa i valori continuano a correre, ma non si mostrano:
+      // alla ripresa si salta a quello di adesso
+      const show = () => {
+        for (const el of nums) {
+          const text = `${el.dataset.value}${el.dataset.unit ?? ''}`;
+          if (el.textContent === text) continue;
+          el.textContent = text;
           el.dataset.flash = 'true';
           setTimeout(() => delete el.dataset.flash, 280);
         }
@@ -205,6 +240,9 @@ const metrics: Metric[] = [
         paused = !paused;
         pauseBtn.dataset.paused = String(paused);
         pauseBtn.textContent = (paused ? root.dataset.resume : root.dataset.pause) ?? '';
+        title.textContent = (paused ? root.dataset.stopped : root.dataset.title) ?? '';
+        root.toggleAttribute('data-still', paused);
+        if (!paused) show();
         // si annuncia solo il cambio di stato, non ogni aggiornamento
         live.textContent = (paused ? root.dataset.pausedMsg : root.dataset.resumedMsg) ?? '';
       });

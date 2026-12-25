@@ -1,4 +1,6 @@
 ---
+import { statFormat } from './statFormat';
+
 /* ─────────────────────────────────────────────────────────────
    StatCard — la card statistica, e l’onestà del numero.
 
@@ -9,8 +11,12 @@
    1. Il conteggio sale UNA volta, quando la card entra nel viewport,
       con easing OUT (~900ms): parte veloce, arriva calmo. Mai in-out,
       che sembra esitante; mai ri-animare se l’utente torna.
-   2. tabular-nums: le cifre non sussultano mentre salgono, perché
-      hanno tutte la stessa larghezza. Una colonna che balla è rumore.
+   2. tabular-nums: a parità di cifre il numero non sussulta mentre
+      sale, perché hanno tutte la stessa larghezza.
+
+   Il valore vero è già nell’HTML, e una copia nascosta lo dice agli
+   screen reader: lo zero esiste solo da quando la card si affaccia
+   nello schermo a quando il conteggio finisce.
 
    E i dati dicono la verità: 84% è 84%, non 99 «per fare scena». Il
    delta sotto può essere negativo — un calo si riferisce, non si
@@ -33,7 +39,7 @@ const COPY = {
     label2: 'Tasso di completamento',
     deltaFlat: '84 su 100 arrivano in fondo',
     label3: 'Recensioni · media',
-    deltaDown: '−0,1 vs trimestre',
+    deltaDown: '−0,1 vs trimestre scorso',
   },
   en: {
     label: 'Sign-ups · 30 days',
@@ -41,16 +47,18 @@ const COPY = {
     label2: 'Completion rate',
     deltaFlat: '84 of 100 reach the end',
     label3: 'Reviews · average',
-    deltaDown: '−0.1 vs quarter',
+    deltaDown: '−0.1 vs last quarter',
   },
 } as const;
 const c = COPY[locale];
+const format = statFormat(locale);
 ---
 
 <div class="stat" data-locale={locale}>
   <article class="stat__card">
     <span class="stat__label">{c.label}</span>
-    <span class="stat__num tabular" data-target="2480" data-format="int">0</span>
+    <span class="stat__num tabular" aria-hidden="true" data-target="2480" data-format="int">{format(2480, 'int')}</span>
+    <span class="sr-only">{format(2480, 'int')}</span>
     <span class="stat__delta stat__delta--up">
       <span class="stat__sign" aria-hidden="true">▲</span>{c.deltaUp}
     </span>
@@ -58,13 +66,15 @@ const c = COPY[locale];
 
   <article class="stat__card">
     <span class="stat__label">{c.label2}</span>
-    <span class="stat__num tabular" data-target="84" data-format="pct">0%</span>
+    <span class="stat__num tabular" aria-hidden="true" data-target="84" data-format="pct">{format(84, 'pct')}</span>
+    <span class="sr-only">{format(84, 'pct')}</span>
     <span class="stat__delta stat__delta--flat">{c.deltaFlat}</span>
   </article>
 
   <article class="stat__card">
     <span class="stat__label">{c.label3}</span>
-    <span class="stat__num tabular" data-target="4.6" data-format="dec">{locale === 'en' ? '0.0' : '0,0'}</span>
+    <span class="stat__num tabular" aria-hidden="true" data-target="4.6" data-format="dec">{format(4.6, 'dec')}</span>
+    <span class="sr-only">{format(4.6, 'dec')}</span>
     <span class="stat__delta stat__delta--down">
       <span class="stat__sign" aria-hidden="true">▼</span>{c.deltaDown}
     </span>
@@ -80,8 +90,11 @@ const c = COPY[locale];
   }
 
   .stat__card {
-    display: flex;
-    flex-direction: column;
+    /* Le tre righe sono condivise fra le card: un’etichetta che va a capo
+       abbassa anche i numeri accanto. */
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
     gap: var(--space-2xs);
     padding: var(--space-md);
     border-radius: var(--radius-lg);
@@ -107,8 +120,8 @@ const c = COPY[locale];
   }
 
   .stat__delta {
-    display: inline-flex;
-    align-items: center;
+    display: flex;
+    align-items: baseline; /* il segno sta sulla prima riga, non a metà */
     gap: var(--space-3xs);
     font-size: var(--text-xs);
     color: var(--ink-muted);
@@ -121,70 +134,59 @@ const c = COPY[locale];
 </style>
 
 <script>
-  type Fmt = 'int' | 'pct' | 'dec';
+  import { statFormat, type Fmt } from './statFormat';
+
+  const easeOutQuart = (t: number) => 1 - Math.pow(1 - t, 4);
 
   function bind() {
     document.querySelectorAll<HTMLElement>('.stat').forEach((root) => {
       if (root.dataset.bound === 'true') return;
       root.dataset.bound = 'true';
 
-      const locale = root.dataset.locale === 'en' ? 'en-US' : 'it-IT';
-      const nfInt = new Intl.NumberFormat(locale);
-      const nfDec = new Intl.NumberFormat(locale, {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1,
-      });
+      // Reduced motion: il valore finale è già scritto, non si tocca
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
-      const format = (v: number, kind: Fmt): string => {
-        if (kind === 'int') return nfInt.format(Math.round(v));
-        if (kind === 'pct') return `${Math.round(v)}%`;
-        return nfDec.format(v); // dec
+      const format = statFormat(root.dataset.locale);
+      const write = (el: HTMLElement, progress: number) => {
+        const target = Number(el.dataset.target ?? 0);
+        el.textContent = format(target * progress, (el.dataset.format ?? 'int') as Fmt);
       };
 
-      const easeOutQuart = (t: number) => 1 - Math.pow(1 - t, 4);
-      const reduce =
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-
-      const nums = root.querySelectorAll<HTMLElement>('.stat__num');
-
-      const settle = (el: HTMLElement) => {
-        const target = Number(el.dataset.target ?? 0);
-        const kind = (el.dataset.format ?? 'int') as Fmt;
-        // Reduced motion: niente conteggio, valore finale subito.
-        if (reduce) {
-          el.textContent = format(target, kind);
-          return;
-        }
+      const animate = (el: HTMLElement) => {
         const dur = 900;
         const start = performance.now();
         const step = (now: number) => {
-          const p = Math.min(1, (now - start) / dur);
-          el.textContent = format(target * easeOutQuart(p), kind);
+          // dopo un cambio pagina il nodo non c’è più: si smette
+          if (!el.isConnected) return;
+          const p = Math.min(1, Math.max(0, (now - start) / dur));
+          write(el, easeOutQuart(p));
           if (p < 1) requestAnimationFrame(step);
-          else el.textContent = format(target, kind);
         };
         requestAnimationFrame(step);
       };
 
+      const cards = [...root.querySelectorAll<HTMLElement>('.stat__card')];
       const timers: number[] = [];
-      const trigger = () => {
-        // piccolo stagger fra le card: 80ms · indice
-        nums.forEach((n, i) => timers.push(window.setTimeout(() => settle(n), i * 80)));
-      };
 
-      // Anima UNA volta sola, all’ingresso nel viewport.
+      // Ogni card conta UNA volta, quando è lei a entrare nel viewport:
+      // su uno schermo stretto stanno in colonna e la terza arriva dopo.
       const io = new IntersectionObserver(
         (entries, obs) => {
           for (const e of entries) {
-            if (e.isIntersecting) {
-              trigger();
+            const num = e.target.querySelector<HTMLElement>('.stat__num')!;
+            // appena si affaccia, zero; se esce prima di partire, di nuovo il vero
+            write(num, e.isIntersecting ? 0 : 1);
+            if (e.intersectionRatio >= 0.35) {
               obs.unobserve(e.target);
+              // piccolo stagger fra le card: 80ms · indice
+              const i = cards.indexOf(e.target as HTMLElement);
+              timers.push(window.setTimeout(() => animate(num), i * 80));
             }
           }
         },
-        { threshold: 0.35 },
+        { threshold: [0, 0.35] },
       );
-      io.observe(root);
+      cards.forEach((card) => io.observe(card));
       document.addEventListener('astro:before-swap', () => {
         io.disconnect();
         timers.forEach((id) => clearTimeout(id));

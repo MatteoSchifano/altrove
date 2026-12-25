@@ -4,23 +4,26 @@
 
    In un feed che si aggiorna (notifiche, attività, una chat) gli
    eventi più recenti non sono solo "in alto": sono *vivi*. Un pulse
-   delicatissimo sul nodo più nuovo è il modo più onesto di dirlo —
+   lento sul nodo più nuovo è il modo più onesto di dirlo —
    non un badge urlante, non un colore acceso, ma un battito lento,
    come qualcosa che è ancora caldo.
 
-   La soglia è tutta nel dosaggio. Il pulse è quasi impercettibile
-   (scala 1 → 1.06, opacità di un alone) e *lento* (≈ 2.4s a ciclo):
-   un respiro, non un lampeggio. Lampeggiare sarebbe rumore; respirare
+   La soglia è tutta nel dosaggio. L’alone cresce (scala 1 → 2.4) e
+   svanisce (opacità 0.45 → 0) *lentamente*, ≈ 2.4s a ciclo: un
+   respiro, non un lampeggio. Due respiri quando la lista entra nello
+   schermo, poi basta: 4.8s, sotto i 5 oltre i quali le WCAG (2.2.2)
+   vogliono un modo per fermarlo. Lampeggiare sarebbe rumore; respirare
    è presenza. E si applica solo ai pochissimi eventi "recenti", mai
    a tutta la lista — un feed che pulsa intero è un feed che grida.
 
    Reduced motion: il battito sparisce *del tutto*. Non rallentato:
    tolto. Al suo posto resta un segno statico e onesto — un puntino
-   "•" e l’etichetta "ora" — così l’informazione "questo è recente"
+   "•" e l’etichetta "recente" — così l’informazione "questo è recente"
    sopravvive senza un singolo frame di movimento.
 
    Niente new Date() nel build: gli eventi marcati "recenti" sono un
-   campione fisso (flag is_recent), non un calcolo sull’orologio.
+   campione fisso (flag recent), non un calcolo sull’orologio. Per
+   questo "2 min fa" porta con sé l’ora a cui era vero (asOf).
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -38,6 +41,7 @@ interface Entry {
 const COPY = {
   it: {
     heading: 'Attività recente',
+    asOf: 'Com’era il 18 settembre 2026, alle 09:01',
     liveLabel: 'recente',
     entries: [
       { iso: '2026-09-18T08:59:00+02:00', label: '2 min fa', text: 'Maya ha lasciato un commento', recent: true },
@@ -49,6 +53,7 @@ const COPY = {
   },
   en: {
     heading: 'Recent activity',
+    asOf: 'As it was on September 18, 2026, at 09:01',
     liveLabel: 'recent',
     entries: [
       { iso: '2026-09-18T08:59:00+02:00', label: '2 min ago', text: 'Maya left a comment', recent: true },
@@ -64,6 +69,7 @@ const c = COPY[locale];
 
 <section class="br" aria-label={c.heading}>
   <h4 class="br__heading">{c.heading}</h4>
+  <p class="br__asof">{c.asOf}</p>
 
   <ol class="br__list" role="list">
     {c.entries.map((e) => (
@@ -93,11 +99,17 @@ const c = COPY[locale];
   }
 
   .br__heading {
-    margin: 0 0 var(--space-md);
+    margin: 0;
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
     color: var(--ink-strong);
     letter-spacing: var(--tracking-snug);
+  }
+
+  .br__asof {
+    margin: 0.15rem 0 var(--space-md);
+    font-size: var(--text-2xs);
+    color: var(--ink-subtle);
   }
 
   .br__list {
@@ -120,9 +132,9 @@ const c = COPY[locale];
     content: '';
     position: absolute;
     inset-block-start: 0.85rem;
-    inset-inline-start: 0.34rem;
+    inset-inline-start: calc(0.375rem - 1px);
     inline-size: 2px;
-    block-size: calc(100% - 0.5rem);
+    block-size: 100%;
     background-color: var(--border);
   }
   .br__item:last-child::before { display: none; }
@@ -149,8 +161,8 @@ const c = COPY[locale];
     background-color: var(--accent);
     opacity: 0;
   }
-  .br__item[data-recent] .br__pulse {
-    animation: br-breathe 2400ms var(--ease-in-out) infinite;
+  .br[data-seen] .br__item[data-recent] .br__pulse {
+    animation: br-breathe 2400ms var(--ease-in-out) 2;
   }
 
   @keyframes br-breathe {
@@ -194,9 +206,29 @@ const c = COPY[locale];
   /* Reduced motion: il respiro sparisce del tutto. Lo stato "recente"
      sopravvive nel solo segno statico (.br__tag), mai nel movimento. */
   @media (prefers-reduced-motion: reduce) {
-    .br__item[data-recent] .br__pulse {
+    .br[data-seen] .br__item[data-recent] .br__pulse {
       animation: none;
       opacity: 0;
     }
   }
 </style>
+
+<script>
+  /* I respiri sono contati: partono quando la lista si vede, non al
+     caricamento, quando nessuno la sta guardando. */
+  function bind() {
+    document.querySelectorAll<HTMLElement>('.br').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const io = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        root.dataset.seen = 'true';
+        io.disconnect();
+      }, { threshold: 0.4 });
+      io.observe(root);
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

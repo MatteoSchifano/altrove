@@ -38,12 +38,12 @@ const COPY = {
   it: {
     p1: 'Il testo scorre nella sua colonna di lettura, stretta abbastanza perché l’occhio non si perda alla fine di ogni riga. Poi arriva una figura.',
     caption: 'Fig. 1 — Un placeholder a gradiente: nessun file, ma già una forma e un’aspect-ratio fissa.',
-    p2: 'E il testo rientra. La figura ha respirato a tutta pagina, la prosa è tornata alla sua misura: il ritmo «fuori e dentro» è ciò che fa sembrare composta una pagina, prima ancora che bella.',
+    p2: 'E il testo rientra. La figura ha respirato da bordo a bordo, la prosa è tornata alla sua misura: il ritmo «fuori e dentro» è ciò che fa sembrare composta una pagina, prima ancora che bella.',
   },
   en: {
     p1: 'The text flows in its reading column, narrow enough that the eye doesn’t get lost at the end of each line. Then a figure arrives.',
     caption: 'Fig. 1 — A gradient placeholder: no file, but already a shape and a fixed aspect ratio.',
-    p2: 'And the text returns. The figure breathed at full width, the prose came back to its measure: the “out and in” rhythm is what makes a page feel composed, before it’s even beautiful.',
+    p2: 'And the text returns. The figure breathed from edge to edge, the prose came back to its measure: the “out and in” rhythm is what makes a page feel composed, before it’s even beautiful.',
   },
 } as const;
 const c = COPY[locale];
@@ -88,14 +88,18 @@ const c = COPY[locale];
   .bleed__figure {
     grid-column: full;
     margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2xs);
+    /* La figura eredita le tracce e i nomi del genitore: il media va in
+       [full], la didascalia in [content]. Solo row-gap: un column-gap
+       diverso da quello del genitore sposterebbe i bordi. */
+    display: grid;
+    grid-template-columns: subgrid;
+    row-gap: var(--space-2xs);
   }
 
   /* Placeholder onesto: gradiente CSS con aspect-ratio fissa — niente
      file, nessun reflow. La forma c’è già. */
   .bleed__media {
+    grid-column: full;
     aspect-ratio: 16 / 7;
     inline-size: 100%;
     border-block: 1px solid var(--border);
@@ -112,10 +116,11 @@ const c = COPY[locale];
       );
   }
 
-  /* La didascalia rientra alla larghezza di lettura, allineata al testo */
+  /* La didascalia sta sulle stesse linee del testo. Misurarla in ch non
+     basterebbe: 62ch nel suo corpo piccolo sono più stretti dei 62ch
+     del paragrafo. */
   .bleed__caption {
-    align-self: center;
-    inline-size: min(var(--measure), 100% - var(--space-lg));
+    grid-column: content;
     font-size: var(--text-xs);
     line-height: var(--leading-normal);
     color: var(--ink-muted);

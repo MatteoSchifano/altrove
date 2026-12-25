@@ -3,12 +3,12 @@
    KeyboardOverlay — l'overlay che spiega il proprio linguaggio.
 
    Pattern: `<dialog>.showModal()` HTML nativo. Ottieni in regalo:
-   focus trap, Escape close, top-layer rendering, ::backdrop,
+   pagina inerte, Escape close, top-layer rendering, ::backdrop,
    focus restoration. Niente librerie, niente focus-trap manuale.
 
-   Trigger globale su `?` — solo se il focus NON è in un input,
-   perché chi sta scrivendo "perché" non vuole vedere le
-   scorciatoie.
+   `?` si ascolta solo con il focus qui dentro, e mai in un campo di
+   testo: una scorciatoia di un solo carattere valida ovunque può
+   partire per sbaglio, e scavalcare un altro dialog aperto.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -19,7 +19,7 @@ const { locale = 'it' } = Astro.props;
 const COPY = {
   it: {
     pressBefore: 'Premi',
-    pressAfter: 'ovunque (fuori dai campi di testo) per aprire la legenda delle scorciatoie.',
+    pressAfter: 'dopo aver cliccato qui, o con il focus sul bottone, per aprire la legenda delle scorciatoie.',
     open: 'Apri la legenda',
     tryPlaceholder: 'Scrivi ? qui: non apre nulla',
     tryLabel: 'Campo di prova',
@@ -37,7 +37,7 @@ const COPY = {
   },
   en: {
     pressBefore: 'Press',
-    pressAfter: 'anywhere (outside text fields) to open the shortcut legend.',
+    pressAfter: 'after clicking here, or with focus on the button, to open the shortcut legend.',
     open: 'Open the legend',
     tryPlaceholder: 'Type ? here: nothing opens',
     tryLabel: 'Test field',
@@ -57,7 +57,7 @@ const COPY = {
 const c = COPY[locale];
 ---
 
-<div class="kbo">
+<div class="kbo" tabindex="-1">
   <div class="kbo__hint">
     <p>
       {c.pressBefore} <kbd class="kbo__kbd">?</kbd> {c.pressAfter}
@@ -66,7 +66,7 @@ const c = COPY[locale];
     <input class="kbo__try" type="text" placeholder={c.tryPlaceholder} aria-label={c.tryLabel} />
   </div>
 
-  <dialog class="kbo__dialog" aria-labelledby="kbo-title">
+  <dialog class="kbo__dialog" closedby="any" aria-labelledby="kbo-title">
     <div class="kbo__panel">
       <header class="kbo__head">
         <h2 id="kbo-title" class="kbo__title">{c.title}</h2>
@@ -94,11 +94,13 @@ const c = COPY[locale];
     align-items: stretch;
     gap: var(--space-sm);
   }
+  /* Riceve il focus solo da un clic: serve a far arrivare qui il `?` */
+  .kbo:focus { outline: none; }
 
   .kbo__hint {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2xs);
+    gap: var(--space-sm);
     color: var(--ink-muted);
     font-size: var(--text-sm);
     line-height: var(--leading-relaxed);
@@ -235,6 +237,8 @@ const c = COPY[locale];
     display: inline-flex;
     gap: 0.15rem;
     flex: 0 0 auto;
+    /* Due tasti: le spiegazioni partono tutte dalla stessa verticale */
+    min-inline-size: 3rem;
   }
   .kbo__row dd {
     margin: 0;
@@ -301,24 +305,21 @@ const c = COPY[locale];
         close();
       });
 
-      // Light dismiss su click backdrop
-      dialog.addEventListener('click', (e) => {
-        if (e.target === dialog) close();
-      });
+      // Clic fuori: ci pensa closedby="any". Dove non c'è, vale solo se
+      // anche la pressione è cominciata fuori: selezionare testo non chiude.
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        let downOutside = false;
+        dialog.addEventListener('pointerdown', (e) => { downOutside = e.target === dialog; });
+        dialog.addEventListener('click', (e) => { if (downOutside && e.target === dialog) close(); });
+      }
 
-      // `?` globale (solo se non sto scrivendo). composedPath vede anche
-      // i campi dentro uno shadow DOM.
-      const onKey = (e: KeyboardEvent) => {
-        if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey) return;
-        if (isEditable(e.composedPath()[0])) return;
+      // `?` solo da qui dentro, e solo se non sto scrivendo
+      el.addEventListener('keydown', (e) => {
+        if (e.key !== '?' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (isEditable(e.target)) return;
         e.preventDefault();
         if (dialog.open) close(); else open();
-      };
-
-      // Il listener sul document vive quanto la pagina
-      const ac = new AbortController();
-      document.addEventListener('keydown', onKey, { signal: ac.signal });
-      document.addEventListener('astro:before-swap', () => ac.abort(), { once: true });
+      });
     });
   }
 

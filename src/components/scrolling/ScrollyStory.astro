@@ -23,7 +23,6 @@ const COPY = {
     scroller: 'Storia scorrevole a due colonne',
     title: 'Un seme, un albero, un bosco',
     intro: 'Tre passi, tre stati. Scorri per cambiarli.',
-    art: 'Illustrazione che cambia con lo scorrimento',
     outro: '(Fine. Torna su per ricominciare.)',
     chips: ['il seme', 'l’albero', 'il bosco'],
     steps: [
@@ -42,7 +41,6 @@ const COPY = {
     scroller: 'Two-column scrollable story',
     title: 'A seed, a tree, a forest',
     intro: 'Three steps, three states. Scroll to change them.',
-    art: 'Illustration that changes as you scroll',
     outro: '(The end. Scroll back up to start again.)',
     chips: ['the seed', 'the tree', 'the forest'],
     steps: [
@@ -86,12 +84,12 @@ const c = COPY[locale];
 
       <aside class="ss__panel" aria-hidden="true">
         <div class="ss__art">
-          <svg class="ss__stage-art" viewBox="0 0 120 120" role="img" aria-label={c.art}>
+          <svg class="ss__stage-art" viewBox="0 0 120 120">
             <!-- terreno comune -->
             <line class="ss__ground" x1="10" y1="100" x2="110" y2="100" stroke="currentColor" stroke-width="0.7" />
 
             <!-- stage 0: seme -->
-            <g class="ss__seed" data-art="0">
+            <g class="ss__seed" data-art="0" data-art-active="true">
               <ellipse cx="60" cy="98" rx="3.5" ry="2" fill="currentColor" opacity="0.6" />
               <path d="M60 96 q1 -3 0 -6" stroke="currentColor" stroke-width="0.7" fill="none" stroke-linecap="round" />
             </g>
@@ -121,7 +119,7 @@ const c = COPY[locale];
             </g>
           </svg>
         </div>
-        <div class="ss__chip tabular" data-chip data-labels={c.chips.join('|')}>01 / 03 · {c.chips[0]}</div>
+        <div class="ss__chip tabular" data-chip data-labels={c.chips.join('|')} style={`--chip-ch: ${10 + Math.max(...c.chips.map((l) => l.length))}`}>01 / 03 · {c.chips[0]}</div>
       </aside>
     </div>
   </div>
@@ -243,11 +241,12 @@ const c = COPY[locale];
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: var(--space-xs) var(--space-md);
+      padding: var(--space-xs) var(--space-sm);
+      gap: var(--space-xs);
       border-block-end: 1px solid var(--border);
       background-color: var(--surface);
     }
-    .ss__panel .ss__art { inline-size: 7rem; flex-shrink: 0; padding: var(--space-2xs); }
+    .ss__panel .ss__art { inline-size: 5rem; flex-shrink: 0; padding: var(--space-2xs); }
   }
 
   .ss__art {
@@ -286,6 +285,10 @@ const c = COPY[locale];
   /* I gruppi vivono nello stesso SVG, sovrapposti — non serve position */
 
   .ss__chip {
+    white-space: nowrap;
+    /* La voce più lunga: cambiando passo il disegno accanto non si muove */
+    min-inline-size: calc(var(--chip-ch) * 1ch + 1.3rem + 2px);
+    text-align: center;
     padding: 0.2rem 0.65rem;
     border-radius: var(--radius-pill);
     background-color: var(--surface);

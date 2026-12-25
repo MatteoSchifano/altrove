@@ -9,10 +9,11 @@
    addolcisce la pausa: dice "qui si tira il fiato" invece di "qui
    finisce". È la differenza fra un muro e una soglia.
 
-   Onestà: è un separatore vero (role="separator") per chi naviga di
-   struttura, ma l’icona è puro ornamento — un glifo decorativo che
-   non aggiunge significato — quindi aria-hidden. Lo screen reader
-   sente la pausa, non il fronzolo.
+   Onestà: è un <div>, perché un <hr> non può contenere niente, ma è
+   un separatore vero (role="separator") per chi naviga di struttura;
+   l’icona è puro ornamento — un glifo decorativo che non aggiunge
+   significato — quindi aria-hidden. Lo screen reader sente la pausa,
+   non il fronzolo.
 
    Niente motion: il respiro è nello spazio attorno, non in un
    movimento. Lo spazio generoso sopra e sotto è metà del lavoro.
@@ -39,7 +40,7 @@ const c = COPY[locale];
 <div class="breath">
   <p class="breath__text">{c.before}</p>
 
-  <div class="breath__rule" role="separator" aria-orientation="horizontal">
+  <div class="breath__rule" role="separator">
     <span class="breath__line" aria-hidden="true"></span>
     <span class="breath__mark" aria-hidden="true">
       <svg viewBox="0 0 24 8" width="24" height="8" focusable="false" aria-hidden="true">
@@ -76,8 +77,8 @@ const c = COPY[locale];
   }
   .breath__line {
     flex: 1 1 0;
-    block-size: 1px;
-    background-color: var(--border);
+    /* Bordo, non sfondo: con i colori forzati gli sfondi spariscono. */
+    border-block-start: 1px solid var(--border);
   }
   .breath__mark {
     flex-shrink: 0;

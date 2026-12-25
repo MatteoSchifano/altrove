@@ -4,13 +4,17 @@
 
    In una pagina lunga il lettore perde il filo di dove si trova.
    Un indice sticky non è decorazione: è una mappa che si aggiorna
-   da sola. La voce attiva non è "quella in alto", è quella che il
-   lettore sta davvero leggendo — la sezione che occupa la riga di
-   lettura, individuata con un IntersectionObserver e un rootMargin
-   che alza quella riga al 35% dal bordo superiore.
+   da sola. La voce attiva è l’ultima sezione il cui inizio ha
+   passato la riga di lettura, al 35% dal bordo superiore. Un
+   IntersectionObserver guarda solo la fascia sopra quella riga:
+   conta chi è entrato, non quanto se ne vede, così una sezione
+   più alta della finestra non resta senza segno.
 
-   Il click su una voce porta alla sezione con scroll fluido; sotto
-   prefers-reduced-motion diventa un salto netto. La nav è una vera
+   Il click su una voce porta alla sezione con scroll fluido (salto
+   netto sotto prefers-reduced-motion) e ci porta anche il focus:
+   il Tab dopo riparte da lì. L’indirizzo non cambia, perché il
+   salto nativo muoverebbe anche la pagina del capitolo; fuori da
+   una demo il link va lasciato al browser. La nav è una vera
    lista di link in-page con aria-current sulla voce attiva: chi usa
    la tastiera o uno screen reader naviga come su un sommario di carta.
    ───────────────────────────────────────────────────────────── */
@@ -26,11 +30,11 @@ const COPY = {
     tocLabel: 'Indice della pagina',
     sections: [
       { id: 'apertura',  label: 'L’apertura',     title: 'L’apertura', paras: [
-        'Una pagina lunga comincia con una promessa: vale la pena restare. L’indice qui di fianco non serve a impressionare, serve a rassicurare — dice quante tappe ci sono e quale stai percorrendo adesso.',
-        'La voce evidenziata non è «quella più in alto sullo schermo». È quella che stai davvero leggendo: la sezione che occupa la riga di lettura, un terzo sotto il bordo.',
+        'Una pagina lunga comincia con una promessa: vale la pena restare. Un indice di fianco non serve a impressionare, serve a rassicurare — dice quante tappe ci sono e quale stai percorrendo adesso.',
+        'La voce evidenziata non è «quella più in alto sullo schermo». È l’ultima il cui inizio ha passato la riga di lettura, circa un terzo sotto il bordo: quella che con ogni probabilità stai leggendo.',
       ] },
       { id: 'ritmo',     label: 'Il ritmo',       title: 'Il ritmo', paras: [
-        'Scorri piano e l’indice ti segue piano. Non anticipa, non si agita: l’evidenziazione si sposta quando l’occhio è davvero sulla sezione nuova, non un attimo prima.',
+        'Scorri piano e l’indice ti segue piano. Non anticipa, non si agita: l’evidenziazione si sposta quando la sezione nuova arriva alla riga, non un attimo prima.',
         'È un IntersectionObserver a fare il lavoro, non un listener di scroll che misura tutto a ogni frame. Il browser calcola le intersezioni e avvisa solo quando cambiano; il main thread resta libero per la lettura.',
       ] },
       { id: 'misura',    label: 'La misura',      title: 'La misura', paras: [
@@ -39,7 +43,7 @@ const COPY = {
       ] },
       { id: 'tastiera',  label: 'La tastiera',    title: 'La tastiera', paras: [
         'Ogni voce è un link vero, con focus visibile. Con Tab li percorri in ordine; con Invio salti alla sezione. L’indice si lascia usare con il mouse e con la tastiera senza che nessuno dei due modi sembri un ripensamento.',
-        'La voce attiva porta aria-current="location": lo screen reader annuncia «posizione corrente» mentre scorri. Il colore è il secondo segnale, non il primo.',
+        'La voce attiva porta aria-current="location": lo screen reader dice «posizione corrente» quando arrivi su quella voce, non mentre scorri. Il colore è il secondo segnale, non il primo.',
       ] },
       { id: 'congedo',   label: 'Il congedo',     title: 'Il congedo', paras: [
         'Arrivati in fondo, l’indice ha esaurito il suo compito. Ti ha tenuto compagnia senza mai mettersi davanti al testo. Questo è il modo migliore per misurare se un componente è onesto: ci pensi solo quando lo cerchi.',
@@ -52,11 +56,11 @@ const COPY = {
     tocLabel: 'Page contents',
     sections: [
       { id: 'apertura',  label: 'The opening',    title: 'The opening', paras: [
-        'A long page begins with a promise: it’s worth staying. The index alongside isn’t there to impress, it’s there to reassure — it tells you how many stops there are and which one you’re on right now.',
-        'The highlighted entry isn’t “the one at the top of the screen”. It’s the one you’re actually reading: the section sitting on the reading line, a third below the edge.',
+        'A long page begins with a promise: it’s worth staying. An index alongside isn’t there to impress, it’s there to reassure — it tells you how many stops there are and which one you’re on right now.',
+        'The highlighted entry isn’t “the one at the top of the screen”. It’s the last one whose beginning has passed the reading line, about a third below the edge: most likely the one you’re reading.',
       ] },
       { id: 'ritmo',     label: 'The rhythm',     title: 'The rhythm', paras: [
-        'Scroll slowly and the index follows slowly. It doesn’t anticipate, it doesn’t fidget: the highlight moves when your eye is genuinely on the new section, not a moment before.',
+        'Scroll slowly and the index follows slowly. It doesn’t anticipate, it doesn’t fidget: the highlight moves when the new section reaches the line, not a moment before.',
         'An IntersectionObserver does the work, not a scroll listener measuring everything every frame. The browser computes the intersections and only calls back when they change; the main thread stays free for reading.',
       ] },
       { id: 'misura',    label: 'The measure',    title: 'The measure', paras: [
@@ -64,8 +68,8 @@ const COPY = {
         'Here the sections are five, and five is already a good number for a ten-minute read: enough stops to find your way, not so many they become noise.',
       ] },
       { id: 'tastiera',  label: 'The keyboard',   title: 'The keyboard', paras: [
-        'Each entry is a real link, with visible focus. With Tab you move through them in order; with Enter you jump to the section. The index lets itself be used by mouse and keyboard without either feeling like an afterthought.',
-        'The active entry carries aria-current="location": a screen reader announces “current location” as you scroll. Colour is the second signal, not the first.',
+        'Each entry is a real link, with visible focus. With Tab you move through them in order; with Enter you jump to the section. The index works with mouse and keyboard, and neither feels like an afterthought.',
+        'The active entry carries aria-current="location": a screen reader says “current location” when you reach that entry, not as you scroll. Colour is the second signal, not the first.',
       ] },
       { id: 'congedo',   label: 'The farewell',   title: 'The farewell', paras: [
         'Once you reach the end, the index has done its job. It kept you company without ever getting in front of the text. That’s the best way to measure whether a component is honest: you only think of it when you look for it.',
@@ -101,7 +105,7 @@ const c = COPY[locale];
 
       <article class="stoc__article">
         {c.sections.map((s) => (
-          <section id={s.id} class="stoc__section" data-section={s.id}>
+          <section id={s.id} class="stoc__section" data-section={s.id} tabindex="-1">
             <h4>{s.title}</h4>
             {s.paras.map((p) => <p>{p}</p>)}
           </section>
@@ -113,7 +117,7 @@ const c = COPY[locale];
 
 <style>
   .sticky-toc {
-    inline-size: min(40rem, 100%);
+    inline-size: min(38rem, 100%);
     border-radius: var(--radius-lg);
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
@@ -129,9 +133,11 @@ const c = COPY[locale];
     scroll-behavior: smooth;
   }
   .stoc__scroller:focus-visible {
-    outline-offset: -2px;
-    box-shadow: var(--halo-focus);
+    outline-color: transparent;
+    box-shadow: none;
   }
+  /* L’anello sta sul riquadro: dentro, i bordi lo taglierebbero. */
+  .sticky-toc:has(.stoc__scroller:focus-visible) { box-shadow: var(--halo-focus); }
 
   .stoc__grid {
     display: grid;
@@ -146,10 +152,10 @@ const c = COPY[locale];
 
   .stoc__toc {
     position: sticky;
-    inset-block-start: 0;
+    /* il padding della griglia: da fermo o scorrendo, sta nello stesso punto */
+    inset-block-start: var(--space-md);
     align-self: start;
     padding-block-start: var(--space-2xs);
-    background-color: var(--surface-raised);
   }
 
   /* Tre classi: vince sul padding degli <ol> del capitolo. */
@@ -214,6 +220,10 @@ const c = COPY[locale];
     margin-block-end: var(--space-xl);
     scroll-margin-block-start: var(--space-sm);
   }
+  .stoc__section:focus-visible {
+    box-shadow: var(--halo-focus);
+    border-radius: var(--radius-xs);
+  }
   .stoc__section h4 {
     margin: 0 0 var(--space-2xs);
     color: var(--ink-strong);
@@ -251,26 +261,24 @@ const c = COPY[locale];
         });
       };
 
-      // Scroll-spy: la voce attiva è la sezione con la maggior parte di sé
+      // Scroll-spy: la voce attiva è l’ultima sezione entrata nella fascia
       // sopra la riga di lettura (35% dal bordo superiore dello scroller).
-      const ratios = new Map<string, number>();
+      const inside = new Set<string>();
       const observer = new IntersectionObserver(
         (entries) => {
           entries.forEach((e) => {
             const id = (e.target as HTMLElement).dataset.section;
-            if (id) ratios.set(id, e.isIntersecting ? e.intersectionRatio : 0);
+            if (!id) return;
+            if (e.isIntersecting) inside.add(id);
+            else inside.delete(id);
           });
-          let bestId: string | null = null;
-          let bestRatio = 0;
-          ratios.forEach((r, id) => {
-            if (r > bestRatio) { bestRatio = r; bestId = id; }
-          });
-          if (bestId) setActive(bestId);
+          const current = sections.filter((s) => inside.has(s.dataset.section ?? '')).at(-1);
+          if (current?.dataset.section) setActive(current.dataset.section);
         },
         {
           root: scroller,
-          threshold: [0.05, 0.25, 0.5, 0.75],
-          rootMargin: '-35% 0px -50% 0px',
+          threshold: 0,
+          rootMargin: '0px 0px -65% 0px',
         }
       );
       sections.forEach((s) => observer.observe(s));
@@ -286,6 +294,7 @@ const c = COPY[locale];
           const top = target.offsetTop - 8;
           scroller.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
           setActive(id);
+          target.focus({ preventScroll: true });
         });
       });
 

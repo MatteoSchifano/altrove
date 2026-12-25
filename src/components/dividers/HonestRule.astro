@@ -3,15 +3,18 @@
    HonestRule — la regola orizzontale, curata ma onesta.
 
    L'<hr> è l’unico separatore che il browser conosce di nascita:
-   è semantica vera, non decorazione. Lo screen reader lo annuncia
-   come "separatore", la tastiera lo salta, l’outline del documento
-   lo capisce. Il problema è solo estetico: il default è una linea
-   incassata, grigia, con margini casuali — un residuo degli anni '90.
+   è semantica vera, non decorazione. Lo screen reader lo riconosce
+   come separatore, ognuno con parole sue. Il problema è solo
+   estetico: il default è una linea incassata, con colore e margini
+   casuali — un residuo degli anni '90.
 
    La tesi: non si butta via l'<hr> per un <div> "più bello". Si
-   *veste* l'<hr> — border azzerato, un solo bordo sottile da token,
-   spazio attorno deciso — tenendo intatta la semantica. Il confronto
-   col default brutto del browser è tutta la lezione.
+   *veste* l'<hr> — un solo bordo sottile da token, spazio attorno
+   deciso — tenendo intatta la semantica. Il confronto col default
+   brutto del browser è tutta la lezione.
+
+   Il filo è un bordo, non uno sfondo alto un pixel: con i colori
+   forzati gli sfondi spariscono, i bordi restano.
 
    Niente motion: una regola non si muove, sta. Niente colore come
    unico canale: la separazione è data dalla linea e dallo spazio,
@@ -107,22 +110,17 @@ const c = COPY[locale];
   }
 
   /* ── Il default brutto: lasciato esattamente com’è ──
-     nessuna regola di reset lo tocca, così si vede il residuo.
-     Il layout del capitolo stila tutti gli <hr>: `all: revert` (con
-     un selettore più specifico) restituisce quello del browser. */
+     `all: revert` annulla anche il reset del sito e restituisce
+     quello del browser, margini compresi. */
   .rule__case .rule__raw {
     all: revert;
-    /* L’unica concessione è un margine simmetrico per non falsare
-       il confronto col verticale. */
-    margin-block: var(--space-sm);
   }
 
   /* ── La versione curata ──
-     border azzerato, un solo filo sottile da token, spazio deciso. */
+     un solo filo sottile da token, spazio deciso. */
   .rule__case .rule__tuned {
     border: 0;
-    block-size: 1px;
+    border-block-start: 1px solid var(--border);
     margin-block: var(--space-md);
-    background-color: var(--border);
   }
 </style>

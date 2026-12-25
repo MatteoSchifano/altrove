@@ -11,9 +11,9 @@
    Costruita su due API native: Popover API (popovertarget +
    popover="auto") per l’apertura/chiusura "light dismiss" e la
    gestione del top layer, e CSS Anchor Positioning per ancorare
-   il popover al numero del richiamo. Esc chiude (gratis con
-   popover=auto), e al click di chiusura il focus torna al
-   richiamo che l’aveva aperta. Il numero del richiamo resta un
+   il popover al numero del richiamo; dove l’ancora manca, la nota
+   si apre al centro della finestra. Con Esc e con la X il focus
+   torna al richiamo; un clic fuori lo lascia dove hai cliccato. Il numero del richiamo resta un
    vero <sup> con <button>: tastiera e screen reader inclusi.
    ───────────────────────────────────────────────────────────── */
 
@@ -79,8 +79,9 @@ const anchors = ['--fnp-anchor-1', '--fnp-anchor-2'];
     </p>
 
     <p>
-      {c.body[1].pre}
-      <sup class="fnp__ref">
+      {/* l’ultima parola e il segno vanno a capo insieme */}
+      {c.body[1].pre.slice(0, c.body[1].pre.lastIndexOf(' '))}
+      <span class="fnp__keep">{c.body[1].pre.slice(c.body[1].pre.lastIndexOf(' ') + 1)}<sup class="fnp__ref">
         <button
           type="button"
           class="fnp__call"
@@ -88,7 +89,7 @@ const anchors = ['--fnp-anchor-1', '--fnp-anchor-2'];
           aria-label={c.label2}
           style={`anchor-name: ${anchors[1]};`}
         >2</button>
-      </sup>
+      </sup></span>
       {c.body[1].post}
     </p>
   </article>
@@ -144,6 +145,11 @@ const anchors = ['--fnp-anchor-1', '--fnp-anchor-2'];
   }
 
   .fnp__ref {
+    /* Alzato con top, che non partecipa all’altezza della riga: con
+       vertical-align l’interlinea si allargava. */
+    position: relative;
+    inset-block-start: -0.45em;
+    vertical-align: baseline;
     line-height: 0;
   }
   .fnp__call {
@@ -157,9 +163,18 @@ const anchors = ['--fnp-anchor-1', '--fnp-anchor-2'];
     padding: 0.05em 0.35em;
     margin-inline: 0.1em;
     cursor: pointer;
-    vertical-align: super;
+    position: relative;
+    vertical-align: baseline;
     line-height: 1;
     transition: background-color var(--dur-fast) var(--ease-out-soft);
+  }
+  .fnp__keep { white-space: nowrap; }
+
+  /* Il segno resta piccolo, il bersaglio no: almeno 24 px per lato */
+  .fnp__call::after {
+    content: '';
+    position: absolute;
+    inset: -0.4rem;
   }
   .fnp__call:hover {
     background-color: color-mix(in oklab, var(--accent-soft), var(--accent) 25%);
@@ -168,9 +183,10 @@ const anchors = ['--fnp-anchor-1', '--fnp-anchor-2'];
     box-shadow: var(--halo-focus);
   }
 
-  /* Popover ancorato al richiamo che l’ha aperto. */
+  /* Popover ancorato al richiamo che l’ha aperto. Senza ancora resta il
+     centro della finestra: con margin 0 finirebbe nell’angolo in alto. */
   .fnp__pop {
-    margin: 0;
+    margin: auto;
     inline-size: min(20rem, calc(100vw - 2rem));
     padding: var(--space-sm) var(--space-md) var(--space-md);
     background-color: var(--surface-raised);
@@ -182,8 +198,9 @@ const anchors = ['--fnp-anchor-1', '--fnp-anchor-2'];
     line-height: var(--leading-relaxed);
   }
 
-  @supports (anchor-name: --a) {
+  @supports (position-area: block-end) {
     .fnp__pop {
+      margin: 0;
       position-area: block-end span-inline-end;
       inset: auto;
       margin-block-start: var(--space-2xs);
@@ -274,19 +291,31 @@ const anchors = ['--fnp-anchor-1', '--fnp-anchor-2'];
       const calls = Array.from(el.querySelectorAll<HTMLButtonElement>('.fnp__call'));
 
       // Popover API gestisce apertura, Esc e light-dismiss da sola.
-      // A noi resta una cura in più: riportare il focus al richiamo che
-      // ha aperto la nota quando la nota si chiude (focus restore).
+      // Con Esc e con la X di solito riporta anche il focus al richiamo;
+      // questa è la rete per quando il focus finisce nel nulla.
       calls.forEach((call) => {
         const targetId = call.getAttribute('popovertarget');
         if (!targetId) return;
         const pop = el.querySelector<HTMLElement>(`#${targetId}`);
         if (!pop) return;
 
+        // Chi ha cliccato fuori ha già scelto dove andare: il focus è su
+        // <body>, ma non è orfano, e non lo si riporta indietro.
+        let pressedOutside = false;
+        const onPress = (e: PointerEvent) => {
+          pressedOutside = !e.composedPath().includes(pop);
+        };
+        const stopWatching = () => document.removeEventListener('pointerdown', onPress, true);
+        document.addEventListener('astro:before-swap', stopWatching, { once: true });
+
         pop.addEventListener('toggle', (ev) => {
           const e = ev as ToggleEvent;
-          if (e.newState === 'closed') {
-            // Esc, X o click-fuori: il focus torna al richiamo. Non se il
-            // lettore ha già scelto un altro controllo (o l’altra nota).
+          if (e.newState === 'open') {
+            pressedOutside = false;
+            document.addEventListener('pointerdown', onPress, true);
+          } else {
+            stopWatching();
+            if (pressedOutside) return;
             const active = document.activeElement;
             if (active !== document.body && !pop.contains(active)) return;
             if (el.querySelector(':popover-open')) return;

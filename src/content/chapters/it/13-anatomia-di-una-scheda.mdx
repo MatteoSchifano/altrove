@@ -7,7 +7,6 @@ excerpt: "La card sembra il componente più innocuo del web: un rettangolo con u
 seoDescription: "La card sembra innocua, ma deve dire in che ordine leggere, dove si clicca e quanto c’è sotto. Cinque mestieri nascosti nella stessa forma."
 date: "3 luglio 2026"
 releaseDate: "2026-07-03"
-readMinutes: 11
 tags: ["componenti", "layout", "motion"]
 ---
 
@@ -17,6 +16,7 @@ import StatCard from '../../../components/cards/StatCard.astro';
 import QuickActionCard from '../../../components/cards/QuickActionCard.astro';
 import ExpandableCard from '../../../components/cards/ExpandableCard.astro';
 import CardStack from '../../../components/cards/CardStack.astro';
+import Sources from '../../../components/Sources.astro';
 
 La card è il componente che tutti credono di saper fare. Un rettangolo, un bordo, un'ombra leggera, dentro ci metti qualcosa. Sembra il mattone più innocuo del web — e proprio per questo è quello che si sbaglia più spesso, perché la forma è così familiare da nascondere quante decisioni contiene. Una card non è un contenitore: è un *oggetto che dichiara una gerarchia*. Dice in che ordine leggere ciò che racchiude, dove finisce il bersaglio cliccabile, quanto c'è sotto la superficie, e — quando riferisce un numero — se quel numero sta dicendo la verità.
 
@@ -32,7 +32,7 @@ La prima è la più classica: immagine, occhiello, titolo, lede. Sembra solo imp
   <EditorialCard locale="it" />
   <div slot="note">
     <p>L'immagine non è un file: è un placeholder a gradient con <code>aspect-ratio</code> fisso. La differenza non è estetica, è di onestà verso il layout: la <em>forma</em> dell'immagine esiste prima del suo contenuto, così quando la foto vera arriverà non spingerà giù il titolo a metà lettura — niente di quel salto improvviso (il famigerato <em>layout shift</em>) che fa perdere il segno. Sopra, la gerarchia è esplicita: occhiello in maiuscolo monospaziato, titolo che pesa, lede che spiega. L'occhio sa subito da dove partire.</p>
-    <p>Lo stato di hover è <em>derivato</em>, non incollato. Invece di legare l'effetto a «<code>:hover</code> sul titolo» o «<code>:hover</code> sull'immagine» — che si accenderebbero a pezzi — la card usa <code>:has(.link:hover)</code>: «se contieni il link su cui c'è il puntatore, illuminati come un tutt'uno». Titolo, freccia e bordo reagiscono insieme, perché è la card a essere il bersaglio, non le sue parti scollegate. E con <code>prefers-reduced-motion</code> le transizioni collassano: l'illuminazione c'è, il viaggio no.</p>
+    <p>Lo stato di hover è <em>derivato</em>, non incollato. La card usa <code>:has(.link:hover)</code>: «se contieni il link su cui c'è il puntatore, illuminati come un tutt'uno». Titolo, freccia e bordo reagiscono insieme, perché è la card a essere il bersaglio, non le sue parti scollegate. Per il puntatore basterebbe un <code>:hover</code> sulla card, visto che il link la copre tutta; <code>:has()</code> si guadagna il posto col focus: <code>:has(.link:focus-visible)</code> disegna l'anello sulla card quando serve alla tastiera, mentre <code>:focus-within</code> lo accenderebbe anche al clic. Il prezzo di un link steso su tutto è che qui il lede non si seleziona. E con <code>prefers-reduced-motion</code> le transizioni collassano: l'illuminazione c'è, il viaggio no.</p>
   </div>
 </Demo>
 
@@ -43,7 +43,7 @@ Una card può anche solo dire un dato. Quando lo fa, il numero è il protagonist
 <Demo title="Card statistica · count-up onesto, dati che non gonfiano" tag="13.b">
   <StatCard locale="it" />
   <div slot="note">
-    <p>Il numero sale da zero al valore reale quando la card entra nel viewport: una sola volta, con easing <em>out</em> — parte veloce, arriva calmo — in circa 900ms. Mai <em>in-out</em>, che sembra esitante; mai ri-animare se l'utente scrolla via e torna. Le cifre sono in <code>tabular-nums</code>: hanno tutte la stessa larghezza, così mentre salgono non sussultano e una colonna di numeri non balla. Il conteggio dà al dato un attimo di scena, non lo trasforma in spettacolo.</p>
+    <p>Il numero sale da zero al valore reale quando la card entra nel viewport: una sola volta, con easing <em>out</em> — parte veloce, arriva calmo — in circa 900ms. Mai <em>in-out</em>, che sembra esitante; mai ri-animare se l'utente scrolla via e torna. Le cifre sono in <code>tabular-nums</code>: hanno tutte la stessa larghezza, così a parità di cifre il numero non sussulta mentre sale e una colonna non balla. Il conteggio dà al dato un attimo di scena, non lo trasforma in spettacolo.</p>
     <p>E i dati dicono la verità. 84% è 84%, non «99 per fare scena»; la media recensioni <em>scende</em> di un decimo, e quel calo si riferisce — col segno <code>▼</code> prima che col colore — invece di sparire. Il colore è sempre il secondo segnale, mai l'unico. Sotto <code>prefers-reduced-motion</code> il numero appare già finale: lo decide un controllo esplicito in JS su <code>matchMedia</code>, perché un loop di conteggio non si ferma da solo abbassando una durata. Stesso valore, nessun viaggio.</p>
   </div>
 </Demo>
@@ -68,21 +68,74 @@ Quarta: la card che nasconde un dettaglio e lo rivela su richiesta. La risposta 
   <ExpandableCard locale="it" />
   <div slot="note">
     <p>Il trigger è un <code>&lt;button aria-expanded&gt;</code> vero, non un <code>:checked</code> nascosto né un <code>&lt;div&gt;</code> con un listener. Lo stato è reale: lo screen reader annuncia «espanso / compresso», la tastiera funziona gratis, il pannello è collegato via <code>aria-controls</code>. La card cresce <em>dove sta</em>, spingendo giù ciò che ha sotto: l'occhio non perde mai il filo, non c'è una superficie scura che cala sulla pagina, niente da chiudere. Il dettaglio entra nel flusso, non lo interrompe.</p>
-    <p>La transizione di altezza è onesta: <code>grid-template-rows</code> che va da <code>0fr</code> a <code>1fr</code>. Il grid misura il contenuto <em>reale</em> e anima fino a lì, esatto. È la differenza con la vecchia scorciatoia della <code>max-height</code> «abbastanza grande»: quella tira a indovinire e, se il contenuto è più corto, l'animazione scatta a metà e arriva male. Sotto <code>prefers-reduced-motion</code> il pannello si apre senza crescere: la durata-token collassa, lo stato finale è lo stesso, sparisce solo il movimento.</p>
+    <p>La transizione di altezza è onesta: <code>grid-template-rows</code> che va da <code>0fr</code> a <code>1fr</code>. Il grid misura il contenuto <em>reale</em> e anima fino a lì, esatto. È la differenza con la vecchia scorciatoia della <code>max-height</code> «abbastanza grande»: quella tira a indovinare e, se il contenuto è più corto, l'animazione arriva in anticipo e alla chiusura parte in ritardo. Sotto <code>prefers-reduced-motion</code> il pannello si apre senza crescere: la durata-token collassa, lo stato finale è lo stesso, sparisce solo il movimento.</p>
   </div>
 </Demo>
 
 ## La card che promette profondità
 
-L'ultima non è una card sola: sono tre, in pila. Una pila dice «ce n'è dell'altro sotto» — e deve dirlo all'occhio con l'ombra e al dito (o al tab) tenendo ogni carta davvero raggiungibile.
+L'ultima non è una card sola: sono tre, in pila. Una pila dice «ce n'è dell'altro sotto» — e deve dirlo all'occhio con lo scarto e al dito (o al tab) tenendo ogni carta davvero raggiungibile.
 
-<Demo title="Pila di card · profondità OKLCH e ventaglio accessibile" tag="13.e">
+<Demo title="Pila di card · profondità e ventaglio accessibile" tag="13.e">
   <CardStack locale="it" />
   <div slot="note">
-    <p>La profondità la dà l'ombra, e qui l'ombra è costruita in OKLCH con <code>color-mix</code> sull'accent: una tinta calda e percettivamente uniforme, non un nero piatto che sporca. Le carte dietro sono appena più piccole e più in basso — la prospettiva dice «stanno indietro» senza nasconderle. A riposo è una pila compatta; al hover o al focus si <em>ventaglia</em>, le carte si aprono a leggio quel poco che basta a dire «sono tre, distinte». Non un mazzo che esplode: un'apertura misurata.</p>
+    <p>La profondità la danno scala, scarto e ordine. L'ombra è uguale per tutte, ed è l'accent al 30% e al 18% di opacità, con <code>color-mix</code>: una tinta calda, non un grigio che sporca. Le carte dietro sono appena più piccole e più in basso — la prospettiva dice «stanno indietro» senza farle sparire. A riposo è una pila compatta; all'hover o al focus si <em>ventaglia</em>, le carte si aprono a leggio quel poco che basta a dire «sono tre, distinte». Non un mazzo che esplode: un'apertura misurata.</p>
     <p>Il punto delicato di ogni stack è l'accessibilità. Ogni card è un <code>&lt;a&gt;</code> reale, nel flusso, in ordine di lettura: il ventaglio è solo <code>transform</code>, non tocca il tab order, così nessuna carta resta sepolta e irraggiungibile. E quando una card riceve il focus la pila si apre da sola — <code>:focus-within</code> — perché la carta a fuoco non deve restare nascosta sotto le altre. Con <code>prefers-reduced-motion</code> il ventaglio si apre senza viaggio: le carte sono subito al loro posto, e il focus si vede dal bordo, non dal movimento. Raggiungibile comunque.</p>
   </div>
 </Demo>
+
+## Appunti sulle decisioni difficili
+
+Una card finita nasconde bene i suoi compromessi. Questi li ho trovati riaprendo le mie.
+
+### Lo zero scritto nell'HTML
+
+Nella card statistica il numero scritto nell'HTML era zero: «0%» sopra «84 su 100 arrivano in fondo». È lo stesso inciampo del [capitolo 6](/chapters/06-numeri-che-hanno-peso/), e lo leggeva anche chi stampava la pagina senza essere arrivato fin lì. Ora c'è il valore vero, e lo zero dura da quando la card si affaccia a quando il conteggio finisce.
+
+Resta il prezzo di quei 900 millisecondi: mentre i numeri salivano ho letto 1.649 adesioni, il 40% di completamenti, una media di 1,0. In una demo lo tengo. In un cruscotto che si apre ogni mattina lo toglierei.
+
+### Un bersaglio grande si paga
+
+Nella card del documento, porta il puntatore sulla data: il bordo si spegne. Lì il testo sta sopra il link, si può copiare, e il clic non apre niente. Più su ho chiamato lo stretched-link «la tecnica onesta». È la meno peggio.
+
+Le altre costano altrove. Un `<a>` attorno a tutta la card ne fa un unico nome lunghissimo: Adrian Roselli ne ha cronometrato uno, e NVDA con Firefox 72 ci metteva [circa 25 secondi](https://adrianroselli.com/2020/02/block-links-cards-clickable-regions-etc.html) prima di dire che era un link. Sono versioni vecchie. Nei commenti, per le card con più link dentro, consiglia di fermare quello principale al titolo. Oppure uno script raccoglie il clic sulla card e lo passa al link. Per lasciar selezionare il testo, Heydon Pickering [ignora le pressioni oltre i 200 millisecondi](https://inclusive-components.design/cards/): una soglia scelta da lui, e chi preme piano, scrive, può riprovare. Chi preme piano sempre, temo, resta con il solo titolo. Open UI ha [una proposta](https://open-ui.org/components/link-area-delegation.explainer) per dichiarare in HTML un'area che cede il clic al suo link. Per ora si ferma lì.
+
+Anche le azioni piccole hanno un prezzo, e lo paga chi ascolta. In una lista di dieci documenti, dieci bottoni *Condividi* suonano uguali; se poi vengono prima del titolo, come succedeva nella mia card, non si sa nemmeno di che cosa parlano. Adesso nel codice il titolo viene per primo e il bottone si chiama *Condividi Resoconto di marzo*, come fa [il design system del governo britannico](https://design-system.service.gov.uk/components/summary-list/) con le azioni delle sue card.
+
+### Il titolo che va a capo
+
+Un layout misurato sui testi di oggi regge finché i testi restano quelli. Il ventaglio si apriva a passi di 80 pixel, con card alte 99: ogni carta copriva 19 dei 24 pixel di margine interno di quella sotto. Con titoli di due parole tutto in ordine; al primo titolo su due righe, quello della carta dietro sarebbe sparito. Ora il passo lo decide la card più alta.
+
+È l'errore delle griglie ad altezza fissa, e la traduzione prima o poi lo trova. A crescere di più sono [le stringhe corte](https://www.w3.org/International/articles/article-text-size): fino a dieci caratteri un testo inglese tradotto può arrivare al doppio o al triplo, oltre i settanta cresce in media del 30%. Sono etichette e titoli, le parti a cui una card dà meno spazio.
+
+Il rimedio di moda è tagliare alla terza riga. Ma se il testo si taglia quando il lettore allarga gli spazi, per le WCAG [è un errore](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html), e i puntini di sospensione passano solo se il testo intero si può raggiungere. Io tengo le altezze uguali e lascio che le decida il testo più lungo. Taglio il riassunto di qualcosa che si apre. Un titolo o un prezzo, mai.
+
+### Griglia o elenco
+
+Le card finiscono in griglia quasi per riflesso. Per trovare una cosa precisa è spesso la scelta sbagliata: secondo il Nielsen Norman Group [si scorrono peggio di un elenco](https://www.nngroup.com/articles/cards-component/), occupano più spazio e attenuano l'ordine d'importanza.
+
+Uno studio del 2010 racconta l'altro lato. Ottanta studenti, un argomento medico, risultati di ricerca in elenco o in una griglia tre per tre. Quando in cima c'erano i risultati meno affidabili, chi aveva la griglia [sceglieva più spesso le fonti buone](https://www.slideshare.net/slideshow/kammerer-how-the-interface-design-influences-users-spontaneous-trustworthiness-evaluations-of-web-search-results-comparing-a-list-and-a-grid-interface/3566421). Con i buoni in cima, nessuna differenza. La mia lettura è che un elenco dice «il primo è il migliore» anche quando non è vero.
+
+Era un laboratorio, e non erano card di prodotti: non ci costruirei una regola. Ma prima di scegliere la griglia adesso mi chiedo quanto mi fido del mio ordine.
+
+### Un bottone, o `details`
+
+La card espandibile rifà a mano una cosa che l'HTML ha già. `<details>` si apre senza script, e se cerchi una parola nella pagina può aprirsi da solo dove la trova: a fine 2026 lo fanno [Chrome, Firefox e, in parte, Safari](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/details#browser_compatibility). Il mio pannello chiuso è `visibility: hidden`. Cerca «smistamento» senza averlo aperto: il browser trova questa frase e nient'altro.
+
+Ho tenuto il bottone per una ragione sola, il movimento, e la ragione sta scadendo. La parte nascosta di `<details>` ormai si raggiunge dal CSS, con [`::details-content`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::details-content), e accetta lo stesso passaggio da `0fr` a `1fr`. L'ho provato: in Chrome si apre e si chiude con calma, nel motore di Safari si apre con calma e si chiude di scatto. Poco male.
+
+Per le tappe di un pacco posso ancora permettermi il bottone. Per una pagina di domande e risposte, dove la gente arriva cercando una parola, sceglierei `<details>`. E se quasi tutti finiscono per aprire, [meglio mostrare tutto](https://www.nngroup.com/articles/accordions-on-desktop/) e non chiedere il clic.
+
+<Sources locale="it" items={[
+  { title: "Block Links, Cards, Clickable Regions, Rows, Etc.", by: "Adrian Roselli", url: "https://adrianroselli.com/2020/02/block-links-cards-clickable-regions-etc.html", note: "quanto costa avvolgere una card in un link, cronometrato" },
+  { title: "Cards", by: "Heydon Pickering, Inclusive Components", url: "https://inclusive-components.design/cards/", note: "il titolo per primo, e il testo che resta selezionabile" },
+  { title: "Link Area Delegation (Explainer)", by: "Open UI", url: "https://open-ui.org/components/link-area-delegation.explainer", note: "la proposta per farlo in HTML, con i difetti dell’overlay" },
+  { title: "Text size in translation", by: "W3C", url: "https://www.w3.org/International/articles/article-text-size", note: "quanto si allunga un testo tradotto, per lunghezza" },
+  { title: "Understanding SC 1.4.12: Text Spacing", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html", note: "quando un testo tagliato diventa un errore" },
+  { title: "Cards: UI-Component Definition", by: "Nielsen Norman Group", url: "https://www.nngroup.com/articles/cards-component/", note: "dove le card rendono meno di un elenco" },
+  { title: "How the interface design influences users’ spontaneous trustworthiness evaluations of web search results: comparing a list and a grid interface", by: "Kammerer, Gerjets, 2010", url: "https://www.slideshare.net/slideshow/kammerer-how-the-interface-design-influences-users-spontaneous-trustworthiness-evaluations-of-web-search-results-comparing-a-list-and-a-grid-interface/3566421", note: "elenco e griglia a confronto, le slide degli autori" },
+  { title: "::details-content CSS pseudo-element", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::details-content", note: "come il CSS raggiunge, e anima, la parte nascosta di details" },
+]} />
 
 ---
 

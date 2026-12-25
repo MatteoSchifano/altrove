@@ -28,13 +28,13 @@ const COPY = {
     toggle: 'Peso compensato per taglia',
     title: 'Il colore della pagina',
     body: 'Il peso percepito di un blocco di testo dipende dalla sua dimensione: lo stesso valore numerico cambia voce a seconda di quanto è grande.',
-    caption: 'Didascalia · 13px, il peso più alto',
+    caption: 'Didascalia · la più piccola, il peso più alto',
   },
   en: {
     toggle: 'Weight compensated per size',
     title: 'The colour of the page',
     body: 'The perceived weight of a block of text depends on its size: the same numeric value changes its voice depending on how large it is.',
-    caption: 'Caption · 13px, the heaviest weight',
+    caption: 'Caption · the smallest, the heaviest weight',
   },
 } as const;
 const c = COPY[locale];
@@ -69,6 +69,9 @@ const c = COPY[locale];
     gap: 0.625rem;
     cursor: pointer;
     align-self: flex-start;
+    /* bersaglio più alto, stesso disegno */
+    padding-block: 0.6rem;
+    margin-block: -0.6rem;
     font-size: var(--text-sm);
     color: var(--ink-strong);
     font-weight: var(--weight-medium);
@@ -117,11 +120,15 @@ const c = COPY[locale];
     border: 1px solid var(--border);
   }
 
+  @media (max-width: 30rem) {
+    .wfs__stage { padding-inline: var(--space-md); }
+  }
+
   .wfs__title {
     font-size: var(--text-2xl);
     letter-spacing: var(--tracking-tight);
     margin-block-end: var(--space-2xs);
-    transition: font-variation-settings var(--dur-normal) var(--ease-out-soft);
+    transition: font-weight var(--dur-normal) var(--ease-out-soft);
   }
 
   .wfs__body {
@@ -129,7 +136,7 @@ const c = COPY[locale];
     max-inline-size: none;
     font-size: var(--text-base);
     color: var(--ink);
-    transition: font-variation-settings var(--dur-normal) var(--ease-out-soft);
+    transition: font-weight var(--dur-normal) var(--ease-out-soft);
   }
 
   .wfs__caption {
@@ -137,20 +144,20 @@ const c = COPY[locale];
     max-inline-size: none;
     font-size: var(--text-xs);
     color: var(--ink-muted);
-    transition: font-variation-settings var(--dur-normal) var(--ease-out-soft);
+    transition: font-weight var(--dur-normal) var(--ease-out-soft);
   }
 
   /* spento: un peso unico, 500, per tutte le taglie */
   .wfs__stage[data-mode='off'] .wfs__title,
   .wfs__stage[data-mode='off'] .wfs__body,
   .wfs__stage[data-mode='off'] .wfs__caption {
-    font-variation-settings: 'wght' 500;
+    font-weight: 500;
   }
 
   /* acceso: peso compensato — grande più leggero, piccolo più pesante */
-  .wfs__stage[data-mode='on'] .wfs__title { font-variation-settings: 'wght' 380; }
-  .wfs__stage[data-mode='on'] .wfs__body { font-variation-settings: 'wght' 460; }
-  .wfs__stage[data-mode='on'] .wfs__caption { font-variation-settings: 'wght' 540; }
+  .wfs__stage[data-mode='on'] .wfs__title { font-weight: 380; }
+  .wfs__stage[data-mode='on'] .wfs__body { font-weight: 460; }
+  .wfs__stage[data-mode='on'] .wfs__caption { font-weight: 540; }
 </style>
 
 <script>

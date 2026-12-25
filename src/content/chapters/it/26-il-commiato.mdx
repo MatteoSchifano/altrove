@@ -7,7 +7,6 @@ excerpt: "Per quasi tutto il libro abbiamo lavorato perché l’utente restasse.
 seoDescription: "Come si lascia andare qualcuno senza trattenerlo per forza, senza punirlo, senza fargli credere che andarsene sia un errore?"
 date: "2 ottobre 2026"
 releaseDate: "2026-10-02"
-readMinutes: 12
 tags: ["componenti", "editoriale", "accessibilità"]
 ---
 
@@ -17,22 +16,23 @@ import SaveBeforeLeave from '../../../components/farewell/SaveBeforeLeave.astro'
 import SessionExpireWarning from '../../../components/farewell/SessionExpireWarning.astro';
 import LogoutCelebrated from '../../../components/farewell/LogoutCelebrated.astro';
 import PersistentUndo from '../../../components/farewell/PersistentUndo.astro';
+import Sources from '../../../components/Sources.astro';
 
 Per venticinque capitoli abbiamo lavorato perché l'utente *restasse*: il bottone che risponde prima della rete, l'attesa che non spaventa, il vuoto che non sembra un vicolo cieco, il numero che non mente. Tutto teso a tenerlo dentro, comodo, sereno. Questo capitolo — l'ultimo — chiede la cosa più difficile da disegnare con onestà: come si lascia *andare* qualcuno. Perché prima o poi ogni utente se ne va, e il modo in cui lo si saluta dice della relazione più di mille schermate di benvenuto.
 
-Il momento dell'uscita è il punto in cui le interfacce mostrano la loro vera indole. È qui che si annidano alcuni dei dark pattern più diffusi: il «sei sicuro?» riflesso che scatta anche quando non c'è nulla da perdere, il countdown di scadenza che fa ansia invece di rassicurare, la disconnessione presentata come un guasto, il `beforeunload` armato sempre solo per rendere fastidioso chiudere la scheda. Trattenere con la frizione è facile e disonesto. Lasciar andare con grazia è più difficile — e, paradossalmente, è ciò che fa tornare le persone.
+Il momento dell'uscita è il punto in cui le interfacce mostrano la loro vera indole. È qui che si annidano alcuni dei dark pattern più familiari: il «sei sicuro?» riflesso che scatta anche quando non c'è nulla da perdere, il countdown di scadenza che fa ansia invece di rassicurare, la disconnessione presentata come un guasto, il `beforeunload` armato sempre solo per rendere fastidioso chiudere la scheda. Trattenere con la frizione è facile e disonesto. Lasciar andare con grazia è più difficile — e, paradossalmente, scommetto che sia ciò che fa tornare le persone.
 
 Cinque dimostrazioni, una per ogni forma del commiato. E una cautela tecnica che è anche una promessa: nessuna di queste demo tocca davvero la navigazione del sito. Niente `beforeunload` reale, niente handler che intrappolano la scheda. Ogni «uscita» è simulata dentro un contenitore — un finto documento, una finta sessione — con il suo pulsante «Esci» e il suo stato. Il playground non si auto-imprigiona per spiegare come non imprigionare l'utente.
 
 ## La conferma che chiede solo quando serve
 
-Il vero `beforeunload` del browser è onesto per costruzione: scatta solo se la pagina lo arma esplicitamente. L'abuso è armarlo *sempre*, così che ogni chiusura di scheda diventi un «vuoi davvero uscire?» — anche quando non c'è una virgola di non salvato. È frizione fabbricata, e si sente.
+Il vero `beforeunload` del browser è onesto quasi per costruzione: scatta solo se la pagina lo arma esplicitamente e l'utente l'ha già toccata. Sul telefono non ci si può contare: la guardia non sostituisce il salvataggio. L'abuso è armarlo *sempre*, così che ogni chiusura di scheda diventi un «vuoi davvero uscire?» — anche quando non c'è una virgola di non salvato. È frizione fabbricata, e si sente.
 
 <Demo title="Conferma d’uscita · solo se c’è qualcosa da perdere" tag="26.a">
   <BeforeUnloadConfirm locale="it" />
   <div slot="note">
     <p>Premi «Esci» con la bozza vuota: esci e basta, nessuna domanda — perché non c'è nulla da perdere, e chiedere conferma sarebbe solo un dazio. Ora scrivi qualcosa: lo stato passa a «modifiche non salvate», e <em>solo allora</em> «Esci» apre la conferma. È la regola intera in un gesto: la guardia compare quando custodisce qualcosa di vero, e sparisce quando non ha nulla da custodire. Un «sei sicuro?» a vuoto non protegge nessuno: addestra solo l'utente a cliccare via senza leggere.</p>
-    <p>Dentro il dialog, il default è dalla parte sicura: «Resta» ha il fuoco iniziale, <kbd>Esc</kbd> equivale a restare, e l'azione che brucia le note («Esci e perdi le note») porta il tono di pericolo ed è la seconda scelta, non la prima. Tutto è contenuto nel finto documento: la scheda vera non viene mai catturata. È la differenza fra una guardia e una gabbia — la guardia ti ferma un istante quando stai per perdere qualcosa, la gabbia ti ferma sempre, per principio.</p>
+    <p>Dentro il dialog, il default è dalla parte sicura: «Resta» ha il fuoco iniziale, <kbd>Esc</kbd> equivale a restare, e l'azione che brucia il lavoro («Esci e perdi le modifiche») porta il tono di pericolo ed è la seconda scelta, non la prima. Tutto è contenuto nel finto documento: la scheda vera non viene mai catturata. È la differenza fra una guardia e una gabbia — la guardia ti ferma un istante quando stai per perdere qualcosa, la gabbia ti ferma sempre, per principio.</p>
   </div>
 </Demo>
 
@@ -43,7 +43,7 @@ A volte l'uscita non è binaria: non «resti o esci», ma «salvi, esci senza sa
 <Demo title="Salva prima di uscire · default dalla parte sicura" tag="26.b">
   <SaveBeforeLeave locale="it" />
   <div slot="note">
-    <p>Chiudi il documento e si apre il dialog a tre vie. Il fuoco parte su «Salva ed esci»: chi preme <kbd>Invio</kbd> di slancio conserva il lavoro, non lo perde. «Esci senza salvare» c'è, deve esserci — ma è defilata: testo soltanto, tono di pericolo, messa a sinistra, lontana dal punto in cui cade lo sguardo e il pollice. La gerarchia visiva <em>è</em> la sicurezza: l'azione reversibile è quella facile, quella irreversibile chiede un passo in più, deliberato.</p>
+    <p>Chiudi il documento e si apre il dialog a tre vie. Il fuoco parte su «Salva ed esci»: chi preme <kbd>Invio</kbd> di slancio conserva il lavoro, non lo perde. «Esci senza salvare» c'è, deve esserci — ma è defilata: testo soltanto, tono di pericolo, messa all'altro capo rispetto a «Salva». La gerarchia visiva <em>è</em> la sicurezza: le tre strade costano un clic ciascuna, ma quella irreversibile non ha mai il fuoco in partenza, e non ha l'aspetto di un invito.</p>
     <p>E <kbd>Esc</kbd> qui non significa «esci senza salvare» — significa «annulla, torna al documento». È un dettaglio che salva lavoro vero: il riflesso di premere <kbd>Esc</kbd> per chiudere un pannello non deve mai coincidere con il gesto che distrugge. Lo abbiamo già visto al capitolo sulle conferme distruttive — la macchina lavora <em>per dirti di no</em> — e qui torna nel momento più carico, quello in cui ciò che è in gioco è il tempo che hai appena speso.</p>
   </div>
 </Demo>
@@ -55,8 +55,8 @@ Quasi ogni sessione che scade lo annuncia come una minaccia: un countdown rosso,
 <Demo title="Scadenza sessione · countdown gentile, non minaccia" tag="26.c">
   <SessionExpireWarning locale="it" />
   <div slot="note">
-    <p>Avvia la sessione finta: per qualche secondo è tutto tranquillo, poi compare l'avviso con un countdown che si conta in cifre tabulari (così non balla passando da 5 a 4 — la lezione del capitolo sui numeri). Il tono non grida: «si chiuderà tra N secondi… nessuna fretta: puoi restare con un tocco». «Resta connesso» riazzera l'attesa, e il fuoco parte proprio lì, perché è l'azione che l'utente vorrà quasi sempre. L'avviso vive in un <code>{'aria-live="polite"'}</code>: informa senza interrompere, spiega senza urlare.</p>
-    <p>E se la sessione scade davvero, non è un vicolo cieco né un rimprovero: «sessione chiusa, in tutta calma — i tuoi dati sono al sicuro, riprendi quando vuoi». La disconnessione per inattività è una misura di sicurezza, non una colpa dell'utente, e il commiato lo dice col corpo del messaggio prima ancora che con le parole. La barra che si svuota è un countdown <em>onesto</em>: dice davvero quanto manca, e per questo continua a muoversi anche con motion ridotto — è informazione, non decorazione.</p>
+    <p>Avvia la sessione finta: per otto secondi è tutto tranquillo, poi compare l'avviso con un countdown di venti secondi, in cifre tabulari (così non balla passando da 5 a 4 — la lezione del capitolo sui numeri). Il tono non grida: «si chiuderà tra N secondi… nessuna fretta: puoi restare con un tocco». «Resta connesso» riazzera l'attesa, e se il fuoco era già dentro la demo si sposta proprio lì, perché è l'azione che l'utente vorrà quasi sempre; se eri altrove, resta dov'era. A chi ascolta l'avviso arriva una volta sola, da una regione <code>{'aria-live="polite"'}</code> separata, che non ripete il conto secondo per secondo: informa senza interrompere, spiega senza urlare. Nel [capitolo 10](/chapters/10-anatomia-di-un-toast/) la sessione scaduta era un caso da voce alta: lì è già successo, qui si è ancora in tempo.</p>
+    <p>E se la sessione scade davvero, non è un vicolo cieco né un rimprovero: «sessione chiusa, in tutta calma — i tuoi dati sono al sicuro, riprendi quando vuoi». La disconnessione per inattività è una misura di sicurezza, non una colpa dell'utente, e il messaggio lo dice: «ti abbiamo disconnesso per sicurezza», con sotto un pulsante per riprendere da dove eri. La barra che si svuota è un countdown <em>onesto</em>: dice davvero quanto manca all'ora di scadenza, e per questo continua a muoversi anche con motion ridotto — è informazione, non decorazione. La barra del capitolo 10, nello stesso caso, avanza a scatti di un secondo: dice la stessa cosa con meno movimento, e qui non l'ho fatto.</p>
   </div>
 </Demo>
 
@@ -67,8 +67,8 @@ Quasi ovunque il logout è trattato come un fallimento: schermo spoglio, «sei s
 <Demo title="Logout celebrato · un commiato caldo" tag="26.d">
   <LogoutCelebrated locale="it" />
   <div slot="note">
-    <p>Premi «Esci» e al posto dell'asettico «disconnesso» arriva una schermata calda: una mano che saluta, un «ci rivediamo», un grazie per il tempo passato, e la promessa concreta che la porta resta aperta — «quando torni, ti aspetta tutto dov'era». Nessun colore d'allarme, nessun tono di errore: il logout è una porta che si apre verso l'esterno, non un muro. È lo stesso principio del vuoto che dice «per ora» — si chiude il momento presente senza negare il futuro.</p>
-    <p>Il saluto della mano è un tocco espressivo, dosato: parte una volta sola, all'ingresso della schermata, e non si ripete — animare una volta, mai ri-animare, perché ciò che si ripete diventa rumore. Sotto <code>prefers-reduced-motion</code> il saluto non parte affatto: resta il messaggio caldo, intatto. La celebrazione non è mai un fine in sé — non festeggia, <em>congeda</em>; e il congedo, fatto bene, è ciò che rende leggero il ritorno.</p>
+    <p>Premi «Esci» e al posto di un asettico «disconnesso» arriva una schermata calda: una mano che saluta, un «ci rivediamo», la conferma che sei uscito dal tuo account, un grazie per il tempo passato, e la promessa concreta che la porta resta aperta — «quando torni, ti aspetta tutto dov'era». Nessun colore d'allarme, nessun tono di errore: il logout è una porta che si apre verso l'esterno, non un muro. È lo stesso principio del vuoto che dice «per ora» — si chiude il momento presente senza negare il futuro.</p>
+    <p>Il saluto della mano è un tocco espressivo, dosato: parte una volta per ogni uscita, all'ingresso della schermata, e non va in ciclo — animare una volta e poi fermarsi, perché ciò che si ripete diventa rumore. Sotto <code>prefers-reduced-motion</code> il saluto non parte affatto: resta il messaggio caldo, intatto. La celebrazione non è mai un fine in sé — non festeggia, <em>congeda</em>; e il congedo, fatto bene, è ciò che rende leggero il ritorno.</p>
   </div>
 </Demo>
 
@@ -79,10 +79,61 @@ Il modo gentile di lasciar andare un elemento non è chiedere conferma *prima* �
 <Demo title="Undo persistente · reversibile per tutta la finestra" tag="26.e">
   <PersistentUndo locale="it" />
   <div slot="note">
-    <p>Archivia una voce: sparisce subito, senza modal preventivo, e compare un toast «archiviato · Annulla» che <strong>persiste circa dieci secondi</strong> con una barra che si svuota davvero. Finché la barra scorre, «Annulla» riporta la voce esattamente dov'era — stessa posizione, non in fondo alla lista. Quando la barra finisce, l'archiviazione si rende definitiva. È l'opposto del «sei sicuro?»: non interrompe il gesto comune (archiviare) per difendere quello raro (archiviare per sbaglio) — lo lascia scorrere, e mette la rete sotto.</p>
-    <p>La barra è un countdown <em>onesto</em>: dieci secondi reali, non un'animazione decorativa da tre che finge dieci. Per questo la finestra è generosa — un undo che svanisce in due secondi è una promessa che non si fa in tempo a usare, una crudeltà travestita da cortesia. E se archivi una seconda voce mentre la prima è ancora annullabile, la prima si rende definitiva: la finestra è una, chiara, mai un labirinto di azioni in sospeso. Lasciar andare con una via di ritorno è la forma più matura di rispetto: dà fiducia all'utente <em>e</em> gli copre le spalle.</p>
+    <p>Archivia una voce: sparisce subito, senza modal preventivo (il suo posto resta vuoto finché puoi ripensarci), e compare un toast «archiviato · Annulla» che <strong>persiste dieci secondi</strong> con una barra che si svuota davvero, e che si ferma se ci porti sopra il cursore o il focus da tastiera. Finché la barra c'è, «Annulla», o <kbd>Esc</kbd>, riporta la voce esattamente dov'era — stessa posizione, non in fondo alla lista. Quando la barra finisce, resta la strada più lunga: riprenderla dall'archivio. È l'opposto del «sei sicuro?»: non interrompe il gesto comune (archiviare) per difendere quello raro (archiviare per sbaglio) — lo lascia scorrere, e mette la rete sotto.</p>
+    <p>La barra è un countdown <em>onesto</em>: dieci secondi reali, non un'animazione decorativa da tre che finge dieci. Per questo la finestra è generosa — un undo che svanisce in due secondi è una promessa che non si fa in tempo a usare, una crudeltà travestita da cortesia. Nel capitolo 10 ne avevo dati cinque, qui il doppio: sono due scelte a occhio, non due misure. E se archivi una seconda voce mentre la prima è ancora annullabile, la prima passa subito in archivio: la finestra è una, chiara, mai un labirinto di azioni in sospeso. Lasciar andare con una via di ritorno è la forma più matura di rispetto: dà fiducia all'utente <em>e</em> gli copre le spalle.</p>
   </div>
 </Demo>
+
+## Appunti sulle decisioni difficili
+
+Le bugie che queste demo dicevano uscendo le ho corrette, ed era la parte facile. Resta quella difficile: che cosa perde chi se ne va, e chi glielo dice.
+
+### La guardia non è il salvataggio
+
+Una guardia può fare il suo dovere e lasciarti comunque a mani vuote. Nella prima demo salvavi una riga, uscivi, riaprivi, e il campo era vuoto: lei era rimasta zitta, perché non c'era niente da perdere, e il lavoro era sparito lo stesso. Ora la bozza salvata torna. Ma avevo messo tutta la cura nella rete più debole: la domanda del browser ha un testo che non scegli tu e [sul telefono non è affidabile](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event). Se passi a un'altra app e chiudi il browser da lì, puoi non vederla mai. Per Chrome l'ultimo momento sicuro per salvare è quando la pagina [diventa nascosta](https://developer.chrome.com/docs/web-platform/page-lifecycle-api), non quando si chiude.
+
+Allora la pagina salva da sola, di continuo. E qualcosa si perde: se è già tutto salvato, «Esci senza salvare» non esiste più. Era un bottone pericoloso, ma era anche il modo di dire *fai come se non avessi toccato niente*. Chi lo toglie deve in cambio una cronologia delle versioni, che costa molto più di un dialogo.
+
+### Venti secondi
+
+Venti secondi sono il minimo che le [WCAG](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html) chiedono a chi offre di prolungare un tempo. Il mio avviso diceva «nessuna fretta» e ne lasciava cinque; ora arriva a venti, che resta un pavimento. Il design system dell'Home Office britannico avvisa [quando mancano almeno due minuti](https://design.homeoffice.gov.uk/design-system/patterns/help-users-to/manage-service-timing-out), e racconta che nelle sue ricerche la gente di solito chiudeva l'avviso senza leggerlo, e sperava di ritrovare quello che aveva scritto. Quante persone fossero, per questi risultati, non lo dice.
+
+Anche il numero sullo schermo è un'ipotesi. La scadenza vera la [decide il server](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), e un'altra scheda può aver tenuto viva la sessione mentre questa contava. La mia demo toglieva uno a ogni battito del timer; ora guarda l'orologio. Sbaglia meno, ma sta ancora indovinando.
+
+Il rimedio che preferisco non allunga il conto: fa in modo che scadere non costi niente. Rientri e [continui da dove eri](https://www.w3.org/WAI/WCAG22/Understanding/re-authenticating.html). A quel punto l'avviso puoi anche non averlo letto.
+
+### Il saluto sul computer della biblioteca
+
+Su un computer condiviso l'unica notizia che conta è che sei uscito. La mia schermata d'addio aveva una mano, un grazie e una promessa, e quella notizia non la dava: la parola «disconnesso» stava solo in un testo per lettori di schermo, messo in modo che [forse non si sentiva](/chapters/10-anatomia-di-un-toast/). Ora è scritta.
+
+Scriverla non la rende vera. Il tasto Indietro può [riportare sullo schermo](https://web.dev/articles/bfcache) una pagina privata dopo l'uscita, e chiedere di non conservarla con `no-store` non lo esclude più: Chrome [può tenerla](https://developer.chrome.com/docs/web-platform/bfcache-ccns) per qualche minuto, e la butta se cambiano i cookie. La sessione va chiusa sul server, e la pagina che ricompare deve ricontrollare chi ha davanti.
+
+C'è poi un'intestazione, [`Clear-Site-Data`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Clear-Site-Data), che all'uscita può svuotare cookie e dati locali. Fa quello che serve e rompe la mia promessa: «ti aspetta tutto dov'era» vale solo per ciò che è arrivato al server. Una bozza rimasta nel browser se ne va con le pulizie. Sul computer di un altro scelgo le pulizie. Come sapere che è di un altro, non l'ho risolto.
+
+### Due passi, per legge
+
+Ho trattato la conferma come un dazio. Poi ho letto la [direttiva europea](https://eur-lex.europa.eu/eli/dir/2023/2673/oj/eng) che dal 19 giugno 2026 vuole, per i contratti conclusi online, una funzione per recedere. Prima dici chi sei e da quale contratto, poi un secondo pulsante conferma, e ti arriva una ricevuta con data e ora. Due passi, voluti da chi protegge chi se ne va. Vale per il ripensamento dei primi giorni, non per disdire un abbonamento che corre da un anno; come l'abbia recepita ogni paese non l'ho verificato.
+
+A cosa serva il secondo passo me l'ha spiegato una mia demo. Tenendo premuto `Invio` su «Archivia», la voce spariva, tornava, spariva di nuovo, finché non mollavi. Nessuno stava decidendo niente. Adesso il tasto che si ripete non conta come risposta. Anche le macchine premono senza decidere: i filtri antispam aprono spesso da soli gli indirizzi nelle intestazioni delle mail, e per questo la disiscrizione con un clic [passa da una richiesta POST](https://www.rfc-editor.org/rfc/rfc8058.html), non da una semplice visita. Uscire in un passo va bene, se il passo l'ha fatto qualcuno.
+
+### Il finale non ripara il picco
+
+Che lasciar andare con grazia faccia tornare le persone è una bella idea. Ho cercato chi l'avesse misurata, sulle schermate di logout o di disdetta, e non ho trovato nessuno. Qui la davo per certa; ora c'è scritto che ci scommetto.
+
+Di solito qui si cita la mano nell'acqua fredda: 22 studenti su 32 [scelsero di ripetere](https://doi.org/10.1111/j.1467-9280.1993.tb00589.x) la prova più lunga, che finiva un po' meno fredda. L'effetto regge, dice una [meta-analisi del 2022](https://ideas.repec.org/a/eee/jobhdp/v170y2022ics0749597822000334.html), ma mette insieme il finale *e* il momento peggiore, e non prevede il giudizio meglio della semplice media. Ne deduco che, se il momento peggiore è una bozza persa, la mia mano che saluta non la compensa.
+
+Intanto il contrario della grazia funziona. In [uno studio su 1.963 persone](https://academic.oup.com/jla/article/13/1/43/6180579) le pressioni più aggressive portarono le adesioni dall'11 al 42 per cento, quelle lievi al 26, senza più rabbia che nel gruppo di controllo. Misurava come si fa entrare la gente, non come le si impedisce di uscire, ma mi toglie un argomento comodo: non posso promettere che l'onestà convenga. La scelgo lo stesso.
+
+<Sources locale="it" items={[
+  { title: "Window: beforeunload event", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event", note: "quando scatta, con quale testo, e perché sul telefono non basta" },
+  { title: "Help users to manage a service timing out", by: "UK Home Office", url: "https://design.homeoffice.gov.uk/design-system/patterns/help-users-to/manage-service-timing-out", note: "avvisare con minuti di anticipo, e cosa hanno visto con gli utenti" },
+  { title: "Session Management Cheat Sheet", by: "OWASP", url: "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html", note: "la scadenza si decide sul server, il timer in pagina è un aiuto" },
+  { title: "Back/forward cache", by: "web.dev", url: "https://web.dev/articles/bfcache", note: "le pagine private che ricompaiono con Indietro dopo l’uscita" },
+  { title: "Directive (EU) 2023/2673", by: "Unione europea", url: "https://eur-lex.europa.eu/eli/dir/2023/2673/oj/eng", note: "il recesso online: una funzione, una conferma, una ricevuta" },
+  { title: "Signaling One-Click Functionality for List Email Headers", by: "IETF, RFC 8058", url: "https://www.rfc-editor.org/rfc/rfc8058.html", note: "perché la disiscrizione con un clic non è un semplice link" },
+  { title: "All’s well that ends (and peaks) well? A meta-analysis of the peak-end rule and duration neglect", by: "Alaybek et al., 2022", url: "https://ideas.repec.org/a/eee/jobhdp/v170y2022ics0749597822000334.html", note: "quanto pesano picco e finale (letto solo il riassunto)" },
+  { title: "Shining a Light on Dark Patterns", by: "Luguri, Strahilevitz, 2021", url: "https://academic.oup.com/jla/article/13/1/43/6180579", note: "quanto funzionano le pressioni, lievi e aggressive" },
+]} />
 
 ---
 

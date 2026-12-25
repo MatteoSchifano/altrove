@@ -13,8 +13,9 @@
    per le tecnologie assistive (come aria-hidden). È la cosa giusta —
    e qui la mostriamo a confronto: lo stesso fondale, con e senza
    `inert`. Senza, il Tab cade dietro al pannello e i bottoni del
-   fondo rispondono ai click pur essendo "coperti"; con, il fondale è
-   davvero fuori gioco.
+   fondo rispondono ancora ai click; con, il fondale è davvero fuori
+   gioco. I bottoni restano scoperti apposta: una prova che il pannello
+   nasconde non prova niente.
 
    Questo non è un gesto del dito ma il gesto *strutturale* che ogni
    overlay deve fare: dichiarare cosa è interagibile e cosa no. È
@@ -71,24 +72,27 @@ const c = COPY[locale];
   </label>
 
   <div class="inert__scene">
-    <div class="inert__bg" data-role="backdrop">
-      <p class="inert__bg-title">{c.bgTitle}</p>
-      <p class="inert__bg-hint">{c.bgHint}</p>
-      <div class="inert__bg-actions">
-        <button type="button" class="inert__bg-btn" data-role="bg-btn">{c.bgA}</button>
-        <button type="button" class="inert__bg-btn" data-role="bg-btn">{c.bgB}</button>
-      </div>
-      <p class="inert__touched" data-msg={c.touched} role="status" aria-live="polite"></p>
-    </div>
-
+    {/* Il pannello viene prima nel DOM: senza inert, il Tab dopo «Capito»
+        cade davvero sui bottoni del fondale. */}
     <div class="inert__panel" data-role="panel" aria-labelledby="inert-title" role="dialog" aria-modal="false">
       <h4 id="inert-title" class="inert__panel-title">{c.panelTitle}</h4>
       <p class="inert__panel-body">{c.panelBody}</p>
       <button type="button" class="inert__panel-ok" data-action="close">{c.panelOk}</button>
     </div>
-  </div>
 
-  <button type="button" class="inert__open" data-action="open">{c.open}</button>
+    <div class="inert__bg" data-role="backdrop">
+      <p class="inert__bg-title">{c.bgTitle}</p>
+      <div class="inert__bg-actions">
+        <button type="button" class="inert__bg-btn" data-role="bg-btn">{c.bgA}</button>
+        <button type="button" class="inert__bg-btn" data-role="bg-btn">{c.bgB}</button>
+      </div>
+      <p class="inert__bg-hint">{c.bgHint}</p>
+    </div>
+
+    {/* Sta dove si aprirà il pannello, che ne prende il posto. */}
+    <button type="button" class="inert__open" data-action="open">{c.open}</button>
+  </div>
+  <p class="inert__touched" data-msg={c.touched} role="status"></p>
 </div>
 
 <style>
@@ -107,8 +111,13 @@ const c = COPY[locale];
     font-size: var(--text-xs);
     color: var(--ink);
     cursor: pointer;
+    min-block-size: 1.5rem;
   }
-  .inert__check { accent-color: var(--accent); inline-size: 1rem; block-size: 1rem; }
+  .inert__check {
+    accent-color: var(--accent);
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
   .inert__check:focus-visible { box-shadow: var(--halo-focus); border-radius: var(--radius-xs); }
 
   /* Fondale e pannello nella stessa cella: la scena è alta quanto il
@@ -134,9 +143,9 @@ const c = COPY[locale];
     gap: var(--space-2xs);
     transition: filter var(--dur-normal) var(--ease-out-soft);
   }
-  .inert[data-open='true'] .inert__bg { filter: blur(1.5px); }
-  /* segnale oltre il colore: il fondale inerte è visibilmente attenuato */
-  .inert[data-open='true'] .inert__bg[inert] { opacity: 0.55; }
+  /* segnale oltre il colore: il fondale è sfocato e più spento solo se è
+     davvero inerte. Senza inert sembra vivo, perché lo è. */
+  .inert[data-open='true'] .inert__bg[inert] { filter: blur(1.5px); opacity: 0.55; }
 
   .inert__bg-title {
     margin: 0;
@@ -145,7 +154,7 @@ const c = COPY[locale];
     color: var(--ink-strong);
   }
   .inert__bg-hint { margin: 0; font-size: var(--text-xs); color: var(--ink-muted); line-height: var(--leading-snug); }
-  .inert__bg-actions { display: flex; gap: var(--space-2xs); margin-block-start: var(--space-2xs); }
+  .inert__bg-actions { display: flex; gap: var(--space-2xs); }
 
   .inert__bg-btn {
     padding: 0.4rem 0.8rem;
@@ -163,15 +172,17 @@ const c = COPY[locale];
 
   .inert__touched {
     margin: 0;
-    min-block-size: 1rem;
+    min-block-size: 1lh;
     font-size: var(--text-2xs);
     color: var(--accent-ink);
   }
 
   .inert__panel {
-    position: relative; /* sopra il fondale */
+    position: relative;
+    z-index: 1; /* sopra il fondale, che nel DOM viene dopo */
     align-self: end;
     margin: var(--space-sm);
+    margin-block-start: 5.6rem; /* lascia scoperti i bottoni del fondale */
     padding: var(--space-sm) var(--space-md);
     border-radius: var(--radius-lg);
     background-color: var(--surface-raised);
@@ -226,7 +237,7 @@ const c = COPY[locale];
   .inert__panel-ok:focus-visible { box-shadow: var(--halo-focus); }
 
   .inert__open {
-    align-self: flex-start;
+    align-self: end;
     padding: 0.5rem 1rem;
     border-radius: var(--radius-pill);
     background-color: var(--ink-strong);
@@ -238,6 +249,9 @@ const c = COPY[locale];
     cursor: pointer;
     box-shadow: var(--shadow-xs);
     transition: transform var(--dur-fast) var(--ease-out-snug);
+    grid-area: 1 / 1;
+    justify-self: start;
+    margin: var(--space-md);
   }
   .inert__open:hover { transform: translateY(-1px); }
   .inert__open:active { transform: translateY(0); }
@@ -293,7 +307,7 @@ const c = COPY[locale];
       });
 
       // Dimostra la differenza: senza inert, i bottoni del fondale
-      // rispondono ancora pur essendo "coperti".
+      // rispondono ancora anche a pannello aperto.
       bgBtns.forEach((b) => {
         b.addEventListener('click', () => {
           if (root.dataset.open === 'true' && !useInert.checked) {

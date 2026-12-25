@@ -12,14 +12,15 @@
    normali <input type="radio"> in un <fieldset>. Da lì arriva
    gratis tutto ciò che conta:
      • le frecce ←/→ muovono la selezione (semantica radio nativa);
-     • un solo segmento è selezionabile, sempre — il browser lo
-       garantisce, non il nostro JS;
+     • mai più di un segmento scelto: lo garantisce il browser. Che ce
+       ne sia sempre uno lo garantiamo noi, partendo da un default;
      • in un form, il valore parte col name. Nessun <div role> da
        reidratare a mano.
 
    L'unica cosa che aggiungiamo è la "pillola" che scivola dietro
    il segmento attivo: un indicatore di posizione, mosso via una
-   custom property --idx. I segmenti sono a larghezza uguale, così
+   custom property --idx che il CSS legge dal radio scelto (:has), così
+   segue anche un reset o il ripristino del form. I segmenti sono a larghezza uguale, così
    l'indicatore è esattamente 100%/N e trasla di idx·100%.
 
    Reduced motion: la pillola non scivola, appare già sotto il
@@ -38,7 +39,7 @@ const COPY = {
   },
   en: {
     legend: 'List density',
-    options: ['Cozy', 'Normal', 'Compact'],
+    options: ['Cosy', 'Normal', 'Compact'],
   },
 } as const;
 const c = COPY[locale];
@@ -57,7 +58,6 @@ const initial = 1; // "Normale" — un default mite, non l'estremo
           name={name}
           value={opt}
           class="seg__input"
-          data-idx={String(i)}
           checked={i === initial}
         />
         <span class="seg__text">{opt}</span>
@@ -85,12 +85,16 @@ const initial = 1; // "Normale" — un default mite, non l'estremo
   .seg__group {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(var(--count), 1fr);
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr)); /* minimo 0, o la parola lunga allarga il suo e la pillola non ci sta più sopra */
     padding: 0.25rem;
     border-radius: var(--radius-pill);
     background-color: var(--surface-sunken);
     border: 1px solid var(--border);
   }
+
+  .seg__group:has(.seg__option:nth-of-type(1) :checked) { --idx: 0; }
+  .seg__group:has(.seg__option:nth-of-type(2) :checked) { --idx: 1; }
+  .seg__group:has(.seg__option:nth-of-type(3) :checked) { --idx: 2; }
 
   /* La pillola: larga un segmento, scivola sull'asse X. Vive sotto
      il testo (z-index) e si muove per --idx. */
@@ -145,25 +149,19 @@ const initial = 1; // "Normale" — un default mite, non l'estremo
     outline-offset: 2px;
     box-shadow: var(--halo-focus);
   }
-</style>
 
-<script>
-  function bind() {
-    document.querySelectorAll<HTMLElement>('.seg').forEach((root) => {
-      if (root.dataset.bound === 'true') return;
-      root.dataset.bound = 'true';
-
-      const inputs = root.querySelectorAll<HTMLInputElement>('.seg__input');
-      // change copre sia il click sia la navigazione con le frecce —
-      // non serve gestire la tastiera a mano, la semantica radio la dà.
-      inputs.forEach((input) => {
-        input.addEventListener('change', () => {
-          if (!input.checked) return;
-          root.style.setProperty('--idx', input.dataset.idx ?? '0');
-        });
-      });
-    });
+  @media (max-width: 30rem) {
+    .seg__text { padding-inline: 0.25rem; }
   }
 
-  document.addEventListener('astro:page-load', bind);
-</script>
+  /* Forced colors: la pillola è solo un fondo e sparirebbe, e con lei la
+     scelta. La scelta passa sul testo. */
+  @media (forced-colors: active) {
+    .seg__pill { display: none; }
+    .seg__input:checked + .seg__text {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+</style>

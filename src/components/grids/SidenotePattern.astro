@@ -2,21 +2,19 @@
 /* ─────────────────────────────────────────────────────────────
    SidenotePattern — la nota a margine, allineata con subgrid.
 
-   La nota a margine è il gesto editoriale più antico: un commento
-   che vive *accanto* al testo, non sotto. Sullo schermo è raro,
-   perché allinearla bene è fastidioso — la nota deve cominciare
-   esattamente all’altezza del paragrafo che commenta, non fluttuare
-   a caso.
+   La nota a margine è un commento che vive *accanto* al testo, non
+   sotto. Allinearla bene è fastidioso: la nota deve cominciare sulla
+   stessa linea di base del paragrafo che commenta, non fluttuare a
+   caso.
 
-   La risposta onesta è subgrid. La colonna principale e la colonna
-   sussidiaria condividono le *colonne* della griglia genitore: ogni
-   riga mette blocco di testo e nota affiancati e allineati in alto,
-   senza margini calcolati a mano che si rompono al primo cambio di
-   lunghezza.
+   Con subgrid ogni riga eredita le *colonne* della griglia genitore.
+   Qui è una comodità: le tracce non dipendono dal contenuto, e
+   ripetere lo stesso template darebbe lo stesso disegno. L'attacco
+   del testo lo dà align-items: first baseline.
 
    Accessibilità: la nota è marcata <aside> e resta *dopo* il suo
    paragrafo nell’ordine del DOM, così uno screen reader la legge
-   nel punto giusto del discorso. La disposizione a due colonne è
+   nel punto giusto del discorso, annunciata da un "Nota 1" nascosto. La disposizione a due colonne è
    solo visiva; il significato non dipende dalla posizione.
 
    Responsive onesto: su contenitore stretto le due colonne
@@ -33,6 +31,7 @@ const { locale = 'it' } = Astro.props;
 
 const COPY = {
   it: {
+    noteLabel: 'Nota',
     rows: [
       {
         body: 'La griglia editoriale nasce dalla stampa: una gabbia che teneva insieme testo, immagini e didascalie su pagine diverse senza che nulla ballasse.',
@@ -44,11 +43,12 @@ const COPY = {
       },
       {
         body: 'La nota a margine restituisce al lettore un secondo livello di lettura, opzionale, che non interrompe il filo principale del discorso.',
-        note: 'Tufte ne ha fatto una firma: il commento accanto, mai a piè di pagina.',
+        note: 'Tufte ne ha fatto una firma: il commento accanto al testo, non in fondo alla pagina.',
       },
     ],
   },
   en: {
+    noteLabel: 'Note',
     rows: [
       {
         body: 'The editorial grid comes from print: a cage that held text, images and captions together across pages without anything wobbling.',
@@ -60,7 +60,7 @@ const COPY = {
       },
       {
         body: 'The sidenote gives the reader a second, optional layer of reading that never interrupts the main thread of the argument.',
-        note: 'Tufte made it a signature: the comment beside the text, never at the foot of the page.',
+        note: 'Tufte made it a signature: the comment beside the text, not at the foot of the page.',
       },
     ],
   },
@@ -72,10 +72,10 @@ const c = COPY[locale];
   <div class="sidenote">
     {c.rows.map((row, i) => (
       <div class="sidenote__row">
-        <p class="sidenote__body">{row.body}</p>
+        <p class="sidenote__body">{row.body}<sup class="sidenote__ref tabular" aria-hidden="true">{i + 1}</sup></p>
         <aside class="sidenote__aside">
           <span class="sidenote__marker tabular" aria-hidden="true">{i + 1}</span>
-          <span class="sidenote__text">{row.note}</span>
+          <span class="sidenote__text"><span class="sr-only">{c.noteLabel} {i + 1}: </span>{row.note}</span>
         </aside>
       </div>
     ))}
@@ -101,7 +101,9 @@ const c = COPY[locale];
        nota condividono esattamente le stesse linee verticali */
     grid-template-columns: subgrid;
     grid-column: 1 / -1;
-    align-items: start;
+    /* Prima riga su prima riga: allineare i bordi dei box lascerebbe
+       corpo e nota sfalsati, perché hanno corpo e interlinea diversi */
+    align-items: first baseline;
     padding-block: var(--space-sm);
     border-block-start: 1px solid var(--border);
   }
@@ -115,8 +117,18 @@ const c = COPY[locale];
     color: var(--ink);
   }
 
+  .sidenote__ref {
+    margin-inline-start: 0.15em;
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-semibold);
+    line-height: 0;
+    color: var(--accent-ink);
+  }
+
   .sidenote__aside {
+    position: relative;
     display: flex;
+    align-items: first baseline;
     gap: var(--space-2xs);
     font-size: var(--text-sm);
     line-height: var(--leading-normal);
@@ -134,7 +146,7 @@ const c = COPY[locale];
   /* Su contenitore stretto: una colonna sola. La nota collassa SOTTO
      il suo paragrafo, rientrata e con filetto d’accento — resta
      riconoscibile come nota, non si confonde col corpo. */
-  @container (max-width: 24rem) {
+  @container (max-width: 34rem) {
     .sidenote { grid-template-columns: 1fr; }
     .sidenote__row { grid-template-columns: 1fr; gap: var(--space-2xs); }
     .sidenote__aside {

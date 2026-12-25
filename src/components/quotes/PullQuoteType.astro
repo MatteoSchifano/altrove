@@ -12,13 +12,18 @@
      • la scala — deve essere grande abbastanza da “staccare” dal
        corpo, ma non così grande da gridare;
      • la virgoletta d’apertura SPORGENTE (hanging punctuation):
-       il segno « (o “) esce a sinistra del blocco, così il bordo
-       del testo resta otticamente dritto. È il dettaglio che
-       distingue un pull quote “composto” da uno “incollato”.
+       il segno « (o “) sta da solo nel rientro, a sinistra delle
+       righe, così il bordo del testo resta otticamente dritto. È il
+       dettaglio che distingue un pull quote “composto” da uno
+       “incollato”.
 
    Niente motion: è testo che si presenta, non si anima. Niente
    semantica di <blockquote> qui — è materiale editoriale interno,
    non parola di un altro. La differenza la fa il 17.b.
+
+   La frase è ripresa alla lettera dalla nota del 17.c: se cambia là,
+   cambia qui. Essendo un doppione, è tutta aria-hidden: chi ascolta
+   la incontra una volta sola, al suo posto.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -28,12 +33,12 @@ const { locale = 'it' } = Astro.props;
 
 const COPY = {
   it: {
-    quote: 'Tutto quello che succede senza che l’utente se ne accorga è la vera potenza dell’interfaccia.',
+    quote: 'La convenzione cambia con la lingua, e fingere che sia universale è il primo errore.',
     open: '«',
     close: '»',
   },
   en: {
-    quote: 'Everything that happens without the user noticing is the real power of the interface.',
+    quote: 'The convention changes with the language, and pretending it’s universal is the first mistake.',
     open: '“',
     close: '”',
   },
@@ -41,21 +46,21 @@ const COPY = {
 const c = COPY[locale];
 ---
 
-<p class="pull" lang={locale}>
-  <span class="pull__mark" aria-hidden="true">{c.open}</span>{c.quote}<span
-    class="pull__mark pull__mark--close"
-    aria-hidden="true">{c.close}</span>
+<p class="pull" lang={locale} aria-hidden="true">
+  <span class="pull__mark">{c.open}</span>{c.quote}<span
+    class="pull__mark pull__mark--close">{c.close}</span>
 </p>
 
 <style>
   .pull {
-    /* “Fuori griglia”: il blocco è più stretto della prosa e
-       leggermente sfalsato, come una nota a piena pagina. */
-    inline-size: min(30rem, 100%);
+    /* Più stretto della prosa: poche parole per riga, a corpo grande. In em,
+       a misura di frase: un blocco più largo delle sue righe si vedrebbe
+       spostato a sinistra. */
+    inline-size: min(var(--pull-size, 12.5em), 100%);
     margin: 0;
     position: relative;
-    /* La virgoletta sporge a sinistra: rientriamo il testo e poi
-       facciamo uscire il segno con un margine negativo pari. */
+    /* Rientriamo il testo e mettiamo il segno, in posizione
+       assoluta, nello spazio del rientro. */
     padding-inline-start: 1.2em;
     font-family: var(--font-display);
     font-size: var(--text-xl);
@@ -66,13 +71,18 @@ const c = COPY[locale];
     text-wrap: balance;
   }
 
-  /* La virgoletta d’apertura, grande e sporgente. È decorativa
-     (aria-hidden): il testo si legge benissimo senza, e lo screen
-     reader non deve annunciare un glifo enorme. */
+  .pull[lang='en'] { --pull-size: 13.5em; }
+  .pull[lang='it'] { --mark-lift: -0.155em; } /* il caporale a metà delle minuscole della prima riga */
+  @media (max-width: 30rem) {
+    .pull, .pull[lang='en'] { --pull-size: 9em; }
+  }
+
+  /* La virgoletta d’apertura, grande e sporgente: puro ornamento,
+     il testo si legge benissimo senza. */
   .pull__mark {
     position: absolute;
     inset-inline-start: 0;
-    inset-block-start: -0.08em;
+    inset-block-start: var(--mark-lift, 0.02em);
     font-size: 1.9em;
     line-height: 1;
     color: var(--accent);

@@ -1,0 +1,455 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   ReanchoredNotes — la nota che ritrova il suo passo, o dice di
+   averlo perso.
+
+   Una nota a margine è una promessa su un testo che può cambiare.
+   Il punto è che cosa si salva per ritrovare il passo:
+
+   - per POSIZIONE: «dal carattere 46 al 53». Se il testo si allunga,
+     la nota finisce su altre parole e non se ne accorge.
+   - per CITAZIONE: le parole esatte, più un pezzetto di testo prima e
+     dopo. Se le parole tornano due volte, decide il contesto; se non
+     tornano, la nota lo dichiara e conserva la citazione di prima.
+     (È l’idea del TextQuoteSelector, Web Annotation Data Model.)
+
+   Il collegamento va nei due sensi: numero nel testo → nota, «Vai al
+   passo» → testo. Sono link veri, e funzionano senza script.
+
+   Accessibilità: link e destinazioni focalizzabili, radio veri, un
+   role="status" che riassume dopo ogni cambio. Ogni nota scrive le
+   parole che indica: l’errore si legge, non si vede soltanto.
+   ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    legend: 'Come si aggancia la nota',
+    byPosition: 'Per posizione',
+    byQuote: 'Per citazione',
+    edit: 'Modifica il testo',
+    restore: 'Rimetti il testo di prima',
+    before:
+      'La casa stava in fondo alla strada. In cucina la luce era sempre accesa, anche di giorno. La finestra dava sull’orto, e dall’orto arrivava odore di basilico.',
+    after:
+      'Ci arrivavo la sera, quando la luce calava. La casa stava in fondo alla strada. In cucina la luce era sempre accesa, anche di giorno. La finestra dava sull’orto, e dall’orto saliva un profumo che non ho più ritrovato.',
+    notes: [
+      { exact: 'in fondo alla strada', body: 'Quale strada? Dirlo prima.' },
+      { exact: 'la luce', body: 'Bella immagine, da tenere.' },
+      { exact: 'odore di basilico', body: 'O era menta? Chiedere alla zia.' },
+    ],
+    notesLabel: 'Note a margine',
+    note: 'Nota',
+    passage: 'Passo:',
+    lost: 'Passo non trovato. Era:',
+    open: '«',
+    close: '»',
+    goTo: 'Vai al passo',
+    ofNote: 'della nota',
+    start: 'Tre note, tre passi. Modifica il testo e guarda che cosa indicano.',
+    edited: 'Testo modificato: una frase in più all’inizio, l’ultima riscritta.',
+    original: 'Testo originale.',
+    statusPosition: 'Note agganciate: 3 su 3. Nessun errore segnalato.',
+    statusQuote: 'Note ritrovate: {found} su 3. Senza passo: {lost}.',
+  },
+  en: {
+    legend: 'How the note is anchored',
+    byPosition: 'By position',
+    byQuote: 'By quotation',
+    edit: 'Edit the text',
+    restore: 'Put the old text back',
+    before:
+      'The house stood at the end of the road. In the kitchen the light was always on, even by day. The window looked onto the garden, and from the garden came a smell of basil.',
+    after:
+      'I used to get there at dusk, as the light was fading. The house stood at the end of the road. In the kitchen the light was always on, even by day. The window looked onto the garden, and from the garden rose a scent I have never found again.',
+    notes: [
+      { exact: 'at the end of the road', body: 'Which road? Say it earlier.' },
+      { exact: 'the light', body: 'Lovely image, keep it.' },
+      { exact: 'a smell of basil', body: 'Or was it mint? Ask my aunt.' },
+    ],
+    notesLabel: 'Side notes',
+    note: 'Note',
+    passage: 'Passage:',
+    lost: 'Passage not found. It was:',
+    open: '“',
+    close: '”',
+    goTo: 'Go to the passage',
+    ofNote: 'of note',
+    start: 'Three notes, three passages. Edit the text and see what they point to.',
+    edited: 'Text edited: one more sentence at the start, the last one rewritten.',
+    original: 'Original text.',
+    statusPosition: 'Notes attached: 3 of 3. No errors reported.',
+    statusQuote: 'Notes found again: {found} of 3. Without a passage: {lost}.',
+  },
+} as const;
+const c = COPY[locale];
+
+// Il testo di partenza, già tagliato attorno ai passi annotati.
+let cursor = 0;
+const pieces = c.notes.map(({ exact }) => {
+  const start = c.before.indexOf(exact);
+  const lead = c.before.slice(cursor, start);
+  cursor = start + exact.length;
+  return { lead, exact };
+});
+const tail = c.before.slice(cursor);
+---
+
+<div class="rn" data-copy={JSON.stringify(c)}>
+  <div class="rn__controls">
+    <fieldset class="rn__modes">
+      <legend class="rn__legend">{c.legend}</legend>
+      <label class="rn__mode">
+        <input type="radio" name="rn-anchor" value="position" checked />
+        <span>{c.byPosition}</span>
+      </label>
+      <label class="rn__mode">
+        <input type="radio" name="rn-anchor" value="quote" />
+        <span>{c.byQuote}</span>
+      </label>
+    </fieldset>
+    <button type="button" class="rn__edit">{c.edit}</button>
+  </div>
+
+  <div class="rn__layout">
+    <p class="rn__text">{pieces.map((p, i) => (
+      <Fragment>{p.lead}<mark class="rn__mark" id={`rn-passage-${i + 1}`} tabindex="-1">{p.exact}</mark><sup class="rn__call"><a href={`#rn-note-${i + 1}`} aria-label={`${c.note} ${i + 1}`}>{i + 1}</a></sup></Fragment>
+    ))}{tail}</p>
+
+    <ol class="rn__notes" role="list" aria-label={c.notesLabel}>
+      {c.notes.map((n, i) => (
+        <li class="rn__note" id={`rn-note-${i + 1}`} tabindex="-1">
+          <span class="rn__num">{i + 1}</span>
+          <div class="rn__note-main">
+            <p class="rn__note-body">{n.body}</p>
+            <p class="rn__note-passage">{c.passage} {c.open}{n.exact}{c.close}</p>
+            <a class="rn__goto" href={`#rn-passage-${i + 1}`} aria-label={`${c.goTo} ${c.ofNote} ${i + 1}`}>{c.goTo}</a>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+
+  <p class="rn__status" role="status">{c.start}</p>
+</div>
+
+<!-- Globale perché il testo annotato si ricostruisce nello script. -->
+<style is:global>
+  .rn {
+    inline-size: min(40rem, 100%);
+    container-type: inline-size;
+  }
+
+  .rn__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    margin-block-end: var(--space-md);
+  }
+  .rn__modes {
+    min-inline-size: 0;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+  }
+  .rn__legend {
+    padding: 0;
+    margin-block-end: var(--space-2xs);
+    font-size: var(--text-2xs);
+    color: var(--ink-subtle);
+    letter-spacing: var(--tracking-wider);
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+  }
+  .rn__mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: var(--space-3xs) var(--space-sm) var(--space-3xs) 0.6rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    background-color: var(--surface-raised);
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .rn__mode input {
+    flex-shrink: 0;
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+  .rn__mode:hover { border-color: var(--border-strong); }
+  /* L’anello lo porta la pillola: quello del pallino sarebbe il secondo */
+  .rn__mode input:focus-visible { outline: none; box-shadow: none; }
+  .rn__mode:has(input:checked) { border-color: var(--accent); color: var(--ink-strong); }
+  .rn__mode:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .rn__edit {
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-raised);
+    color: var(--ink-strong);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-out-soft);
+  }
+  .rn__edit:hover { border-color: var(--ink-muted); }
+  .rn__edit:focus-visible { box-shadow: var(--halo-focus); }
+
+  .rn__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
+    padding: var(--space-md);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border);
+  }
+  /* Le note stanno in colonna, una sotto l’altra: possono allungarsi
+     senza mai coprirsi. */
+  @container (min-width: 34rem) {
+    .rn__layout { grid-template-columns: minmax(0, 1fr) 13rem; align-items: start; }
+  }
+
+  .rn .rn__text {
+    margin: 0;
+    max-inline-size: none;
+    font-size: var(--text-base);
+    color: var(--ink);
+    line-height: var(--leading-loose);
+  }
+
+  /* Sfondo + sottolineatura + numero: mai solo colore. */
+  .rn__mark {
+    color: inherit;
+    background-color: var(--accent-soft);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.2em;
+    border-radius: var(--radius-xs);
+    animation: rn-land var(--dur-slow) var(--ease-out-soft);
+  }
+  .rn__call { line-height: 0; }
+  .rn__call a {
+    position: relative;
+    margin-inline: 0.15em 0.05em;
+    font-size: 0.75em;
+    font-weight: var(--weight-semibold);
+    font-family: var(--font-mono);
+    color: var(--accent-ink);
+    text-decoration: none;
+    border-radius: var(--radius-xs);
+  }
+
+  /* L’area da toccare è più larga del numero, ma non prende posto nella
+     riga: come padding lascerebbe un vuoto prima del punto. */
+  .rn__call a::after {
+    content: '';
+    position: absolute;
+    inset: -0.6em -0.5em;
+  }
+
+  /* Tre classi: vince sul padding degli <ol> del capitolo. */
+  .rn .rn__layout .rn__notes {
+    display: grid;
+    gap: var(--space-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rn .rn__notes .rn__note {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-2xs);
+    margin: 0;
+    padding-inline-start: var(--space-2xs);
+    border-inline-start: 2px solid var(--accent);
+    font-size: var(--text-xs);
+    line-height: var(--leading-normal);
+  }
+  /* Persa: «Vai al passo» non c’è, ma la colonna resta alta uguale */
+  .rn .rn__note[data-lost] .rn__note-passage { padding-block-end: 0.5em; }
+  .rn .rn__notes .rn__note[data-lost] { border-inline-start: 2px dashed var(--ink-subtle); }
+  .rn__num {
+    color: var(--accent-ink);
+    font-weight: var(--weight-semibold);
+    font-family: var(--font-mono);
+  }
+  .rn .rn__note p { margin: 0; max-inline-size: none; font-size: inherit; line-height: inherit; }
+  .rn .rn__note .rn__note-body { color: var(--ink-strong); }
+  .rn .rn__note .rn__note-passage { color: var(--ink-muted); overflow-wrap: anywhere; }
+  .rn__goto {
+    display: inline-block;
+    padding-block: 0.25em;
+    color: var(--accent-ink);
+    text-underline-offset: 0.18em;
+    border-radius: var(--radius-xs);
+  }
+
+  /* Destinazioni dei link: si vede dove si è arrivati, anche col mouse. */
+  .rn__mark:focus,
+  .rn__note:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .rn__mark:focus { outline-offset: 0; } /* più largo coprirebbe il numero */
+  .rn__goto:focus-visible { box-shadow: var(--halo-focus); }
+  .rn__call a:focus-visible,
+  .rn__mark:focus-visible { box-shadow: none; }
+
+  .rn .rn__status {
+    margin: var(--space-sm) 0 0;
+    max-inline-size: none;
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+    line-height: var(--leading-normal);
+    min-block-size: 2lh; /* dopo una modifica il messaggio è di due righe */
+  }
+
+  @keyframes rn-land {
+    from { background-color: transparent; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rn__mark { animation: none; }
+  }
+</style>
+
+<script>
+  interface Copy {
+    before: string; after: string;
+    notes: { exact: string; body: string }[];
+    note: string; passage: string; lost: string; open: string; close: string;
+    edit: string; restore: string; edited: string; original: string;
+    statusPosition: string; statusQuote: string;
+  }
+  interface Anchor { exact: string; prefix: string; suffix: string; start: number; }
+
+  /** Quanti caratteri di contesto si salvano prima e dopo il passo. */
+  const CONTEXT = 16;
+
+  const anchorOf = (text: string, exact: string): Anchor => {
+    const start = text.indexOf(exact);
+    const end = start + exact.length;
+    return {
+      exact,
+      start,
+      prefix: text.slice(Math.max(0, start - CONTEXT), start),
+      suffix: text.slice(end, end + CONTEXT),
+    };
+  };
+
+  /** Quanti caratteri del contesto salvato si ritrovano attorno a `at`. */
+  const contextScore = (text: string, a: Anchor, at: number) => {
+    const end = at + a.exact.length;
+    let before = 0;
+    while (before < a.prefix.length && text[at - 1 - before] === a.prefix[a.prefix.length - 1 - before]) before += 1;
+    let after = 0;
+    while (after < a.suffix.length && text[end + after] === a.suffix[after]) after += 1;
+    return before + after;
+  };
+
+  /** Il punto dove il passo si trova adesso, o null: meglio perso che indovinato. */
+  const findQuote = (text: string, a: Anchor): number | null => {
+    const hits: { at: number; score: number }[] = [];
+    for (let at = text.indexOf(a.exact); at !== -1; at = text.indexOf(a.exact, at + 1)) {
+      hits.push({ at, score: contextScore(text, a, at) });
+    }
+    hits.sort((x, y) => y.score - x.score);
+    if (!hits.length || (hits.length > 1 && hits[0].score === hits[1].score)) return null;
+    return hits[0].at;
+  };
+
+  function bind() {
+    document.querySelectorAll<HTMLElement>('.rn').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const copy: Copy = JSON.parse(root.dataset.copy ?? '{}');
+      const text = root.querySelector<HTMLElement>('.rn__text');
+      const edit = root.querySelector<HTMLButtonElement>('.rn__edit');
+      const status = root.querySelector<HTMLElement>('.rn__status');
+      const items = [...root.querySelectorAll<HTMLElement>('.rn__note')];
+      if (!text || !edit || !status || !copy.notes) return;
+
+      const anchors = copy.notes.map((n) => anchorOf(copy.before, n.exact));
+      let edited = false;
+
+      const passage = (n: number, words: string) => {
+        const mark = document.createElement('mark');
+        mark.className = 'rn__mark';
+        mark.id = `rn-passage-${n}`;
+        mark.tabIndex = -1;
+        mark.textContent = words;
+        const call = document.createElement('sup');
+        call.className = 'rn__call';
+        const link = document.createElement('a');
+        link.href = `#rn-note-${n}`;
+        link.setAttribute('aria-label', `${copy.note} ${n}`);
+        link.textContent = String(n);
+        call.append(link);
+        return [mark, call];
+      };
+
+      const render = () => {
+        const now = edited ? copy.after : copy.before;
+        const byQuote = root.querySelector<HTMLInputElement>('input[name="rn-anchor"]:checked')?.value === 'quote';
+        const places = anchors.map((a) => (byQuote ? findQuote(now, a) : a.start));
+
+        const parts: (string | Node)[] = [];
+        let cursor = 0;
+        places
+          .map((at, i) => ({ at, i }))
+          .filter((p): p is { at: number; i: number } => p.at !== null)
+          .sort((a, b) => a.at - b.at)
+          .forEach(({ at, i }) => {
+            const end = at + anchors[i].exact.length;
+            parts.push(now.slice(cursor, at), ...passage(i + 1, now.slice(at, end)));
+            cursor = end;
+          });
+        parts.push(now.slice(cursor));
+        text.replaceChildren(...parts);
+
+        items.forEach((item, i) => {
+          const at = places[i];
+          const { exact } = anchors[i];
+          const words = at === null ? exact : now.slice(at, at + exact.length);
+          item.toggleAttribute('data-lost', at === null);
+          const line = item.querySelector<HTMLElement>('.rn__note-passage');
+          if (line) line.textContent = `${at === null ? copy.lost : copy.passage} ${copy.open}${words}${copy.close}`;
+          const goTo = item.querySelector<HTMLElement>('.rn__goto');
+          if (goTo) goTo.hidden = at === null;
+        });
+
+        const lost = places.filter((p) => p === null).length;
+        const outcome = byQuote
+          ? copy.statusQuote.replace('{found}', String(places.length - lost)).replace('{lost}', String(lost))
+          : copy.statusPosition;
+        status.textContent = `${edited ? copy.edited : copy.original} ${outcome}`;
+      };
+
+      edit.addEventListener('click', () => {
+        edited = !edited;
+        edit.textContent = edited ? copy.restore : copy.edit;
+        render();
+      });
+      root.querySelectorAll<HTMLInputElement>('input[name="rn-anchor"]').forEach((r) => {
+        r.addEventListener('change', render);
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

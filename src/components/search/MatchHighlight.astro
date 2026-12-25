@@ -120,8 +120,15 @@ const DATA = [...(await listChapters(locale)).map((ch) => ch.title), 'città'];
     transition:
       border-color var(--dur-fast) var(--ease-out-soft),
       box-shadow var(--dur-fast) var(--ease-out-soft);
+    text-overflow: ellipsis;
   }
-  .mhl__input::placeholder { color: var(--ink-subtle); opacity: 1; }
+  /* Il segnaposto ritaglia ciò che esce dalla sua riga: l’imbottitura
+     lascia intere le gambe di g e p. */
+  .mhl__input::placeholder {
+    color: var(--ink-subtle);
+    opacity: 1;
+    padding-block-end: 0.2em;
+  }
   .mhl__input:hover { border-color: var(--border-strong); }
   .mhl__input:focus-visible {
     border-color: var(--accent);
@@ -142,6 +149,8 @@ const DATA = [...(await listChapters(locale)).map((ch) => ch.title), 'città'];
     letter-spacing: var(--tracking-snug);
   }
 
+  /* Altezza fissa: i risultati arrivano in un posto già tenuto, la pagina
+     non salta. La mezza riga in fondo dice che si scorre. */
   .mhl__list {
     list-style: none;
     margin: var(--space-2xs) 0 0;
@@ -149,8 +158,8 @@ const DATA = [...(await listChapters(locale)).map((ch) => ch.title), 'città'];
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    max-block-size: 16rem;
     overflow-y: auto;
+    block-size: 13.25rem;
   }
 
   .mhl__item {
@@ -175,6 +184,10 @@ const DATA = [...(await listChapters(locale)).map((ch) => ch.title), 'città'];
   /* Le regole di lista del testo del capitolo non valgono per la demo */
   .mhl .mhl__list[class] { margin-block-end: 0; padding-inline-start: 0; }
   .mhl .mhl__list[class] li { margin-block-end: 0; }
+
+  @media (max-width: 30rem) {
+    .mhl__status { min-block-size: 2lh; }
+  }
 </style>
 
 <script>
@@ -183,7 +196,7 @@ const DATA = [...(await listChapters(locale)).map((ch) => ch.title), 'città'];
   // Toglie i diacritici per il *confronto*, mai per la visualizzazione.
   // Così «citta» fa match su «città», ma a schermo resta «città».
   const fold = (s: string) =>
-    s.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/’/g, '\'').toLowerCase();
+    s.normalize('NFD').replace(/\p{M}/gu, '').replace(/’/g, '\'').toLowerCase();
 
   function bind() {
     document.querySelectorAll<HTMLElement>('.mhl').forEach((root) => {
@@ -226,9 +239,9 @@ const DATA = [...(await listChapters(locale)).map((ch) => ch.title), 'città'];
             li.appendChild(document.createTextNode(text.slice(from, idx)));
           }
           const mark = document.createElement('mark');
-          // La fold preserva la lunghezza (NFD + rimozione diacritici
-          // non altera il conteggio dei caratteri base qui usati), così
-          // gli indici valgono anche sul testo originale.
+          // Con titoli in forma composta (NFC), come questi, la fold
+          // preserva la lunghezza e gli indici valgono sull’originale.
+          // Con testo decomposto o in hangul non sarebbe vero.
           mark.textContent = text.slice(idx, idx + foldedNeedle.length);
           li.appendChild(mark);
           from = idx + foldedNeedle.length;

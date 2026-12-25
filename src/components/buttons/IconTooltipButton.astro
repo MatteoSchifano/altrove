@@ -12,8 +12,8 @@
    - Trigger: hover (280 ms di delay) + focus (immediato); Esc chiude.
    - Mai aprire al primo pixel: gli utenti che attraversano il
      bottone con il cursore non vogliono il tooltip.
-   - Il tooltip è puramente decorativo; il vero label è in
-     aria-label perché gli screen reader devono leggere SEMPRE
+   - Il tooltip ripete il nome per chi guarda; il vero label è in
+     aria-label (e la bolla è aria-hidden, o si leggerebbe due volte) perché gli screen reader devono leggere SEMPRE
      l'azione, non aspettare un hover che non avverrà mai.
    ───────────────────────────────────────────────────────────── */
 
@@ -26,7 +26,7 @@ const { locale = 'it', label, tooltip } = Astro.props;
 
 const COPY = {
   it: { label: 'Aggiungi ai preferiti' },
-  en: { label: 'Add to favorites' },
+  en: { label: 'Add to favourites' },
 } as const;
 const c = COPY[locale];
 ---
@@ -35,10 +35,10 @@ const c = COPY[locale];
   <button type="button" class="icon-tip__btn" aria-label={label ?? c.label}>
     {/* Esempio: cuore stilizzato */}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M12 21s-7-4.35-7-10a4.5 4.5 0 0 1 8-2.8 4.5 4.5 0 0 1 8 2.8c0 5.65-7 10-7 10z" />
+      <path d="M12 21s-7.5-4.6-9.5-10A5 5 0 0 1 12 6a5 5 0 0 1 9.5 5C19.5 16.4 12 21 12 21z" />
     </svg>
   </button>
-  <span class="icon-tip__bubble" role="tooltip">{tooltip ?? c.label}</span>
+  <span class="icon-tip__bubble" aria-hidden="true">{tooltip ?? c.label}</span>
 </span>
 
 <style>
@@ -122,9 +122,21 @@ const c = COPY[locale];
     border-block-end-color: var(--ink-strong);
   }
 
+  /* Ponte invisibile sopra lo spazio fra bottone e bolla: il cursore
+     può raggiungerla senza che si chiuda (WCAG 1.4.13, "hoverable"). */
+  .icon-tip__bubble::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block: -0.5rem 100%;
+  }
+
+  /* :focus-visible e non :focus-within: dopo un clic il focus resta sul
+     bottone, e la bolla resterebbe aperta anche a cursore andato via. */
   .icon-tip:hover .icon-tip__bubble,
-  .icon-tip:focus-within .icon-tip__bubble {
+  .icon-tip__btn:focus-visible + .icon-tip__bubble {
     opacity: 1;
+    pointer-events: auto;
     transform: scale(1);
     transition-delay: 280ms, 280ms;
   }
@@ -142,6 +154,7 @@ const c = COPY[locale];
   /* Esc: chiusa finché non si esce dal bottone */
   .icon-tip[data-dismissed] .icon-tip__bubble {
     opacity: 0;
+    pointer-events: none;
     transform: scale(0.6);
     transition-delay: 0ms;
   }

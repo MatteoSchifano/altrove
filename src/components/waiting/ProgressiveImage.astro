@@ -8,7 +8,7 @@
    3. Versione "alta" → fade-in con `filter: blur()` che cala a 0
 
    Per la demo evitiamo binari: usiamo due gradient SVG inline,
-   uno minuscolo (LQIP simulato) e uno più ricco (l'immagine
+   uno minuscolo (LQIP simulato: stesso cielo, un sole, una collina) e uno più ricco (l'immagine
    "vera"). La transizione è la stessa che useremmo con immagini
    reali — basta sostituire i src.
    ───────────────────────────────────────────────────────────── */
@@ -19,21 +19,23 @@ interface Props {
 const { locale = 'it' } = Astro.props;
 
 const COPY = {
-  it: { alt: 'Tramonto sopra colline stilizzate', caption: 'aspect-ratio fissato · LQIP', reload: 'Ricarica', loaded: 'Immagine caricata' },
-  en: { alt: 'Sunset over stylised hills', caption: 'fixed aspect-ratio · LQIP', reload: 'Reload', loaded: 'Image loaded' },
+  it: { alt: 'Tramonto sopra colline stilizzate', caption: 'aspect-ratio fissato · LQIP', reload: 'Ricarica', loaded: 'Immagine caricata', failed: 'Immagine non caricata. Riprova con Ricarica.' },
+  en: { alt: 'Sunset over stylised hills', caption: 'fixed aspect-ratio · LQIP', reload: 'Reload', loaded: 'Image loaded', failed: 'Image not loaded. Try again with Reload.' },
 } as const;
 const c = COPY[locale];
 
 const lqip = `data:image/svg+xml;utf8,${encodeURIComponent(`
 <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'>
   <defs>
-    <linearGradient id='g' x1='0' x2='1' y1='0' y2='1'>
-      <stop offset='0' stop-color='#e8c3a8'/>
-      <stop offset='0.6' stop-color='#a37b6a'/>
-      <stop offset='1' stop-color='#3b2a3a'/>
+    <linearGradient id='g' x1='0' x2='0' y1='0' y2='1'>
+      <stop offset='0' stop-color='#f5d6b6'/>
+      <stop offset='0.55' stop-color='#d49a82'/>
+      <stop offset='1' stop-color='#5a3a55'/>
     </linearGradient>
   </defs>
   <rect width='16' height='10' fill='url(#g)'/>
+  <circle cx='12' cy='3.5' r='1.6' fill='#f8e6c9'/>
+  <path d='M0 7.5 Q 3 6.5 5.5 7.2 T 11 6.9 T 16 7.5 V10 H0 Z' fill='#2a1c2c'/>
 </svg>`)}`;
 
 const full = `data:image/svg+xml;utf8,${encodeURIComponent(`
@@ -56,7 +58,7 @@ const full = `data:image/svg+xml;utf8,${encodeURIComponent(`
 </svg>`)}`;
 ---
 
-<figure class="proimg" data-loaded={c.loaded}>
+<figure class="proimg" data-loaded={c.loaded} data-failed={c.failed}>
   <div class="proimg__frame" data-state="loading">
     <img class="proimg__lqip" src={lqip} alt="" aria-hidden="true" />
     <img class="proimg__full" data-src={full} alt={c.alt} loading="lazy" decoding="async" />
@@ -82,7 +84,9 @@ const full = `data:image/svg+xml;utf8,${encodeURIComponent(`
     inline-size: 100%;
     border-radius: var(--radius-lg);
     overflow: hidden;
-    background-color: var(--surface-sunken);
+    /* Gli stessi colori dell'immagine: ai margini il blur è semitrasparente,
+       e un fondo neutro lì disegnerebbe un bordo scuro (o chiaro). */
+    background-image: linear-gradient(#f5d6b6, #d49a82 55%, #7c5464 66%, #2a1c2c 74%);
     box-shadow: var(--shadow-md);
   }
 
@@ -122,6 +126,7 @@ const full = `data:image/svg+xml;utf8,${encodeURIComponent(`
     letter-spacing: var(--tracking-wide);
     margin-block-start: var(--space-2xs);
   }
+  .proimg__live { color: var(--ink-muted); font-size: var(--text-sm); }
   .proimg__sep { color: var(--ink-muted); }
 
   .proimg__reload {
@@ -165,10 +170,16 @@ const full = `data:image/svg+xml;utf8,${encodeURIComponent(`
         frame.dataset.state = 'ready';
         if (announce) live.textContent = el.dataset.loaded!;
       });
+      // Senza questo, un'immagine persa resterebbe sfocata per sempre, in silenzio
+      fullImg.addEventListener('error', () => {
+        live.classList.remove('sr-only');
+        live.textContent = el.dataset.failed!;
+      });
 
       const cycle = () => {
         frame.dataset.state = 'loading';
         live.textContent = '';
+        live.classList.add('sr-only');
         // Reset src per forzare la transizione anche al re-trigger
         fullImg.removeAttribute('src');
 

@@ -3,11 +3,10 @@ lang: "it"
 translationKey: "chapter-23"
 number: "23"
 title: "Il calendario"
-excerpt: "Chiedere una data è uno dei modi più facili per far odiare un form: tre menu a tendina, un fuso orario taciuto, un «fra 3 giorni» che non dice quale. Cinque modi per chiederla con rispetto — tastiera-first, fusi espliciti, linguaggio naturale onesto."
-seoDescription: "Chiedere una data è uno dei modi più facili per far odiare un form. Cinque modi per chiederla con rispetto: tastiera-first e fusi espliciti."
+excerpt: "Chiedere una data è uno dei modi più facili per far odiare un form: tre menu a tendina, un fuso orario taciuto, un «fra 3 giorni» che non dice quale. Sei modi per chiederla con rispetto — tastiera-first, fusi espliciti, linguaggio naturale onesto."
+seoDescription: "Chiedere una data è uno dei modi più facili per far odiare un form. Sei modi per chiederla con rispetto: tastiera-first e fusi espliciti."
 date: "11 settembre 2026"
 releaseDate: "2026-09-11"
-readMinutes: 12
 tags: ["componenti", "date", "accessibilità"]
 ---
 
@@ -17,12 +16,14 @@ import DateRangePicker from '../../../components/calendar/DateRangePicker.astro'
 import RelativeDuration from '../../../components/calendar/RelativeDuration.astro';
 import ExplicitTimezone from '../../../components/calendar/ExplicitTimezone.astro';
 import SmartDateInput from '../../../components/calendar/SmartDateInput.astro';
+import ClockChangeTime from '../../../components/calendar/ClockChangeTime.astro';
+import Sources from '../../../components/Sources.astro';
 
-C'è una domanda che ogni interfaccia prima o poi pone, e che quasi sempre pone male: «in che data?». Sembra banale, eppure è uno dei posti dove si concentra più frustrazione. Tre menu a tendina giorno/mese/anno che nessuno pensa davvero. Un calendario che si naviga solo col mouse, irraggiungibile da tastiera. Un orario mostrato senza fuso, che è una bugia travestita da precisione. Un «scade fra 3 giorni» che non dice *quale* giorno. La data è un dato ostico perché è insieme un numero, un nome, una posizione su una griglia e un punto assoluto nel tempo — e ogni form sceglie quale di queste verità ignorare.
+C'è una domanda che ogni interfaccia prima o poi pone, e che quasi sempre pone male: «in che data?». Sembra banale, eppure è uno dei posti dove si concentra più frustrazione. Tre menu a tendina giorno/mese/anno, con l'anno da pescare in un elenco lungo un secolo. Un calendario che si naviga solo col mouse, irraggiungibile da tastiera. Un orario mostrato senza fuso, che è una bugia travestita da precisione. Un «scade fra 3 giorni» che non dice *quale* giorno. La data è un dato ostico perché è insieme un numero, un nome, una posizione su una griglia e un punto assoluto nel tempo — e ogni form sceglie quale di queste verità ignorare.
 
 Il tema di questo capitolo è il rispetto per il modo in cui le persone pensano il tempo. Nessuno ragiona in `2026-09-14T16:00:00Z`; si ragiona in «venerdì pomeriggio», «fra due settimane», «lo stesso giorno della call». Una buona interfaccia di date non costringe l'utente a tradurre il suo pensiero nel formato della macchina: fa il contrario, traduce la macchina nel suo. E lo fa senza librerie pesanti — il browser ha già `Intl.DateTimeFormat` e `Intl.RelativeTimeFormat`, che conoscono i nomi dei mesi in ogni lingua, l'ordine giusto degli elementi, i fusi, le forme «ieri/domani». Il nostro lavoro è cucirci attorno la tastiera e l'onestà.
 
-Cinque dimostrazioni, una per ferita tipica del «chiedi una data». Il calendario che si usa senza mouse; l'intervallo che dice in quale dei due gesti sei; la durata relativa che non nasconde mai l'assoluto; l'orario che porta sempre il suo fuso; il campo che capisce «domani» ma è onesto quando non capisce. Cinque modi per chiedere una data senza far odiare il browser.
+Sei dimostrazioni, una per ferita tipica del «chiedi una data». Il calendario che si usa senza mouse; l'intervallo che dice in quale dei due gesti sei; la durata relativa che non nasconde mai l'assoluto; l'orario che porta sempre il suo fuso; il campo che capisce «domani» ma è onesto quando non capisce; l'ora che una notte all'anno non esiste, e un'altra notte passa due volte. Sei modi per chiedere una data senza far odiare il browser.
 
 ## Il calendario che si usa senza mouse
 
@@ -31,8 +32,8 @@ Un calendario è una griglia, e una griglia ha una tastiera precisa. Il primo er
 <Demo title="Calendario tastiera-first · role=grid, frecce e PageUp/PageDown" tag="23.a">
   <KeyboardCalendar locale="it" />
   <div slot="note">
-    <p>Dai il focus a un giorno e muoviti: le frecce spostano di un giorno, <kbd>PagSu</kbd>/<kbd>PagGiù</kbd> di un mese, <kbd>Home</kbd>/<kbd>Fine</kbd> all'inizio e alla fine della settimana, <kbd>Invio</kbd> seleziona. È la tastiera che l'utente già conosce da Excel e da Google Calendar: non la inventiamo, la rispettiamo. Il segreto tecnico è il <em>roving tabindex</em> — una sola cella è tabbabile alla volta, così il <kbd>Tab</kbd> entra ed esce dalla griglia in un colpo, e dentro si naviga con le frecce. Il giorno selezionato viene annunciato a voce in un live region; «oggi» porta <code>{'aria-current="date"'}</code>.</p>
-    <p>Tutti i nomi — mesi, giorni della settimana — arrivano da <code>Intl.DateTimeFormat</code>, mai da array scritti a mano: così la settimana parte di lunedì in italiano e di domenica in inglese con una sola riga che decide il primo giorno in base alla lingua, e «settembre» è «settembre» nella lingua giusta. Il colore non è l'unico segnale: «oggi» è un anello, il selezionato è un riempimento pieno, e comunque la verità completa è nell'etichetta annunciata («mercoledì 16 settembre 2026»). Il cambio di mese non è uno spettacolo: la griglia si ridisegna e basta, perché un calendario che fa acrobazie a ogni mese stanca alla terza navigazione.</p>
+    <p>Dai il focus a un giorno e muoviti: le frecce spostano di un giorno, <kbd>PagSu</kbd>/<kbd>PagGiù</kbd> di un mese (di un anno, con <kbd>Maiusc</kbd>), <kbd>Home</kbd>/<kbd>Fine</kbd> all'inizio e alla fine della settimana, <kbd>Invio</kbd> seleziona. È la tastiera del <a href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/">date picker dell'ARIA Authoring Practices Guide</a>: non la inventiamo, la rispettiamo. Il segreto tecnico è il <em>roving tabindex</em> — una sola cella è tabbabile alla volta, così il <kbd>Tab</kbd> entra ed esce dalla griglia in un colpo, e dentro si naviga con le frecce. Il giorno selezionato viene annunciato a voce in un live region; «oggi» porta <code>{'aria-current="date"'}</code>.</p>
+    <p>Tutti i nomi — mesi, giorni della settimana — arrivano da <code>Intl.DateTimeFormat</code>, mai da array scritti a mano: così «settembre» è «settembre» nella lingua giusta. Il primo giorno della settimana invece lo decide una riga mia, lunedì per l'Italia e domenica per gli Stati Uniti: dipende dalla regione, non dalla lingua, e a Londra si parte di lunedì. Il colore non è l'unico segnale: «oggi» è un anello, il selezionato è un riempimento pieno, e comunque la verità completa è nell'etichetta annunciata («mercoledì 16 settembre 2026»). Il cambio di mese non è uno spettacolo: la griglia si ridisegna e basta, perché un calendario che fa acrobazie a ogni mese stanca alla terza navigazione.</p>
   </div>
 </Demo>
 
@@ -43,20 +44,20 @@ Selezionare «dal 12 al 19» non è un gesto, sono due — e l'errore più comun
 <Demo title="Selezione intervallo · entry, exit e anteprima del range" tag="23.b">
   <DateRangePicker locale="it" />
   <div slot="note">
-    <p>Il primo clic fissa l'inizio; da lì, mentre il puntatore si muove, l'intervallo si <em>anteprima</em> sotto il cursore — si vede cosa si sta per scegliere prima di confermarlo col secondo clic. Lo stato è sempre esplicito sotto la griglia: «scegli l'inizio», poi «scegli la fine», poi il riepilogo con le notti contate. Se il secondo clic cade prima del primo non si rompe nulla: l'intervallo si normalizza da solo, l'inizio è sempre la data minore. Un terzo clic ricomincia da capo, senza trappole.</p>
-    <p>I due capi dell'intervallo sono marcati su <strong>due canali</strong>, mai solo col colore: riempimento pieno <em>e</em> forma a pillola netta, mentre il corpo è una barra morbida continua. Chi non distingue bene i colori legge comunque «inizio» e «fine» dal riepilogo testuale e dalle etichette accessibili di ogni cella. È la stessa disciplina del resto del playground portata sulle date: il colore decora, ma non è mai l'unico a parlare. E la barra dell'intervallo non si anima a ogni movimento del mouse — si ridipinge, perché è un indicatore di stato, non un effetto.</p>
+    <p>Il primo clic fissa l'inizio; da lì, mentre il puntatore si muove, l'intervallo si <em>anteprima</em> sotto il cursore — si vede cosa si sta per scegliere prima di confermarlo col secondo clic. Lo stato è sempre esplicito sotto la griglia: «scegli la data di inizio», poi «scegli la data di fine», poi il riepilogo con le notti contate. Se il secondo clic cade prima del primo non si rompe nulla: l'intervallo si normalizza da solo, l'inizio è sempre la data minore. Se cade sullo stesso giorno, lo stato risponde che serve almeno una notte, e l'inizio resta dov'era. Un terzo clic ricomincia da capo, senza trappole.</p>
+    <p>I due capi dell'intervallo sono marcati su <strong>due canali</strong>, mai solo col colore: il riempimento pieno <em>e</em> la barra morbida che comincia e finisce proprio lì. Il capo ancora da confermare ha solo un contorno tratteggiato: è un'ipotesi, non una scelta. Chi non distingue bene i colori legge comunque le due date nel riepilogo testuale, e chi ascolta sente «inizio» e «fine» nelle etichette accessibili dei due capi. È la stessa disciplina del resto del playground portata sulle date: il colore decora, ma non è mai l'unico a parlare. E la barra dell'intervallo non si anima a ogni movimento del mouse — si ridipinge, perché è un indicatore di stato, non un effetto.</p>
   </div>
 </Demo>
 
 ## La durata che non nasconde la data
 
-«Pubblicato il 2026-09-11T07:30:00Z» è preciso e gelido: per capire «quanto fa» il cervello deve sottrarre da solo. «Un'ora e mezza fa» lo capisce a colpo d'occhio. Ma il relativo da solo è una mezza verità — per questo l'assoluto non sparisce mai.
+«Pubblicato il 2026-09-11T07:30:00Z» è preciso e gelido: per capire «quanto fa» il cervello deve sottrarre da solo. «Due ore fa» lo capisce a colpo d'occhio. Ma il relativo da solo è una mezza verità — per questo l'assoluto non sparisce mai.
 
 <Demo title="Durata relativa · Intl.RelativeTimeFormat con l’assoluto sempre a portata" tag="23.c">
   <RelativeDuration locale="it" />
   <div slot="note">
-    <p><code>Intl.RelativeTimeFormat</code> genera «fra 3 giorni», «2 ore fa», «ieri» — nella lingua giusta e con le forme corrette (con <code>{'numeric: "auto"'}</code> dice «ieri», non «1 giorno fa»). Il codice sceglie l'unità più leggibile per ogni distanza: minuti finché contano, poi ore, poi giorni — mai «2880 minuti fa». È la scorciatoia per gli occhi, quella che fa rispondere subito a «mi serve agire ora?».</p>
-    <p>Ma «fra 3 giorni» non dice <em>quale</em> giorno, e a mezzanotte cambia significato: il relativo, da solo, mente per omissione. Per questo la data assoluta resta <strong>sempre</strong> raggiungibile — nel <code>title</code> (tooltip al passaggio), nell'attributo <code>datetime</code> dell'elemento <code>&lt;time&gt;</code> (la forma che leggono le macchine) e stampata in piccolo sotto. Il relativo è la voce amichevole; l'assoluto è la fonte di verità, e non si butta mai via in nome della leggibilità.</p>
+    <p><code>Intl.RelativeTimeFormat</code> genera «tra 3 giorni», «2 ore fa», «ieri» — nella lingua giusta e con le forme corrette (con <code>{'numeric: "auto"'}</code> dice «ieri», non «1 giorno fa»). Il codice sceglie l'unità più leggibile per ogni distanza: minuti finché contano, poi ore, poi giorni — mai «2880 minuti fa». Per farlo arrotonda: il rinnovo fra 47 giorni diventa «tra 2 mesi». È la scorciatoia per gli occhi, quella che fa rispondere subito a «mi serve agire ora?».</p>
+    <p>Ma «fra 3 giorni» non dice <em>quale</em> giorno, e a mezzanotte cambia significato: il relativo, da solo, mente per omissione. In una scheda lasciata aperta invecchia pure, e qui le etichette si rifanno ogni minuto. Per questo la data assoluta resta <strong>sempre</strong> raggiungibile — nel <code>title</code> (tooltip al passaggio), nell'attributo <code>datetime</code> dell'elemento <code>&lt;time&gt;</code> (la forma che leggono le macchine) e stampata in piccolo sotto. Il relativo è la voce amichevole; l'assoluto è la fonte di verità, e non si butta mai via in nome della leggibilità.</p>
   </div>
 </Demo>
 
@@ -67,25 +68,87 @@ Selezionare «dal 12 al 19» non è un gesto, sono due — e l'errore più comun
 <Demo title="Orario col fuso esplicito · perché un orario senza fuso è una bugia" tag="23.d">
   <ExplicitTimezone locale="it" />
   <div slot="note">
-    <p>Lo stesso identico istante — un punto assoluto nel tempo — proiettato in fusi diversi mostra numeri diversi: a Roma sono le 18:00, a New York mezzogiorno, a Tokyo l'una di notte del giorno dopo. Senza l'etichetta del fuso sarebbero indistinguibili e ingannevoli. <code>Intl.DateTimeFormat</code> fa tutto: dato l'istante e una <code>timeZone</code>, lo proietta nell'ora locale di quel fuso e, con <code>timeZoneName</code>, ci attacca l'etichetta. Usiamo <code>formatToParts</code> per isolare il nome del fuso e dargli risalto: non è un dettaglio in sordina, è ciò che rende l'orario vero.</p>
-    <p>La lezione è una sola, e vale anche quando mostri un orario singolo: il fuso non è opzionale. Un evento, una scadenza, un «ci vediamo alle» che attraversano un confine geografico portano sempre il loro fuso — altrimenti l'apparente precisione del numero è proprio ciò che inganna. È la versione temporale dell'onestà che attraversa tutto il playground: meglio un dato più lungo e vero di uno più corto e ambiguo. L'ora senza fuso non è concisa, è incompleta.</p>
+    <p>Lo stesso identico istante — un punto assoluto nel tempo — proiettato in fusi diversi mostra numeri diversi: a Roma sono le 18:00, a New York mezzogiorno, a Tokyo l'una di notte del giorno dopo. Senza l'etichetta del fuso sarebbero indistinguibili e ingannevoli. <code>Intl.DateTimeFormat</code> fa tutto: dato l'istante e una <code>timeZone</code>, lo proietta nell'ora locale di quel fuso e, con <code>timeZoneName</code>, ci attacca l'etichetta. Usiamo <code>formatToParts</code> per isolare il nome del fuso e dargli risalto: non è un dettaglio in sordina, è ciò che rende l'orario vero. A volte però esce un nome (CEST), a volte solo uno scarto (GMT-4), secondo la lingua. Uno scarto non è un fuso: per questo accanto c'è sempre la città.</p>
+    <p>La lezione è una sola, e vale anche quando mostri un orario singolo che qualcuno leggerà da un altro fuso: lì il fuso non è opzionale. Un evento, una scadenza, un «ci vediamo alle» che attraversano un confine geografico portano sempre il loro fuso — altrimenti l'apparente precisione del numero è proprio ciò che inganna. È la versione temporale dell'onestà che attraversa tutto il playground: meglio un dato più lungo e vero di uno più corto e ambiguo. Un istante senza fuso non è conciso, è incompleto.</p>
   </div>
 </Demo>
 
 ## Il campo che capisce «domani»
 
-Chiedere una data con tre menu a tendina è tecnicamente corretto e umanamente ostile: nessuno pensa «15 / settembre / 2026», pensa «venerdì prossimo». L'ultimo pezzo accetta il linguaggio naturale di base — ma la sua vera lezione non è capire: è essere onesto quando *non* capisce.
+Chiedere una data con tre menu a tendina è tecnicamente corretto e umanamente ostile: chi sta fissando un incontro non pensa «15 / settembre / 2026», pensa «venerdì prossimo». Questo campo accetta il linguaggio naturale di base — ma la sua vera lezione non è capire: è essere onesto quando *non* capisce.
 
 <Demo title="Input intelligente · capisce «domani», onesto quando non capisce" tag="23.e">
   <SmartDateInput locale="it" />
   <div slot="note">
-    <p>Scrivi «domani», «venerdì prossimo», «+3 giorni», «fra 2 settimane», e sotto compare subito la data interpretata, con il giorno della settimana incluso (perché «ah, è un venerdì» è metà del valore). Niente librerie di parsing: una manciata di regole esplicite, ognuna riconoscibile, e i nomi dei giorni presi da <code>Intl</code> così «venerdì» e «friday» funzionano entrambi nella loro lingua. L'eco istantanea è la chiave — l'utente conferma con gli occhi la data prima di inviarla, e non scopre l'errore solo dopo.</p>
-    <p>La parte difficile non è capire, è <strong>ammettere di non capire</strong>. Un parser che indovina a caso («interpreto qualcosa, nel dubbio oggi») è peggio di uno che dice «non ho capito»: la data sbagliata silenziosa è una trappola che esplode più tardi. Qui, se l'input non combacia con nessun pattern noto, lo diciamo chiaro e suggeriamo cosa provare — niente fallback inventato. I tre stati (in attesa, capito, non capito) sono distinti su segno + testo + colore, mai solo colore. La fiducia in un campo intelligente si costruisce proprio sui suoi limiti dichiarati: capisce poco ma non mente mai.</p>
+    <p>Scrivi «domani», «venerdì prossimo», «+3 giorni», «fra due settimane», e sotto compare subito la data interpretata, con il giorno della settimana incluso (perché «ah, è un venerdì» è metà del valore). Niente librerie di parsing: una manciata di regole esplicite, ognuna riconoscibile, e i nomi dei giorni presi da <code>Intl</code> così «venerdì» e «friday» funzionano entrambi nella loro lingua. L'eco istantanea è la chiave — l'utente conferma con gli occhi la data prima di inviarla, e non scopre l'errore solo dopo.</p>
+    <p>La parte difficile non è capire, è <strong>ammettere di non capire</strong>. Un parser che indovina a caso («interpreto qualcosa, nel dubbio oggi») è peggio di uno che dice «non ho capito»: la data sbagliata silenziosa è una trappola che esplode più tardi. Qui, se l'input non combacia con nessun pattern noto, lo diciamo chiaro e suggeriamo cosa provare — niente fallback inventato. Lo diciamo però quando hai finito, non a metà parola: con <kbd>Invio</kbd>, uscendo dal campo o dopo un secondo di pausa. I quattro stati (in attesa, capito, due letture possibili, non capito) sono distinti su segno + testo + colore, mai solo colore. La fiducia in un campo intelligente si costruisce proprio sui suoi limiti dichiarati: capisce poco, quando non capisce lo dice, e se una frase ha due letture te le mostra tutte e due.</p>
   </div>
 </Demo>
 
+## L'ora che non esiste
+
+Un campo ora accetta tutto, dalle 00:00 alle 23:59, ogni giorno dell'anno. L'orologio di Roma no. Una notte di marzo passa dalle 02:00 alle 03:00 senza attraversare quello che c'è in mezzo; una notte di ottobre torna indietro e ripete un'ora intera. Chi programma un treno notturno, un turno in ospedale, un backup, prima o poi scrive proprio lì.
+
+<Demo title="Il cambio d’ora · un’ora che manca, un’ora che passa due volte" tag="23.f">
+  <ClockChangeTime locale="it" />
+  <div slot="note">
+    <p>I due pulsanti portano ai prossimi due cambi d'ora in <code>Europe/Rome</code>. Le date non sono scritte da nessuna parte: il codice chiede a <code>Intl</code> lo scarto da UTC, giorno per giorno, finché cambia. Nella notte di primavera le 02:30 non esistono, e il campo offre 01:30 o 03:30. In quella d'autunno esistono due volte, e servono due scelte con lo scarto scritto accanto, <code>+02:00</code> e <code>+01:00</code>, perché «le due e mezza» da solo non basta più. Nessuna delle due è già selezionata: finché non scegli, non c'è niente da salvare.</p>
+    <p>L'alternativa è lasciar fare alla macchina. Un <code>Date</code> di JavaScript, su un computer regolato su Roma, davanti alle 02:30 che mancano risponde 03:30 senza dire niente. Anche <a href="https://tc39.es/proposal-temporal/docs/timezone.html">Temporal</a>, se non gli chiedi altro, sposta in avanti l'ora saltata e di quella doppia prende la prima; però sa anche rifiutarsi, con <code>reject</code>. Quello che si salva è l'ora locale più il nome del fuso; lo scarto si aggiunge solo quando deve distinguere la prima volta dalla seconda. I campi e i radio sono quelli del browser, e l'esito viene annunciato senza spostare il focus.</p>
+  </div>
+</Demo>
+
+## Appunti sulle decisioni difficili
+
+Ogni demo di questo capitolo risponde a una domanda. Queste sono quelle rimaste aperte, o a cui avevo risposto male.
+
+### Venerdì prossimo
+
+È mercoledì, scrivo «venerdì prossimo». Fra due giorni, o fra nove? Il campo intelligente rispondeva fra due, con il segno di spunta e senza un dubbio. Per lui «venerdì» e «venerdì prossimo» erano la stessa cosa. Avevo scritto un'intera nota sull'onestà di chi non capisce, e intanto il campo faceva di peggio: capiva una cosa su due, e taceva l'altra.
+
+Adesso, quando il venerdì più vicino e quello della settimana dopo sono due giorni diversi, li mostra entrambi e lascia scegliere. Costa un gesto in più anche a chi parlava chiaro. Quanti stiano da una parte e quanti dall'altra non lo so: ho cercato una misura di come la gente intenda «venerdì prossimo» e non l'ho trovata. Nel dubbio preferisco la domanda, perché chi si presenta il venerdì sbagliato non se la prende con la grammatica.
+
+### Una data che sai, una data che scegli
+
+All'inizio me la sono presa con i tre menu a tendina, e al loro posto ho messo una griglia. A chi deve scrivere una data di nascita del 1980, quella griglia chiedeva più di cinquecento pressioni di <kbd>PagSu</kbd>. Ora con <kbd>Maiusc</kbd> si salta di un anno e sono una cinquantina. Resta lo strumento sbagliato, solo meno.
+
+Una data di nascita non si sceglie: si sa già, a memoria, come un numero di telefono. Per quelle il design system del governo britannico consiglia [tre campi di testo](https://design-system.service.gov.uk/patterns/dates/), e tiene il calendario per le date vicine o per quando conta il giorno della settimana, mai come unica strada. Tre campi, non tre menu: la differenza è fra scrivere e cercare. E chi scrive va preso come viene. In un loro servizio centinaia di persone scrivevano il mese a parole e ricevevano un errore; accettare il nome ha [ridotto molto gli errori](https://design-system.service.gov.uk/components/date-input/).
+
+La griglia serve quando si guarda prima di decidere: le notti libere, i giorni di fila, il ponte. Se la risposta è già in testa, la griglia è un labirinto con in fondo una cosa che sapevi all'ingresso.
+
+### Un appuntamento futuro non è un istante
+
+La demo dei fusi parte da un istante in UTC e lo proietta ovunque. Per una riunione già avvenuta è perfetto. Per una futura è una promessa che qualcun altro può rompere: un governo.
+
+Nel 2026 la British Columbia ha [smesso di spostare le lancette](https://lists.iana.org/hyperkitty/list/tz@iana.org/thread/VX2Z3CBO6KHTYZNBBKFFWM7ZCI6TVCXP/), e il database dei fusi si è aggiornato ad aprile. Ho fatto il conto su un caso inventato: una riunione a Vancouver il 12 gennaio 2027 alle 9:00, salvata a marzo come `17:00Z`. Oggi quello stesso istante si legge 10:00. Nessuno ha toccato il dato, eppure la riunione si è spostata. Chi aveva salvato quello che la gente si era detta, le nove a Vancouver, ha ancora le nove:
+
+```json
+{ "local": "2027-01-12T09:00", "zone": "America/Vancouver" }
+```
+
+Il prezzo è che l'istante va ricalcolato a ogni aggiornamento delle regole, e gli aggiornamenti [arrivano quando capita](https://www.w3.org/TR/timezone/), a volte pochi giorni prima di entrare in vigore: quello di Cuba, quest'anno, [cinque giorni](https://data.iana.org/time-zones/tzdb/NEWS).
+
+E poi c'è l'eccezione che la mia regola non diceva. Certe date un fuso [non devono averlo](https://www.w3.org/TR/timezone/). Un compleanno è il 14 settembre a Roma e a Tokyo. Se per zelo lo trasformi in un istante, dall'altra parte del mondo qualcuno nasce il giorno prima.
+
+### Il campo che c'era già
+
+L'ultima demo usa, senza farne un vanto, il pezzo più onesto del capitolo: `<input type="date">`. Mostra la data nel formato di chi guarda, consegna sempre [`yyyy-mm-dd`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/date), e sul telefono apre il selettore del sistema. Non ho scritto una riga per averlo. Le mie due griglie sono qualche centinaio di righe l'una, e perfino l'esempio di riferimento dell'ARIA Authoring Practices Guide [avverte](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/) che non è pensato per la produzione, e che il supporto può avere dei buchi, soprattutto sugli schermi touch.
+
+Il campo nativo però ha i suoi silenzi. L'aspetto del suo calendario cambia da un browser all'altro, e non lo decidi tu. E su iPhone, secondo la [tabella di compatibilità](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/date#browser_compatibility) di MDN a fine 2026, i giorni fuori da `min` e `max` non vengono disattivati: si possono scegliere, e l'errore arriva dopo. Quindi il limite va scritto a parole accanto al campo, «da domani, entro 90 giorni», e ricontrollato sul server. Andrebbe scritto comunque: un giorno grigio dice no, non dice perché.
+
+La mia regola, oggi: si parte dal campo del browser, e la griglia si disegna solo quando ha qualcosa da mostrare in ogni casella, un prezzo, un posto libero. Qui le griglie non mostrano niente del genere. Stanno in un laboratorio, ed è l'unico motivo per cui le difendo.
+
+<Sources locale="it" items={[
+  { title: "Dates", by: "GOV.UK Design System", url: "https://design-system.service.gov.uk/patterns/dates/", note: "quando servono tre campi e quando un calendario" },
+  { title: "Date input", by: "GOV.UK Design System", url: "https://design-system.service.gov.uk/components/date-input/", note: "i mesi scritti a parole, e gli errori che accettarli ha tolto" },
+  { title: "Working with Time and Timezones", by: "W3C", url: "https://www.w3.org/TR/timezone/", note: "scarto e fuso, eventi futuri, date che non devono avere un fuso" },
+  { title: "NEWS", by: "IANA, tz database", url: "https://data.iana.org/time-zones/tzdb/NEWS", note: "ogni cambio di regole, con la data in cui è stato pubblicato" },
+  { title: "Temporal documentation", by: "TC39", url: "https://tc39.es/proposal-temporal/docs/timezone.html", note: "cosa fare delle ore saltate e di quelle ripetute" },
+  { title: "Date Picker Dialog Example", by: "W3C, ARIA Authoring Practices Guide", url: "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/", note: "la tastiera della griglia, e i limiti dichiarati dell’esempio" },
+  { title: "<input type=“date”> HTML attribute value", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/date", note: "cosa mostra il campo nativo, cosa consegna, cosa cambia da un browser all’altro" },
+]} />
+
 ---
 
-Cinque modi di chiedere una data, un'unica disciplina: tradurre la macchina nel pensiero umano, non viceversa. Il calendario che si naviga con le frecce perché la tastiera non è un ripensamento; l'intervallo che dice sempre in quale dei due gesti sei; il relativo che semplifica senza mai cancellare l'assoluto sotto; l'orario che porta il suo fuso perché un numero senza contesto inganna; il campo che capisce «domani» ma confessa quando non capisce. La data è ostica proprio perché è quattro cose insieme — un numero, un nome, una posizione, un istante — e chiederla bene significa onorarle tutte e quattro, senza scegliere quale verità sacrificare per far prima.
+Sei modi di chiedere una data, un'unica disciplina: tradurre la macchina nel pensiero umano, non viceversa. Il calendario che si naviga con le frecce perché la tastiera non è un ripensamento; l'intervallo che dice sempre in quale dei due gesti sei; il relativo che semplifica senza mai cancellare l'assoluto sotto; l'orario che porta il suo fuso perché un numero senza contesto inganna; il campo che capisce «domani» ma confessa quando non capisce; l'ora che non esiste, detta prima di salvarla. La data è ostica proprio perché è quattro cose insieme — un numero, un nome, una posizione, un istante — e chiederla bene significa onorarle tutte e quattro, senza scegliere quale verità sacrificare per far prima.
 
 Il prossimo capitolo resta nel tempo ma cambia forma: dalla data come dato alla *timeline* come oggetto visuale. *Il tempo come oggetto visuale, non come tabella* — come si disegna una sequenza di eventi perché si legga come un racconto, e non come un foglio di calcolo con le date in colonna.

@@ -1,6 +1,6 @@
 ---
 /* ─────────────────────────────────────────────────────────────
-   MagneticButton — il cursore lo attira nelle vicinanze.
+   MagneticButton — il bottone segue il cursore che gli passa sopra.
 
    Riutilizza il sistema data-motion="magnetic" già presente in
    motion.ts. La differenza con la card della home è il *dosaggio*:
@@ -9,9 +9,9 @@
    ritorno un'inerzia più decisa, da pulsante.
 
    UX rationale
-   - Chiama l'attenzione senza farsi notare. Quando il cursore è
-     a 5 cm dal bottone, lui "ti vede". È il modo più educato di
-     un'interfaccia di dirti: "sì, sono qui".
+   - Chiama l'attenzione senza farsi notare. Quando il cursore ci
+     entra, lui "ti vede". È il modo più educato di un'interfaccia
+     di dirti: "sì, sono qui".
    - Funziona BENE solo su elementi isolati. In una griglia di
      bottoni magnetic, l'effetto diventa rumore.
    ───────────────────────────────────────────────────────────── */
@@ -63,13 +63,15 @@ const c = COPY[locale];
       box-shadow var(--dur-normal) var(--ease-out-soft),
       border-color var(--dur-fast) var(--ease-out-soft);
   }
+  /* Un'etichetta su due righe non è più un bottone: cede il margine */
+  @media (width < 30rem) { .magnetic-btn { padding-inline: 1.125rem 1rem; white-space: nowrap; } }
 
   .magnetic-btn:hover {
     border-color: var(--accent);
     box-shadow: var(--shadow-md);
   }
 
-  /* Halo che pulsa appena: segnala "vivente" anche da fermo */
+  /* Halo: spento da fermo, si accende col cursore sopra */
   .magnetic-btn__halo {
     position: absolute;
     inset: -6px;

@@ -5,13 +5,12 @@
    Un breadcrumb dice "sei qui, e questa è la strada per tornare
    indietro". Onesto finché è corto. Ma quando il path è profondo —
    Home › Sezione › Categoria › Sottocategoria › Pagina — diventa
-   un serpente che va a capo, ruba una riga e nasconde proprio le
+   un serpente che va a capo, ruba una riga e seppellisce proprio le
    due voci che contano: la radice (dove sono partito) e la foglia
    (dove sono adesso).
 
-   La risposta editoriale è la stessa dei giornali di carta: quando
-   il sommario è lungo, si tengono il primo e l’ultimo e si mette un
-   "…" in mezzo. Qui il "…" non è muto: è un <button aria-expanded>
+   La risposta: quando il percorso è lungo, si tengono il primo e
+   l’ultimo e si mette un "…" in mezzo. Qui il "…" non è muto: è un <button aria-expanded>
    che, premuto, srotola i livelli intermedi. Collassato per default,
    espanso su richiesta.
 
@@ -20,13 +19,13 @@
        perché l’ordine è informazione (gerarchia genitore→figlio);
      • la pagina corrente è l’ultima voce, marcata aria-current="page"
        e NON un link (non si naviga dove già si è);
-     • il "…" ha un aria-label parlante ("Mostra N livelli nascosti"),
-       non un carattere orfano per lo screen reader;
-     • i livelli nascosti restano nel DOM (hidden), non rimossi: la
-       struttura del documento non mente sulla profondità reale.
+     • il "…" ha un nome parlante e fisso ("N livelli intermedi"): se
+       sono aperti o chiusi lo dice aria-expanded, una volta sola;
+     • finché sono chiusi (hidden) i livelli non esistono per nessuno,
+       né per l’occhio né per lo screen reader: è il nome del bottone,
+       col suo numero, a dire che ci sono.
 
-   Reduced motion: i livelli nascosti compaiono senza animazione
-   (durate-token → 1ms). Stesso esito, nessun srotolamento.
+   Movimento: nessuno. I livelli compaiono e basta.
    ───────────────────────────────────────────────────────────── */
 
 import { listChapters } from './chapterData';
@@ -46,20 +45,18 @@ const COPY = {
   it: {
     aria: 'Percorso',
     chapters: 'Capitoli',
-    expand: (n: number) => `Mostra ${n} livelli nascosti`,
-    collapse: 'Nascondi i livelli intermedi',
+    middle: (n: number) => `${n} livelli intermedi`,
   },
   en: {
     aria: 'Breadcrumb',
     chapters: 'Chapters',
-    expand: (n: number) => `Show ${n} hidden levels`,
-    collapse: 'Hide the intermediate levels',
+    middle: (n: number) => `${n} intermediate levels`,
   },
 } as const;
 const c = COPY[locale];
 
-// Il percorso vero di questo capitolo: ogni livello è una pagina o una
-// sezione che esiste.
+// Il percorso di questo capitolo. I due livelli di mezzo sono sezioni
+// della home, non pagine: il libro è piatto, la profondità è della demo.
 const trail: Crumb[] = [
   { label: 'Home', href: home },
   { label: c.chapters, href: `${home}#capitoli` },
@@ -97,6 +94,7 @@ if (collapsible) {
 }
 ---
 
+<div class="crumb-slot">
 <nav class="crumb" aria-label={c.aria}>
   <ol class="crumb__list">
     {nodes.map((node, i) => (
@@ -115,10 +113,12 @@ if (collapsible) {
             type="button"
             class="crumb__ellipsis"
             aria-expanded="false"
-            aria-label={c.expand(hiddenCount)}
-            data-expand={c.expand(hiddenCount)}
-            data-collapse={c.collapse}
-          >…</button>
+            aria-label={c.middle(hiddenCount)}
+          >
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <circle cx="3.5" cy="8" r="1.25" /><circle cx="8" cy="8" r="1.25" /><circle cx="12.5" cy="8" r="1.25" />
+            </svg>
+          </button>
         )}
         {node.kind === 'leaf' && (
           <span class="crumb__current" aria-current="page">{node.label}</span>
@@ -130,10 +130,20 @@ if (collapsible) {
     ))}
   </ol>
 </nav>
+</div>
 
 <style>
+  /* Tiene il posto della briciola aperta, che sul telefono va su due o tre righe:
+     senza, il blocco si ricentrerebbe e il «…» si sposterebbe sotto il dito. */
+  .crumb-slot {
+    inline-size: min(38rem, 100%);
+  }
+  @media (max-width: 48rem) {
+    .crumb-slot { min-block-size: 6.35rem; }
+    .crumb-slot .crumb { padding-inline: var(--space-2xs); }
+  }
+
   .crumb {
-    inline-size: min(34rem, 100%);
     padding: var(--space-xs) var(--space-md);
     border-radius: var(--radius-lg);
     background-color: var(--surface-raised);
@@ -149,6 +159,7 @@ if (collapsible) {
     align-items: center;
     gap: 0.1rem;
     font-size: var(--text-xs);
+    line-height: 1.5rem; /* righe da 24px: il minimo di WCAG 2.5.8 */
   }
 
   .crumb__item {
@@ -157,7 +168,7 @@ if (collapsible) {
     gap: 0.1rem;
   }
   /* I livelli intermedi nascosti: hidden li toglie dal flusso e
-     dall’accessibility tree, ma restano nel DOM (la profondità non mente). */
+     dall’accessibility tree finché il "…" non li apre. */
   .crumb__item[hidden] { display: none; }
 
   .crumb__sep {
@@ -169,7 +180,7 @@ if (collapsible) {
   .crumb__link {
     color: var(--ink-muted);
     text-decoration: none;
-    padding: 0.15rem 0.35rem;
+    padding: 0 0.35rem;
     border-radius: var(--radius-xs);
     transition: color var(--dur-fast) var(--ease-out-soft),
                 background-color var(--dur-fast) var(--ease-out-soft);
@@ -181,7 +192,7 @@ if (collapsible) {
   .crumb__current {
     color: var(--ink-strong);
     font-weight: var(--weight-medium);
-    padding: 0.15rem 0.35rem;
+    padding: 0 0.35rem;
   }
 
   /* Il "…": un vero bottone, bersaglio comodo, stato espanso evidente */
@@ -192,14 +203,16 @@ if (collapsible) {
     color: var(--ink-muted);
     cursor: pointer;
     border-radius: var(--radius-sm);
-    padding: 0 0.45rem;
-    block-size: 1.4rem;
-    line-height: 1;
-    font-size: var(--text-sm);
-    letter-spacing: 0.05em;
+    margin-inline: 0.35rem; /* come i link: le barre hanno la stessa aria ai due lati */
+    padding: 0;
+    inline-size: 1.75rem;
+    block-size: 1.5rem;
+    display: grid;
+    place-items: center;
     transition: color var(--dur-fast) var(--ease-out-soft),
                 background-color var(--dur-fast) var(--ease-out-soft);
   }
+  .crumb__ellipsis svg { inline-size: 1rem; block-size: 1rem; }
   .crumb__ellipsis:hover { color: var(--ink-strong); background-color: var(--surface-raised); }
   .crumb__ellipsis:focus-visible { box-shadow: var(--halo-focus); }
   .crumb__ellipsis[aria-expanded='true'] {
@@ -222,19 +235,13 @@ if (collapsible) {
       if (!ellipsis) return; // breadcrumb corto: niente da espandere
 
       const mids = Array.from(root.querySelectorAll<HTMLElement>('[data-mid]'));
-      const labelExpand = ellipsis.dataset.expand ?? '';
-      const labelCollapse = ellipsis.dataset.collapse ?? '';
 
       ellipsis.addEventListener('click', () => {
         const expanded = ellipsis.getAttribute('aria-expanded') === 'true';
         const next = !expanded;
         ellipsis.setAttribute('aria-expanded', String(next));
-        ellipsis.setAttribute('aria-label', next ? labelCollapse : labelExpand);
         // hidden toglie/rimette le voci dall’accessibility tree e dal flusso.
         mids.forEach((m) => { m.hidden = !next; });
-        // Una volta srotolato, il "…" mostra i puntini ma annuncia "chiudi";
-        // se richiuso, ridà il focus a sé (il punto da cui si è agito).
-        if (!next) ellipsis.focus();
       });
     });
   }

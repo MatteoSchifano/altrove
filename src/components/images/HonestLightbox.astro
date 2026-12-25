@@ -4,7 +4,7 @@
    la finestra.
 
    Un lightbox onesto non fa apparire una scatola dal nulla: prende
-   la stessa immagine cliccata e la fa crescere fino a riempire lo
+   la stessa immagine cliccata e la fa crescere al centro dello
    schermo. La continuità è la cura — l’occhio segue l’oggetto, non
    "cambia pagina". Lo facciamo con la View Transitions API: lo
    stesso view-transition-name sulla miniatura e sull’immagine
@@ -12,8 +12,9 @@
 
    È un miglioramento progressivo: dove l’API non c’è (o con reduced
    motion) il <dialog> si apre comunque, solo senza morph. Stesso
-   stato finale. Il <dialog> nativo regala focus trap e Esc; noi
-   aggiungiamo il restore del focus sul trigger alla chiusura.
+   stato finale. Il <dialog> nativo rende inerte il resto, chiude con
+   Esc e riporta il focus; noi lo ripetiamo sul trigger, perché Safari
+   non mette a fuoco un pulsante cliccato.
 
    Niente file: l’immagine è un gradient SVG con aspect-ratio.
    ───────────────────────────────────────────────────────────── */
@@ -25,16 +26,16 @@ const { locale = 'it' } = Astro.props;
 
 const COPY = {
   it: {
-    trigger: 'Apri a tutto schermo',
+    trigger: 'Ingrandisci',
     alt: 'Marina astratta: orizzonte basso, cielo ampio in toni di lavanda.',
-    caption: 'Marina, ore 19 — il novanta per cento è cielo. Lo spazio vuoto è il soggetto.',
+    caption: 'Marina, ore 19 — più di quattro quinti sono cielo. Lo spazio vuoto è il soggetto.',
     close: 'Chiudi',
     hint: 'Esc per chiudere · il focus torna al pulsante',
   },
   en: {
-    trigger: 'Open full screen',
+    trigger: 'Enlarge',
     alt: 'Abstract seascape: low horizon, wide sky in lavender tones.',
-    caption: 'Seascape, 7pm — ninety per cent is sky. The empty space is the subject.',
+    caption: 'Seascape, 7pm — more than four fifths is sky. The empty space is the subject.',
     close: 'Close',
     hint: 'Esc to close · focus returns to the button',
   },
@@ -142,6 +143,7 @@ const uid = `hlb-${locale}`;
   @keyframes hlb-in  { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
   @keyframes hlb-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.98); } }
   .hlb__dialog[open] .hlb__panel { animation: hlb-in var(--dur-normal) var(--ease-out-soft); }
+  .hlb__dialog[data-morph='true'] .hlb__panel { animation: none; }
   .hlb__dialog[data-closing='true'] .hlb__panel { animation: hlb-out var(--dur-fast) var(--ease-in) forwards; }
 
   .hlb__panel {
@@ -205,12 +207,22 @@ const uid = `hlb-${locale}`;
   }
 
   /* Il morph: la miniatura e l’immagine grande condividono il nome,
-     il browser interpola fra le due posizioni. Le cose escono più
-     in fretta di quanto entrino. */
+     il browser interpola fra le due posizioni. La crescita la fa il
+     group, old e new solo la dissolvenza. Le cose escono più in
+     fretta di quanto entrino. */
+  :global(::view-transition-group(hlb-morph)),
   :global(::view-transition-old(hlb-morph)),
   :global(::view-transition-new(hlb-morph)) {
     animation-duration: var(--dur-normal);
     animation-timing-function: var(--ease-out-soft);
+  }
+  :global([data-hlb-closing]::view-transition-group(hlb-morph)),
+  :global([data-hlb-closing]::view-transition-old(hlb-morph)),
+  :global([data-hlb-closing]::view-transition-new(hlb-morph)),
+  /* anche lo sfondo: se no la pagina resta ferma dopo il ritorno */
+  :global([data-hlb-closing]::view-transition-old(root)),
+  :global([data-hlb-closing]::view-transition-new(root)) {
+    animation-duration: var(--dur-fast);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -252,6 +264,7 @@ const uid = `hlb-${locale}`;
       };
 
       const open = () => {
+        dialog.dataset.morph = String(canMorph());
         if (canMorph()) {
           thumb.style.viewTransitionName = MORPH;
           startVT!.call(document, doOpen);
@@ -268,19 +281,24 @@ const uid = `hlb-${locale}`;
         trigger.focus();
       };
 
+      let morphing = false; // un secondo Esc non fa ripartire il ritorno
       const close = () => {
-        if (!dialog.open) return;
+        if (!dialog.open || morphing) return;
         if (reduce()) {
           doClose(); // nessun viaggio da aspettare
         } else if (canMorph()) {
+          morphing = true;
           full.style.viewTransitionName = MORPH;
           thumb.style.viewTransitionName = '';
+          document.documentElement.dataset.hlbClosing = '';
           const vt = startVT!.call(document, () => {
             full.style.viewTransitionName = '';
             thumb.style.viewTransitionName = MORPH;
             dialog.close();
           });
           vt.finished.finally(() => {
+            morphing = false;
+            delete document.documentElement.dataset.hlbClosing;
             thumb.style.viewTransitionName = '';
             trigger.focus();
           });

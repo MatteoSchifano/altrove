@@ -2,10 +2,10 @@
 /* ─────────────────────────────────────────────────────────────
    ComboboxNav — la ricerca che si guida da tastiera.
 
-   Tutto il capitolo converge qui: il pattern ARIA combobox completo,
+   Il pattern ARIA combobox completo,
    quello che rende la ricerca usabile *senza* mouse. Non è un vezzo
    per power-user — è ciò che permette a uno screen reader di
-   annunciare «menu aperto, 4 opzioni, opzione 1 di 4 evidenziata».
+   dire quale opzione è evidenziata. Le parole esatte le decide lui.
 
    Il contratto ARIA, per intero:
      - l’<input> è role="combobox", con aria-expanded, aria-controls
@@ -14,8 +14,8 @@
      - l’opzione attiva non riceve il focus del DOM (il focus resta
        nell’input, così si continua a scrivere): la si segnala con
        aria-activedescendant = id dell’opzione, e con uno stile visivo;
-     - il primo risultato pertinente è evidenziato di default, così
-       Invio fa la cosa giusta senza nemmeno premere ↓.
+     - il primo titolo che corrisponde è evidenziato di default, così
+       Invio lo prende senza nemmeno premere ↓.
 
    La tastiera:
      ↓ / ↑   muovono l’evidenziazione (e fanno ciclo ai bordi)
@@ -106,6 +106,9 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
+    /* Posto per la lista aperta: il riquadro della demo taglia ciò che
+       sporge, e le ultime opzioni non si vedrebbero. */
+    min-block-size: 20rem; /* il posto della lista aperta */
   }
 
   .cbn__label {
@@ -131,8 +134,15 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
     transition:
       border-color var(--dur-fast) var(--ease-out-soft),
       box-shadow var(--dur-fast) var(--ease-out-soft);
+    text-overflow: ellipsis;
   }
-  .cbn__input::placeholder { color: var(--ink-subtle); opacity: 1; }
+  /* Il segnaposto ritaglia ciò che esce dalla sua riga: l’imbottitura
+     lascia intere le gambe di g e p. */
+  .cbn__input::placeholder {
+    color: var(--ink-subtle);
+    opacity: 1;
+    padding-block-end: 0.2em;
+  }
   .cbn__input:hover { border-color: var(--border-strong); }
   .cbn__input:focus-visible {
     border-color: var(--accent);
@@ -154,7 +164,7 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
-    max-block-size: 16rem;
+    max-block-size: 14.5rem;
     overflow-y: auto;
     /* apertura ~220ms, out-soft: si posa */
     animation: cbn-open var(--dur-normal) var(--ease-out-soft) both;
@@ -196,6 +206,9 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
     line-height: var(--leading-snug);
   }
 
+  /* A lista aperta l’aiuto le spunterebbe da sotto gli angoli. */
+  .cbn:has([aria-expanded='true']) .cbn__hint { visibility: hidden; }
+
   .cbn__status {
     margin: var(--space-2xs) 0 0;
     font-size: var(--text-xs);
@@ -224,7 +237,7 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
   type Pool = string[];
 
   const fold = (s: string) =>
-    s.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/’/g, '\'').toLowerCase();
+    s.normalize('NFD').replace(/\p{M}/gu, '').replace(/’/g, '\'').toLowerCase();
 
   function bind() {
     document.querySelectorAll<HTMLElement>('[data-combobox]').forEach((root, rootIdx) => {
@@ -263,7 +276,14 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
           const on = idx === i;
           el.dataset.active = String(on);
           el.setAttribute('aria-selected', String(on));
-          if (on) el.scrollIntoView({ block: 'nearest' });
+          if (!on) return;
+          // Scorre solo la lista: scrollIntoView muoverebbe anche il
+          // riquadro della demo e la pagina.
+          const above = el.offsetTop - box.scrollTop;
+          const below = above + el.offsetHeight - box.clientHeight;
+          if (idx === 0) box.scrollTop = 0; // con il suo margine
+          else if (above < 0) box.scrollTop += above;
+          else if (below > 0) box.scrollTop += below;
         });
         // activedescendant: il focus resta nell’input, l’evidenziazione
         // viaggia via attributo. È il cuore del pattern combobox.
@@ -307,6 +327,8 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
       };
 
       const close = () => {
+        // «4 opzioni» è vero solo finché la lista è aperta.
+        if (isOpen()) status.textContent = '';
         box.hidden = true;
         input.setAttribute('aria-expanded', 'false');
         input.removeAttribute('aria-activedescendant');
@@ -338,8 +360,8 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
         current = pool.filter((x) => fold(x).includes(needle));
 
         if (current.length === 0) {
-          status.textContent = tNone;
           close();
+          status.textContent = tNone;
           return;
         }
 
@@ -351,8 +373,8 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
         status.textContent = `${current.length} ${noun}`;
 
         open();
-        // Il primo risultato pertinente è attivo di default: Invio
-        // sceglie subito la cosa più probabile, senza premere ↓.
+        // Il primo titolo che corrisponde (in ordine di libro) è attivo
+        // di default: Invio lo prende senza premere ↓.
         setActive(0);
       };
 
@@ -372,6 +394,13 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
       });
 
       input.addEventListener('keydown', (e) => {
+        // L’Invio che conferma una composizione (giapponese, cinese,
+        // coreano) è dell’IME, non della lista. Il 229 è la toppa
+        // usuale per Safari, che lo manda a composizione già finita: qui
+        // non è provata con un IME vero.
+        if (e.isComposing || e.keyCode === 229) return;
+        // Maiusc+Home seleziona il testo, ⌘ e Alt muovono il cursore.
+        if (e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
         switch (e.key) {
           case 'ArrowDown': e.preventDefault(); move(1); break;
           case 'ArrowUp':   e.preventDefault(); move(-1); break;

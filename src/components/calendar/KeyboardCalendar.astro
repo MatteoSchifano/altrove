@@ -6,9 +6,9 @@
    precisa: role="grid", celle che sono gridcell, e una tastiera
    che ci si muove dentro come su un foglio di carta a quadretti.
    Le frecce spostano di un giorno, PageUp/PageDown di un mese,
-   Home/End all’inizio e alla fine della settimana. È la stessa
-   tastiera che un utente si aspetta da Excel o da Google Calendar:
-   non la inventiamo, la rispettiamo.
+   Home/End all’inizio e alla fine della settimana; con Maiusc,
+   PageUp/PageDown saltano di un anno. È la tastiera del date picker
+   dell’ARIA Authoring Practices Guide: non la inventiamo, la rispettiamo.
 
    Il punto difficile è la *gestione del fuoco* (roving tabindex):
    una sola cella è tabbabile alla volta (tabindex 0), tutte le
@@ -38,7 +38,7 @@ const COPY = {
     nextMonth: 'Mese successivo',
     selectedNone: 'Nessuna data selezionata',
     selectedLabel: 'Selezionato:',
-    hint: 'Frecce per i giorni · PagSu/PagGiù per il mese · Home/Fine per la settimana',
+    hint: 'Frecce per i giorni · PagSu/PagGiù per il mese, con Maiusc per l’anno · Home/Fine per la settimana',
   },
   en: {
     caption: 'Pick a date',
@@ -46,7 +46,7 @@ const COPY = {
     nextMonth: 'Next month',
     selectedNone: 'No date selected',
     selectedLabel: 'Selected:',
-    hint: 'Arrows for days · PageUp/PageDown for month · Home/End for the week',
+    hint: 'Arrows for days · PageUp/PageDown for the month, with Shift for the year · Home/End for the week',
   },
 } as const;
 const c = COPY[locale];
@@ -56,11 +56,11 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
 <div class="cal" data-locale={bcp}>
   <div class="cal__head">
     <button type="button" class="cal__nav" data-step="-1" aria-label={c.prevMonth}>
-      <span aria-hidden="true">‹</span>
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 4 6 8l4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </button>
     <h4 class="cal__title" data-cal-title aria-live="polite">&nbsp;</h4>
     <button type="button" class="cal__nav" data-step="1" aria-label={c.nextMonth}>
-      <span aria-hidden="true">›</span>
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </button>
   </div>
 
@@ -107,14 +107,13 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     border: 1px solid var(--border);
     background-color: var(--surface-sunken);
     color: var(--ink-muted);
-    font-size: var(--text-md);
-    line-height: 1;
     cursor: pointer;
     transition:
       color var(--dur-fast) var(--ease-out-soft),
       border-color var(--dur-fast) var(--ease-out-soft),
       background-color var(--dur-fast) var(--ease-out-soft);
   }
+  .cal__nav svg { inline-size: 1rem; block-size: 1rem; }
   .cal__nav:hover { color: var(--ink-strong); border-color: var(--border-strong); }
   .cal__nav:focus-visible { box-shadow: var(--halo-focus); }
 
@@ -126,6 +125,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     letter-spacing: var(--tracking-snug);
     text-align: center;
     text-transform: capitalize;
+    font-family: var(--font-sans); /* maiuscole centrate fra le due frecce */
   }
 
   .cal__grid { display: flex; flex-direction: column; gap: 0.2rem; }
@@ -146,6 +146,9 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     font-size: var(--text-xs);
     color: var(--ink-muted);
   }
+  @media (max-width: 30rem) {
+    .cal__selected { min-block-size: 2lh; } /* le date lunghe vanno a capo */
+  }
 </style>
 
 <!-- I giorni e le righe-settimana sono creati via JS: gli stili scoped di
@@ -165,6 +168,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     font-family: var(--font-mono);
     color: var(--ink-subtle);
     letter-spacing: var(--tracking-wider);
+    padding-inline-start: var(--tracking-wider); /* pareggia lo spazio dopo l’ultima lettera */
     text-transform: uppercase;
     padding-block: 0.25rem;
   }
@@ -203,6 +207,18 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     font-weight: var(--weight-medium);
   }
   .cal__day[aria-selected='true']:hover { background-color: var(--accent); }
+
+  /* Forced colors: i riempimenti spariscono, la scelta no. */
+  @media (forced-colors: active) {
+    .cal__day { border-color: ButtonFace; }
+    .cal__day[aria-current='date'] { border-color: ButtonText; }
+    .cal__day[aria-selected='true'],
+    .cal__day[aria-selected='true']:hover {
+      background-color: Highlight;
+      border-color: Highlight;
+      color: HighlightText;
+    }
+  }
 </style>
 
 <script>
@@ -285,6 +301,8 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
         state.selected = key;
         weeksEl.querySelectorAll<HTMLButtonElement>('.cal__day').forEach((b) => {
           b.setAttribute('aria-selected', String(b.dataset.key === key));
+          // anche il clic del mouse sposta la cella tabbabile
+          b.tabIndex = b.dataset.key === key ? 0 : -1;
         });
         const [y, m, d] = key.split('-').map(Number);
         const label = fullFmt.format(new Date(y, m - 1, d));
@@ -292,14 +310,17 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
       };
 
       const onKey = (e: KeyboardEvent, key: string) => {
+        // Alt+← è "indietro" del browser: le scorciatoie altrui non si toccano.
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        const page = e.shiftKey ? 12 : 1;
         let handled = true;
         switch (e.key) {
           case 'ArrowRight': move(key, 1); break;
           case 'ArrowLeft':  move(key, -1); break;
           case 'ArrowDown':  move(key, 7); break;
           case 'ArrowUp':    move(key, -7); break;
-          case 'PageDown':   move(key, 0 + monthDelta(key, 1)); break;
-          case 'PageUp':     move(key, monthDelta(key, -1)); break;
+          case 'PageDown':   move(key, monthDelta(key, page)); break;
+          case 'PageUp':     move(key, monthDelta(key, -page)); break;
           case 'Home':       move(key, -weekdayOffset(key)); break;
           case 'End':        move(key, 6 - weekdayOffset(key)); break;
           case 'Enter':
@@ -310,8 +331,8 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
       };
 
       // Giorni da aggiungere per restare nello stesso "numero di giorno"
-      // del mese vicino (clampando i mesi più corti).
-      const monthDelta = (key: string, dir: 1 | -1): number => {
+      // N mesi più in là (clampando i mesi più corti).
+      const monthDelta = (key: string, dir: number): number => {
         const [y, m, d] = key.split('-').map(Number);
         const from = new Date(y, m - 1, d);
         const to = new Date(y, m - 1 + dir, 1);

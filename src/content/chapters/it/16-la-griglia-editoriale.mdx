@@ -3,11 +3,10 @@ lang: "it"
 translationKey: "chapter-16"
 number: "16"
 title: "La griglia editoriale"
-excerpt: "Una pagina sembra elegante prima di essere bella, e quasi sempre per un motivo solo: ogni blocco si appoggia alla stessa linea. Cinque modi di costruire e spezzare la griglia con CSS — named lines, subgrid, full-bleed, container query — senza un solo file immagine."
-seoDescription: "Una pagina sembra elegante prima di essere bella: cinque modi di costruire e spezzare la griglia con CSS, senza un solo file immagine."
+excerpt: "Una pagina sembra elegante prima di essere bella, e quasi sempre per un motivo solo: ogni blocco si appoggia alla stessa linea. Sei modi di costruire e spezzare la griglia con CSS — named lines, subgrid, full-bleed, container query, linee di base — senza un solo file immagine."
+seoDescription: "Una pagina sembra elegante prima di essere bella: sei modi di costruire e spezzare la griglia con CSS, senza un solo file immagine."
 date: "24 luglio 2026"
 releaseDate: "2026-07-24"
-readMinutes: 12
 tags: ["editoriale", "layout", "css-grid"]
 ---
 
@@ -17,34 +16,36 @@ import SidenotePattern from '../../../components/grids/SidenotePattern.astro';
 import PullQuoteGrid from '../../../components/grids/PullQuoteGrid.astro';
 import FullBleedFigure from '../../../components/grids/FullBleedFigure.astro';
 import ContainerRecompose from '../../../components/grids/ContainerRecompose.astro';
+import BaselineGrid from '../../../components/grids/BaselineGrid.astro';
+import Sources from '../../../components/Sources.astro';
 
-C'è una domanda che precede tutte le altre quando si guarda una pagina: cosa la rende elegante *prima ancora* di essere bella? Non il font, non il colore — quelli arrivano dopo, e da soli non bastano. Quello che l'occhio registra per primo, senza saperlo nominare, è l'allineamento: il fatto che i margini tornino, che i blocchi comincino sulla stessa linea, che niente balli. Una pagina con un solo carattere e una griglia onesta batte sempre una pagina ricca di font ma costruita a occhio. La griglia è il silenzio su cui, dopo, la bellezza può parlare.
+C'è una domanda che precede tutte le altre quando si guarda una pagina: cosa la rende elegante *prima ancora* di essere bella? Non il font, non il colore — quelli arrivano dopo, e da soli non bastano. Quello che l'occhio registra per primo, senza saperlo nominare, secondo me è l'allineamento: il fatto che i margini tornino, che i blocchi comincino sulla stessa linea, che niente balli. Una pagina con un solo carattere e una griglia onesta, per me, batte una pagina ricca di font ma costruita a occhio. La griglia è il silenzio su cui, dopo, la bellezza può parlare.
 
-La griglia editoriale è un'eredità della stampa: una gabbia che teneva insieme testo, immagini e didascalie su pagine diverse senza che nulla si spostasse di un millimetro. Sul web abbiamo ereditato la gabbia ma non sempre la disciplina, e bastano due margini disallineati perché un layout sembri improvvisato. La buona notizia è che CSS Grid oggi conosce già tutto quello che serve — named lines, subgrid, container query — e quasi sempre il lavoro è solo *nominare* le linee giuste e lasciare che i blocchi vi si appoggino.
+La griglia editoriale è un'eredità della stampa: una gabbia che teneva insieme testo, immagini e didascalie su pagine diverse senza che nulla si spostasse di un millimetro. Sul web abbiamo ereditato la gabbia ma non sempre la disciplina, e bastano due margini disallineati perché un layout sembri improvvisato. La buona notizia è che CSS oggi conosce già quasi tutto quello che serve — named lines, subgrid, container query — e quasi sempre il lavoro è solo *nominare* le linee giuste e lasciare che i blocchi vi si appoggino.
 
-Cinque dimostrazioni, una per gesto: costruire la griglia, allinearci le note, spezzarla con una citazione, farla respirare a tutta pagina, e farla ascoltare il contenitore invece della finestra. E come sempre niente librerie e — qui è una promessa precisa — nessun file immagine: ogni "media" è un gradiente CSS con una forma già sua.
+Sei dimostrazioni, una per gesto: costruire la griglia, allinearci le note, spezzarla con una citazione, farla respirare a tutta pagina, farle ascoltare il contenitore invece della finestra, e poggiare le parole sulle righe. E come sempre niente librerie e — qui è una promessa precisa — nessun file immagine: ogni "media" è un gradiente CSS con una forma già sua.
 
 ## La griglia a 12 colonne
 
-Il primo gesto è costruire la gabbia. Dodici colonne fluide sono lo standard editoriale perché si dividono bene — in 2, 3, 4, 6 — e perché danno linee abbastanza fitte da far appoggiare qualsiasi blocco senza inventare misure.
+Il primo gesto è costruire la gabbia. Dodici colonne fluide sono diventate la convenzione del web perché si dividono bene — in 2, 3, 4, 6 — e danno linee abbastanza fitte da far appoggiare qualsiasi blocco senza inventare misure.
 
 <Demo title="Dodici colonne fluide · named lines + overlay" tag="16.a">
   <TwelveColumnGrid locale="it" />
   <div slot="note">
-    <p>I blocchi non contano le colonne, le <em>nominano</em>: il titolo va da <code>[col-1]</code> a <code>[col-9]</code>, la meta da <code>[col-9]</code> a <code>[col-13]</code>. È la differenza fra «dalla quarta alla settima» (fragile: aggiungi una colonna e salta tutto) e una linea che ha un nome. Il layout diventa un linguaggio leggibile, e quando lo rileggi fra sei mesi capisci subito a cosa si appoggia ogni cosa.</p>
-    <p>L'overlay che rivela le colonne è puro ponteggio: serve a chi <em>progetta</em>, non a chi legge. Per questo è <code>aria-hidden</code> — decorazione diagnostica — e i blocchi reali restano nel flusso, leggibili anche a overlay spento. Lo accende uno switch nativo (<code>{'button role="switch"'}</code>): tastiera e stato annunciato gratis. E su schermo stretto, dove dodici colonne minuscole sarebbero illeggibili, i blocchi collassano a tutta larghezza in ordine di lettura — la griglia serve la lettura, non il contrario.</p>
+    <p>I blocchi non contano le colonne, le <em>nominano</em>: il titolo va da <code>[title-start]</code> a <code>[title-end]</code>, la meta da <code>[meta-start]</code> a <code>[meta-end]</code>. È la differenza fra «dalla quarta alla settima» (fragile: aggiungi una colonna e salta tutto) e una linea che dice a cosa serve. Il nome deve essere un ruolo: <code>[col-9]</code> è ancora un numero, solo travestito. Il layout diventa un linguaggio leggibile, e quando lo rileggi fra sei mesi capisci subito a cosa si appoggia ogni cosa.</p>
+    <p>L'overlay che rivela le colonne è puro ponteggio: serve a chi <em>progetta</em>, non a chi legge. Per questo è <code>aria-hidden</code> — decorazione diagnostica — e i blocchi reali restano nel flusso, leggibili anche a overlay spento. Lo accende un bottone con ruolo di switch (<code>{'button role="switch"'}</code>): la tastiera arriva gratis, lo stato annunciato lo aggiorna lo script. E in un contenitore stretto, dove dodici colonne minuscole sarebbero illeggibili, i blocchi collassano a tutta larghezza in ordine di lettura — la griglia serve la lettura, non il contrario.</p>
   </div>
 </Demo>
 
 ## La nota a margine
 
-Costruita la gabbia, ci si appoggiano due colonne che devono restare allineate riga per riga: il testo e le sue note. È il caso in cui l'allineamento manuale si rompe sempre, ed è esattamente ciò per cui `subgrid` è nato.
+Costruita la gabbia, ci si appoggiano due colonne che devono restare allineate riga per riga: il testo e le sue note. È il caso in cui l'allineamento manuale si rompe più in fretta, e un buon posto per incontrare `subgrid`.
 
 <Demo title="Nota a margine · allineata con subgrid" tag="16.b">
   <SidenotePattern locale="it" />
   <div slot="note">
-    <p>La nota deve cominciare <em>esattamente</em> all'altezza del paragrafo che commenta, non fluttuare a caso. Con <code>subgrid</code> la colonna principale e quella sussidiaria condividono le colonne della griglia genitore: ogni riga mette paragrafo e nota affiancati e allineati in alto, e tutte le note cadono sulla stessa verticale, senza margini calcolati a mano che si spaccano al primo cambio di lunghezza del testo. È il pattern più antico dell'editoria — il commento <em>accanto</em>, mai a piè di pagina — finalmente facile da fare bene.</p>
-    <p>La nota è un <code>&lt;aside&gt;</code> e resta <em>dopo</em> il suo paragrafo nell'ordine del DOM, così lo screen reader la legge nel punto giusto del discorso: la disposizione a due colonne è solo visiva. Su contenitore stretto le colonne collassano e la nota scivola <em>sotto</em> il paragrafo, rientrata e con un filetto d'accento — resta riconoscibile come nota, non si confonde col corpo. Il colore non è l'unico segnale: c'è anche il rientro e il numeretto. Nessuna animazione: è un cambio di struttura, non un effetto da vendere.</p>
+    <p>La nota deve cominciare <em>esattamente</em> sulla prima riga del paragrafo che commenta, non fluttuare a caso. Con <code>subgrid</code> ogni riga eredita le colonne della griglia genitore: paragrafo e nota stanno affiancati, tutte le note cadono sulla stessa verticale, e la misura è scritta in un posto solo. A farli partire dalla stessa linea di base è <code>align-items: first baseline</code>: allineando i bordi delle scatole, corpo e nota resterebbero sfalsati di 4 pixel. È un gesto da libro — il commento <em>accanto</em>, non in fondo alla pagina — finalmente facile da fare bene.</p>
+    <p>La nota è un <code>&lt;aside&gt;</code> e resta <em>dopo</em> il suo paragrafo nell'ordine del DOM, così lo screen reader la legge nel punto giusto del discorso, preceduta da un «Nota 1» che si sente e non si vede: la disposizione a due colonne è solo visiva. Su contenitore stretto le colonne collassano e la nota scivola <em>sotto</em> il paragrafo, rientrata e con un filetto d'accento — resta riconoscibile come nota, non si confonde col corpo. Il colore non è l'unico segnale: c'è anche il rientro e il numeretto. Nessuna animazione: è un cambio di struttura, non un effetto da vendere.</p>
   </div>
 </Demo>
 
@@ -67,25 +68,102 @@ Il full-bleed è il gesto del respiro: un'immagine che tocca i due bordi e dà a
 <Demo title="Figura full-bleed · gradiente, poi il rientro del testo" tag="16.d">
   <FullBleedFigure locale="it" />
   <div slot="note">
-    <p>La figura si appoggia alla linea <code>[full]</code> e scavalca i margini; subito dopo il testo torna alla sua misura di lettura. Quel «fuori e poi dentro» è il ritmo editoriale che fa sembrare composta una pagina: la prosa non si stira mai a tutta larghezza, perché una riga troppo lunga è faticosa — l'occhio fatica a ritrovare l'inizio della successiva. La figura allarga, il testo rientra, e la pagina respira senza perdere la leggibilità.</p>
-    <p>Nessun file immagine: il «media» è un gradiente CSS con <code>aspect-ratio</code> fissa, così la figura ha già una forma e non c'è reflow all'arrivo di un asset — è il placeholder <em>onesto</em>, occupa esattamente lo spazio che occuperebbe la foto vera. Il blocco è una <code>&lt;figure&gt;</code> con <code>&lt;figcaption&gt;</code> reale, testo nel flusso; il riquadro-gradiente è decorazione (<code>aria-hidden</code>). La didascalia rientra alla larghezza di lettura, allineata al testo: anche quando l'immagine grida, la parola torna composta.</p>
+    <p>La figura si appoggia alla linea <code>[full]</code> e scavalca i margini (qui la pagina è la scheda, e i bordi sono i suoi); subito dopo il testo torna alla sua misura di lettura. Quel «fuori e poi dentro» è il ritmo editoriale che fa sembrare composta una pagina: la prosa non si stira mai a tutta larghezza, perché una riga troppo lunga è faticosa — l'occhio fatica a ritrovare l'inizio della successiva. La figura allarga, il testo rientra, e la pagina respira senza perdere la leggibilità.</p>
+    <p>Nessun file immagine: il «media» è un gradiente CSS con <code>aspect-ratio</code> fissa, così la figura ha già una forma e non c'è reflow all'arrivo di un asset — è il placeholder <em>onesto</em>, occupa esattamente lo spazio che occuperebbe la foto vera. Il blocco è una <code>&lt;figure&gt;</code> con <code>&lt;figcaption&gt;</code> reale, testo nel flusso; il riquadro-gradiente è decorazione (<code>aria-hidden</code>). La didascalia rientra alla larghezza di lettura, allineata al testo, perché la figura eredita con <code>subgrid</code> le linee della pagina: anche quando l'immagine grida, la parola torna composta.</p>
   </div>
 </Demo>
 
 ## La scheda che ascolta il contenitore
 
-L'ultima dimostrazione rovescia la domanda di partenza. Per anni abbiamo deciso il layout guardando la *finestra*. Ma un componente non vive nella finestra: vive in uno slot, e lo stesso componente può stare largo in un punto e stretto in un altro della stessa pagina.
+La quinta dimostrazione rovescia la domanda di partenza. Per anni abbiamo deciso il layout guardando la *finestra*. Ma un componente non vive nella finestra: vive in uno slot, e lo stesso componente può stare largo in un punto e stretto in un altro della stessa pagina.
 
 <Demo title="Container query · si ricompone sulla larghezza del contenitore" tag="16.e">
   <ContainerRecompose locale="it" />
   <div slot="note">
     <p>La media query chiede «quanto è larga la pagina?». La container query rovescia tutto e chiede «quanto spazio ho <em>io</em>?». La scheda si ricompone in base alla larghezza del suo contenitore — da orizzontale (media a sinistra, testo a destra) a verticale (media sopra, testo sotto) — <strong>indipendentemente dalla finestra</strong>. È la fine di un'epoca di componenti che indovinavano il loro spazio: ora lo misurano.</p>
-    <p>Per dimostrarlo senza ridimensionare il browser, uno <code>{'<input type="range">'}</code> nativo restringe il contenitore: tastiera, trascinamento e valore arrivano gratis, e <code>aria-valuetext</code> dice il valore in parole («largo»/«stretto»), non solo come numero astratto — due canali, non uno. La scheda dentro non sa nulla del cursore: reagisce solo alla larghezza che le resta, ed è esattamente il punto. Il riflusso è un cambio di <em>struttura</em>, non un'animazione: la larghezza transita mentre trascini, ma sotto <code>prefers-reduced-motion</code> collassa allo stato finale senza lo scivolamento.</p>
+    <p>Per dimostrarlo senza ridimensionare il browser, uno <code>{'<input type="range">'}</code> nativo restringe il contenitore: tastiera, trascinamento e valore arrivano gratis, e <code>aria-valuetext</code> dice numero e parola insieme («72%, largo»). Insieme, perché quel testo <em>sostituisce</em> il numero: con la sola parola, quasi ogni freccia ripeterebbe «largo». La scheda dentro non sa nulla del cursore: reagisce solo alla larghezza che le resta, ed è esattamente il punto. Il riflusso è un cambio di <em>struttura</em>, non un'animazione: la larghezza transita mentre trascini, ma sotto <code>prefers-reduced-motion</code> collassa allo stato finale senza lo scivolamento.</p>
   </div>
 </Demo>
 
+## La riga sotto le parole
+
+Le griglie viste finora decidono dove comincia un blocco. Non dicono niente di dove poggia il testo. CSS Grid allinea scatole, e le parole stanno dentro, ognuna sulla sua linea di base: per farle camminare allo stesso passo bisogna che ogni altezza della pagina sia un numero intero di righe. Finché c'è solo testo è facile. Poi arriva una figura.
+
+Il browser qui aiuta poco. Una [bozza del CSSWG](https://drafts.csswg.org/css-rhythm-1/) definisce `line-height-step`, che farebbe parte di questo lavoro, ma nei dati di compatibilità di MDN, a dicembre 2026, non compare. Si conta a mano.
+
+<Demo title="Griglia di base · la figura che rompe il passo" tag="16.f">
+  <BaselineGrid locale="it" />
+  <div slot="note">
+    <p>Testo e nota hanno corpi diversi e la stessa interlinea, e ogni spazio è alto <code>1lh</code>, cioè una riga. La figura no: è alta <code>8.3rem</code>, una misura qualsiasi, come quella di una foto vera, e tutto ciò che la segue esce dal passo. <code>round(up, 8.3rem, 1lh)</code> la porta alla riga successiva. La nota sta già a un pixel dalla linea del testo, perché l'interlinea è la stessa: <code>first baseline</code> toglie anche quello. In una pagina intera la riga si dichiara sulla radice e l'unità diventa <code>1rlh</code>; qui la demo tiene la sua. Il prezzo è qualche pixel di figura in più: con una foto vera, un ritaglio appena diverso.</p>
+    <p>I fili sono ponteggio, come le colonne della prima demo: <code>aria-hidden</code>, e disegnati con i bordi, così restano anche nei temi ad alto contrasto. Lo scarto scritto sotto è misurato sulla pagina, non copiato dal CSS, e una regione <code>role="status"</code> lo dice a ogni cambio. I due controlli sono checkbox native. La figura si aggancia di colpo: animare quei pixel vorrebbe dire far scivolare il testo sotto gli occhi di chi legge.</p>
+  </div>
+</Demo>
+
+## Appunti sulle decisioni difficili
+
+Una griglia si controlla con il righello, e io il righello l'ho preso dopo aver pubblicato. Qualche gabbia era storta, e qualche domanda resta aperta.
+
+### Scritta giusta, uscita storta
+
+Una griglia dichiarata non è ancora una griglia sullo schermo. La citazione che spezza la griglia doveva stendersi da un margine all'altro, e nel codice c'era scritto proprio così: `grid-column: full`. Su uno schermo largo usciva larga quanto il testo e spostata di 67 pixel a sinistra. Sporgeva da un lato, rientrava dall'altro. Il colpevole stava in un altro file: una regola del sito ferma ogni `blockquote` a `62ch`. È una buona regola, e ha vinto sulla griglia senza un avviso, perché per CSS non c'era niente da segnalare.
+
+La didascalia della figura aveva lo stesso guaio. Le avevo dato la misura del testo, `62ch`, ma `ch` si conta nel corpo di chi lo usa, e il suo è più piccolo: rientrava di 70 pixel per lato, nel capitolo sull'allineamento. E l'overlay delle dodici colonne, che serve a scoprire errori così, finiva coperto dai blocchi. Adesso sono tutti e tre al loro posto.
+
+Nessuno strumento mi ha avvertito: bisogna accendere le colonne e guardare.
+
+### Il subgrid che non serviva
+
+Le note a margine starebbero allineate anche senza `subgrid`. Avevo scritto il contrario. Poi ho tolto `subgrid`, ripetendo in ogni riga le stesse misure, e non si è mosso niente. Le mie colonne hanno larghezze che il contenuto non può cambiare, e due griglie con la stessa ricetta vengono uguali anche senza parlarsi. L'ho lasciato, perché così la misura è scritta una volta sola. È una comodità.
+
+Diventa necessario quando una misura la decide il contenuto di qualcun altro. Tre schede affiancate, un titolo che va a capo e due no: perché i testi sotto ripartano alla stessa altezza, ogni scheda deve sapere quanto è alto il titolo delle vicine.
+
+```css
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); }
+.card {
+  grid-row: span 3;
+  display: grid;
+  grid-template-rows: subgrid;
+}
+```
+
+Il prezzo è che quel `3` diventa un contratto. Un subgrid [non crea righe in più](https://www.w3.org/TR/css-grid-2/) quando finiscono quelle che occupa nel genitore: la scheda che un giorno avrà quattro pezzi troverà sempre tre righe, e l'ultimo pezzo finirà sopra il penultimo.
+
+### L'occhio segue la griglia, il Tab no
+
+Con la griglia spostare un blocco costa una riga di CSS. Posso mandare la nota in cima alla pagina, e in cima appare; nel documento resta l'ultima. La voce di uno screen reader e il tasto `Tab` [seguono il documento](https://www.w3.org/TR/css-grid-2/), non il disegno.
+
+Non è sempre un errore. Le WCAG chiedono un ordine che conservi il senso, e se due colonne sono indipendenti, cominciare da quella di destra [non è una violazione](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html). Può diventarlo in un modulo, o in una sequenza di passi, dove l'ordine è metà del significato.
+
+Il problema crescerà. Le nuove *grid lanes*, per ora solo in Safari fra le versioni stabili, mettono ogni elemento dove trovano posto, e hanno già una proprietà, [`fit-tolerance`](https://webkit.org/blog/17660/introducing-css-grid-lanes/), per farlo saltare meno. Chrome ha [`reading-flow`](https://developer.chrome.com/blog/reading-flow), che riporta il focus all'ordine visivo; Firefox e Safari ancora no. Intanto scrivo il documento nell'ordine in cui lo leggerei ad alta voce, e solo dopo lo dispongo. Qualche impaginazione che mi piaceva è rimasta fuori per questo.
+
+### Dodici colonne in 166 pixel
+
+Su uno schermo da 320 pixel, alla prima demo ne restano 166 utili. Undici canaletti ne prendono 132, e a ogni colonna ne vanno meno di tre: una griglia fatta di vuoti. E non succede solo al telefono. La stessa larghezza tocca a chi ha una finestra da 1280 pixel e la ingrandisce [al 400%](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) per riuscire a leggere.
+
+Lì le colonne non le rimpicciolisco, le lascio andare: i blocchi si impilano, e quello che resta è l'ordine del documento. Lo avevo dimenticato proprio nella scheda che ascolta il contenitore. La soglia era a 320 pixel, su un telefono comune il contenitore ne misurava 236, e il cursore non cambiava niente. L'ho abbassata. Sugli schermi più stretti non basta ancora, e una riga lo dice.
+
+### Una prova sola, e sottile
+
+Il capitolo si apre con una mia convinzione, e ho cercato chi l'avesse misurata. Uno studio sulle prime impressioni trova che i siti semplici, e simili a come ce li aspettiamo, [piacciono di più](https://research.google/pubs/the-role-of-visual-complexity-and-prototypicality-regarding-first-impression-of-websites-working-towards-understanding-aesthetic-judgments/) già nei primi 50 millisecondi. Nel riassunto, la sola parte che ho potuto leggere, di allineamento non si parla.
+
+Il classico su bellezza e facilità è del 1995: 252 studenti [guardano su carta](https://chi1995.chistatic.hosting.acm.org/proceedings/shortppr/mk_bdy.htm) 26 disposizioni di uno sportello bancomat, e quelle più belle, in genere, sembrano anche più facili. *Sembrano*: nessuno ha premuto un tasto. Quando in un altro esperimento 80 persone hanno dovuto cercare e comprare capi in un negozio online, la bellezza [non ha cambiato](https://www.research.google/blog/is-beautiful-usable-what-is-the-influence-of-beauty-and-usability-on-reactions-to-a-product/) il giudizio sulla facilità; un negozio scomodo, invece, dopo l'uso sembrava più brutto.
+
+Sull'allineamento ho trovato [una pagina sola](https://escholarship.org/uc/item/34b1n9zv), del 2021: uno studio esplorativo in cui 65 persone danno un voto a strutture ricavate da siti veri. Il modo in cui le cose si allineano, scrivono gli autori, sposta i voti sulla bellezza e sulla facilità percepita. Quanto, e in che direzione, lì non c'è scritto, e di margini fuori posto non si parla. Continuo ad allineare, perché quando un margine non torna io non riesco a vedere altro. So che è un fatto mio.
+
+<Sources locale="it" items={[
+  { title: "CSS Grid Layout Module Level 2", by: "W3C", url: "https://www.w3.org/TR/css-grid-2/", note: "cosa eredita un subgrid, e perché il disegno non cambia l’ordine" },
+  { title: "Understanding SC 2.4.3: Focus Order", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html", note: "quando un ordine diverso da quello visivo non è un errore" },
+  { title: "Introducing CSS Grid Lanes", by: "WebKit", url: "https://webkit.org/blog/17660/introducing-css-grid-lanes/", note: "la griglia a corsie, e la tolleranza che limita i salti" },
+  { title: "Use CSS reading-flow for logical sequential focus navigation", by: "Chrome for Developers", url: "https://developer.chrome.com/blog/reading-flow", note: "riportare il focus all’ordine che si vede" },
+  { title: "Understanding SC 1.4.10: Reflow", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html", note: "perché 320 pixel sono anche un monitor ingrandito al 400%" },
+  { title: "The role of visual complexity and prototypicality regarding first impression of websites: Working towards understanding aesthetic judgments", by: "Tuch et al., 2012", url: "https://research.google/pubs/the-role-of-visual-complexity-and-prototypicality-regarding-first-impression-of-websites-working-towards-understanding-aesthetic-judgments/", note: "complessità e familiarità nei primi istanti; nel riassunto l’allineamento non c’è" },
+  { title: "Apparent Usability vs. Inherent Usability: Experimental analysis on the determinants of the apparent usability", by: "Kurosu, Kashimura, CHI ’95", url: "https://chi1995.chistatic.hosting.acm.org/proceedings/shortppr/mk_bdy.htm", note: "252 studenti giudicano disposizioni guardate, non usate" },
+  { title: "Is beautiful usable? What is the influence of beauty and usability on reactions to a product?", by: "Google Research, 2012", url: "https://www.research.google/blog/is-beautiful-usable-what-is-the-influence-of-beauty-and-usability-on-reactions-to-a-product/", note: "la scomodità fa sembrare più brutto, la bellezza non più facile" },
+  { title: "The impact of interface alignment structure on aesthetic appreciation and usability rating", by: "Tüchler, Zarina, Skilters, CogSci 2021", url: "https://escholarship.org/uc/item/34b1n9zv", note: "65 persone giudicano strutture diverse; un riassunto, senza le cifre" },
+]} />
+
 ---
 
-Cinque gesti, un'unica intuizione: l'eleganza di una pagina non è ciò che aggiungi, è il fatto che ogni cosa si appoggia alla stessa linea. Costruire la gabbia a dodici colonne, allinearci le note con subgrid, spezzarla con una citazione che sa dove sconfina, farla respirare a tutta pagina e poi rientrare, farla ascoltare il contenitore invece della finestra — ogni mossa è la stessa griglia letta in un modo diverso. E nessuna di queste richiede una libreria o un'immagine: solo linee con un nome, e la disciplina di rispettarle. La bellezza viene dopo. Prima c'è l'allineamento, che è la forma più quieta del rispetto per chi legge.
+Sei gesti, un'unica intuizione: l'eleganza di una pagina non è ciò che aggiungi, è il fatto che ogni cosa si appoggia alla stessa linea. Costruire la gabbia a dodici colonne, allinearci le note con subgrid, spezzarla con una citazione che sa dove sconfina, farla respirare a tutta pagina e poi rientrare, farle ascoltare il contenitore invece della finestra, poggiare le parole sulle righe — ogni mossa è la stessa griglia letta in un modo diverso. E nessuna di queste richiede una libreria o un'immagine: solo linee con un nome, e la disciplina di rispettarle. La bellezza viene dopo. Prima c'è l'allineamento, che è la forma più quieta del rispetto per chi legge.
 
 Il prossimo capitolo resta nel territorio editoriale ma stringe il fuoco su un singolo elemento: la citazione. *La citazione* — quando si dà la parola a qualcun altro, come la si presenta? Dove finisce il nostro testo e comincia il suo, e come si rende quella soglia visibile senza renderla rumorosa.

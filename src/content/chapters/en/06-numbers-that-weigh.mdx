@@ -17,8 +17,9 @@ import SignedDelta from '../../../components/numbers/SignedDelta.astro';
 import LocaleNumbers from '../../../components/numbers/LocaleNumbers.astro';
 import CompactNotation from '../../../components/numbers/CompactNotation.astro';
 import LiveTicker from '../../../components/numbers/LiveTicker.astro';
+import Sources from '../../../components/Sources.astro';
 
-There's a moment, in every interface, when a digit appears. A counter going up, a price, a percentage telling us how we're doing. We almost always treat it as ordinary text — same font, same weight, same distracted care. And that is exactly where the trouble begins: numbers are not text. Letters are read in order, one after another; digits are read *together*, and their alignment, their sign, their grouping speak before the mind has even translated them into value.
+There's a moment, in every interface, when a digit appears. A counter going up, a price, a percentage telling us how we're doing. We almost always treat it as ordinary text — same font, same weight, same distracted care. And that is exactly where the trouble begins: numbers are not text. The letters of a short word you take in all at once; a long number you don't, you *take it apart*, and its alignment, its sign, its grouping speak before the mind has even translated it into value.
 
 This chapter is a technical interlude, but not a dry one: typography, formatting, perception. Six small demonstrations, each on a habit that makes the difference between an interface that shows a number and one that lets it be read. Digits that don't jitter, honest count-ups, signs that speak first, local conventions, compact notation, dashboards that live without anxiety. Each one is an invisible detail until it's missing.
 
@@ -32,69 +33,114 @@ The first thing one notices, watching a counter in motion, is how its digits cha
   <TabularDigits locale="en" />
   <div slot="note">
     <p>The same list of five numbers in two columns, right-aligned. On the left, <code>font-variant-numeric: proportional-nums</code>: each digit takes its natural width — "1" is narrow, "8" is wide — and the left edge of the column is visibly jagged. On the right, <code>tabular-nums</code>: every digit occupies a cell of equal width, and the left edge forms a perfect vertical. This is the "static" version of the problem: the same property, applied to a counter that changes in place, prevents the jitter at every tick.</p>
-    <p>The practical rule: <em>tabular wherever there's a number that changes or that gets compared in a column</em>. Price tables, live counters, dashboards, <code>tabular-nums</code> always. In running prose, proportional figures are fine — they integrate better with the flow of words. Epilogue, Inter, IBM Plex Sans, JetBrains Mono — all modern typefaces have the feature, you just have to call for it.</p>
+    <p>The practical rule: <em>tabular wherever there's a number that changes or that gets compared in a column</em>. Price tables, live counters, dashboards: <code>tabular-nums</code>, always. In running prose, proportional figures are fine — they integrate better with the flow of words. Epilogue has the feature, you just have to call for it; a monospace doesn't need it, its digits are already equally wide; for the others, check the file you ship.</p>
   </div>
 </Demo>
 
 ## The count-up that enters the scene, once
 
-When a stat-card enters the viewport, the temptation is to animate its value: 0 → 12,483 in a second. Done well, it's a small piece of theatre — the digit "introduces itself", the user understands the number is important. Done poorly, it's a nuisance: it animates every time the page is glanced at, starts from zero even when the user just scrolled by. The rule is the same as reveal-on-scroll: only once. And with an *out* curve, not *in-out* — leave fast, arrive in calm.
+When a stat-card enters the viewport, the temptation is to animate its value: 0 → 12,483 in a second. Done well, it's a small piece of theatre — the digit "introduces itself", the user understands the number is important. Done poorly, it's a nuisance: it animates every time the page is glanced at, starts from zero even when the user just scrolled by. The rule is the same as reveal-on-scroll: only once. And with an *out* curve, not *in-out* — leave fast, arrive calmly.
 
 <Demo title="Count-up on first entry · ease-out, never twice" tag="06.b">
   <HonestCountUp locale="en" />
   <div slot="note">
-    <p>An <code>IntersectionObserver</code> with a 35% threshold fires once; <code>unobserve</code> after the first trigger. Duration is 900 ms, easing is <em>ease-out-quart</em> — the digit decelerates into its final value rather than oscillating. The three cards are separated by an 80 ms stagger, enough to feel like a "sequence", too little to look like a group performance.</p>
-    <p>Underneath, the number is formatted via <code>{"Intl.NumberFormat('en')"}</code> — groupings with the comma, decimal separator with the dot. On <code>prefers-reduced-motion: reduce</code> the card appears already at the final value, no count: the information is the same, the journey is not. Same pact as the rest of the playground: respect for the setting is binary, you don't "slow down" an animation, you take it away.</p>
+    <p>An <code>IntersectionObserver</code> with a 35% threshold on each card fires once; <code>unobserve</code> after the first trigger. Duration is 900 ms, easing is <em>ease-out-quart</em> — the digit decelerates into its final value rather than oscillating. Cards that enter together are separated by an 80 ms stagger, enough to feel like a "sequence", too little to look like a group performance.</p>
+    <p>Underneath, the number is formatted via <code>{"Intl.NumberFormat('en', { useGrouping: 'always' })"}</code> — commas for the thousands, a dot for the decimals. On <code>prefers-reduced-motion: reduce</code> the card appears already at the final value, no count: the information is the same, the journey is not. Same pact as the rest of the playground: respect for the setting is binary, you don't "slow down" an animation, you take it away.</p>
   </div>
 </Demo>
 
 ## The sign that speaks first
 
-A percentage delta is a digit loaded with directional meaning: it's growing, it's shrinking, it's still. Communicating that with colour alone is a small sin of laziness (and an accessibility hole: anyone who can't tell red from green is left out). The sign, then the arrow, then the colour as confirmation: read in this order it lands at once. The digit uses tabular figures because a "+12.4%" and a "−12.4%" must align without leaping.
+A percentage delta is a digit loaded with directional meaning: it's growing, it's shrinking, it's still. Communicating that with colour alone is a small sin of laziness (and an accessibility hole: anyone who can't tell red from green is left out). The arrow, then the sign, then the colour as confirmation: read in this order it lands at once. The digit uses tabular figures because a "+12.4%" and a "−12.4%" must align without leaping.
 
-<Demo title="Signed delta · sign, arrow, colour — in this order" tag="06.c">
+<Demo title="Signed delta · arrow, sign, colour — in this order" tag="06.c">
   <SignedDelta locale="en" />
   <div slot="note">
-    <p>Three pills: positive, negative, and zero. The glyph is a small SVG — triangle up, triangle down, small circle for "unchanged" — and arrives <em>before</em> the digit in natural reading. The sign is explicit everywhere: the positive carries its “+”, because the asymmetry between "+12%" and "12%" is more confusing than it looks. Zero is "±0.0%" — not an anonymous "0%": it says it's been measured, and that it's stable.</p>
-    <p>The colours live in OKLCH — perceptually uniform green for positive, perceptually uniform red for negative, neutral for zero. The <code>color-mix(in oklab, …)</code> with the primary keeps the palette coherent with the rest of the playground in light and dark mode. <code>aria-label</code> on the pill is read by the screen reader — the spoken "Variation +12.4%" is the voice version of the same typographic phrase.</p>
+    <p>Three pills: positive, negative, and zero. The glyph is a small SVG — triangle up, triangle down, small circle for "unchanged" — and arrives <em>before</em> the digit in natural reading. The sign is explicit everywhere: the positive carries its “+”, because the asymmetry between "+12%" and "12%" is more confusing than it looks. Zero is "0.0%" with "unchanged" beside it — not an anonymous "0%": it says it's been measured, and that it's stable. No “±”, which usually announces a tolerance.</p>
+    <p>The colours live in OKLCH — green for positive, red for negative, neutral for zero. The <code>color-mix(in oklab, …)</code> with the ink of the text darkens them in light mode and lightens them in dark, so they stay readable in both. The <code>aria-label</code> on the pill is read by the screen reader — the spoken "Change +12.4%" is the voice version of the same typographic phrase.</p>
   </div>
 </Demo>
 
 ## The same number, in different languages
 
-A digit has no canonical representation, it has a *local* one. The dot and the comma swap roles, the currency changes its symbol and position, Japanese has no decimals for yen. It's one of those things you "know" in the abstract and forget the moment you start writing `${price.toFixed(2)}`. The good news is that the platform already offers everything: `Intl.NumberFormat`, `Intl.DateTimeFormat`. Just don't invent "universal" formattings that aren't.
+A digit has no canonical representation, it has a *local* one. The dot and the comma swap roles, the currency changes its symbol and position, Japanese has no decimals for yen. It's one of those things you "know" in the abstract and forget the moment you start writing `${price.toFixed(2)}`. The good news is that the platform already offers everything: `Intl.NumberFormat`, `Intl.DateTimeFormat`. Just don't invent "universal" formats that aren't.
 
 <Demo title="Intl · same digit, different locales" tag="06.d">
   <LocaleNumbers locale="en" />
   <div slot="note">
-    <p>Four tabs — IT, EN, DE, JA — selectable by keyboard with the arrow keys. Below, four "source" values (a large integer, a currency, a percentage, a date) re-formatted whenever the locale changes. The differences are typographic, not numeric: 1.234.567 in IT becomes 1,234,567 in EN and 1,234,567 in JA — the same number, a different grammar.</p>
-    <p>Currency is the most revealing: in IT the euro comes after, in EN the dollar comes before, in DE the euro comes after with a dot in place of the comma, in JA the yen carries no decimals — because the yen is already the smallest unit, fractions have no meaning. <code>Intl.NumberFormat</code> knows all of these conventions. Reusing what the browser already knows is almost always better than inventing it.</p>
+    <p>Four tabs — IT, EN, DE, JA — selectable by keyboard with the arrow keys. Below, four "source" values (a large integer, a currency, a percentage, a date) re-formatted whenever the locale changes. What changes is the writing: 1.234.567 in IT becomes 1,234,567 in EN and 1,234,567 in JA — the same number, a different grammar. The date states its time zone, otherwise every reader would see a different hour.</p>
+    <p>Currency is the most revealing: in IT the euro comes after, in EN the dollar comes before, in DE the euro comes after, but with the thousands dot already at four digits (1.999,50 where Italian writes 1999,50), in JA the yen carries no decimals — because the yen is already the smallest unit, fractions have no meaning. Here the demo cheats a little: it changes the currency too, and so the sum. In a real product the language decides how to write an amount, never in which currency. <code>Intl.NumberFormat</code> knows all of these conventions. Reusing what the browser already knows is almost always better than inventing it.</p>
   </div>
 </Demo>
 
-## Big numbers of proximity
+## Big numbers, brought closer
 
-At some point a number becomes too big to be read digit by digit. "2,483,917 readers" is precise information but mute — the mind doesn't process it, slides past. "2.5M" is an approximate version that *makes sense*: the quantity is that of a mid-sized city, not of a neighbourhood. Compact notation isn't a poor simplification, it's a *translation* — it loses precision and gains perception. When the exact value is not the question, the compact one wins.
+At some point a number becomes too big to be read digit by digit. "2,483,917 readers" is precise information but mute — my mind, at least, doesn't process it, it slides past. "2.5M" is an approximate version that *makes sense*: the quantity is almost Rome, not a neighbourhood. Compact notation isn't a poor simplification, it's a *translation* — it loses precision and gains perception. When the exact value is not the question, the compact one wins.
 
 <Demo title="Compact notation · honest vs readable" tag="06.e">
   <CompactNotation locale="en" />
   <div slot="note">
-    <p>Toggle between <em>precise</em> (default) and <em>compact</em>: the same value re-formatted with <code>{"Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })"}</code>. A very brief cross-fade (140 ms · 2) softens the swap so it doesn't jolt; on <code>prefers-reduced-motion</code> the cross-fade vanishes and the digit changes instantly.</p>
+    <p>Toggle between <em>precise</em> (default) and <em>compact</em>: the same value re-formatted with <code>{"Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })"}</code>. A very brief fade softens the swap so it doesn't jolt: the digit dims, changes after 140 ms, comes back in 180. On <code>prefers-reduced-motion</code> the fade vanishes and the digit changes instantly.</p>
     <p>When to use the compact one? When the exact value isn't the question — a dashboard heading, a follower count, a social statistic. When <em>not</em>? When the digit must be compared with others or when a single unit matters — a bank balance, a code, an ID. Compact isn't free: it's a choice. The toggle here is just to show the comparison; in a real interface the decision belongs to the designer, not the user.</p>
   </div>
 </Demo>
 
 ## The number that lives without anxiety
 
-A small "live" dashboard updating every two seconds can be one of the most relaxing interactions on the web — or one of the most stressful. The difference is almost entirely in *how* the digits change. If the column leaps with every tick, the eye anchors to the vibration, not the value. If the digit "explodes" in colour when it changes, every update feels like an alarm. The gentle version is the opposite: tabular digits (the column stays put), a very brief flash of accent (a quarter of a second, then gone), a green dot pulsing slowly to say "I'm alive". And a "pause" button — because the user who wants to look at a value without it changing has the right to.
+A small "live" dashboard updating every two seconds can be one of the most relaxing interactions on the web — or one of the most stressful. The difference is almost entirely in *how* the digits change. If the column leaps with every tick, the eye anchors to the vibration, not the value. If the digit "explodes" in colour when it changes, every update feels like an alarm. The gentle version is the opposite: tabular digits (the column stays put), a very brief flash of accent (less than half a second, then gone), a green dot pulsing slowly to say "I'm alive". And a "pause" button — because the user who wants to look at a value without it changing has the right to.
 
 <Demo title="Live ticker · tabular digits, discreet flash, explicit pause" tag="06.f">
   <LiveTicker locale="en" />
   <div slot="note">
-    <p>Four metrics updated via <code>setInterval</code> every 2 s with a randomised but bounded delta (the value never drops below zero, the step is never excessive). The digit uses <code>tabular-nums</code> to stay in the same column; the flash is a 280 ms colour transition, then it returns to calm. No bounce, no scale-up: the dashboard doesn't celebrate, it reports.</p>
-    <p>The green dot at the top pulses slowly — 2 s, the same period as the update — to create a visual expectation of the next tick. The "pause" button is a fundamental concession: the user who is studying a value or documenting it must be able to stop time. On <code>prefers-reduced-motion: reduce</code> the dot doesn't pulse, the flash doesn't happen, the digit changes and that's it — same information, no decoration. The twin <code>{'aria-live="polite"'}</code> region doesn't announce the ticks: it speaks only when you pause or resume, without interrupting.</p>
+    <p>Four metrics updated via <code>setInterval</code> every 2 s with a randomised but bounded delta (the value never drops below zero, the step is never excessive, and a light pull brings it back towards where it started). The digit uses <code>tabular-nums</code> to stay in the same column; the flash holds the accent for 280 ms, fades in 180, then returns to calm. No bounce, no scale-up: the dashboard doesn't celebrate, it reports.</p>
+    <p>The green dot at the top pulses slowly — 2 s, the same period as the update — and goes out when you pause. The "pause" button is a fundamental concession: the user who is studying a value or documenting it must be able to stop time. On <code>prefers-reduced-motion: reduce</code> the dot doesn't pulse, the flash doesn't happen, the digit changes and that's it — same information, no decoration. The twin <code>{'aria-live="polite"'}</code> region doesn't announce the ticks: it speaks only when you pause or resume, without interrupting.</p>
   </div>
 </Demo>
+
+## Notes on the hard decisions
+
+Rereading the six demos I found more false numbers than I had bargained for. One at a time.
+
+### The string isn't mine
+
+Reuse what the browser already knows: I'll say it again, but there's a price I had kept quiet about. What the browser knows changes. The Italian demo's "2,5 Mln" comes from a table, the CLDR, and every system carries its own version of it. In [version 44](https://raw.githubusercontent.com/unicode-org/cldr-json/44.0.0/cldr-json/cldr-numbers-full/main/it/numbers.json) the Italian million is abbreviated "Mio", in [46](https://raw.githubusercontent.com/unicode-org/cldr-json/46.0.0/cldr-json/cldr-numbers-full/main/it/numbers.json) it goes back to "Mln". And 1500 in compact form, which stayed "1500" in 46, is "1,5K" in [48](https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-numbers-full/main/it/numbers.json).
+
+The thousands dot has a history of its own. With the data as of the end of 2026, in Italian 10.000 carries it and 1000 doesn't. My Italian count-up walked right into it: from 9999 to 10.000 it gained a digit and a dot in the same instant, a small stumble halfway through the run. Now it always asks for the dot:
+
+```js
+new Intl.NumberFormat('it-IT').format(1000);                            // "1000"
+new Intl.NumberFormat('it-IT', { useGrouping: 'always' }).format(1000); // "1.000"
+```
+
+Since then I treat that string as a loan. I don't compare it word for word in a test, I don't read it back to recover the number, I don't cut a column to its exact size. When, in the format for times of day, one space was replaced by another that looks identical, scripts on homedepot.com and meetup.com [broke in pre-release versions of Firefox](https://bugzilla.mozilla.org/show_bug.cgi?id=1806042), and Mozilla put the old one back.
+
+### Nine hundred milliseconds of lying
+
+"Honest count-ups", I wrote at the start. Then I looked at the HTML, and it said 0. Zero visits, zero seconds, zero percent, until the cards came on screen. Without JavaScript it stayed zero forever, and a screen reader could read it out as data. Now the HTML holds the true value, a hidden copy reads it out to those who listen, and the zero appears only when the card peeks into view.
+
+The short lie remains, though: while it climbs, every digit it shows is wrong. In exchange for what? I looked for a study measuring whether counting from zero helps people understand a number, or remember it, and didn't find one. The limit I set myself is this: fine for a figure to look at, never for one people act on. A balance, a stock level, a price stand still from the first instant.
+
+### The green that was brown
+
+The green in the third demo was brown. I had mixed it with the site's coral to hold the palette together, and the coral had won. The note said "green", and to believe it you only had to not look. Now I mix it with the ink of the text.
+
+What's left is the question I haven't closed: green to say what? The demo colours the sign, up is green and down is red. With readers it works. With 5xx errors it works only because today they haven't moved: if they rose by 40%, the pill would celebrate. Direction is told by arrow and sign; colour ends up passing judgement, and the judgement depends on the metric. I could declare it row by row. But then colour stops confirming and says something new, which anyone who can't tell red from green doesn't receive: it would take a word, *worse*. For now I've left it like this. Copy it only where growth is good news.
+
+And red isn't neutral. In [eight experiments](https://econpapers.repec.org/RePEc:inm:ormnsc:v:67:y:2021:i:9:p:5616-5641) financial data shown in red changed people's appetite for risk and the returns they expected. The effect was absent in colour-blind participants, and weaker in China, where red means prosperity.
+
+### How much I really know
+
+A rate goes from 10 to 12%. Did it rise by 2% or by 20%? It's [two percentage points](https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Glossary:Percentage_point), or a fifth more. `Intl` has no unit for points, so the word is up to me. If a change ever appeared next to the 73% in the second demo, it should say "+2 points".
+
+Rounding takes sides too. In compact notation 999,950 becomes "1M": if the goal was a million, the dashboard celebrates fifty readers early. Decimals do the opposite, they lend authority. People who offer precise figures [are judged more confident](https://www.psychologicalscience.org/news/were-only-human/precisely-right-no-doubt-trust-me.html), and their advice is preferred. That research isn't about dashboards, but it's enough to make me wary of a "73.3%" worked out on thirty people.
+
+### Resuming
+
+In the note I called the pause a concession. For WCAG, being able to stop, hide or slow things down is [a requirement](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html), and for anything that updates by itself not even the five-second allowance applies.
+
+I hadn't thought about what comes after. On resume my ticker started again from the frozen value, like a video. But a video waits for you, a queue of requests doesn't. For real-time data the same W3C page points to jumping to the current value. Now, while it's paused, the demo keeps counting in silence, and when you resume it shows you the present. The dot was lying too: it pulsed next to the word "live" with everything stopped. When paused, it now goes out.
+
+One piece is still missing. If you stop for five minutes, when you come back the number is a different one and nothing tells you how far it moved. I don't know yet how to say it without turning the calm into a report.
 
 ## What we take with us
 
@@ -102,9 +148,18 @@ Numbers are never just numbers: they are digits with a typographic weight, a sig
 
 1. **Tabular figures** wherever a number changes or is compared in a column — because a leaping column is noise.
 2. **Count-up only once**, on entry, with an *out* curve, never *in-out* — because re-animating on every glance is nervousness.
-3. **Sign, arrow, colour** — in this order, because the sign communicates without colour and the colour-blind user thanks you.
-4. **Local conventions** via `Intl.NumberFormat` — because "1.000" and "1,000" are not the same quantity, they are the same digit in two grammars.
+3. **Arrow, sign, colour** — in this order, because arrow and sign communicate without colour and the colour-blind user thanks you.
+4. **Local conventions** via `Intl.NumberFormat` — because "12.483" and "12,483" are the same quantity in two grammars, and whoever reads with the wrong grammar reads twelve point something.
 5. **Compact notation** when the exact value isn't the question — because "2.5M" lands and "2,483,917" slips away.
 6. **Discreet live, explicit pause** — because the update must not become an alarm, and the user who wants to look at a still value has the right to.
 
 Six habits, one rule: numbers are typography. Before calculating them well, present them well. The next chapter goes back to ingredients — *anatomy of an input* — because inputs are the tool through which these digits arrive in the interface. But if an interface doesn't know how to show a number, it won't know how to ask for one, either.
+
+<Sources locale="en" items={[
+  { title: "Verify Number Formats: Italian", by: "Unicode CLDR 48", url: "https://www.unicode.org/cldr/charts/48/verify/numbers/it.html", note: "the Italian abbreviations in 48, from “K” to “Mln”; in the numbers written in full, here, the dot is there even at four digits" },
+  { title: "1806042 - Sites affected by the new date-time format change", by: "Mozilla Bugzilla", url: "https://bugzilla.mozilla.org/show_bug.cgi?id=1806042", note: "one space changed in the data, and the sites that broke" },
+  { title: "Visual Finance: The Pervasive Effects of Red on Investor Behavior", by: "Management Science 67(9), 2021", url: "https://econpapers.repec.org/RePEc:inm:ormnsc:v:67:y:2021:i:9:p:5616-5641", note: "eight experiments on red in financial data (abstract only)" },
+  { title: "Glossary: Percentage point", by: "Eurostat", url: "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Glossary:Percentage_point", note: "the difference between percent and points, with the 10 to 12 example" },
+  { title: "“Precisely right. No doubt. Trust me.”", by: "Association for Psychological Science", url: "https://www.psychologicalscience.org/news/were-only-human/precisely-right-no-doubt-trust-me.html", note: "precision mistaken for confidence, a summary of the research" },
+  { title: "Understanding Success Criterion 2.2.2: Pause, Stop, Hide", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html", note: "pause as a requirement, and what to show on resume" },
+]} />

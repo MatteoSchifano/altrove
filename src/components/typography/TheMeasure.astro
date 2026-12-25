@@ -44,7 +44,7 @@ const COPY = {
     sample:
       'Typography begins long before the choice of a typeface: it begins with how long a line is. It’s a decision the eye feels before the mind can name it. Drag the slider and watch where the text stops being comfortable.',
     tooTight: 'too tight',
-    cozy: 'cozy',
+    cozy: 'cosy',
     tooWide: 'too wide',
   },
 } as const;
@@ -68,7 +68,9 @@ const c = COPY[locale];
       <span>ch ·</span>
       <span class="measure__chars tabular">~58</span>
       <span class="measure__unit">{c.unit}</span>
-      <span class="measure__verdict" data-zone="cozy">{c.cozy}</span>
+      <span class="measure__slot" data-a={c.tooTight} data-b={c.tooWide}>
+        <span class="measure__verdict" data-zone="cozy">{c.cozy}</span>
+      </span>
     </span>
   </div>
 
@@ -100,6 +102,9 @@ const c = COPY[locale];
 
   .measure__range {
     flex: 1 1 12rem;
+    /* bersaglio alto 44px, senza allargare la riga */
+    block-size: 2.75rem;
+    margin-block: -0.6rem;
     accent-color: var(--accent);
     cursor: pointer;
   }
@@ -122,8 +127,25 @@ const c = COPY[locale];
     color: var(--ink-strong);
     font-weight: var(--weight-semibold);
   }
-  .measure__ch,
-  .measure__chars { min-inline-size: 3ch; text-align: end; }
+  /* due cifre e fino a tre più la tilde: il posto è sempre quello */
+  .measure__ch { min-inline-size: 2ch; text-align: end; }
+  .measure__chars { min-inline-size: 4ch; text-align: end; }
+
+  /* Il verdetto ha il posto della parola più lunga: se si allargasse, il
+     cursore si accorcerebbe mentre lo si trascina */
+  .measure__slot { display: inline-grid; justify-items: start; }
+  .measure__slot::before,
+  .measure__slot::after {
+    order: 1; /* dopo la pillola: la linea di base è la sua */
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+    padding-inline: 0.5rem;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+  }
+  .measure__slot::before { content: attr(data-a); }
+  .measure__slot::after { content: attr(data-b); }
 
   .measure__verdict {
     font-size: var(--text-xs);
@@ -149,6 +171,10 @@ const c = COPY[locale];
   .measure__frame {
     min-inline-size: 0;
     overflow-x: auto;
+    /* il posto delle nove righe della misura più stretta: il cursore sta fermo
+       mentre il campione si allunga e si accorcia */
+    font-size: var(--text-sm);
+    min-block-size: calc(9 * 1.45em);
   }
   .measure__frame:focus-visible { outline-offset: -2px; }
 
@@ -158,11 +184,12 @@ const c = COPY[locale];
     max-inline-size: none;
     color: var(--ink);
     font-size: var(--text-sm);
-    /* la leading cresce con la misura: da 1.45 (stretta) verso 1.7 (larga) */
-    line-height: clamp(1.45, calc(1.1 + var(--measure-ch, 50) * 0.0055), 1.72);
+    /* la leading cresce con la misura: da 1.45 (fino a 45ch) verso 1.7 (a 92ch) */
+    line-height: clamp(1.45, calc(1.2 + var(--measure-ch, 50) * 0.0055), 1.72);
   }
   /* sui telefoni un corpo più piccolo, perché 45 caratteri stiano nella cornice */
   @media (max-width: 30rem) {
+    .measure__frame,
     .measure__sample { font-size: var(--text-xs); }
   }
 </style>

@@ -11,6 +11,9 @@
    Reduced-motion: nessuna transizione, gli elementi appaiono
    subito. Niente layout shift in entrambi i casi (l'opacità
    parte da 0, lo spazio è già occupato).
+
+   Le schede nascono visibili: a nasconderle è lo script, solo quando
+   è pronto a svelarle. Senza script, o in stampa, si leggono tutte.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -21,28 +24,28 @@ const { locale = 'it' } = Astro.props;
 const COPY = {
   it: {
     rewind: 'Riavvolgi',
-    hint: 'Scorri verso il basso →',
+    hint: 'Scorri verso il basso ↓',
     scroller: 'Galleria scorrevole con reveal',
     lede: 'Sei carte sotto. Ognuna entra una volta sola, alla sua prima apparizione in viewport. Se torni indietro, restano ferme.',
     cards: [
       ['Il primo gesto', 'Una scheda nuova entra dal basso, salendo di pochi pixel. L’occhio nota il movimento, non lo subisce.'],
-      ['Il ritardo onesto', 'Ogni scheda ritarda la sua entrata di 40 ms rispetto alla precedente. Stagger, ma corto: niente coda di pavone.'],
+      ['Il ritardo onesto', 'Se più schede entrano insieme, ognuna parte 40 ms dopo la precedente. Stagger, ma corto: niente coda di pavone.'],
       ['Una sola volta', 'Se scrollo sopra e sotto, queste schede non rifanno la scena. La memoria visiva si costruisce, non si interrompe.'],
-      ['La soglia', 'Il trigger scatta a 18% dell’altezza visibile. Più basso sarebbe nervoso, più alto farebbe «saltare» gli ultimi.'],
+      ['La soglia', 'Il trigger scatta quando è visibile il 18% della scheda. Più basso sarebbe nervoso, più alto farebbe «saltare» gli ultimi.'],
       ['Reduced motion', 'Chi ha chiesto meno movimento riceve subito tutto al posto giusto. L’informazione non si conquista: appare.'],
       ['Lo spazio è già lì', 'L’opacità parte da 0, ma lo spazio della scheda è già riservato. Nessun salto del layout, mai.'],
     ],
   },
   en: {
     rewind: 'Rewind',
-    hint: 'Scroll down →',
+    hint: 'Scroll down ↓',
     scroller: 'Scrollable gallery with reveal',
     lede: 'Six cards below. Each one enters only once, the first time it appears in the viewport. If you go back, they stay put.',
     cards: [
       ['The first gesture', 'A new card comes in from below, rising a few pixels. The eye notices the movement without enduring it.'],
-      ['The honest delay', 'Each card enters 40 ms after the one before. A stagger, but short: no peacock tail.'],
+      ['The honest delay', 'If several cards enter together, each one starts 40 ms after the one before. A stagger, but short: no peacock tail.'],
       ['Only once', 'If I scroll up and down, these cards don’t replay the scene. Visual memory gets built, not interrupted.'],
-      ['The threshold', 'The trigger fires at 18% of the visible height. Lower would be jumpy, higher would make the last ones “skip”.'],
+      ['The threshold', 'The trigger fires when 18% of the card is visible. Lower would be jumpy, higher would make the last ones “skip”.'],
       ['Reduced motion', 'Whoever asked for less movement gets everything in its place at once. Information isn’t earned: it appears.'],
       ['The space is already there', 'Opacity starts at 0, but the card’s space is already reserved. No layout jumps, ever.'],
     ],
@@ -64,7 +67,7 @@ const c = COPY[locale];
 
     <ul class="ro__list">
       {c.cards.map(([title, text], i) => (
-        <li class="ro__card" data-ro-card style={`--i: ${i}`}>
+        <li class="ro__card" data-ro-card>
           <span class="ro__num tabular">{String(i + 1).padStart(2, '0')}</span>
           <h4>{title}</h4>
           <p>{text}</p>
@@ -76,7 +79,8 @@ const c = COPY[locale];
 
 <style>
   .ro {
-    inline-size: min(32rem, 100%);
+    /* Stretta attorno alla riga di 38ch: di più sarebbe vuoto a destra */
+    inline-size: min(27rem, 100%);
     border-radius: var(--radius-lg);
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
@@ -120,7 +124,7 @@ const c = COPY[locale];
   .ro__scroller {
     block-size: 22rem;
     overflow-y: auto;
-    padding: var(--space-md) var(--space-lg) var(--space-lg);
+    padding: var(--space-md) var(--space-md) var(--space-lg);
     overscroll-behavior: contain;
   }
   .ro__scroller:focus-visible { outline-offset: -2px; }
@@ -151,7 +155,10 @@ const c = COPY[locale];
     grid-template-columns: auto 1fr;
     gap: var(--space-2xs) var(--space-sm);
     align-items: baseline;
+  }
 
+  /* data-bound lo mette lo script: prima di lui le schede sono visibili */
+  .ro[data-bound] .ro__card:not([data-revealed]) {
     opacity: 0;
     transform: translateY(12px);
     will-change: opacity, transform;
@@ -166,13 +173,10 @@ const c = COPY[locale];
   }
 
   .ro__num {
-    grid-row: 1 / 3;
     color: var(--ink-subtle);
     font-family: var(--font-mono);
     font-size: var(--text-2xs);
     letter-spacing: var(--tracking-wider);
-    align-self: start;
-    padding-block-start: 0.25rem;
   }
   .ro__card h4 {
     margin: 0;
@@ -182,6 +186,7 @@ const c = COPY[locale];
     letter-spacing: var(--tracking-snug);
   }
   .ro__card p {
+    grid-column: 2;
     margin: 0;
     color: var(--ink);
     font-size: var(--text-xs);
@@ -190,12 +195,16 @@ const c = COPY[locale];
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ro__card,
+    .ro[data-bound] .ro__card:not([data-revealed]),
     .ro__card[data-revealed='true'] {
       opacity: 1;
       transform: none;
       transition: none;
     }
+  }
+
+  @media print {
+    .ro[data-bound] .ro__card:not([data-revealed]) { opacity: 1; transform: none; }
   }
 </style>
 
@@ -219,8 +228,11 @@ const c = COPY[locale];
 
       const observer = new IntersectionObserver(
         (entries) => {
+          // Lo stagger conta solo chi entra insieme: una scheda sola non aspetta
+          let batch = 0;
           entries.forEach((entry) => {
             if (entry.isIntersecting && entry.target instanceof HTMLElement) {
+              entry.target.style.setProperty('--i', String(batch++));
               entry.target.dataset.revealed = 'true';
               observer.unobserve(entry.target);
             }

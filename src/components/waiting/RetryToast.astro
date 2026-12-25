@@ -12,7 +12,8 @@
    - Primo errore → toast inline con countdown 3…2…1 → retry
    - Secondo errore → idem
    - Terzo tentativo → success (toast svanisce)
-   Se l'esito fosse stato fail × 3, mostreremmo un'azione manuale.
+   Con fail × 3 il pannello resta, dice cosa fare, e il bottone
+   diventa "Riprova": da lì in poi decide l'utente.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -21,8 +22,8 @@ interface Props {
 const { locale = 'it' } = Astro.props;
 
 const COPY = {
-  it: { cta: 'Carica gli appunti', js: { busy: 'Carico…', ok: 'Caricato — tutto in regola', retry: 'Connessione instabile · ritento' } },
-  en: { cta: 'Load the notes', js: { busy: 'Loading…', ok: 'Loaded — all good', retry: 'Connection unstable · retrying' } },
+  it: { cta: 'Carica gli appunti', js: { busy: 'Carico…', ok: 'Caricato — tutto in regola', retry: 'Connessione instabile · ritento', of: 'di', failed: 'Non riesco a caricare gli appunti. Controlla la connessione e riprova.', again: 'Riprova' } },
+  en: { cta: 'Load the notes', js: { busy: 'Loading…', ok: 'Loaded — all good', retry: 'Connection unstable · retrying', of: 'of', failed: 'I can’t load the notes. Check your connection and try again.', again: 'Try again' } },
 } as const;
 const c = COPY[locale];
 ---
@@ -42,15 +43,17 @@ const c = COPY[locale];
 
 <style>
   .retoast {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
+    /* Il posto del pannello c'è già, e la riga sopra il bottone è alta
+       uguale: il bottone sta al centro, e l'errore non sposta niente. */
+    display: grid;
+    grid-template-rows: 1fr auto 1fr;
     gap: var(--space-md);
     inline-size: min(24rem, 100%);
   }
 
   .retoast__cta {
-    align-self: flex-start;
+    grid-row: 2;
+    justify-self: center;
     padding: 0.7rem 1.25rem;
     border-radius: var(--radius-pill);
     background-color: var(--ink-strong);
@@ -71,6 +74,8 @@ const c = COPY[locale];
   .retoast__cta[data-state='busy'] { cursor: progress; opacity: 0.85; }
 
   .retoast__panel {
+    grid-row: 3;
+    align-self: start;
     overflow: hidden;
     border-radius: var(--radius-md);
     background-color: var(--surface-raised);
@@ -91,9 +96,15 @@ const c = COPY[locale];
     display: flex;
     align-items: center;
     gap: var(--space-sm);
+    min-block-size: calc(var(--text-sm) * var(--leading-relaxed));
+  }
+  /* Sul telefono il messaggio va su due righe */
+  @media (width < 30rem) {
+    .retoast__row { min-block-size: calc(var(--text-sm) * var(--leading-relaxed) * 2); }
   }
 
   .retoast__dot {
+    flex: none;
     inline-size: 0.5rem;
     block-size: 0.5rem;
     border-radius: 50%;
@@ -144,6 +155,10 @@ const c = COPY[locale];
     background-color: oklch(0.7 0.14 145);
   }
 
+  /* Tentativi finiti: niente più attesa, quindi niente più impulso */
+  .retoast__panel[data-tone='failed'] .retoast__dot { animation: none; }
+  .retoast__panel[data-tone='failed'] .retoast__bar { display: none; }
+
   @media (prefers-reduced-motion: reduce) {
     .retoast__dot { animation: none; }
     .retoast__panel { transform: none; transition: none; }
@@ -170,7 +185,7 @@ const c = COPY[locale];
       const label = cta.textContent!;
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-      const showPanel = (tone: 'warn' | 'success' = 'warn') => {
+      const showPanel = (tone: 'warn' | 'success' | 'failed' = 'warn') => {
         panel.dataset.state = 'shown';
         panel.dataset.tone = tone;
       };
@@ -201,7 +216,11 @@ const c = COPY[locale];
         cta.dataset.state = 'busy';
         // aria-disabled e non disabled: il focus resta sul bottone
         cta.setAttribute('aria-disabled', 'true');
+        // L'etichetta si accorcia, il bottone no
+        cta.style.minInlineSize = `${cta.offsetWidth}px`;
         cta.textContent = copy.busy;
+        hidePanel();
+        let loaded = false;
 
         for (let attempt = 0; attempt < SCRIPT.length; attempt++) {
           await sleep(700);
@@ -210,20 +229,31 @@ const c = COPY[locale];
           if (outcome === 'success') {
             text.textContent = copy.ok;
             showPanel('success');
+            cta.textContent = label;
+            loaded = true;
             await sleep(1400);
             hidePanel();
             break;
           }
 
-          // fail → toast con retry countdown
-          text.textContent = copy.retry;
+          // Ultimo tentativo fallito: basta conti alla rovescia, tocca all'utente
+          if (attempt === SCRIPT.length - 1) {
+            text.textContent = copy.failed;
+            showPanel('failed');
+            break;
+          }
+
+          // fail → toast con retry countdown. Il numero del tentativo rende
+          // diverso ogni messaggio, così la regione viva ha qualcosa da dire.
+          text.textContent = `${copy.retry} (${attempt + 2} ${copy.of} ${SCRIPT.length})`;
           showPanel('warn');
           await countdown(3);
         }
 
         cta.dataset.state = 'idle';
         cta.removeAttribute('aria-disabled');
-        cta.textContent = label;
+        cta.textContent = loaded ? label : copy.again;
+        cta.style.minInlineSize = '';
       });
     });
   }

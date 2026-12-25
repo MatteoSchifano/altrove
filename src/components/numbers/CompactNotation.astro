@@ -37,6 +37,8 @@ const COPY = {
   },
 } as const;
 const c = COPY[locale];
+// La cifra precisa è già nell'HTML: senza JS si legge lo stesso
+const precise = (v: number) => new Intl.NumberFormat(c.intl).format(v);
 ---
 
 <div class="cn" data-locale={c.intl}>
@@ -50,15 +52,15 @@ const c = COPY[locale];
   <ul role="list" class="cn__list">
     <li class="cn__item">
       <span class="cn__label">{c.labels[0]}</span>
-      <span class="cn__num tabular" data-value="2483917" data-unit="">—</span>
+      <span class="cn__num tabular" data-value="2483917" data-unit="">{precise(2483917)}</span>
     </li>
     <li class="cn__item">
       <span class="cn__label">{c.labels[1]}</span>
-      <span class="cn__num tabular" data-value="1842300" data-unit=" km">—</span>
+      <span class="cn__num tabular" data-value="1842300" data-unit=" km">{precise(1842300)} km</span>
     </li>
     <li class="cn__item">
       <span class="cn__label">{c.labels[2]}</span>
-      <span class="cn__num tabular" data-value="7340032000" data-unit=" B" data-compact="gigabyte">—</span>
+      <span class="cn__num tabular" data-value="7340032000" data-unit=" B" data-compact="gigabyte">{precise(7340032000)} B</span>
     </li>
   </ul>
 
@@ -99,13 +101,15 @@ const c = COPY[locale];
     font-size: var(--text-xs);
     font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-wider);
-    padding: 0.3rem 0.7rem;
+    /* il tracking lascia uno spazio dopo l'ultima lettera: lo si pareggia prima della prima */
+    padding: 0.3rem 0.7rem 0.3rem calc(0.7rem + var(--tracking-wider));
     border-radius: var(--radius-pill);
     cursor: pointer;
     transition:
       color var(--dur-fast) var(--ease-out-soft),
       background-color var(--dur-fast) var(--ease-out-soft);
   }
+  .cn__opt:hover { color: var(--ink-strong); }
   .cn__opt[aria-checked='true'] {
     color: var(--accent-on);
     background-color: var(--accent);
@@ -208,7 +212,7 @@ const c = COPY[locale];
           render(mode);
           return;
         }
-        // Cross-fade molto breve: 140 ms · 2
+        // Dissolvenza breve: la cifra si attenua, cambia a 140 ms, torna piena
         nums.forEach((n) => (n.dataset.fade = 'true'));
         timer = window.setTimeout(() => {
           render(mode);

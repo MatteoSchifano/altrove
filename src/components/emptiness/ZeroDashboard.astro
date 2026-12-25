@@ -34,6 +34,7 @@ const COPY = {
     goal: 'Definisci un obiettivo',
     js: {
       number: 'it-IT',
+      chart: 'Nove giorni di letture, in salita con qualche calo.',
       note: 'È una demo: per vedere i widget pieni usa “Anteprima con dati”.',
       items: [
         { title: 'Anna ha aperto “L’arte dell’attesa”', meta: '14:02' },
@@ -55,6 +56,7 @@ const COPY = {
     goal: 'Set a goal',
     js: {
       number: 'en-US',
+      chart: 'Nine days of reads, rising with a few dips.',
       note: 'This is a demo: use “Preview with sample data” to see the widgets filled.',
       items: [
         { title: 'Anna opened “The art of waiting”', meta: '14:02' },
@@ -103,6 +105,7 @@ const c = COPY[locale];
           data-full-points="0,40 15,35 30,38 45,22 60,28 75,12 90,18 105,8 120,15"
         />
       </svg>
+      <p class="sr-only" data-chart-text></p>
       <p class="zdash__w-empty-action">
         <button class="zdash__act" type="button">{c.csv}</button>
       </p>
@@ -124,20 +127,17 @@ const c = COPY[locale];
     {/* Widget 4: anelli di progresso */}
     <article class="zdash__w">
       <p class="zdash__w-label">{c.goals}</p>
-      <div class="zdash__rings" aria-hidden="true">
-        <svg class="zdash__ring" viewBox="0 0 36 36">
-          <circle cx="18" cy="18" r="15" class="zdash__ring-track"/>
-          <circle cx="18" cy="18" r="15" class="zdash__ring-fill" data-to="84" data-ring-fill style="--p: 0;"/>
-        </svg>
-        <svg class="zdash__ring" viewBox="0 0 36 36">
-          <circle cx="18" cy="18" r="15" class="zdash__ring-track"/>
-          <circle cx="18" cy="18" r="15" class="zdash__ring-fill" data-to="62" data-ring-fill style="--p: 0;"/>
-        </svg>
-        <svg class="zdash__ring" viewBox="0 0 36 36">
-          <circle cx="18" cy="18" r="15" class="zdash__ring-track"/>
-          <circle cx="18" cy="18" r="15" class="zdash__ring-fill" data-to="40" data-ring-fill style="--p: 0;"/>
-        </svg>
-      </div>
+      <ul class="zdash__rings" role="list">
+        {[84, 62, 40].map((to) => (
+          <li>
+            <svg class="zdash__ring" viewBox="0 0 36 36" aria-hidden="true">
+              <circle cx="18" cy="18" r="15" class="zdash__ring-track"/>
+              <circle cx="18" cy="18" r="15" class="zdash__ring-fill" data-to={to} data-ring-fill style="--p: 0;"/>
+            </svg>
+            <span class="tabular" data-ring-text data-to={to}>0%</span>
+          </li>
+        ))}
+      </ul>
       <p class="zdash__w-empty-action">
         <button class="zdash__act" type="button">{c.goal}</button>
       </p>
@@ -149,6 +149,7 @@ const c = COPY[locale];
 
 <style>
   .zdash {
+    position: relative;
     inline-size: min(32rem, 100%);
     padding: var(--space-md);
     border-radius: var(--radius-lg);
@@ -253,8 +254,11 @@ const c = COPY[locale];
   /* Empty action vs reale */
   .zdash__w-empty-action {
     margin: auto 0 0;
+    padding-block-start: var(--space-2xs);
   }
-  .zdash[data-state='filled'] .zdash__w-empty-action { display: none; }
+  /* Nascoste, non tolte: coi dati i widget tengono la stessa altezza */
+  .zdash[data-state='filled'] .zdash__w-empty-action { visibility: hidden; }
+  .zdash[data-state='filled'] .zdash__w:has(.zdash__list) .zdash__w-empty-action { display: none; }
 
   .zdash__act {
     padding: 0.3rem 0.65rem;
@@ -317,17 +321,32 @@ const c = COPY[locale];
     from { opacity: 0; transform: translateY(4px); }
   }
 
+  /* Sotto la card, nel margine del riquadro: comparendo non sposta niente */
   .zdash__note {
-    margin: 0;
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-xs));
+    inset-inline: 0;
     color: var(--ink-muted);
     font-size: var(--text-xs);
+    text-align: center;
+    text-wrap: balance;
   }
-  .zdash__note:not(:empty) { margin-block-start: var(--space-sm); }
 
   /* Rings */
   .zdash__rings {
+    list-style: none;
+    padding: 0;
+    margin: 0;
     display: flex;
-    gap: 0.4rem;
+    gap: 0.6rem;
+  }
+  .zdash__rings > li {
+    margin: 0;
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    color: var(--ink-muted);
+    font-size: var(--text-2xs);
   }
   .zdash__ring {
     inline-size: 2rem;
@@ -367,6 +386,8 @@ const c = COPY[locale];
       const toggle = el.querySelector<HTMLButtonElement>('.zdash__toggle')!;
       const valueEls = el.querySelectorAll<HTMLElement>('[data-counter]');
       const ringEls = el.querySelectorAll<SVGCircleElement>('[data-ring-fill]');
+      const ringTexts = el.querySelectorAll<HTMLElement>('[data-ring-text]');
+      const chartText = el.querySelector<HTMLElement>('[data-chart-text]')!;
       const chartLine = el.querySelector<SVGPolylineElement>('.zdash__chart-line')!;
       const list = el.querySelector<HTMLElement>('.zdash__list')!;
       const note = el.querySelector<HTMLElement>('.zdash__note')!;
@@ -417,6 +438,8 @@ const c = COPY[locale];
           const to = parseInt(ring.dataset.to ?? '0', 10);
           ring.style.setProperty('--p', String(Math.min(100, to)));
         });
+        ringTexts.forEach((node) => { node.textContent = `${node.dataset.to}%`; });
+        chartText.textContent = copy.chart;
 
         // Chart — sostituisce i punti con quelli "veri"
         const fullPoints = chartLine.dataset.fullPoints;
@@ -440,6 +463,8 @@ const c = COPY[locale];
         toggle.setAttribute('aria-pressed', 'false');
         valueEls.forEach((node) => { node.textContent = '—'; });
         ringEls.forEach((ring) => ring.style.setProperty('--p', '0'));
+        ringTexts.forEach((node) => { node.textContent = '0%'; });
+        chartText.textContent = '';
         const emptyPoints = chartLine.dataset.emptyPoints;
         if (emptyPoints) chartLine.setAttribute('points', emptyPoints);
         clearRows();

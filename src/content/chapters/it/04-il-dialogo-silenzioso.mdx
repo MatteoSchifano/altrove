@@ -17,10 +17,11 @@ import BottomSheet from '../../../components/dialog/BottomSheet.astro';
 import NestedDialog from '../../../components/dialog/NestedDialog.astro';
 import InlineConfirm from '../../../components/dialog/InlineConfirm.astro';
 import AnchoredPopover from '../../../components/dialog/AnchoredPopover.astro';
+import Sources from '../../../components/Sources.astro';
 
 C'è una cattiveria silenziosa nei dialog mal fatti: rubano il focus a metà di un pensiero, ti fanno cercare il bottone "Annulla" col mouse, chiudono il contesto sotto come una porta sbattuta. Il dialog migliore fa l'opposto — sa di essere un'interruzione e si comporta da ospite: bussa, aspetta che tu sia pronto, e lascia la stanza nello stato in cui l'ha trovata.
 
-Dietro un dialog si nascondono dieci responsabilità. Dove va il focus all'apertura? Dove torna alla chiusura? La tastiera è davvero intrappolata dentro, o un Tab maldestro porta fuori? Si può uscire premendo Escape? Lo sfondo è davvero non-interagibile, anche per uno screen reader? Il click sul backdrop chiude — sempre, mai, o quando? La risposta a ognuna di queste domande è una piccola decisione di rispetto.
+Dietro un dialog si nascondono sei responsabilità. Dove va il focus all'apertura? Dove torna alla chiusura? La tastiera resta davvero dentro, o un Tab maldestro finisce nella pagina sotto? Si può uscire premendo Escape? Lo sfondo è davvero non-interagibile, anche per uno screen reader? Il click sul backdrop chiude — sempre, mai, o quando? La risposta a ognuna di queste domande è una piccola decisione di rispetto.
 
 Apriamo sei dialog diversi — dal più amichevole (un overlay che spiega il proprio linguaggio) al più severo (la conferma di un'azione irreversibile) — e mostriamo come ognuno fa silenzio in modo diverso.
 
@@ -31,8 +32,8 @@ Le scorciatoie da tastiera sono un dono che si fa solo a chi le scopre. Ma scopr
 <Demo title="Overlay scorciatoie · ? chiama, Esc chiude" tag="04.a">
   <KeyboardOverlay />
   <div slot="note">
-    <p>L'overlay si apre con <code>&lt;dialog&gt;.showModal()</code> — un elemento HTML nativo che ti regala focus trap, gestione di Escape, top-layer rendering. Il click sul backdrop si aggiunge con tre righe. Niente librerie, niente focus-trap manuali. Il listener globale ascolta `?` solo se il focus *non* è in un input — perché chi sta scrivendo "perché" non vuole vedere le scorciatoie.</p>
-    <p>L'ingresso dura 220 ms, l'uscita 160 ms — regola d'oro del motion: le cose escono più rapidamente di quanto entrano. È coerente con come si comportano gli oggetti fisici (entrano nella vista lentamente, vengono ritirati di scatto) e con come l'utente già si aspetta che funzionino. Reduced-motion riduce tutto a 1 ms, l'overlay è disponibile lo stesso.</p>
+    <p>L'overlay si apre con <code>&lt;dialog&gt;.showModal()</code> — un elemento HTML nativo che ti regala pagina inerte, gestione di Escape, top-layer rendering. Il click sul backdrop si aggiunge con un attributo, <code>{'closedby="any"'}</code>. Niente librerie, niente focus-trap manuali. Il listener ascolta `?` solo se il focus è nella demo e *non* in un input — perché chi sta scrivendo "perché" non vuole vedere le scorciatoie, e un tasto solo, attivo su tutta la pagina, [parte anche per sbaglio](/chapters/25-il-gesto/).</p>
+    <p>L'ingresso dura 220 ms, l'uscita 160 ms — la mia regola: le cose escono più rapidamente di quanto entrano. È una convenzione, non una legge fisica: chi apre deve ancora capire cosa ha davanti, chi chiude ha già deciso. Reduced-motion riduce tutto a 1 ms, l'overlay è disponibile lo stesso.</p>
   </div>
 </Demo>
 
@@ -62,25 +63,25 @@ Lo stesso contenuto su un telefono e su un desktop chiede due forme diverse: in 
 
 ## Un dialog dentro un dialog, senza inciampare
 
-Il caso più difficile è anche il più frequente di quanto si pensi: un dialog aperto che ne richiede un altro. Le impostazioni di un account che chiedono una conferma per disattivarsi. La risposta sbagliata è chiudere il primo e aprire il secondo — l'utente perde il contesto. La risposta giusta è impilare i dialog, marcare i precedenti come `inert`, e ricucire il focus alla chiusura.
+Il caso più difficile è anche il più frequente di quanto si pensi: un dialog aperto che ne richiede un altro. Le impostazioni di un account che chiedono una conferma per disattivarsi. La risposta sbagliata è chiudere il primo e aprire il secondo — l'utente perde il contesto. La risposta giusta è impilare i dialog, lasciare che il browser renda inerte quello sotto, e ricucire il focus alla chiusura.
 
 <Demo title="Dialog annidato · uno dentro l’altro, senza intrappolarsi" tag="04.d">
   <NestedDialog />
   <div slot="note">
-    <p>Click su "Impostazioni account" apre il primo dialog. Dentro, "Disattiva account" apre un secondo dialog *sopra* il primo. Il primo resta visibile sotto ma riceve l'attributo <code>inert</code>: Tab, click e screen reader saltano completamente i suoi elementi. Il backdrop del secondo dialog ha un tono più scuro (somma percettiva): si vede chiaramente che è uno strato in più.</p>
-    <p>La focus restoration è in parte mia, in parte del browser. Chiudendo il secondo, tolgo l'<code>inert</code> al primo e riporto il focus sul bottone "Disattiva account" che l'aveva aperto, *dentro* il primo dialog (non sul trigger originale). Chiudendo il primo, ci pensa il dialog nativo: il focus torna al trigger nello stage. È una piccola coreografia che, fatta bene, sembra naturale. Fatta male, è il modo più rapido di perdere fiducia.</p>
+    <p>Click su "Impostazioni account" apre il primo dialog. Dentro, "Disattiva account" apre un secondo dialog *sopra* il primo. Il primo resta visibile sotto ma diventa inerte, senza che io scriva niente, perché <code>showModal()</code> spegne tutto ciò che sta fuori dal dialog in cima: Tab, click e screen reader saltano completamente i suoi elementi. Il backdrop del secondo dialog ha un tono più scuro (somma percettiva): si vede chiaramente che è uno strato in più.</p>
+    <p>La focus restoration è del browser, con un aiuto mio. Chiudendo il secondo, il focus torna sul bottone "Disattiva account" che l'aveva aperto, *dentro* il primo dialog (non sul trigger originale). Ce lo riporto anche a mano, perché Safari non dà il focus a un bottone cliccato e potrebbe non sapere dove tornare. Chiudendo il primo, il focus torna al trigger nello stage. È una piccola coreografia che, fatta bene, sembra naturale. Fatta male, è il modo più rapido di perdere fiducia.</p>
   </div>
 </Demo>
 
 ## Quando il dialog è troppo: confermare in linea
 
-L'errore più comune nei dialog è... aprirne troppi. Una conferma per ogni piccola azione è un pedaggio costante: l'utente smette di leggere e clicca su tutto. La conferma migliore, quando l'azione è reversibile o piccola, è *in linea* — il messaggio si trasforma nel suo "sei sicuro?" senza spostare il contesto, senza intrappolare il focus, senza disturbare lo sfondo.
+L'errore più comune nei dialog è... aprirne troppi. Una conferma per ogni piccola azione è un pedaggio costante: l'utente smette di leggere e clicca su tutto. La conferma migliore, quando l'azione è piccola e il suo oggetto è sotto gli occhi, è *in linea* — il messaggio si trasforma nel suo "sei sicuro?" senza spostare il contesto, senza intrappolare il focus, senza disturbare lo sfondo.
 
 <Demo title="Conferma in linea · quando il modale è troppo" tag="04.e">
   <InlineConfirm />
   <div slot="note">
-    <p>Tre messaggi in una conversazione finta. Ogni messaggio ha un cestino. Click <strong>non</strong> apre un dialog: il messaggio si trasforma in un pannello inline — <em>"Eliminare il messaggio?"</em> + due CTA piccole, <em>Annulla</em> (default, focus) e <em>Sì</em>. Auto-timeout di 5 secondi ripristina lo stato originale. Esc annulla. È il dialog senza il dialog.</p>
-    <p>La voce in <code>{'aria-live="polite"'}</code> annuncia "Eliminare il messaggio?" agli screen reader — c'è una micro-interruzione che però non spezza il filo. È l'anti-pattern del dialog: dimostra che <em>non sempre serve aprirne uno</em>. Quando l'azione è piccola, quando il contesto è già visibile, quando l'errore è reversibile — un dialog è uno spreco di attenzione. L'inline conferma fa lo stesso lavoro, in silenzio.</p>
+    <p>Tre messaggi in una conversazione finta. Ogni messaggio ha un cestino. Click <strong>non</strong> apre un dialog: il messaggio si trasforma in un pannello inline — <em>"Eliminare il messaggio?"</em> + due CTA piccole, <em>Annulla</em> (default, focus) e <em>Sì</em>. Se l'hai aperto col puntatore, dopo 5 secondi torna com'era (nel [capitolo 01](/chapters/01-anatomia-di-un-bottone/) erano quattro, e non ho una ragione per preferire un numero all'altro), e il conto si ferma se ti muovi sul pannello; da tastiera ti aspetta. Esc annulla. È il dialog senza il dialog.</p>
+    <p>La voce in <code>{'aria-live="polite"'}</code> annuncia "Eliminare il messaggio?" agli screen reader, e poi "Messaggio eliminato" — c'è una micro-interruzione che però non spezza il filo. È l'anti-pattern del dialog: dimostra che <em>non sempre serve aprirne uno</em>. Quando l'azione è piccola e il contesto è già visibile, un dialog è uno spreco di attenzione. L'inline conferma fa lo stesso lavoro, in silenzio. (Qui il messaggio sparisce davvero: se si potesse recuperare, non servirebbe nemmeno chiedere.)</p>
   </div>
 </Demo>
 
@@ -91,10 +92,53 @@ L'ultimo caso è il dialog *non-modale*: una piccola finestra contestuale che si
 <Demo title="Popover ancorato · non-modale, non interrompe" tag="04.f">
   <AnchoredPopover />
   <div slot="note">
-    <p>Bottone "Filtri" che apre un popover ancorato sotto. Cinque checkbox e una CTA "Applica". Niente backdrop, niente blocco: lo sfondo resta cliccabile, e cliccando fuori il popover si chiude (commit dei filtri). Esc chiude annullando (i filtri tornano allo stato precedente). Tab scorre le opzioni in ordine — ma è un focus trap <em>morbido</em>: dopo l'ultimo elemento, Tab esce e chiude il popover. Non si intrappola l'utente.</p>
-    <p>Tecnicamente è un <code>{'<div role="dialog">'}</code> aperto e chiuso via <code>data-state</code>: light-dismiss ed Escape sono due listener su <code>document</code>. La Popover API nativa li darebbe gratis. L'ancoraggio sotto il trigger usa CSS Anchor Positioning (<code>anchor-name</code> / <code>position-anchor</code>) dove supportato, con fallback a <code>position: absolute</code> calcolato in JS per browser più vecchi. <code>aria-expanded</code> sul trigger riflette lo stato, sempre.</p>
+    <p>Bottone "Filtri" che apre un popover ancorato sotto. Cinque checkbox e una CTA "Applica". Niente backdrop, niente blocco: lo sfondo resta cliccabile, e cliccando fuori il popover si chiude (commit dei filtri). Esc chiude annullando (i filtri tornano allo stato precedente). Tab scorre le opzioni in ordine, senza trappole: dopo l'ultimo elemento prosegue nella pagina, Shift+Tab dal primo torna al bottone, e in entrambi i casi il popover si chiude applicando. Non si intrappola l'utente.</p>
+    <p>Tecnicamente è un <code>{'<div role="dialog" popover="manual">'}</code>: il top layer lo mette il browser, mentre light-dismiss ed Escape sono due listener miei su <code>document</code>, perché qui il primo applica e il secondo annulla. L'ancoraggio sotto il trigger usa CSS Anchor Positioning (<code>anchor-name</code> / <code>position-anchor</code>) dove supportato, con fallback a <code>position: absolute</code> calcolato in JS per browser più vecchi. <code>aria-expanded</code> sul trigger riflette lo stato, sempre.</p>
   </div>
 </Demo>
+
+## Appunti sulle decisioni difficili
+
+Sulla carta erano sei dialog educati. Alcuni li ho dovuti riparare, e un paio di domande sono ancora aperte.
+
+### Il popover tagliato a metà
+
+Il popover dei filtri era ancorato bene, si apriva bene e col mouse si usava a metà. Il riquadro della demo taglia ciò che esce dai bordi: due opzioni su cinque erano mozzate, e *Applica* era tutto fuori. Da tastiera invece funzionava: arrivandoci col `Tab`, il riquadro scorreva fino a mostrarlo. Ora il pannello ha l'attributo `popover` e sta nel *top layer*, lo strato in cui il browser mette già i dialog modali: lì nessun contenitore lo taglia.
+
+Ho scelto `popover="manual"`, che non si chiude da solo. La versione automatica si chiude sia con il clic fuori sia con Esc, e qui i due gesti dicono cose opposte: uno applica, l'altro annulla. Il prezzo è che la chiusura resta compito mio, e il mio è un lavoro incompleto. Il browser ormai ragiona per [richieste di chiusura](https://html.spec.whatwg.org/multipage/interaction.html), non per tasti: Esc, ma anche il gesto Indietro di Android e quelli delle tecnologie assistive. Un `<dialog>` modale le riceve tutte. Il mio pannello conosce solo Esc, e Indietro su Android non lo chiude. Esiste [`CloseWatcher`](https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher), che porta lo stesso segnale anche a un `div`: non l'ho ancora collegato.
+
+### Un clic che comincia dentro e finisce fuori
+
+Selezioni una riga dell'overlay per copiarla, la mano scivola, rilasci sullo sfondo, e l'overlay si chiudeva. Per il browser quel clic [appartiene al primo antenato comune](https://w3c.github.io/pointerevents/) fra il punto in cui hai premuto e quello in cui hai lasciato: il dialog stesso. Il mio codice lo prendeva per un clic sul backdrop. L'attributo `closedby="any"` è più attento: [vuole che anche la pressione](https://html.spec.whatwg.org/multipage/interactive-elements.html) sia cominciata fuori. Ora lo usano l'overlay, lo sheet e i dialog annidati, e dove il browser non lo conosce uno script fa lo stesso controllo.
+
+`closedby` ha [tre valori](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog): `any`, `closerequest`, `none`. Il primo mi tenta sempre, ed è giusto solo quando chiudere non costa niente. Una legenda, sì. Un modulo compilato a metà, no: un tocco di troppo butta via il lavoro. Non si rimedia nemmeno mettendo "Vuoi davvero chiudere?" sull'evento `cancel`. Il browser ti lascia fermare la prima richiesta, ma [non due di fila](https://html.spec.whatwg.org/multipage/interaction.html) se in mezzo non c'è stata un'altra interazione: è una difesa contro le pagine che sequestrano il tasto Indietro, e mi sembra giusta. La bozza si salva, la porta si lascia aprire.
+
+### Sotto è inerte, ma scorre
+
+All'inizio chiedevo se lo sfondo fosse davvero non interagibile. Quasi. Niente là dietro riceve clic o focus, però la rotella può ancora far scorrere la pagina, e quando chiudi sei da un'altra parte. Succede in tutte le demo modali di questo capitolo.
+
+Il rimedio di sempre, `overflow: hidden` sul `body`, ha smesso di funzionare su Safari 26 per iOS secondo [una segnalazione](https://bugs.webkit.org/show_bug.cgi?id=299084) ancora aperta: chi l'ha scritta lo dava per riparato in iOS 26.1, un ingegnere di WebKit ha risposto che di difetti ne restano parecchi. Da Chrome 144 [bastano due regole](https://www.bram.us/2025/11/25/use-overscroll-behavior-contain-to-prevent-a-page-from-scrolling-while-a-dialog-is-open/):
+
+```css
+dialog, dialog::backdrop { overscroll-behavior: contain; }
+dialog::backdrop { overflow: hidden; }
+```
+
+Sono poche e pulite, e la tentazione di incollarle è forte. Ma non le ho viste reggere su un telefono vero, e a fine 2026 su Safari non bastano: lì [`overscroll-behavior`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overscroll-behavior) ignora ancora i contenitori che non scorrono. Finché non le provo, preferisco dire che il difetto c'è.
+
+### Il focus su Annulla, finché il testo è corto
+
+Nelle due conferme modali il focus parte dal bottone che non fa danni. Funziona perché sopra ci sono due frasi. Con dieci paragrafi, il focus su un bottone in fondo trascina giù la vista, e quello che dovevi leggere resta fuori dallo schermo: il default più prudente diventa un modo per saltare la lettura. La guida ARIA [prevede il caso](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) e porta il focus su un elemento fermo in cima, con `tabindex="-1"`. Si perde qualcosa: Enter non annulla più, non fa niente. Per un testo che chiede di essere letto mi sembra uno scambio onesto.
+
+E se per decidere serve proprio l'informazione che il dialog sta coprendo, [il dialog era la forma sbagliata](https://www.nngroup.com/articles/modal-nonmodal-dialog/). Meglio una pagina.
+
+### L'abitudine
+
+Ho scritto che, a forza di conferme, l'utente smette di leggere. Lo ripetono in molti, ma di misurato ho trovato solo un caso vicino: gli avvisi di sicurezza. In [uno studio con la risonanza magnetica](https://scholarsarchive.byu.edu/facpub/9306) l'attività visiva cala nettamente già alla seconda comparsa dello stesso avviso, e resiste meglio se l'avviso cambia aspetto. In [un altro](https://scholarsarchive.byu.edu/facpub/9293), lungo cinque giorni, l'attenzione scende nel corso della settimana e fra un giorno e l'altro si riprende solo in parte.
+
+Verrebbe voglia di spostare i bottoni ogni volta, per tenere sveglio chi legge. Non lo faccio. [Un esperimento](https://arxiv.org/abs/2005.06842) sulle abitudini nelle interfacce, meno di venti persone in laboratorio e altrettante sul campo, dice che l'abitudine rende più veloci e più precisi, e che il vantaggio sparisce quando la si rompe. Non parlava di conferme, ma il conto mi sembra lo stesso: chi ha già deciso pagherebbe per chi è distratto.
+
+Quale dei due eviti più errori, una conferma o un *Annulla* dopo il fatto, non l'ho trovato misurato da nessuno. Io scelgo l'annulla, quando si può, e il [capitolo 10](/chapters/10-anatomia-di-un-toast/) spiega come. È una preferenza, non un risultato.
 
 ## Cosa portiamo via
 
@@ -108,3 +152,14 @@ Un dialog è un'interruzione. Quando è necessaria, deve farsi piccola. Le sei d
 6. **Il popover ancorato** non-modale, che resta dove l'utente sta guardando.
 
 Sei tipi di interruzione, una stessa filosofia: rispettare il filo del pensiero di chi sta usando l'interfaccia. Il prossimo capitolo cambia scala — *lo scroll che racconta* — perché dopo aver imparato a interrompere bene, è tempo di imparare anche a non interrompere mai, lasciando che sia il gesto dell'utente a far scorrere la storia.
+
+<Sources locale="it" items={[
+  { title: "HTML Standard", by: "WHATWG", url: "https://html.spec.whatwg.org/multipage/interaction.html", note: "pagina inerte, richieste di chiusura, e perché cancel non si blocca due volte" },
+  { title: "<dialog> HTML dialog element", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog", note: "i tre valori di closedby" },
+  { title: "CloseWatcher", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher", note: "il segnale di chiusura anche per ciò che non è un dialog" },
+  { title: "Use overscroll-behavior: contain to prevent a page from scrolling while a <dialog> is open", by: "Bramus Van Damme, 2025", url: "https://www.bram.us/2025/11/25/use-overscroll-behavior-contain-to-prevent-a-page-from-scrolling-while-a-dialog-is-open/", note: "come fermare la pagina sotto, e da quale Chrome" },
+  { title: "Dialog (Modal) Pattern", by: "W3C, ARIA Authoring Practices Guide", url: "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/", note: "dove va il focus: azione prudente, o inizio del testo" },
+  { title: "Modal & Nonmodal Dialogs: When (& When Not) to Use Them", by: "Nielsen Norman Group", url: "https://www.nngroup.com/articles/modal-nonmodal-dialog/", note: "quando un modale è la forma sbagliata" },
+  { title: "How Polymorphic Warnings Reduce Habituation in the Brain—Insights from an fMRI Study", by: "Anderson et al., 2015", url: "https://scholarsarchive.byu.edu/facpub/9306", note: "l’abitudine agli avvisi, vista nel cervello" },
+  { title: "Quantifying the Impact of Making and Breaking Interface Habits", by: "Garaialde et al., 2020", url: "https://arxiv.org/abs/2005.06842", note: "quanto rende un’abitudine, e quanto costa romperla" },
+]} />

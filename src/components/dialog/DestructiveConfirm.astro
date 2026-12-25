@@ -71,7 +71,7 @@ const c = COPY[locale];
 
   <p class="dconf__live sr-only" aria-live="polite"></p>
 
-  <dialog class="dconf__dialog" aria-labelledby="dconf-title" aria-describedby="dconf-body">
+  <dialog class="dconf__dialog" role="alertdialog" aria-labelledby="dconf-title" aria-describedby="dconf-body">
     <div class="dconf__panel">
       <h2 id="dconf-title" class="dconf__title">{c.title}</h2>
       <p id="dconf-body" class="dconf__body">
@@ -87,6 +87,7 @@ const c = COPY[locale];
 
 <style>
   .dconf {
+    --danger: light-dark(oklch(0.55 0.18 22), oklch(0.72 0.16 22));
     inline-size: min(26rem, 100%);
     display: flex;
     flex-direction: column;
@@ -151,7 +152,7 @@ const c = COPY[locale];
       background-color var(--dur-fast) var(--ease-out-soft),
       border-color var(--dur-fast) var(--ease-out-soft);
   }
-  .dconf__trash:hover { color: oklch(0.55 0.18 22); background-color: var(--surface-sunken); border-color: var(--border); }
+  .dconf__trash:hover { color: var(--danger); background-color: var(--surface-sunken); border-color: var(--border); }
   .dconf__trash:focus-visible { box-shadow: var(--halo-focus); }
   .dconf__trash svg { inline-size: 0.95rem; block-size: 0.95rem; }
 
@@ -238,10 +239,10 @@ const c = COPY[locale];
 
   .dconf__confirm {
     background: transparent;
-    color: oklch(0.55 0.18 22);
+    color: var(--danger);
     border: 1px solid var(--border);
   }
-  .dconf__confirm:hover { border-color: oklch(0.55 0.18 22); background-color: color-mix(in oklab, oklch(0.55 0.18 22) 8%, transparent); }
+  .dconf__confirm:hover { border-color: var(--danger); background-color: color-mix(in oklab, var(--danger) 8%, transparent); }
   .dconf__confirm:focus-visible { box-shadow: var(--halo-focus); }
   .dconf__confirm:active { transform: scale(0.97); }
 
@@ -252,8 +253,9 @@ const c = COPY[locale];
   }
 
   /* Lista vuota: il modo per ricominciare la demo */
+  .dconf__list:empty { display: none; }
   .dconf__restore {
-    align-self: center;
+    margin: auto;
     padding: 0.45rem 0.9rem;
     border-radius: var(--radius-pill);
     border: 1px solid var(--border);
@@ -317,6 +319,8 @@ const c = COPY[locale];
             // La riga sparisce: il focus passa alla vicina
             const next = item.nextElementSibling ?? item.previousElementSibling;
             const hadFocus = item.contains(document.activeElement) || document.activeElement === document.body;
+            // Il blocco è centrato: accorciandosi porterebbe via le righe rimaste
+            el.style.minBlockSize ||= `${el.offsetHeight}px`;
             item.remove();
             restore.hidden = list.children.length > 0;
             if (!hadFocus) return;
@@ -329,6 +333,7 @@ const c = COPY[locale];
       restore.addEventListener('click', () => {
         list.innerHTML = initial;
         restore.hidden = true;
+        el.style.minBlockSize = '';
         list.querySelector<HTMLElement>('.dconf__trash')?.focus();
       });
 

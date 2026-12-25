@@ -2,15 +2,19 @@
 /* ─────────────────────────────────────────────────────────────
    StatusVsAlert — la differenza fra spiegare e urlare.
 
-   Stesso aspetto, due voci diverse per lo screen reader. È la
+   Due toast, due voci diverse per lo screen reader. È la
    distinzione più trascurata dell’accessibilità dei toast:
 
-   - role="status" + aria-live="polite": annuncia quando l’utente
-     fa una pausa, senza interrompere ciò che sta leggendo o
+   - role="status" (è già polite): chiede di parlare alla prima
+     pausa, senza interrompere ciò che l’utente sta leggendo o
      scrivendo. È la voce per le conferme e le informazioni: spiega.
-   - role="alert" + aria-live="assertive": interrompe immediatamente
-     e annuncia subito. È la voce per ciò che richiede attenzione
-     ora — un errore che blocca, una sessione scaduta: urla.
+   - role="alert" (è già assertive: ripeterlo fa leggere due volte
+     VoiceOver su iOS): chiede di interrompere. È la voce per ciò che
+     richiede attenzione ora — un errore che blocca, una sessione
+     scaduta: urla. Se poi interrompa davvero lo decide il lettore.
+
+   Le due regioni sono vuote e sempre presenti; il toast visibile è
+   un’altra cosa. L’avviso che blocca resta finché non lo si chiude.
 
    La regola di onestà: "assertive" è un’interruzione, e
    interrompere è un costo. Usarlo per un "salvato" è gridare al
@@ -31,26 +35,28 @@ const COPY = {
   it: {
     politeBtn: 'Annuncia con calma',
     assertiveBtn: 'Annuncia con urgenza',
-    politeRole: 'role="status" · aria-live="polite"',
-    assertiveRole: 'role="alert" · aria-live="assertive"',
+    politeRole: 'role="status"',
+    assertiveRole: 'role="alert"',
+    close: 'Chiudi avviso',
     politeTag: 'Info',
     politeMsg: 'Bozza salvata automaticamente.',
     assertiveTag: 'Attenzione',
     assertiveMsg: 'Sessione scaduta: accedi di nuovo per non perdere il lavoro.',
-    politeWhy: 'Aspetta una pausa. Non interrompe la lettura.',
-    assertiveWhy: 'Interrompe subito. Solo per ciò che blocca.',
+    politeWhy: 'Chiede di aspettare una pausa. Non interrompe la lettura.',
+    assertiveWhy: 'Chiede di interrompere. Solo per ciò che blocca.',
   },
   en: {
     politeBtn: 'Announce calmly',
     assertiveBtn: 'Announce urgently',
-    politeRole: 'role="status" · aria-live="polite"',
-    assertiveRole: 'role="alert" · aria-live="assertive"',
+    politeRole: 'role="status"',
+    assertiveRole: 'role="alert"',
+    close: 'Close alert',
     politeTag: 'Info',
     politeMsg: 'Draft saved automatically.',
     assertiveTag: 'Heads up',
     assertiveMsg: 'Session expired: sign in again so you don’t lose your work.',
-    politeWhy: 'Waits for a pause. Doesn’t interrupt reading.',
-    assertiveWhy: 'Interrupts at once. Only for what blocks.',
+    politeWhy: 'Asks to wait for a pause. Doesn’t interrupt reading.',
+    assertiveWhy: 'Asks to interrupt. Only for what blocks.',
   },
 } as const;
 const c = COPY[locale];
@@ -72,7 +78,7 @@ const c = COPY[locale];
 
   <div class="sva__stage">
     {/* status / polite */}
-    <div class="sva__toast sva__toast--polite" role="status" aria-live="polite" data-toast="polite" data-state="hidden">
+    <div class="sva__toast sva__toast--polite" data-toast="polite" data-state="hidden">
       <span class="sva__icon" aria-hidden="true">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="10" cy="10" r="7.5" /><path d="M10 9v4.5" /><path d="M10 6.4h.01" />
@@ -80,12 +86,12 @@ const c = COPY[locale];
       </span>
       <span class="sva__body">
         <span class="sva__tag">{c.politeTag}</span>
-        <span class="sva__text" data-text>{c.politeMsg}</span>
+        <span class="sva__text">{c.politeMsg}</span>
       </span>
     </div>
 
     {/* alert / assertive */}
-    <div class="sva__toast sva__toast--assertive" role="alert" aria-live="assertive" data-toast="assertive" data-state="hidden">
+    <div class="sva__toast sva__toast--assertive" data-toast="assertive" data-state="hidden">
       <span class="sva__icon" aria-hidden="true">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M10 2.8 18 16.5H2L10 2.8Z" /><path d="M10 8v3.4" /><path d="M10 14.1h.01" />
@@ -93,26 +99,38 @@ const c = COPY[locale];
       </span>
       <span class="sva__body">
         <span class="sva__tag">{c.assertiveTag}</span>
-        <span class="sva__text" data-text>{c.assertiveMsg}</span>
+        <span class="sva__text">{c.assertiveMsg}</span>
       </span>
+      <button type="button" class="sva__close" data-close aria-label={c.close}>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 4l8 8M12 4l-8 8" />
+        </svg>
+      </button>
     </div>
   </div>
+
+  <p class="sr-only" role="status" data-live="polite"></p>
+  <p class="sr-only" role="alert" data-live="assertive"></p>
 </div>
 
 <style>
   .sva {
     inline-size: min(32rem, 100%);
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-md);
   }
 
-  .sva__row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-md);
+  /* Ogni toast sotto il suo bottone: in pila, l'avviso da solo restava
+     sospeso sotto il posto vuoto dell'altro */
+  .sva__row,
+  .sva__stage { display: contents; }
+  .sva__toast { align-self: start; }
+  @media (max-width: 30rem) {
+    .sva { grid-template-columns: minmax(0, 1fr); }
+    .sva__cell:last-child { order: 1; }
+    .sva__toast--assertive { order: 2; }
   }
-  @media (max-width: 30rem) { .sva__row { grid-template-columns: 1fr; } }
 
   .sva__cell { display: flex; flex-direction: column; gap: var(--space-2xs); align-items: flex-start; }
 
@@ -143,13 +161,6 @@ const c = COPY[locale];
     font-size: var(--text-xs);
     color: var(--ink-muted);
     line-height: var(--leading-snug);
-  }
-
-  .sva__stage {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2xs);
-    min-block-size: 3.5rem;
   }
 
   .sva__toast {
@@ -186,15 +197,33 @@ const c = COPY[locale];
   .sva__icon { flex-shrink: 0; color: var(--tone); inline-size: 1.15rem; block-size: 1.15rem; margin-block-start: 0.05rem; }
   .sva__icon svg { inline-size: 100%; block-size: 100%; }
 
-  .sva__body { display: flex; flex-direction: column; gap: 0.1rem; }
+  .sva__body { display: flex; flex-direction: column; gap: 0.1rem; flex: 1; min-inline-size: 0; }
   .sva__tag {
     font-size: var(--text-2xs);
     font-weight: var(--weight-semibold);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
-    color: var(--tone);
+    color: color-mix(in oklab, var(--tone) 70%, var(--ink-strong)); /* il tono puro è sotto 4.5:1 */
   }
   .sva__text { font-size: var(--text-sm); color: var(--ink); line-height: var(--leading-snug); }
+
+  .sva__close {
+    position: relative;
+    flex-shrink: 0;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .sva__close::after { content: ''; position: absolute; inset: -0.5rem; } /* bersaglio più largo del disegno */
+  .sva__close:hover { color: var(--ink-strong); background-color: var(--surface-sunken); }
+  .sva__close:focus-visible { box-shadow: var(--halo-focus); }
+  .sva__close svg { inline-size: 0.7rem; block-size: 0.7rem; }
 
   @media (prefers-reduced-motion: reduce) {
     .sva__toast { transition-duration: 1ms; }
@@ -207,35 +236,44 @@ const c = COPY[locale];
       if (root.dataset.bound === 'true') return;
       root.dataset.bound = 'true';
 
-      const timers = new Map<string, number>();
+      const assertiveBtn = root.querySelector<HTMLButtonElement>('[data-fire="assertive"]')!;
+      let timer = 0;
+
+      const parts = (kind: string) => ({
+        toast: root.querySelector<HTMLElement>(`[data-toast="${kind}"]`)!,
+        live: root.querySelector<HTMLElement>(`[data-live="${kind}"]`)!,
+      });
+
+      const hide = (kind: string) => {
+        const { toast, live } = parts(kind);
+        toast.dataset.state = 'hidden';
+        live.textContent = '';
+      };
 
       const fire = (kind: string) => {
-        const toast = root.querySelector<HTMLElement>(`[data-toast="${kind}"]`);
-        const textEl = toast?.querySelector<HTMLElement>('[data-text]');
-        if (!toast || !textEl) return;
-
-        const prev = timers.get(kind);
-        if (prev) clearTimeout(prev);
-
-        // Per far ri-annunciare la live region anche se il testo è identico,
-        // svuotiamo e reinseriamo il contenuto: è la mutazione che lo
-        // screen reader percepisce.
-        const original = textEl.dataset.value ?? textEl.textContent ?? '';
-        textEl.dataset.value = original;
+        const { toast, live } = parts(kind);
         toast.dataset.state = 'shown';
-        textEl.textContent = '';
-        // microtask così la mutazione successiva è un cambiamento reale
-        requestAnimationFrame(() => { textEl.textContent = original; });
-
-        const t = window.setTimeout(() => { toast.dataset.state = 'hidden'; }, 4500);
-        timers.set(kind, t);
+        // La regione esiste da prima. Svuotata e riempita, così anche lo
+        // stesso messaggio, la seconda volta, è un cambiamento.
+        live.textContent = '';
+        requestAnimationFrame(() => {
+          live.textContent = `${toast.querySelector('.sva__tag')!.textContent}: ${toast.querySelector('.sva__text')!.textContent}`;
+        });
+        // Solo la conferma se ne va da sola: l’avviso blocca, quindi resta.
+        if (kind !== 'polite') return;
+        clearTimeout(timer);
+        timer = window.setTimeout(() => hide('polite'), 4500);
       };
 
       root.querySelectorAll<HTMLButtonElement>('[data-fire]').forEach((btn) => {
         btn.addEventListener('click', () => fire(btn.dataset.fire!));
       });
+      root.querySelector('[data-close]')!.addEventListener('click', () => {
+        assertiveBtn.focus({ preventScroll: true });
+        hide('assertive');
+      });
 
-      document.addEventListener('astro:before-swap', () => timers.forEach((id) => clearTimeout(id)), { once: true });
+      document.addEventListener('astro:before-swap', () => clearTimeout(timer), { once: true });
     });
   }
 

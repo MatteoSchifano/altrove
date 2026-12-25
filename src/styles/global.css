@@ -167,6 +167,7 @@
   @media (prefers-reduced-motion: reduce) {
     ::view-transition-old(root),
     ::view-transition-new(root),
+    ::view-transition-group(*),
     ::view-transition-old(*),
     ::view-transition-new(*) {
       animation-duration: 1ms !important;

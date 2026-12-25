@@ -8,10 +8,11 @@
    il toast appare con un countdown visivo, e finché la barra non
    si svuota basta un clic per annullare.
 
-   Perché ~5 secondi: è una "finestra di intenzione" leggibile.
-   Meno di 3s e chi legge piano non fa in tempo; più di 8s e il
-   toast diventa rumore che non se ne va. Il countdown è onesto:
-   mostra esattamente quanto tempo resta, non finge urgenza.
+   Perché 5 secondi: è una scelta a occhio, non una misura. Regge
+   solo se la cosa archiviata si ritrova anche altrove; se il toast
+   è l’unica strada, ne serve un’altra. E il conto si ferma
+   finché il puntatore o il focus da tastiera sono sul toast: chi
+   sta arrivando al bottone non se lo vede sparire sotto.
 
    - role="status" (regione a parte, sempre presente): annuncia
      l’azione e il ripristino. Il toast nascosto è fuori anche per
@@ -22,7 +23,8 @@
      ricominciare.
    - La barra è progresso reale: anche con reduced motion resta,
      ma salta a step invece di scorrere — dice "quanto manca".
-   - Esc annulla finché la finestra è aperta.
+   - Esc annulla finché la finestra è aperta e il focus è qui dentro:
+     altrove Esc appartiene a qualcun altro.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -137,6 +139,8 @@ const c = COPY[locale];
     display: flex;
     align-items: center;
     gap: var(--space-sm);
+    /* alto come col bottone anche quando «Annulla» se ne va: la scheda sopra non si muove */
+    min-block-size: calc(var(--text-sm) * var(--leading-normal) + 0.6rem + 1.55rem);
     padding: 0.7rem var(--space-sm) 0.85rem;
     border-radius: var(--radius-md);
     background-color: var(--ink-strong);
@@ -242,23 +246,25 @@ const c = COPY[locale];
 
       let timer: number | null = null;
       let stepper: number | null = null;
-      let escHandler: ((e: KeyboardEvent) => void) | null = null;
+      let open = false; // la finestra per annullare
+      let left = 0;
+      let since = 0;
+      let pointerOver = false;
+      let byPointer = false; // archiviato col puntatore: il focus su «Annulla» non è una scelta
       const archivedMsg = msg.textContent ?? '';
       const restoredMsg = root.dataset.restored ?? '';
 
-      const teardown = () => {
+      const stopClock = () => {
         if (timer) { clearTimeout(timer); timer = null; }
         if (stepper) { clearInterval(stepper); stepper = null; }
-        if (escHandler) { document.removeEventListener('keydown', escHandler); escHandler = null; }
       };
+      const teardown = () => { stopClock(); open = false; };
 
       const hideToast = () => {
         teardown();
         toast.dataset.state = 'hidden';
-        toast.removeAttribute('data-tone');
-        fill.removeAttribute('data-run');
-        fill.style.removeProperty('animation-duration');
-        fill.style.removeProperty('transform');
+        // Voce, colore e barra restano com'erano mentre il toast sfuma:
+        // li rimette a posto la prossima archiviazione.
       };
 
       // L’azione era reale e la finestra è scaduta: resta archiviata.
@@ -277,7 +283,7 @@ const c = COPY[locale];
         live.textContent = restoredMsg;
         toast.dataset.tone = 'restored';
         if (hadFocus) archiveBtn.focus({ preventScroll: true });
-        timer = window.setTimeout(hideToast, 1600);
+        timer = window.setTimeout(hideToast, 4000);
       };
 
       resetBtn.addEventListener('click', () => {
@@ -287,30 +293,53 @@ const c = COPY[locale];
         archiveBtn.focus({ preventScroll: true });
       });
 
+      // Reduced motion: niente scorrimento, la barra salta di secondo in secondo.
+      const paintStep = () => {
+        const rest = left - (performance.now() - since);
+        fill.style.transform = `scaleX(${Math.max(0, Math.ceil(rest / 1000) * 1000) / WINDOW})`;
+      };
+      const resume = () => {
+        since = performance.now();
+        timer = window.setTimeout(commit, left);
+        if (reduce) stepper = window.setInterval(paintStep, 100);
+        else fill.style.animationPlayState = 'running';
+      };
+      const pause = () => {
+        stopClock();
+        left = Math.max(0, left - (performance.now() - since));
+        if (!reduce) fill.style.animationPlayState = 'paused';
+      };
+      // Puntatore sul toast, o focus da tastiera su «Annulla»: il conto si ferma.
+      // Dopo un clic il focus arriva qui da solo, e può essere :focus-visible
+      // se prima si era usata la tastiera: per questo si guarda anche byPointer.
+      const sync = () => {
+        if (!open) return;
+        const hold = pointerOver || (!byPointer && toast.querySelector(':focus-visible') !== null);
+        if (hold && timer) pause();
+        else if (!hold && !timer) resume();
+      };
+
       const startCountdown = () => {
         fill.style.removeProperty('transform');
-        if (reduce) {
-          // Niente scorrimento: la barra salta per step leggibili.
-          fill.removeAttribute('data-run');
-          let elapsed = 0;
-          const stepMs = 1000;
-          fill.style.transform = 'scaleX(1)';
-          stepper = window.setInterval(() => {
-            elapsed += stepMs;
-            fill.style.transform = `scaleX(${Math.max(0, 1 - elapsed / WINDOW)})`;
-          }, stepMs);
-        } else {
+        fill.removeAttribute('data-run');
+        left = WINDOW;
+        open = true;
+        if (!reduce) {
           fill.style.animationDuration = `${WINDOW}ms`;
           // Riavvia la keyframe pulendo e forzando un reflow.
-          fill.removeAttribute('data-run');
           void fill.offsetWidth;
           fill.setAttribute('data-run', 'true');
         }
-        timer = window.setTimeout(commit, WINDOW);
+        resume();
+        sync();
       };
 
+      let pressed = false;
+      archiveBtn.addEventListener('pointerdown', () => { pressed = true; });
       archiveBtn.addEventListener('click', () => {
         teardown();
+        byPointer = pressed;
+        pressed = false;
         const hadFocus = document.activeElement === archiveBtn;
         card.dataset.gone = 'true';
         msg.textContent = archivedMsg;
@@ -319,15 +348,20 @@ const c = COPY[locale];
         toast.dataset.state = 'shown';
         if (hadFocus) undoBtn.focus({ preventScroll: true });
         startCountdown();
-
-        escHandler = (e: KeyboardEvent) => {
-          if (e.key === 'Escape' && toast.dataset.tone !== 'restored') {
-            e.preventDefault();
-            undo();
-          }
-        };
-        document.addEventListener('keydown', escHandler);
       });
+
+      root.addEventListener('keydown', (e) => {
+        pressed = false;
+        byPointer = false;
+        window.setTimeout(sync, 0);
+        if (e.key !== 'Escape' || !open) return;
+        e.preventDefault();
+        undo();
+      });
+      toast.addEventListener('pointerenter', (e) => { pointerOver = e.pointerType === 'mouse'; sync(); });
+      toast.addEventListener('pointerleave', () => { pointerOver = false; sync(); });
+      toast.addEventListener('focusin', sync);
+      toast.addEventListener('focusout', () => window.setTimeout(sync, 0));
 
       undoBtn.addEventListener('click', undo);
       document.addEventListener('astro:before-swap', teardown, { once: true });

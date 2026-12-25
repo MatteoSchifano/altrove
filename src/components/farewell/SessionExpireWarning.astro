@@ -10,8 +10,9 @@
    "siamo qui, vuoi restare?" — e offre un pulsante che estende la
    sessione senza punire chi non risponde.
 
-   Demo contenuta: una sessione finta scade in pochi secondi; il
-   countdown è gentile (aria-live polite, niente allarmismo), e
+   Demo contenuta: una sessione finta scade in 28 secondi, di cui 20
+   di avviso (il minimo WCAG 2.2.1 per prolungare; dal vero meglio
+   minuti). L’avviso è annunciato una volta sola, in modo polite, e
    "Resta connesso" la riattiva. Se scade, si offre comunque di
    riprendere — nessun vicolo cieco. Cifre con tabular-nums.
    ───────────────────────────────────────────────────────────── */
@@ -23,27 +24,27 @@ const { locale = 'it' } = Astro.props;
 
 const COPY = {
   it: {
-    start: 'Avvia una sessione (scade in 13s)',
+    start: 'Avvia una sessione (scade in 28s)',
     active: 'Sessione attiva',
     safe: 'Lavora pure: ti avviseremo per tempo.',
     warnLead: 'La tua sessione si chiuderà tra',
     seconds: 'secondi',
     warnTail: 'per inattività. Nessuna fretta: puoi restare con un tocco.',
     stay: 'Resta connesso',
-    extended: 'Bentornato. Hai ancora tutto il tempo che ti serve.',
+    extended: 'Sessione prolungata. Ti avviseremo di nuovo prima della scadenza.',
     expiredTitle: 'Sessione chiusa, in tutta calma',
     expiredBody: 'Ti abbiamo disconnesso per sicurezza. I tuoi dati sono al sicuro: riprendi quando vuoi.',
     resume: 'Riprendi da dove eri',
   },
   en: {
-    start: 'Start a session (expires in 13s)',
+    start: 'Start a session (expires in 28s)',
     active: 'Session active',
     safe: 'Carry on: we’ll warn you in good time.',
     warnLead: 'Your session will close in',
     seconds: 'seconds',
-    warnTail: 'for inactivity. No rush: one tap keeps you here.',
+    warnTail: 'due to inactivity. No rush: one tap keeps you here.',
     stay: 'Stay signed in',
-    extended: 'Welcome back. You still have all the time you need.',
+    extended: 'Session extended. We’ll warn you again before it expires.',
     expiredTitle: 'Session closed, calmly',
     expiredBody: 'We signed you out for safety. Your data is safe: pick up whenever you like.',
     resume: 'Resume where you were',
@@ -52,10 +53,10 @@ const COPY = {
 const c = COPY[locale];
 ---
 
-<div class="sew" data-state="idle">
+<div class="sew" data-state="idle" data-extended={c.extended}>
   <button class="sew__start" type="button" data-start>{c.start}</button>
 
-  <div class="sew__panel" data-panel hidden>
+  <div class="sew__panel" data-panel data-away>
     <!-- stato attivo: rassicurante -->
     <div class="sew__active" data-active tabindex="-1" role="group" aria-label={c.active}>
       <span class="sew__badge">
@@ -66,7 +67,7 @@ const c = COPY[locale];
     </div>
 
     <!-- stato avviso: gentile. L’annuncio passa dal live region qui sotto, una volta sola -->
-    <div class="sew__warn" data-warn hidden>
+    <div class="sew__warn" data-warn data-away>
       <p class="sew__warn-text">
         {c.warnLead} <span class="sew__count tabular" data-count>0</span> {c.seconds} {c.warnTail}
       </p>
@@ -75,7 +76,7 @@ const c = COPY[locale];
     </div>
 
     <!-- stato scaduto: commiato calmo, mai vicolo cieco -->
-    <div class="sew__expired" data-expired hidden>
+    <div class="sew__expired" data-expired data-away>
       <h4 class="sew__expired-title">{c.expiredTitle}</h4>
       <p class="sew__expired-body">{c.expiredBody}</p>
       <button class="sew__resume" type="button" data-resume>{c.resume}</button>
@@ -86,15 +87,17 @@ const c = COPY[locale];
 </div>
 
 <style>
+  /* Bottone e pannello, e le tre viste del pannello, nella stessa cella: chi
+     non si vede tiene il posto, e il passaggio non sposta niente. */
   .sew {
     inline-size: min(26rem, 100%);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-sm);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .sew__start {
-    align-self: flex-start;
+    align-self: center;
+    text-wrap: balance;
     padding: 0.7rem 1.25rem;
     border-radius: var(--radius-pill);
     background-color: var(--ink-strong);
@@ -107,13 +110,15 @@ const c = COPY[locale];
     transition:
       transform var(--dur-fast) var(--ease-out-snug),
       box-shadow var(--dur-fast) var(--ease-out-soft);
+    grid-area: 1 / 1;
+    justify-self: center;
   }
   .sew__start:hover { box-shadow: var(--shadow-lg); transform: translateY(-1px); }
   .sew__start:active { transform: translateY(0); }
   .sew__start:focus-visible { box-shadow: var(--shadow-md), var(--halo-focus); }
   .sew[data-state='active'] .sew__start,
   .sew[data-state='warn'] .sew__start,
-  .sew[data-state='expired'] .sew__start { display: none; }
+  .sew[data-state='expired'] .sew__start { visibility: hidden; }
 
   .sew__panel {
     border-radius: var(--radius-lg);
@@ -121,15 +126,23 @@ const c = COPY[locale];
     border: 1px solid var(--border);
     box-shadow: var(--shadow-sm);
     padding: var(--space-md);
+    grid-area: 1 / 1;
+    display: grid;
+    align-items: center;
   }
-  .sew__panel[hidden] { display: none; }
+  .sew__panel[data-away] { visibility: hidden; }
 
-  .sew__active[hidden],
-  .sew__warn[hidden],
-  .sew__expired[hidden] { display: none; }
+  .sew__active[data-away],
+  .sew__warn[data-away],
+  .sew__expired[data-away] { visibility: hidden; }
 
   /* ── attivo ── */
-  .sew__active { display: flex; flex-direction: column; gap: var(--space-2xs); }
+  .sew__active {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+    grid-area: 1 / 1;
+  }
   .sew__badge {
     display: inline-flex;
     align-items: center;
@@ -139,6 +152,7 @@ const c = COPY[locale];
     letter-spacing: var(--tracking-wider);
     text-transform: uppercase;
     color: var(--ink-muted);
+    margin-inline-start: 4px; /* l’alone resta a filo col testo */
   }
   .sew__badge-dot {
     inline-size: 0.5rem;
@@ -159,7 +173,12 @@ const c = COPY[locale];
   }
 
   /* ── avviso ── */
-  .sew__warn { display: flex; flex-direction: column; gap: var(--space-sm); }
+  .sew__warn {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    grid-area: 1 / 1;
+  }
   .sew__warn-text {
     margin: 0;
     color: var(--ink);
@@ -203,7 +222,12 @@ const c = COPY[locale];
   .sew__stay:focus-visible { box-shadow: var(--halo-focus); }
 
   /* ── scaduto ── */
-  .sew__expired { display: flex; flex-direction: column; gap: var(--space-2xs); }
+  .sew__expired {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+    grid-area: 1 / 1;
+  }
   .sew__expired-title {
     margin: 0;
     color: var(--ink-strong);
@@ -260,13 +284,12 @@ const c = COPY[locale];
       const hasFocus = () => el.contains(document.activeElement);
       const focusQuietly = (target: HTMLElement) => target.focus({ preventScroll: true });
 
-      // sessione finta breve: 8s tranquilli + 5s di avviso gentile
+      // sessione finta breve: 8s tranquilli + 20s di avviso gentile
       const CALM_MS = 8000;
-      const WARN_S = 5;
+      const WARN_S = 20;
 
       let calmTimer: number | undefined;
       let tickTimer: number | undefined;
-      let remaining = WARN_S;
 
       const clearTimers = () => {
         if (calmTimer !== undefined) { clearTimeout(calmTimer); calmTimer = undefined; }
@@ -275,15 +298,16 @@ const c = COPY[locale];
 
       const show = (which: 'active' | 'warn' | 'expired') => {
         el.dataset.state = which;
-        activeView.hidden = which !== 'active';
-        warnView.hidden = which !== 'warn';
-        expiredView.hidden = which !== 'expired';
+        activeView.toggleAttribute('data-away', which !== 'active');
+        warnView.toggleAttribute('data-away', which !== 'warn');
+        expiredView.toggleAttribute('data-away', which !== 'expired');
       };
 
       const enterWarn = () => {
         const inside = hasFocus(); // da leggere prima che la vista attiva sparisca
-        remaining = WARN_S;
-        count.textContent = String(remaining);
+        // Si conta dall’ora di scadenza, non dai battiti: i timer di una scheda nascosta rallentano.
+        const deadline = Date.now() + WARN_S * 1000;
+        count.textContent = String(WARN_S);
         show('warn'); // prima visibile, poi la barra: da nascosta non transisce
         fill.style.transition = 'none';
         fill.style.inlineSize = '100%';
@@ -294,7 +318,7 @@ const c = COPY[locale];
         if (inside) focusQuietly(stayBtn);
 
         tickTimer = window.setInterval(() => {
-          remaining -= 1;
+          const remaining = Math.ceil((deadline - Date.now()) / 1000);
           if (remaining <= 0) {
             clearTimers();
             const stillInside = hasFocus();
@@ -305,13 +329,13 @@ const c = COPY[locale];
             return;
           }
           count.textContent = String(remaining);
-        }, 1000);
+        }, 250);
       };
 
       // Avvio, "Resta connesso" e ripresa fanno la stessa cosa: sessione calma.
       const startSession = () => {
         clearTimers();
-        panel.hidden = false;
+        panel.toggleAttribute('data-away', false);
         show('active');
         live.textContent = '';
         focusQuietly(activeView); // il pulsante premuto è sparito
@@ -319,7 +343,10 @@ const c = COPY[locale];
       };
 
       startBtn.addEventListener('click', startSession);
-      stayBtn.addEventListener('click', startSession);
+      stayBtn.addEventListener('click', () => {
+        startSession();
+        live.textContent = el.dataset.extended ?? '';
+      });
       resumeBtn.addEventListener('click', startSession);
 
       // teardown: timer fermati se il nodo sparisce

@@ -15,9 +15,11 @@
    pannello (ne serve la misura reale).
 
    - contextmenu: previene il menu nativo, apre il nostro al punto.
-   - Tastiera: anche il tasto "menu"/ Shift+F10 (contextmenu da
-     tastiera) apre il pannello, centrato sulla stage.
-   - Esc chiude, focus restore allo stage. Anche Tab e lo scroll
+   - Tastiera: il tasto "menu" e Shift+F10 li intercettiamo noi e
+     aprono il pannello al centro della superficie.
+   - Un bottone ⋯ apre lo stesso menu: Safari su iPhone non emette
+     `contextmenu`, e un gesto nascosto non può essere l’unica via.
+   - Esc chiude, il focus torna a chi ha aperto. Anche Tab e lo scroll
      chiudono: un menu fixed non deve restare staccato dal suo punto.
    - Chiuso è `inert`: fuori dal Tab order e dall'albero accessibile.
    ───────────────────────────────────────────────────────────── */
@@ -30,7 +32,8 @@ const { locale = 'it' } = Astro.props;
 const COPY = {
   it: {
     surface: 'Clic destro qui dentro',
-    sub: 'O premi il tasto menu / Shift+F10',
+    sub: 'O il bottone ⋯, il tasto menu, Shift+F10',
+    menu: 'Azioni sull’elemento',
     items: [
       { id: 'rename', label: 'Rinomina' },
       { id: 'duplicate', label: 'Duplica' },
@@ -41,7 +44,8 @@ const COPY = {
   },
   en: {
     surface: 'Right-click in here',
-    sub: 'Or press the menu key / Shift+F10',
+    sub: 'Or the ⋯ button, the menu key, Shift+F10',
+    menu: 'Item actions',
     items: [
       { id: 'rename', label: 'Rename' },
       { id: 'duplicate', label: 'Duplicate' },
@@ -64,9 +68,12 @@ const c = COPY[locale];
   >
     <span class="ctx__cue">{c.surface}</span>
     <span class="ctx__sub" id={`ctx-sub-${locale}`}>{c.sub}</span>
+    <button class="ctx__more" type="button" aria-haspopup="menu" aria-expanded="false" aria-label={c.menu}>
+      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg>
+    </button>
   </div>
 
-  <div class="ctx__menu" role="menu" aria-label={c.surface} data-state="closed" inert>
+  <div class="ctx__menu" role="menu" aria-label={c.menu} data-state="closed" inert>
     {c.items.map((it) => (
       <button
         class:list={['ctx__item', { 'ctx__item--danger': 'danger' in it && it.danger }]}
@@ -89,6 +96,7 @@ const c = COPY[locale];
   }
 
   .ctx__surface {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -105,7 +113,27 @@ const c = COPY[locale];
   }
   .ctx__surface:focus-visible { box-shadow: var(--halo-focus); }
   .ctx__cue { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--ink); }
-  .ctx__sub { font-size: var(--text-2xs); color: var(--ink-subtle); letter-spacing: var(--tracking-wide); }
+  .ctx__sub { text-align: center; font-size: var(--text-2xs); color: var(--ink-subtle); letter-spacing: var(--tracking-wide); }
+
+  .ctx__more {
+    position: absolute;
+    inset-block-start: var(--space-2xs);
+    inset-inline-end: var(--space-2xs);
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-out-soft);
+  }
+  .ctx__more svg { inline-size: 1rem; block-size: 1rem; }
+  .ctx__more:hover,
+  .ctx__more[aria-expanded='true'] { background-color: var(--surface-raised); color: var(--ink); }
+  .ctx__more:focus-visible { box-shadow: var(--halo-focus); }
 
   /* Il menu vive in position:fixed (coordinate viewport): così il
      clamp nel viewport è diretto, senza compensare lo scroll del
@@ -152,10 +180,10 @@ const c = COPY[locale];
   }
   .ctx__item:hover { background-color: var(--surface-sunken); }
   .ctx__item:focus-visible { box-shadow: var(--halo-focus); }
-  /* Il danger non è SOLO colore: il testo resta leggibile e l’hover
-     lo marca con uno sfondo, non con la sola tinta. */
-  .ctx__item--danger { color: oklch(0.55 0.18 22); }
-  .ctx__item--danger:hover { background-color: color-mix(in oklab, oklch(0.55 0.18 22) 10%, transparent); }
+  /* Il rosso non porta l’informazione da solo: la porta la parola.
+     Quindi la parola deve reggere 4.5:1 in entrambi i temi. */
+  .ctx__item--danger { color: light-dark(oklch(0.55 0.18 22), oklch(0.72 0.15 22)); }
+  .ctx__item--danger:hover { background-color: color-mix(in oklab, currentColor 10%, transparent); }
 
   .ctx__live {
     margin-block-start: var(--space-2xs);
@@ -178,6 +206,7 @@ const c = COPY[locale];
       root.dataset.bound = 'true';
 
       const surface = root.querySelector<HTMLElement>('.ctx__surface')!;
+      const more = root.querySelector<HTMLButtonElement>('.ctx__more')!;
       const menu = root.querySelector<HTMLElement>('.ctx__menu')!;
       const items = Array.from(root.querySelectorAll<HTMLButtonElement>('.ctx__item'));
       const live = root.querySelector<HTMLElement>('.ctx__live')!;
@@ -205,8 +234,9 @@ const c = COPY[locale];
         menu.style.top = `${top}px`;
       };
 
-      const open = (x: number, y: number) => {
-        lastFocused = surface;
+      const open = (x: number, y: number, from: HTMLElement = surface) => {
+        lastFocused = from;
+        more.setAttribute('aria-expanded', String(from === more));
         menu.dataset.state = 'open';
         menu.inert = false;
         // posiziona dopo il display (misura affidabile)
@@ -218,6 +248,7 @@ const c = COPY[locale];
         if (menu.dataset.state !== 'open') return;
         const hadFocus = menu.contains(document.activeElement);
         menu.dataset.state = 'closed';
+        more.setAttribute('aria-expanded', 'false');
         if (restore || hadFocus) (lastFocused ?? surface).focus({ preventScroll: true });
         menu.inert = true;
       };
@@ -228,14 +259,20 @@ const c = COPY[locale];
         open(e.clientX, e.clientY);
       });
 
-      // Apertura da tastiera: il browser manda comunque `contextmenu`
-      // per Shift+F10 / tasto menu — se clientX è 0 (tastiera),
-      // centriamo sulla superficie.
+      // La strada che si vede, e l’unica su iPhone.
+      more.addEventListener('click', () => {
+        if (menu.dataset.state === 'open') { close(); return; }
+        const r = more.getBoundingClientRect();
+        open(r.right - menu.offsetWidth, r.bottom + 4, more);
+      });
+
+      // Apertura da tastiera: tasto menu e Shift+F10 li fermiamo qui,
+      // prima del browser, e apriamo al centro della superficie.
       surface.addEventListener('keydown', (e) => {
         if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
           e.preventDefault();
           const r = surface.getBoundingClientRect();
-          open(r.left + r.width / 2, r.top + r.height / 2);
+          open(r.left + r.width / 2, r.top + r.height / 2, e.target === more ? more : surface);
         }
       });
 
@@ -272,7 +309,7 @@ const c = COPY[locale];
       // sta già guardando altrove).
       document.addEventListener('pointerdown', (e) => {
         if (menu.dataset.state !== 'open') return;
-        if (menu.contains(e.target as Node)) return;
+        if (menu.contains(e.target as Node) || more.contains(e.target as Node)) return;
         close(false);
       }, { signal });
 

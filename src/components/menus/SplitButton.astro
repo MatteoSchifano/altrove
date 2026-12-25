@@ -6,7 +6,7 @@
    Il pattern risponde alla domanda del capitolo da un’angolazione
    diversa: come offrire una scelta *senza* costringere a un menu?
    La risposta è dare subito l’azione più probabile — il bottone di
-   sinistra fa la cosa giusta nel 90% dei casi — e nascondere le
+   sinistra fa la cosa che serve quasi sempre — e nascondere le
    varianti dietro la freccina a destra. Chi sa cosa vuole non apre
    nulla; chi cerca un’alternativa la trova a un click.
 
@@ -20,6 +20,10 @@
 
    Menu: role="menu" coi suoi menuitem, frecce per scorrere, Esc
    chiude e ridà il focus alla freccia, click fuori chiude.
+
+   Il menu è position:fixed, come quello contestuale: in absolute lo
+   tagliava l’overflow:hidden dello stage. Misurato a ogni apertura,
+   si apre sopra se sotto non c’è posto; scroll e resize lo chiudono.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -137,10 +141,8 @@ const menuId = `split-menu-${locale}`;
   .split__more:focus-visible { box-shadow: var(--halo-focus); }
 
   .split__menu {
-    position: absolute;
+    position: fixed;
     z-index: var(--z-overlay);
-    inset-block-start: calc(100% + 0.4rem);
-    inset-inline-end: 0;
     inline-size: 13rem;
     padding: var(--space-3xs);
     background-color: var(--surface-raised);
@@ -224,18 +226,29 @@ const menuId = `split-menu-${locale}`;
         clearTimer = window.setTimeout(() => { live.textContent = ''; }, 2500);
       };
 
+      // Bordo destro allineato al gruppo, sotto; sopra se non ci sta.
+      const place = () => {
+        const r = more.getBoundingClientRect();
+        const { offsetWidth: w, offsetHeight: h } = menu;
+        const fits = r.bottom + 6 + h + 8 <= document.documentElement.clientHeight;
+        menu.style.left = `${Math.max(8, r.right - w)}px`;
+        menu.style.top = `${Math.max(8, fits ? r.bottom + 6 : r.top - h - 6)}px`;
+      };
+
       const open = () => {
         report('');
+        place();
         menu.dataset.state = 'open';
         menu.inert = false;
         more.setAttribute('aria-expanded', 'true');
-        requestAnimationFrame(() => items[0]?.focus());
+        requestAnimationFrame(() => items[0]?.focus({ preventScroll: true }));
       };
       const close = (restore = true) => {
         if (menu.dataset.state !== 'open') return;
+        const hadFocus = menu.contains(document.activeElement);
         menu.dataset.state = 'closed';
         more.setAttribute('aria-expanded', 'false');
-        if (restore) more.focus();
+        if (restore || hadFocus) more.focus({ preventScroll: true });
         menu.inert = true;
       };
 
@@ -287,6 +300,8 @@ const menuId = `split-menu-${locale}`;
         if (root.contains(e.target as Node)) return;
         close(false);
       }, { signal: listeners.signal });
+      window.addEventListener('resize', () => close(false), { signal: listeners.signal });
+      window.addEventListener('scroll', () => close(false), { signal: listeners.signal, passive: true, capture: true });
       document.addEventListener('astro:before-swap', () => {
         listeners.abort();
         clearTimeout(clearTimer);

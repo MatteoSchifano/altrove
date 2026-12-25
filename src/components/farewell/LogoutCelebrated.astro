@@ -25,6 +25,7 @@ const COPY = {
     user: 'Giulia',
     logout: 'Esci',
     waving: 'Ci rivediamo',
+    out: 'Sei uscito dal tuo account.',
     thanks: 'Grazie per il tempo che hai passato qui.',
     line: 'La porta resta aperta: quando torni, ti aspetta tutto dov’era.',
     back: 'Rientra',
@@ -35,6 +36,7 @@ const COPY = {
     user: 'Giulia',
     logout: 'Sign out',
     waving: 'See you soon',
+    out: 'You’re signed out of your account.',
     thanks: 'Thank you for the time you spent here.',
     line: 'The door stays open: when you’re back, everything waits where you left it.',
     back: 'Come back in',
@@ -56,23 +58,29 @@ const c = COPY[locale];
     <button class="lgc__logout" type="button" data-logout>{c.logout}</button>
   </div>
 
-  <div class="lgc__farewell" data-farewell hidden>
+  <div class="lgc__farewell" data-farewell data-away>
     <span class="lgc__wave" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 21a8 8 0 0 0 8-8V7a1.5 1.5 0 0 0-3 0v3M17 10V5.5a1.5 1.5 0 0 0-3 0V10M14 10V4.5a1.5 1.5 0 0 0-3 0V10M11 10V6.5a1.5 1.5 0 0 0-3 0V13l-1.2-1.6a1.5 1.5 0 0 0-2.4 1.8L7 18"/>
       </svg>
     </span>
     <h3 class="lgc__title">{c.waving}</h3>
+    <p class="lgc__out">{c.out}</p>
     <p class="lgc__thanks">{c.thanks}</p>
     <p class="lgc__line">{c.line}</p>
     <button class="lgc__back" type="button" data-back>{c.back}</button>
-    <p class="lgc__live sr-only" aria-live="polite" data-live></p>
   </div>
+
+  <!-- fuori dal commiato: una regione che nasce insieme al suo messaggio può restare muta -->
+  <p class="lgc__live sr-only" aria-live="polite" data-live></p>
 </div>
 
 <style>
+  /* Le due viste nella stessa cella: chi non si vede tiene il posto. */
   .lgc {
     inline-size: min(26rem, 100%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* ── account ── */
@@ -86,8 +94,10 @@ const c = COPY[locale];
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
     box-shadow: var(--shadow-sm);
+    grid-area: 1 / 1;
+    align-self: center;
   }
-  .lgc__account[hidden] { display: none; }
+  .lgc__account[data-away] { visibility: hidden; }
 
   .lgc__who { display: flex; align-items: center; gap: var(--space-sm); }
   .lgc__avatar {
@@ -123,6 +133,8 @@ const c = COPY[locale];
     font-weight: var(--weight-medium);
     cursor: pointer;
     transition: transform var(--dur-fast) var(--ease-out-snug), border-color var(--dur-fast) var(--ease-out-soft);
+    flex-shrink: 0;
+    white-space: nowrap;
   }
   .lgc__logout:hover { border-color: var(--border-strong); }
   .lgc__logout:active { transform: scale(0.97); }
@@ -142,8 +154,9 @@ const c = COPY[locale];
       var(--surface-raised);
     border: 1px solid var(--border);
     box-shadow: var(--shadow-md);
+    grid-area: 1 / 1;
   }
-  .lgc__farewell[hidden] { display: none; }
+  .lgc__farewell[data-away] { visibility: hidden; }
 
   .lgc__wave {
     display: grid;
@@ -170,6 +183,14 @@ const c = COPY[locale];
     font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-snug);
   }
+  /* il fatto prima della cortesia: su un computer condiviso è ciò che conta */
+  .lgc__out {
+    margin: 0;
+    color: var(--ink-strong);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-relaxed);
+  }
   .lgc__thanks {
     margin: 0;
     color: var(--ink);
@@ -178,7 +199,7 @@ const c = COPY[locale];
   }
   .lgc__line {
     margin: 0 0 var(--space-xs);
-    max-inline-size: 24ch;
+    max-inline-size: 32ch;
     color: var(--ink-muted);
     font-size: var(--text-sm);
     line-height: var(--leading-relaxed);
@@ -210,6 +231,11 @@ const c = COPY[locale];
   @media (prefers-reduced-motion: reduce) {
     .lgc__wave { animation: none; }
   }
+
+  @media (max-width: 30rem) {
+    .lgc__account { padding-inline: var(--space-sm); }
+    .lgc__who { gap: var(--space-xs); }
+  }
 </style>
 
 <script>
@@ -228,10 +254,15 @@ const c = COPY[locale];
       const lang = document.documentElement.lang === 'en' ? 'en' : 'it';
       const announce = lang === 'en' ? 'Signed out. See you soon.' : 'Disconnesso. A presto.';
 
+      // Invio tenuto premuto ripete il clic, e il focus è già sul pulsante dopo: una pressione, una risposta.
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.repeat && (e.target as HTMLElement).closest('button')) e.preventDefault();
+      });
+
       logoutBtn.addEventListener('click', () => {
         el.dataset.state = 'out';
-        account.hidden = true;
-        farewell.hidden = false;
+        account.toggleAttribute('data-away', true);
+        farewell.toggleAttribute('data-away', false);
         // ri-arma l’animazione del saluto a ogni ingresso
         wave.style.animation = 'none';
         void wave.offsetHeight;
@@ -242,8 +273,9 @@ const c = COPY[locale];
 
       backBtn.addEventListener('click', () => {
         el.dataset.state = 'in';
-        farewell.hidden = true;
-        account.hidden = false;
+        farewell.toggleAttribute('data-away', true);
+        account.toggleAttribute('data-away', false);
+        live.textContent = '';
         logoutBtn.focus();
       });
     });

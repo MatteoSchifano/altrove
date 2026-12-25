@@ -7,8 +7,8 @@
    segmentato (cap. 09). Il segmented sceglie un *valore* — la
    densità di una lista, un’unità di misura — e quella scelta
    resta lì. La tab cambia il *contesto*: sotto ognuna c’è un
-   pannello di contenuto diverso, e il gesto significa "portami
-   altrove senza farmi perdere il filo". Per questo la semantica
+   pannello di contenuto diverso, e il gesto significa "mostrami
+   un’altra faccia di questo posto, senza farmi perdere il filo". Per questo la semantica
    non è un radio group, è il pattern ARIA tabs completo:
      • role="tablist" → role="tab" → role="tabpanel";
      • aria-selected sulla tab attiva, aria-controls al pannello;
@@ -16,10 +16,10 @@
        altre escono dal Tab order e si raggiungono con ←/→;
      • frecce ←/→ ciclano, Home/End saltano agli estremi.
 
-   L’underline non "appare" sotto la nuova tab: ci *scorre*. Stile
-   FLIP — misuriamo la posizione/larghezza della tab attiva e le
+   L’underline non "appare" sotto la nuova tab: ci *scorre*.
+   Misuriamo la posizione/larghezza della tab attiva e le
    scriviamo in due custom property (--ind-x, --ind-w); il resto è
-   una transizione CSS di transform e width. Una barra sola che si
+   una transizione CSS di transform e inline-size. Una barra sola che si
    sposta, non tre barre che lampeggiano: è un indicatore di
    posizione, e gli indicatori scivolano, non sfarfallano.
 
@@ -48,7 +48,7 @@ const COPY = {
   en: {
     label: 'Project',
     tabs: [
-      { id: 'overview', tab: 'Overview', body: 'The overview gathers the project’s state at a glance: near deadlines, who’s doing what, what’s waiting on a reply from you. It’s the first tab because it’s the most asked-for — open, understand, decide whether you need to go further.' },
+      { id: 'overview', tab: 'Overview', body: 'The overview gathers the project’s state at a glance: upcoming deadlines, who’s doing what, what’s waiting on a reply from you. It’s the first tab because it’s the most asked-for — open, understand, decide whether you need to go further.' },
       { id: 'activity', tab: 'Activity', body: 'Here the log scrolls by: commits, comments, uploaded files, in time order. Switching tabs doesn’t reload the page and doesn’t lose your place — go back to the overview and you find it as it was. The context changes, the orientation stays.' },
       { id: 'files', tab: 'Files', body: 'The project’s attachments, newest first. A tab set is honest when each panel is genuinely its own context: if two tabs show nearly the same thing, they weren’t two tabs — it was one, split for show.' },
     ],
@@ -85,7 +85,7 @@ const uid = `ult-${locale}`;
       id={`${uid}-panel-${t.id}`}
       aria-labelledby={`${uid}-tab-${t.id}`}
       tabindex="0"
-      hidden={i !== initial}
+      data-active={i === initial ? 'true' : 'false'}
     >
       <p>{t.body}</p>
     </div>
@@ -95,8 +95,8 @@ const uid = `ult-${locale}`;
 <style>
   .ult {
     inline-size: min(34rem, 100%);
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-sm);
   }
   .ult__heading {
@@ -148,17 +148,29 @@ const uid = `ult-${locale}`;
     box-shadow: var(--halo-focus);
   }
 
+  /* Tutti i pannelli nella stessa cella: vince l’altezza del più lungo, e
+     cambiando tab la fila non si sposta. */
   .ult__panel {
+    grid-area: 3 / 1;
+    visibility: hidden;
     color: var(--ink);
     font-size: var(--text-sm);
     line-height: var(--leading-relaxed);
     border-radius: var(--radius-sm);
   }
-  .ult__panel[hidden] { display: none; }
+  .ult__panel[data-active='true'] { visibility: visible; }
   .ult__panel:focus-visible {
     box-shadow: var(--halo-focus);
   }
   .ult__panel p { margin: 0; }
+
+  /* Schermi stretti: la fila deve starci tutta, senza sbordare in silenzio. */
+  @media (max-width: 24rem) {
+    .ult__tab { padding-inline: 0.5rem; }
+  }
+  @media (forced-colors: active) {
+    .ult__indicator { background-color: Highlight; }
+  }
 </style>
 
 <script>
@@ -177,11 +189,11 @@ const uid = `ult-${locale}`;
       tab.setAttribute('aria-selected', selected ? 'true' : 'false');
       // Roving tabindex: solo la tab attiva è nel Tab order.
       tab.tabIndex = selected ? 0 : -1;
-      if (panels[i]) panels[i].hidden = !selected;
+      if (panels[i]) panels[i].dataset.active = String(selected);
     });
     if (focus) tabs[idx]?.focus();
 
-    // FLIP: misura la geometria della tab attiva relativa alla lista,
+    // Misura la geometria della tab attiva relativa alla lista,
     // e spostaci l’underline. Niente tre barre, una sola che scorre.
     const active = tabs[idx];
     if (active) {
@@ -210,6 +222,8 @@ const uid = `ult-${locale}`;
       tabs.forEach((tab, i) => {
         tab.addEventListener('click', () => set(i, false));
         tab.addEventListener('keydown', (e: KeyboardEvent) => {
+          // Alt/Cmd+← è «Indietro» del browser: non è una freccia nostra.
+          if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
           let next: number | null = null;
           if (e.key === 'ArrowRight') next = (current + 1) % tabs.length;
           else if (e.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;
@@ -241,7 +255,9 @@ const uid = `ult-${locale}`;
         void indicator.offsetWidth;
         indicator.style.transition = t;
       });
-      ro.observe(root);
+      // Si osserva la lista, non la radice: la radice cambia altezza a ogni
+      // pannello, e il riallineamento spegnerebbe la transizione appena partita.
+      ro.observe(indicator.parentElement ?? root);
 
       const cleanup: TabsCleanup = () => ro.disconnect();
       document.addEventListener('astro:before-swap', cleanup, { once: true });

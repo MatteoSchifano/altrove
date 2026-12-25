@@ -10,7 +10,7 @@
    Perché un <button role="switch">, e non una checkbox ridipinta?
    Perché lo switch ha effetto *immediato*: accende il wifi adesso,
    non "alla conferma del modulo". La checkbox è una scelta differita
-   (si applica al submit). Sono due gesti diversi, e la semantica
+   (si applica al submit). Sono due gesti diversi per convenzione, e la semantica
    deve dire la verità su quale dei due è.
 
    - role="switch" + aria-checked: lo screen reader annuncia
@@ -31,7 +31,8 @@ const COPY = {
   it: {
     label: 'Sincronizzazione in background',
     hint: 'Effetto immediato — niente “salva” da premere.',
-    on: 'Attiva',
+    // «Accesa», non «Attiva»: accanto a un controllo si legge come un ordine
+    on: 'Accesa',
     off: 'Sospesa',
   },
   en: {
@@ -62,7 +63,7 @@ const c = COPY[locale];
     <span class="soft__track" aria-hidden="true">
       <span class="soft__thumb"></span>
     </span>
-    <span class="soft__state" aria-hidden="true">{c.off}</span>
+    <span class="soft__state" aria-hidden="true" data-a={c.on} data-b={c.off}>{c.off}</span>
   </button>
 </div>
 
@@ -109,8 +110,13 @@ const c = COPY[locale];
     gap: 0.6rem;
     cursor: pointer;
     flex-shrink: 0;
+    position: relative;
     border-radius: var(--radius-pill);
   }
+  /* bersaglio alto 44px, stesso disegno */
+  .soft__switch::after { content: ''; position: absolute; inset: -0.55rem 0; }
+  /* Un anello solo, sul binario. Il contorno trasparente torna visibile in forced-colors */
+  .soft__switch:focus-visible { outline-color: transparent; box-shadow: none; border-radius: var(--radius-pill); }
   .soft__switch:focus-visible .soft__track { box-shadow: var(--halo-focus); }
 
   .soft__track {
@@ -140,10 +146,20 @@ const c = COPY[locale];
     font-size: var(--text-xs);
     font-weight: var(--weight-medium);
     color: var(--ink-muted);
-    inline-size: 3.5rem;
+    display: inline-grid;
     text-align: start;
     transition: color var(--dur-fast) var(--ease-out-soft);
   }
+
+  /* Le due parole occupano sempre il posto della più lunga: cambiando, non spostano niente */
+  .soft__state::before,
+  .soft__state::after {
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  .soft__state::before { content: attr(data-a); }
+  .soft__state::after { content: attr(data-b); }
 
   /* ── Acceso ── */
   .soft__switch[aria-checked='true'] .soft__track {
@@ -154,6 +170,15 @@ const c = COPY[locale];
   }
   .soft__switch[aria-checked='true'] .soft__state {
     color: var(--accent-ink);
+  }
+
+  /* Forced colors: i fondi e le ombre spariscono, e con loro binario e
+     thumb. Si ridisegnano con i colori di sistema. */
+  @media (forced-colors: active) {
+    .soft__track { outline: 1px solid ButtonText; outline-offset: -1px; }
+    .soft__thumb { background-color: ButtonText; }
+    .soft__switch[aria-checked='true'] .soft__track { background-color: Highlight; }
+    .soft__switch[aria-checked='true'] .soft__thumb { background-color: HighlightText; }
   }
 </style>
 

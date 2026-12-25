@@ -3,14 +3,17 @@
    AnchoredPopover — il dialog che resta dove serve.
 
    Pattern: popover non-modale ancorato al trigger.
-   - Markup: nessun <dialog>. Un <div> con stato CSS via
-     data-state="open|closed".
+   - Markup: nessun <dialog>. Un <div popover="manual">: sta nel top
+     layer, così nessun contenitore con overflow lo taglia. Manual e
+     non auto, perché clic fuori ed Esc qui fanno due cose diverse.
    - Posizionamento: CSS Anchor Positioning dove supportato
      (anchor-name + position-anchor); JS fallback con
      getBoundingClientRect per browser più vecchi.
    - Light dismiss: click fuori chiude commit; Esc annulla.
-   - Focus trap "morbido": Tab dopo l'ultimo elemento esce e
-     chiude — l'utente non resta intrappolato.
+   - tabindex="-1" sul pannello: un clic sul titolo o sul bordo tiene
+     il focus qui, invece di passarlo alla pagina e chiudere.
+   - Nessuna trappola: Tab dopo l'ultimo elemento prosegue nella
+     pagina, Shift+Tab dal primo torna al trigger. Uscendo, commit.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -74,6 +77,8 @@ const c = COPY[locale];
   <div
     class="apop__panel"
     id="apop-panel"
+    popover="manual"
+    tabindex="-1"
     role="dialog"
     aria-modal="false"
     aria-labelledby="apop-title"
@@ -105,11 +110,12 @@ const c = COPY[locale];
   .apop__bar {
     display: flex;
     flex-direction: column;
+    align-items: center;
+    text-align: center;
     gap: var(--space-2xs);
   }
 
   .apop__trigger {
-    align-self: flex-start;
     display: inline-flex;
     align-items: center;
     gap: var(--space-2xs);
@@ -143,7 +149,6 @@ const c = COPY[locale];
     color: var(--accent-ink);
     font-size: var(--text-2xs);
     font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-wide);
   }
 
   .apop__hint {
@@ -153,12 +158,15 @@ const c = COPY[locale];
     letter-spacing: var(--tracking-wide);
   }
 
-  /* Panel — posizionato in JS quando aperto. */
+  /* Panel — nel top layer: le coordinate sono quelle della pagina. */
   .apop__panel {
     position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 0;
+    inset: 0 auto auto 0;
+    margin: 0;
     inline-size: 16rem;
+    /* Centrato sotto il bottone, da cui cresce */
+    translate: -50% 0;
+    color: var(--ink);
     padding: var(--space-sm);
     background-color: var(--surface-raised);
     border-radius: var(--radius-lg);
@@ -167,17 +175,8 @@ const c = COPY[locale];
     display: flex;
     flex-direction: column;
     gap: var(--space-2xs);
-    opacity: 0;
-    transform: scaleY(0.94);
     transform-origin: top center;
-    pointer-events: none;
-    /* Chiuso = fuori anche da tastiera e screen reader */
-    visibility: hidden;
-    transition:
-      opacity var(--dur-fast) var(--ease-out-soft),
-      transform var(--dur-fast) var(--ease-out-soft),
-      visibility 0s linear var(--dur-fast);
-    z-index: var(--z-overlay);
+    animation: apop-in var(--dur-fast) var(--ease-out-soft);
     /* Anchor Positioning (progressive) */
     position-anchor: --apop-anchor;
   }
@@ -186,21 +185,14 @@ const c = COPY[locale];
   @supports (position-anchor: --x) {
     .apop__panel {
       inset-block-start: anchor(bottom);
-      inset-inline-start: anchor(start);
+      inset-inline-start: anchor(center);
       margin-block-start: 0.4rem;
     }
   }
 
-  .apop__panel[data-state='open'] {
-    opacity: 1;
-    transform: scaleY(1);
-    pointer-events: auto;
-    visibility: visible;
-    transition:
-      opacity var(--dur-fast) var(--ease-out-soft),
-      transform var(--dur-fast) var(--ease-out-soft),
-      visibility 0s;
-  }
+  /* Chiuso = fuori anche da tastiera e screen reader */
+  .apop__panel:not(:popover-open) { display: none; }
+  @keyframes apop-in { from { opacity: 0; transform: scaleY(0.94); } }
 
   .apop__title {
     margin: 0 0 0.15rem;
@@ -263,8 +255,7 @@ const c = COPY[locale];
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .apop__panel,
-    .apop__panel[data-state='open'] { transition: none; transform: none; }
+    .apop__panel { animation: none; }
   }
 </style>
 
@@ -304,15 +295,15 @@ const c = COPY[locale];
       const position = () => {
         if (supportsAnchor) return; // CSS si occupa di tutto
         const r = trigger.getBoundingClientRect();
-        const rootRect = root.getBoundingClientRect();
-        panel.style.insetBlockStart = `${r.bottom - rootRect.top + 6}px`;
-        panel.style.insetInlineStart = `${r.left - rootRect.left}px`;
+        panel.style.insetBlockStart = `${r.bottom + window.scrollY + 6}px`;
+        panel.style.insetInlineStart = `${r.left + r.width / 2 + window.scrollX}px`;
       };
 
       const open = () => {
         snapshot = snap();
         live.textContent = '';
         panel.dataset.state = 'open';
+        panel.showPopover();
         trigger.setAttribute('aria-expanded', 'true');
         position();
         // focus al primo checkbox
@@ -327,6 +318,7 @@ const c = COPY[locale];
         if (panel.dataset.state !== 'open') return;
         const hadFocus = panel.contains(document.activeElement);
         panel.dataset.state = 'closed';
+        panel.hidePopover();
         trigger.setAttribute('aria-expanded', 'false');
         live.textContent = message();
         if (hadFocus) trigger.focus();
@@ -361,29 +353,34 @@ const c = COPY[locale];
         }
       }, { signal });
 
-      // Click fuori → commit
+      // Click fuori → commit, ma solo se anche la pressione è cominciata
+      // fuori: trascinare dal pannello alla pagina non applica niente.
+      let downInside = false;
+      document.addEventListener('pointerdown', (e) => {
+        downInside = panel.contains(e.target as Node);
+      }, { capture: true, signal });
       document.addEventListener('click', (e) => {
-        if (panel.dataset.state !== 'open') return;
+        const fromPanel = downInside;
+        downInside = false;
+        if (fromPanel || panel.dataset.state !== 'open') return;
         const target = e.target as Node;
         if (panel.contains(target) || trigger.contains(target)) return;
         commit();
       }, { signal });
 
-      // Focus trap MORBIDO — Tab dopo l'ultimo elemento esce e commit
+      // Il focus è andato altrove (Tab dall'ultimo elemento): commit. Il
+      // trigger no: il suo click chiude già da sé.
+      panel.addEventListener('focusout', (e) => {
+        const to = e.relatedTarget as Node | null;
+        if (to && !panel.contains(to) && !trigger.contains(to)) commit();
+      });
+
+      // Shift+Tab dal primo elemento (o dal pannello stesso): commit, e il focus torna al trigger
       panel.addEventListener('keydown', (e) => {
-        if (e.key !== 'Tab') return;
-        const focusables = Array.from(
-          panel.querySelectorAll<HTMLElement>('input, button, [tabindex]:not([tabindex="-1"])')
-        );
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (!first || !last) return;
-        if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          commit();
-        }
-        // Shift+Tab dal primo: lasciamo che esca naturalmente (l'utente
-        // sta tornando indietro) — il click-fuori-handler farà commit.
+        if (e.key !== 'Tab' || !e.shiftKey) return;
+        if (document.activeElement !== checkboxes[0] && document.activeElement !== panel) return;
+        e.preventDefault();
+        commit();
       });
 
       // Riposiziona su resize (solo fallback JS)

@@ -50,6 +50,31 @@ I primi 8 sono dettagliati nel piano `playground-a-capitoli-validated-liskov.md`
 Con il capitolo 08 la **Fase A** è chiusa. I capitoli 09–26 sono scritti e
 pubblicati: il libro è completo.
 
+### Approfondimenti · dicembre 2026
+
+Ogni capitolo ha ora una sezione **«Appunti sulle decisioni difficili»**, prima della
+chiusura: i dubbi, i prezzi pagati, gli studi letti e quelli che non si trovano, con le
+fonti in fondo (`src/components/Sources.astro`). Rileggendo sono state corrette anche
+affermazioni sbagliate e difetti delle demo.
+
+Dodici capitoli hanno guadagnato una sesta demo. Le schede qui sotto restano il piano
+di partenza; questa tabella dice che cosa è stato aggiunto dopo.
+
+| Demo | Titolo | Componente |
+|------|--------|------------|
+| 09.f | Lo switch in attesa del server | `toggles/ServerSwitch` |
+| 10.f | Toast e dialog | `toasts/ToastOverDialog` |
+| 11.f | Il sottomenu a cascata, col triangolo di tolleranza | `menus/CascadeMenu` |
+| 12.f | Attivazione automatica o manuale | `tabs/ActivationTabs` |
+| 14.f | Lo spazio come divider | `dividers/SpaceDivider` |
+| 15.f | Pixel, percentuale o frase | `longform/WaysBack` |
+| 16.f | La griglia di base | `grids/BaselineGrid` |
+| 18.f | La nota che ritrova il suo passo | `marginalia/ReanchoredNotes` |
+| 21.f | Spostare senza trascinare | `dragdrop/MoveList` |
+| 22.f | La gara fra due risposte | `search/ResponseRace` |
+| 23.f | L'orario nella notte del cambio d'ora | `calendar/ClockChangeTime` |
+| 24.f | La stessa settimana, due scale | `timeline/TwoScales` |
+
 ---
 
 ## Fase B · Componenti primari (09–14)
@@ -58,7 +83,7 @@ Dopo i primi 8 capitoli, l'asse "anatomia di un X" continua su altri primitivi U
 
 ### Cap. 09 — *Anatomia di un toggle*
 **Domanda:** *La differenza tra un bottone e uno switch è solo grafica?*
-Lo switch è l'unico controllo binario che si manifesta come oggetto fisico — ha *due posizioni*, non due stati. Demo: switch "soft" con thumb che scivola con spring, toggle group segmentato (stile iOS), checkbox custom con `appearance: none` ma keyboard-accessible, switch con effetto "haptic" visivo, toggle che pre-conferma azioni distruttive ("trascinami per confermare").
+Lo switch è l'unico controllo binario che si manifesta come oggetto fisico — ha *due posizioni*, non due stati. Demo: switch "soft" con thumb che scivola con spring, toggle group segmentato (stile iOS), checkbox custom disegnata accanto all'input vero, sempre raggiungibile da tastiera, switch con effetto "haptic" visivo, toggle che pre-conferma azioni distruttive ("trascinami per confermare").
 **Skill:** `[role="switch"]`, ARIA states, OS-level switch idioms, `appearance: none`, focus-visible patterns.
 **Sforzo:** 2 weekend.
 
@@ -143,7 +168,7 @@ Le interazioni "grosse": drag, ricerca, tempo, gesture. Massima curva di apprend
 ### Cap. 21 — *Il drag e il drop*
 **Domanda:** *Come si tiene un oggetto in volo?*
 Drag-and-drop nativo + Pointer Events. Demo: riordino di una lista con drop indicator (linea che appare tra gli item), drag tra colonne stile Trello con FLIP, drag-to-action con drop zones colorati, ghost element con scale e opacity, drag e tastiera (Move Up / Move Down con focus), pull-to-action mobile.
-**Skill:** Pointer Events, HTML5 Drag API, FLIP, accessibility per DnD (DragDropTouch, ARIA grabbed).
+**Skill:** Pointer Events, HTML5 Drag API, FLIP, accessibility per DnD (alternativa senza trascinare, WCAG 2.5.7; `aria-grabbed` è deprecato).
 **Sforzo:** 4 weekend (capitolo grosso).
 
 ### Cap. 22 — *La ricerca tipo-as-you-go*
@@ -280,6 +305,9 @@ Ogni capitolo si considera "pubblicabile" solo se passa:
 - [ ] Zero CLS sulla pagina (Lighthouse o devtools Performance)
 - [ ] Test manuale a 375px (mobile) e a 1280px (desktop)
 - [ ] Reading time auto calcolato correttamente
+- [ ] Sezione «Appunti sulle decisioni difficili», con le fonti aperte e rilette (non citate a memoria)
+- [ ] Ogni numero nel testo coincide col codice della demo
+- [ ] `npm run check` passa; `npm run check -- --links` apre le fonti online
 - [ ] Voce dell'autore presente — ogni demo ha una motivazione articolata, non solo descrittiva
 
 Non è una checklist burocratica: è il *minimo per essere onesti col lettore*.

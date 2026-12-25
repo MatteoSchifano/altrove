@@ -5,14 +5,13 @@
 
    Un listbox è una scelta singola fra molte voci, dove la lista
    resta visibile (a differenza del dropdown che si apre e chiude).
-   È il pattern più "ARIA puro" del capitolo: l’HTML nativo non ha
-   un <listbox> generico stilabile, quindi lo costruiamo a regola
-   d’arte secondo l’APG (ARIA Authoring Practices):
+   È il pattern più "ARIA puro" del capitolo: il <select size> nativo
+   esiste, ma lo stile completo non è ancora ovunque, quindi lo
+   costruiamo secondo l’APG (ARIA Authoring Practices):
 
      • role="listbox" sul contenitore, role="option" su ogni voce;
-     • UNA sola tabindex="0" (la voce attiva), le altre tabindex=-1
-       — il "roving tabindex" non serve qui perché usiamo
-       aria-activedescendant: il focus DOM resta sul listbox, e
+     • niente tabindex sulle voci: al posto del "roving tabindex"
+       usiamo aria-activedescendant. Il focus DOM resta sul listbox, e
        l’opzione "attiva" è indicata dall’attributo che punta al
        suo id. Lo screen reader annuncia la voce senza spostare il
        focus reale;
@@ -20,8 +19,9 @@
 
    Tastiera completa (APG): ↑/↓ muovono l’opzione attiva, Home/End
    ai capi, Invio/Spazio selezionano, e il *typeahead* — si digita
-   "ma" e salta a "Marrakech" — che è il gesto che la gente usa
-   davvero nelle liste lunghe.
+   "mi" e salta a "Milano" —, che l’APG raccomanda soprattutto nelle
+   liste lunghe. La stessa lettera ripetuta fa il giro delle voci
+   con quell’iniziale.
 
    Reduced motion: lo scroll-into-view dell’opzione attiva passa da
    smooth a istantaneo. Stesso esito, nessuno scorrimento.
@@ -110,7 +110,10 @@ const initial = 0;
     list-style: none;
     margin: 0;
     padding: var(--space-3xs);
-    max-block-size: 13rem;
+    /* cinque voci e un pezzo: quella tagliata dice che la lista continua */
+    max-block-size: calc(5.65 * (0.9rem + 1lh) + 5 * 0.1rem + var(--space-3xs));
+    font-size: var(--text-sm);
+    scroll-padding-block: var(--space-3xs);
     overflow-y: auto;
     border-radius: var(--radius-lg);
     background-color: var(--surface-raised);
@@ -139,6 +142,9 @@ const initial = 0;
   .lbx__opt[data-active='true'] {
     background-color: var(--surface-sunken);
     box-shadow: inset 0 0 0 1px var(--border-strong);
+    /* visibile solo in forced colors, dove ombre e sfondi spariscono */
+    outline: 2px solid transparent;
+    outline-offset: -2px;
   }
 
   .lbx__check {
@@ -234,10 +240,13 @@ const initial = 0;
               typedTimer = window.setTimeout(() => { typed = ''; }, 600);
               // Un solo carattere parte dalla voce dopo; continuando a
               // scrivere si parte da quella attiva, che può già bastare.
-              const from = typed.length > 1 ? active : active + 1;
+              // La stessa lettera ripetuta («c», «c») passa alla prossima.
+              const same = [...typed].every((ch) => ch === typed[0]);
+              const query = same ? typed[0]! : typed;
+              const from = same ? active + 1 : active;
               const target = options
                 .map((_, k) => (from + k) % options.length)
-                .find((j) => (options[j]!.dataset.label ?? '').toLowerCase().startsWith(typed));
+                .find((j) => (options[j]!.dataset.label ?? '').toLowerCase().startsWith(query));
               if (target !== undefined) setActive(target);
             }
         }

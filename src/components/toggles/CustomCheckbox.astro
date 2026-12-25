@@ -14,12 +14,12 @@
    regalava. Qui invece l'<input type="checkbox"> reale resta: lo
    rendiamo solo invisibile (non display:none — deve restare
    focusabile) e gli disegniamo accanto una casella che riflette il
-   suo stato. appearance:none è sul *vestito*, mai sulla semantica.
+   suo stato. Si cambia il *vestito*, mai la semantica.
 
    Bonus onesto: lo stato *indeterminato*. Il "Seleziona tutto" non
    è acceso/spento, è acceso / spento / a-metà. indeterminate è una
    proprietà DOM vera (non un attributo HTML), e lo screen reader la
-   annuncia "parzialmente spuntata". La disegniamo come un trattino.
+   annuncia come stato misto. La disegniamo come un trattino.
 
    Reduced motion: la spunta non si disegna, appare già completo
    (durate-token → 1ms).
@@ -83,7 +83,8 @@ const c = COPY[locale];
     margin: 0;
     padding: 0;
     border: 0;
-    inline-size: min(24rem, 100%);
+    inline-size: fit-content; /* largo quanto ciò che si vede, così sta al centro */
+    max-inline-size: 100%;
   }
   .ckg__legend {
     padding: 0;

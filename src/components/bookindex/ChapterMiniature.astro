@@ -15,14 +15,16 @@
    rispetta il tema perché usa i token, non un PNG cotto.
 
    La regola tipografica nascosta: rimpicciolendo NON si scala tutto
-   uniformemente. Il titolo grande, in miniatura, vuole un filo di
-   peso in meno per non impastarsi; il lede vuole una riga corta
+   uniformemente. Il titolo, in miniatura, tiene il suo peso ma vuole
+   più aria fra le lettere di quello grande; il lede vuole una riga corta
    (measure-tight) per non diventare una colonna di una parola. La
    gerarchia si conserva con i rapporti, non con uno zoom.
 
+   Sotto il lede non c’è altro: niente barre grigie a fingere il resto
+   della pagina, sarebbero lo screenshot che si voleva evitare.
+
    È un <a> intero attorno alla card (tutta cliccabile), con un
-   aria-label che riassume cosa apre — perché un lettore di schermo
-   non "vede" la miniatura, deve sentirne il senso in una frase.
+   aria-label che dice cosa apre e il lede come descrizione.
 
    Reduced motion: il sollevamento all’hover è solo un’ombra e una
    traslazione minima; le durate-token vanno a 1ms e resta lo stato.
@@ -47,19 +49,14 @@ const items = (await listChapters(locale)).filter((ch) => ['09', '20'].includes(
 
 <div class="mini">
   {items.map((item) => (
-    <a class="mini__card" href={item.href} aria-label={c.aria(item.number, item.title)}>
+    <a class="mini__card" href={item.href} aria-label={c.aria(item.number, item.title)} aria-describedby={`mini-lede-${item.number}`}>
       <span class="mini__page" aria-hidden="true">
         <span class="mini__meta">
           <span class="mini__num tabular">{item.number}</span>
           <span class="mini__eyebrow">{item.tags[0]}</span>
         </span>
         <span class="mini__title">{item.title}</span>
-        <span class="mini__lede">{item.excerpt}</span>
-        <span class="mini__rules">
-          <span class="mini__rule"></span>
-          <span class="mini__rule"></span>
-          <span class="mini__rule mini__rule--short"></span>
-        </span>
+        <span class="mini__lede" id={`mini-lede-${item.number}`}>{item.excerpt}</span>
       </span>
     </a>
   ))}
@@ -100,12 +97,11 @@ const items = (await listChapters(locale)).filter((ch) => ['09', '20'].includes(
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
-    aspect-ratio: 3 / 4;
+    aspect-ratio: 4 / 3; /* cresce se il testo non ci sta */
     padding: var(--space-sm);
     border-radius: var(--radius-sm);
     background-color: var(--surface-sunken);
     border: 1px solid var(--border);
-    overflow: hidden;
   }
 
   .mini__meta {
@@ -126,7 +122,7 @@ const items = (await listChapters(locale)).filter((ch) => ['09', '20'].includes(
     text-transform: uppercase;
   }
 
-  /* Titolo: in miniatura vuole un filo di peso in meno per non impastarsi */
+  /* Titolo: stesso peso, spaziatura meno stretta di quella dei titoli grandi */
   .mini__title {
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
@@ -136,7 +132,7 @@ const items = (await listChapters(locale)).filter((ch) => ['09', '20'].includes(
     text-wrap: balance;
   }
 
-  /* Lede: riga corta, due righe poi sfuma — è respiro, non corpo intero */
+  /* Lede: riga corta e poche righe — è respiro, non corpo intero */
   .mini__lede {
     font-size: var(--text-2xs);
     line-height: var(--leading-snug);
@@ -144,26 +140,10 @@ const items = (await listChapters(locale)).filter((ch) => ['09', '20'].includes(
     max-inline-size: var(--measure-tight);
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
     overflow: hidden;
   }
-
-  /* Le "righe" finte: suggeriscono il corpo del testo senza fingere
-     parole leggibili — un grigio onesto, non lorem ipsum a 4px. */
-  .mini__rules {
-    margin-block-start: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 0.28rem;
-    padding-block-start: 0.4rem;
-  }
-  .mini__rule {
-    block-size: 0.18rem;
-    border-radius: var(--radius-pill);
-    background-color: var(--border);
-  }
-  .mini__rule--short { inline-size: 55%; }
 
   @media (prefers-reduced-motion: reduce) {
     .mini__card { transition: box-shadow var(--dur-fast) var(--ease-out-soft); }

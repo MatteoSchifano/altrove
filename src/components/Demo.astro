@@ -45,8 +45,11 @@ const { title, tag } = Astro.props;
        così i contenuti larghi si restringono invece di essere tagliati. */
     grid-template-columns: minmax(0, 1fr);
     place-items: center;
-    min-block-size: clamp(14rem, 10rem + 14vw, 22rem);
-    padding: var(--space-2xl) var(--space-lg);
+    /* Ereditate: chi si ancora in alto invece che al centro parte da qui. */
+    --demo-min: clamp(14rem, 10rem + 14vw, 22rem);
+    --demo-pad: var(--space-2xl);
+    min-block-size: var(--demo-min);
+    padding: var(--demo-pad) var(--space-lg);
     border-radius: var(--radius-lg);
     background-color: var(--surface-sunken);
     overflow: hidden;

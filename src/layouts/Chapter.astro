@@ -104,7 +104,7 @@ const indexHref = localizedPath(`/#cap-${number}`, locale);
       indexHref={indexHref}
     />
 
-    <main id="main" tabindex="-1">
+    <main id="main">
       <article class="container chapter">
         <header class="rail-grid chapter__head">
           <div class="chapter__meta tabular">
@@ -401,10 +401,35 @@ const indexHref = localizedPath(`/#cap-${number}`, locale);
 
   .chapter__body :global(hr:not(:where(.demo__stage *))) {
     margin-block: var(--rhythm);
+    /* Un bordo, non uno sfondo: con i colori forzati gli sfondi spariscono. */
     border: 0;
-    block-size: 1px;
-    background-color: var(--border);
+    border-block-start: 1px solid var(--border);
   }
+
+  /* ─── Codice ───
+     Gli stessi inchiostri della pagina: il codice si legge, non si
+     decora. Righe lunghe: scorre il blocco, mai la pagina. */
+  .chapter__body :global(pre.astro-code) {
+    --astro-code-foreground: var(--ink-strong);
+    --astro-code-background: var(--surface-sunken);
+    --astro-code-token-constant: var(--accent-ink);
+    --astro-code-token-string: var(--accent-ink);
+    --astro-code-token-string-expression: var(--accent-ink);
+    --astro-code-token-comment: var(--ink-subtle);
+    --astro-code-token-keyword: var(--ink-strong);
+    --astro-code-token-parameter: var(--ink);
+    --astro-code-token-function: var(--ink-strong);
+    --astro-code-token-punctuation: var(--ink-muted);
+    --astro-code-token-link: var(--accent-ink);
+    margin-block: var(--space-md) var(--space-lg);
+    padding: var(--space-md);
+    border-radius: var(--radius-md);
+    font-size: var(--text-base);
+    line-height: var(--leading-relaxed);
+    tab-size: 2;
+  }
+
+  .chapter__body :global(p a:not(:where(.demo__stage *))) { color: var(--ink-strong); }
 
   /* ─── Continua a leggere ─── */
   .pager { padding-block-end: var(--rhythm-loose); }

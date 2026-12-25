@@ -3,11 +3,10 @@ lang: "en"
 translationKey: "chapter-24"
 number: "24"
 title: "The timeline"
-excerpt: "A table of dates is read one row at a time; a timeline is read with the eye. Turning time into a visual object — a line, a path, a bar, a tape to rewind — isn’t decoration: it gives the flow a shape the brain grasps before it reads."
+excerpt: "A table of dates is read one row at a time; a timeline is read with the eye. Turning time into a visual object — a line, a path, a bar, a tape to rewind — isn’t decoration: it gives the flow a shape that, when it works, you grasp before you read."
 seoDescription: "A table of dates is read one row at a time; a timeline is read with the eye. Turning time into a visual object isn’t decoration."
 date: "September 18, 2026"
 releaseDate: "2026-09-18"
-readMinutes: 11
 tags: ["components", "dataviz", "motion"]
 ---
 
@@ -17,12 +16,14 @@ import ProgressTimeline from '../../../components/timeline/ProgressTimeline.astr
 import MiniGantt from '../../../components/timeline/MiniGantt.astro';
 import BreathingTimeline from '../../../components/timeline/BreathingTimeline.astro';
 import ReplayScrubber from '../../../components/timeline/ReplayScrubber.astro';
+import TwoScales from '../../../components/timeline/TwoScales.astro';
+import Sources from '../../../components/Sources.astro';
 
-The last chapter was about a single control; this one widens the view to a whole data structure — time — and to the question that governs it: how do you show a sequence of events? The lazy answer is a table: a "date" column, a "what" column, one row per event. It works, and it reads one row at a time, with the effort of holding the order in your head. But time isn't a column of cells: it's a *flow*, a direction, a distance between before and after. A timeline is the attempt to give that shape back — to make time a visual object, not a field to cross-reference in your mind.
+The last chapter was about a single control; this one widens the view to a whole data structure — time — and to the question that governs it: how do you show a sequence of events? The lazy answer is a table: a "date" column, a "what" column, one row per event. It works, and it reads one row at a time, with the effort of holding the order in your head. But time isn't a column of cells: it's a *flow*, a direction, a distance between before and after. A timeline is the attempt to give back at least part of that shape — to make time a visual object, not a field to cross-reference in your mind.
 
-"Visual" doesn't mean "decorated". It means the shape does part of the work that reading would otherwise have to do. A vertical line says "sequence" before you read the dates. A bar twice as long says "lasts twice as long" without your subtracting two numbers. A pulsing node says "this is still warm" without a badge shouting "NEW". When it works, you read *less* and understand *sooner*: it's invisible UX applied to time.
+"Visual" doesn't mean "decorated". It means the shape does part of the work that reading would otherwise have to do. A vertical line says "sequence" before you read the dates. A bar twice as long says "lasts twice as long" without your subtracting two numbers. A pulsing node, next to a small word, says "this is still warm" without a badge shouting "NEW". When it works, you read *less* and understand *sooner*: it's invisible UX applied to time.
 
-Five demos, five ways to give the flow a shape — the line that descends, the path of stops, the bar on the axis, the breath of the recent, the tape to rewind. And as always, no libraries: `<ol>` to say "there's an order", `<time datetime>` for machine-readable dates, CSS Grid as a ready-made temporal grid. Time is already semantic in HTML; our job is only to give it an honest shape.
+Six demos: five ways to give the flow a shape — the line that descends, the path of stops, the bar on the axis, the breath of the recent, the tape to rewind — and, at the end, the same week measured with two rulers. And as always, no libraries: `<ol>` to say "there's an order", `<time datetime>` for machine-readable dates, CSS Grid as a ready-made temporal grid. Time is already semantic in HTML; our job is only to give it an honest shape.
 
 ## The line that descends
 
@@ -31,8 +32,8 @@ The first is the timeline in its purest form: a register of events that descends
 <Demo title="Event history · node, line, <time>, description" tag="24.a">
   <EventTimeline locale="en" />
   <div slot="note">
-    <p>The vertical line does work no "date" column would: it says, before you even read, that the events are in sequence and that above comes before below. It's an <code>&lt;ol&gt;</code>, not a stack of <code>&lt;div&gt;</code> — so a screen reader counts "item 1 of 5" and the order becomes semantics, not just graphics. The dates are <code>&lt;time datetime&gt;</code>: machine-readable, with no ambiguity of timezone or language. The deploy has the node filled with accent, the others are empty circles: shape plus colour, never colour alone.</p>
-    <p>The relative label — "2 days ago" — isn't written in the markup: a small script computes it after mount. It's a choice of technical honesty: no <code>new Date()</code> in the build, because a "now" frozen at compile time would age in silence and lie tomorrow. The script anchors the "relative" to an instant coherent with the chapter, so the samples stay true. And the nodes' entrance rises once only, in a short 60ms cascade: under <code>prefers-reduced-motion</code> they're already in place, identical final state, no journey.</p>
+    <p>The vertical line does work no "date" column would: it says, before you even read, that the events belong to a single sequence. Which way it runs, the dates say. It's an <code>&lt;ol&gt;</code>, not a stack of <code>&lt;div&gt;</code>s — so a screen reader counts "item 1 of 5" and the order becomes semantics, not just graphics. The dates are <code>&lt;time datetime&gt;</code>: machine-readable, timezone included. The reader only sees "Sep 15, 09:12" and has to imagine the timezone. The deploy has the node filled with accent, the others are empty circles: shape plus colour, never colour alone.</p>
+    <p>The relative label — "3 months ago", and one day "1 year ago" — isn't written in the markup: a small script computes it after mount. It's a choice of technical honesty: no <code>new Date()</code> in the build, because a "now" frozen at compile time would age in silence and lie tomorrow. The script looks at the reader's clock, and if that clock is behind it keeps quiet and leaves the date. And the nodes' entrance rises once only, in a short 60ms cascade: under <code>prefers-reduced-motion</code> they're already in place, identical final state, no journey.</p>
   </div>
 </Demo>
 
@@ -43,8 +44,8 @@ Move the register onto a horizontal axis and change the meaning: no longer "what
 <Demo title="Progress timeline · done / current / pending" tag="24.b">
   <ProgressTimeline locale="en" />
   <div slot="note">
-    <p>"You're at 60%" says nothing; "shipped, in transit, out for delivery" says everything. A percentage is an abstract number, a stop is a *place* — and the brain orients better in places than in numbers. That's why the current state isn't a bar that fills, it's a node with a ring: the "you are here" of a map. The three states read without colour: done carries a check <code>✓</code> inside the node, current has the ring and a bold label marked "· in progress", pending is an empty, dimmed circle. Colour is the third signal, never the first.</p>
-    <p>The current stop has <code>{'aria-current="step"'}</code> — the attribute exists for exactly this: "the current step in a set of steps". Without it, a screen reader would read five identical-sounding entries and the user would have to guess where they are; with it, they hear "current step" and the ambiguity is gone. On a narrow screen the horizontal row rotates into a readable column instead of squeezing into illegibility: the shape adapts, the semantics stay identical.</p>
+    <p>“You're at 60%” says little; "shipped, in transit, out for delivery" says where. A percentage is an abstract number, a stop is a *place* — and I find my way better among places than among numbers. That's why the current state isn't a bar that fills, it's a node with a ring: the "you are here" of a map. The three states read without colour: done carries a tick <code>✓</code> inside the node, current has the ring and a bold label marked “in progress”, pending is an empty, dimmed circle. The tick and the circle are only drawing, though: for anyone listening there's a visually hidden word, "done" or "still to come". Colour is the third signal, never the first.</p>
+    <p>The current stop has <code>{'aria-current="step"'}</code> — the attribute exists for exactly this: "the current step in a set of steps". Without it, only the words "in progress" would say where you are; with it, the position is declared to the machine too, and a screen reader can announce "current step". On a narrow screen the horizontal row rotates into a readable column instead of squeezing into illegibility: the shape adapts, the semantics stay identical.</p>
   </div>
 </Demo>
 
@@ -56,7 +57,7 @@ Third shape, the most literal: the Gantt. Here the horizontal axis *is* the cale
   <MiniGantt locale="en" />
   <div slot="note">
     <p>The trick is that you don't need a library: CSS Grid <em>already is</em> a temporal grid. One column per day, one row per task, and each bar declares its span with <code>grid-column: start / end</code>. Space does the maths — the bar's length is literally the duration, and the overlap between tasks shows because two bars sit on the same columns. No SVG to compute, no <code>new Date()</code>: the grid of dates is a fixed array of samples, and the bars tell the true duration, not a length that "looks nice".</p>
-    <p>A coloured bar on its own is mute for someone who can't see it: that's why each task carries a visually hidden <code>&lt;span&gt;</code> describing the span in words — "Design: Sep 14 to 16". The painted bar is the visual channel, the sentence is the screen-reader channel, and it names both endpoints. The tasks are told apart by tint and by stroke (solid, dark, dashed), not by colour alone. Under reduced motion the bars don't grow from zero: they're already at their length, because the length <em>is</em> the data, not an effect.</p>
+    <p>A coloured bar on its own is mute for someone who can't see it: that's why each task carries a visually hidden <code>&lt;span&gt;</code> that, after the name, describes the span in words — "Sep 14 to 16". The painted bar is the visual channel, the sentence is the screen-reader channel, and it names both endpoints. The tasks are told apart by the name at the start of the row; tint and stroke (solid, dark, dashed) only help. Under reduced motion the bars don't grow from zero: they're already at their length, because the length <em>is</em> the data, not an effect.</p>
   </div>
 </Demo>
 
@@ -67,7 +68,7 @@ Fourth shape, and the register shifts: from showing the past to signalling the p
 <Demo title="Breathing timeline · the pulse of the recent, removed under reduced motion" tag="24.d">
   <BreathingTimeline locale="en" />
   <div slot="note">
-    <p>A very gentle pulse on the newest node is the most honest way to say "this is still warm": not a badge shouting "NEW", but a slow beat, like something that hasn't cooled yet. The threshold is all in the dosage. The halo grows and fades on a cycle of ≈ 2.4s — a <em>breath</em>, not a blink — and it applies only to the very few events marked "recent", never to the whole list. Blinking would be noise; breathing is presence. A feed that pulses entirely is a feed that shouts, and has already lost.</p>
+    <p>A slow pulse on the newest nodes is the most honest way to say "this is still warm": not a badge shouting "NEW", but a slow beat, like something that hasn't cooled yet. The threshold is all in the dosage. The halo grows and fades on a cycle of ≈ 2.4s — a <em>breath</em>, not a blink. It does so twice, when the list enters the screen, then stops. And it applies only to the very few events marked "recent", never to the whole list. Blinking would be noise; breathing is presence. A feed that pulses entirely is a feed that shouts, and has already lost. The times, "2 min ago" included, are those of 09:01 on September 18: it's a snapshot, and the line under the heading says so.</p>
     <p>Here is the acid test of motion honesty. Under <code>prefers-reduced-motion</code> the breath disappears <em>entirely</em>: not slowed, removed. But the information "this is recent" can't vanish with the animation — that would be hiding a state. That's why beneath the pulse a static sign always lives: a dot <code>•</code> and the word "recent", readable by someone who sees neither colour nor motion. The beat is a finish for those who can receive it; the sign is the truth for everyone. Never entrust information to motion alone.</p>
   </div>
 </Demo>
@@ -80,12 +81,73 @@ The last shape flips the verb: the timeline isn't watched, it's *operated*. A sl
   <ReplayScrubber locale="en" />
   <div slot="note">
     <p>It's the difference between reading a log and rewinding a tape. The heart is a real <code>{'<input type="range">'}</code>, not a <code>&lt;div&gt;</code> with listeners: so the <kbd>←</kbd>/<kbd>→</kbd> arrows scrub by one step, <kbd>Home</kbd>/<kbd>End</kbd> jump to the ends, and dragging, touch and focus all come free from the browser. Just declare <code>min</code>, <code>max</code>, <code>step</code> and the semantics are there. As you drag, the frame on top changes: date, outcome, a line of what was happening — a real sample state for each instant, not a filler.</p>
-    <p>But a slider that tells time has a subtle accessibility problem: without help, a screen reader reads "3 of 5", a mute number. The cure is <code>aria-valuetext</code>, updated at every step: it reads "Sep 16, build green" — the <em>meaning</em> of that moment, not its index. The outcome isn't entrusted to colour: each frame carries a glyph (<code>✓</code> / <code>✕</code> / <code>◔</code>) beside the word. And since scrubbing is user-driven, it isn't an auto-animation: there's nothing to "remove" under reduced motion, just the brief frame highlight that collapses to 1ms. The motion here is made by the finger, and the finger is always right.</p>
+    <p>But a slider that tells time has a subtle accessibility problem: without help, a screen reader reads the raw value, here "2" for the middle stop: a mute number. The cure is <code>aria-valuetext</code>, updated at every step: it reads "Sep 16, build green" and the line that explains it — the <em>meaning</em> of that moment, not its index. The outcome isn't entrusted to colour: each frame carries a glyph (<code>✓</code> / <code>✕</code> / <code>◔</code>) beside the word. And since scrubbing is user-driven, it isn't an auto-animation: there's nothing to "remove" under reduced motion, just the active dot, which grows in 1ms. The motion here is made by the finger, and the finger is always right.</p>
   </div>
 </Demo>
 
+## Two rulers for the same week
+
+So far I've said "time" as if it were a single thing. But in the first demo there's more or less the same space between one event and the next, whether five hours went by or thirty. It isn't a mistake, it's a scale: it says who comes first, and keeps quiet about how long before. Here are the same five events, measured with two rulers.
+
+<Demo title="The same week, two scales · by order or by time" tag="24.f">
+  <TwoScales locale="en" />
+  <div slot="note">
+    <p>With <em>Order</em>, every step is the same height. With <em>Time</em>, every hour is: the first and last events stay put, the three in the middle move, and the review turns out to be right on top of the draft. The shortest interval decided the scale, because five and a half hours have to hold an event and its line. If two events were ten minutes apart, keeping them readable would make the week more than four metres tall.</p>
+    <p>The intervals are also written out, the same in both views. The space shows them, the sentence measures them, and anyone listening to the page loses nothing. The choice is two native radios in a <code>&lt;fieldset&gt;</code>: the arrows move between them, and a <code>{'role="status"'}</code> line says what you're looking at. Under <code>prefers-reduced-motion</code> the events change place without the journey.</p>
+  </div>
+</Demo>
+
+## Notes on the hard decisions
+
+Drawing time means leaving part of it unsaid. Sometimes I left out the wrong part.
+
+### The line has no arrow
+
+In the first demo the oldest event sits at the top. Three demos further on there's the same line, and the most recent one is up there. The line is identical, time runs the other way. And yet in the first note I had written that the line, on its own, says that above comes before below, and I hadn't noticed.
+
+Both directions are needed. A log is consulted, and usually you're after the last thing that happened: the design system of the UK Ministry of Justice puts [the most recent at the top](https://design-patterns.service.justice.gov.uk/components/timeline/), unless user research says otherwise. A story is followed, and starts at the beginning. I don't know which of the two reads better, with the same content: I looked for a comparison, without luck.
+
+Horizontally, the direction isn't a given either. In a 1991 study of around twelve hundred children and adults, those who wrote in English tended to lay moments out from left to right, those who wrote in Arabic [from right to left](https://www.tc.columbia.edu/faculty/bt2158/faculty-profile/files/uralanddevelopmentaltrendsingraphicproductions.pdf). I've read the abstract and little more, and it was stickers on a sheet of paper, not interfaces. It's enough to make me distrust the word "natural". The path of stops, on an Arabic page, would mirror itself, because in the CSS its positions are written as start and end. Left and right never appear.
+
+### The silence between two lines
+
+A log with three lines from Tuesday and one from twenty days later. Evenly spaced, they look like four things from the same morning. To scale, three pile up at the top and then you scroll through nothing, wondering whether the page is broken.
+
+People who have tried to catalogue timelines separate, among others, exactly these two scales, [the one for order and the chronological one](https://timelinesrevisited.github.io/preprint.pdf), and describe a hybrid: even steps, with the length of the interval marked. They recommend it when events are unevenly scattered over a long stretch, which is the case above. It's the view of people who looked at 263 timelines, not a test with readers.
+
+For a real log I'd take it too, with a line that says "twenty days without activity". It costs a little space and one decision: how much silence is worth mentioning? An hour isn't. A day depends on what you're watching over, and no component can come with that number already inside.
+
+### A bar that can't be late
+
+My Gantt shows a plan. Design ends on the 16th, and it will end on the 16th whatever happens. The original did more: in the 1922 manual that explains it, the same space on the line stands at once for [time, work scheduled and work done](https://archive.org/stream/cu31924004570853/cu31924004570853_djvu.txt). I kept the easy part. And I'd kept it badly: the vertical lines for the days were in the code, but they were zero pixels tall. A ruler with no marks. Now you can see them.
+
+Even the plan alone is too sure of itself. In a 1994 study, thirty-seven students said when they would finish their thesis. For the thirty-three who handed it in, the average forecast was 34 days and the real figure more than 55. Not even imagining that everything would go wrong was enough: [fewer than half of them](https://bear.warrington.ufl.edu/brenner/mar7588/Papers/buehler-et-al-1994.pdf) met that forecast. They were theses, not releases, and a small group. Still, a bar with a crisp edge makes the same promise those students did. I could blur its end. I haven't, because a blur with no estimate behind it is another way of looking precise.
+
+### “Now” expires
+
+A relative time is useful while it's fresh. After that you need the date. I trusted the labels in the first demo because a script computes them, but the script started from nine o'clock on September 18, typed in by me, and three months later it still said "1 hour ago". With the reader's clock the result is true and nearly useless: after a few months, the five events almost always carry the same label. Luckily the date was still there beside it.
+
+The breath of the recent had the same vice: it never ended. WCAG asks for [a way to stop](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html) anything that moves on its own, next to other content, for more than five seconds. I could have added a pause button. But the meaning was already the solution: what is warm cools down. Now there are two breaths, under five seconds in all, and then the word remains. I don't know, on the other hand, how long "recent" stays true. It needs a threshold, and mine would be made up.
+
+### Five stops, perhaps too many
+
+I'm fond of the path of stops, and the evidence doesn't help me. A British public service removed a twelve-step indicator from its form, and [nothing changed](https://design-system.service.gov.uk/patterns/question-pages/): neither how many people completed it, nor how long they took. A meta-analysis of thirty-two experiments on web surveys finds that an indicator moving at constant speed doesn't significantly reduce drop-off. The one that does [races at the start and slows down at the end](https://research.google/pubs/where-am-i-a-meta-analysis-of-experiments-on-the-effects-of-progress-indicators-for-web-surveys/), which is to say the one that distorts the road (I've read the abstract, not the full paper). It's the opposite of the bars in [chapter 02](/en/chapters/02-the-art-of-waiting/), which speed up towards the end: there the measure was how long a wait feels, here it's how many people give up.
+
+Those are forms, though: the person is working. Someone tracking a parcel is waiting, and those numbers aren't about them. I'm keeping the stops, because "in transit" answers a question that nobody filling in a form is asking. In a form, today, I'd write "Question 3 of 9" and nothing else.
+
+<Sources locale="en" items={[
+  { title: "Timeline", by: "Ministry of Justice, UK", url: "https://design-patterns.service.justice.gov.uk/components/timeline/", note: "most recent at the top, unless evidence says otherwise" },
+  { title: "Cross-Cultural and Developmental Trends in Graphic Productions", by: "Tversky, Kugelmass, Winter, 1991", url: "https://www.tc.columbia.edu/faculty/bt2158/faculty-profile/files/uralanddevelopmentaltrendsingraphicproductions.pdf", note: "the direction of time follows the direction of writing" },
+  { title: "Timelines Revisited: A Design Space and Considerations for Expressive Storytelling", by: "Brehmer, Lee, Bach, Henry Riche, Munzner", url: "https://timelinesrevisited.github.io/preprint.pdf", note: "the scales a timeline can use, and what each keeps quiet about" },
+  { title: "The Gantt chart, a working tool of management", by: "Wallace Clark, 1922", url: "https://archive.org/stream/cu31924004570853/cu31924004570853_djvu.txt", note: "planned and done on the same line" },
+  { title: "Exploring the “Planning Fallacy”: Why People Underestimate Their Task Completion Times", by: "Buehler, Griffin, Ross, 1994", url: "https://bear.warrington.ufl.edu/brenner/mar7588/Papers/buehler-et-al-1994.pdf", note: "thirty-three theses: the days forecast to finish them, and the real ones" },
+  { title: "Understanding SC 2.2.2: Pause, Stop, Hide", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html", note: "why the breath stops before five seconds" },
+  { title: "Question pages", by: "GOV.UK Design System", url: "https://design-system.service.gov.uk/patterns/question-pages/", note: "a twelve-step indicator removed with no consequences" },
+  { title: "Where Am I? A Meta-Analysis of Experiments on the Effects of Progress Indicators for Web Surveys", by: "Villar, Callegaro, Yang, 2013", url: "https://research.google/pubs/where-am-i-a-meta-analysis-of-experiments-on-the-effects-of-progress-indicators-for-web-surveys/", note: "thirty-two experiments on survey drop-off" },
+]} />
+
 ---
 
-Five shapes, one shared insight: time deserves better than a column of cells. The line that descends gives the sequence a direction; the path of stops turns an abstract percentage into a place; the bar on the axis lets the eye measure duration; the breath signals the living without shouting; the tape puts the past under your fingertip. Each chooses *which* property of time to make visible — order, position, duration, freshness, reversibility — and renders it with the right shape, not one more chart. Showing time, in the end, is mostly deciding what about it matters in that moment, and letting the shape say it before the words do.
+Five shapes and two rulers, one shared insight: time deserves better than a column of cells. The line that descends holds a sequence together; the path of stops turns an abstract percentage into a place; the bar on the axis lets the eye measure duration; the breath signals the living without shouting; the tape puts the past under your fingertip. Each chooses *which* property of time to make visible — order, position, duration, freshness, reversibility — and renders it with the right shape, not one more chart. The ruler decides the rest: only who comes first, or also how long before. Showing time, in the end, is mostly deciding what about it matters in that moment, and letting the shape say it before the words do.
 
 The next chapter leaves the eye and moves to the finger. Having given shape to what you watch, we ask what changes when the interface is *touched*, instead of clicked: *The gesture* — the grammar of the swipe, the long-press, the drag, and why an action done with the thumb isn't the same as one done with the mouse.

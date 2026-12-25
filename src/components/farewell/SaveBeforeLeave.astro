@@ -58,11 +58,11 @@ const c = COPY[locale];
       <span class="sbl__doc-label">{c.docLabel}</span>
       <span class="sbl__dot" aria-hidden="true"></span>
     </div>
-    <p class="sbl__doc-body">{c.body}</p>
+    <p class="sbl__doc-body" data-doc-body>{c.body}</p>
     <button class="sbl__close" type="button" data-close>{c.close}</button>
   </div>
 
-  <div class="sbl__gone" data-view="gone" hidden>
+  <div class="sbl__gone" data-view="gone" data-away>
     <p class="sbl__gone-text" data-gone-text></p>
     <button class="sbl__reopen" type="button" data-reopen>{c.reopen}</button>
   </div>
@@ -84,11 +84,11 @@ const c = COPY[locale];
 </div>
 
 <style>
+  /* Le due viste nella stessa cella: chi non si vede tiene il posto. */
   .sbl {
     inline-size: min(26rem, 100%);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-sm);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .sbl__doc {
@@ -100,8 +100,9 @@ const c = COPY[locale];
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
     box-shadow: var(--shadow-sm);
+    grid-area: 1 / 1;
   }
-  .sbl__doc[hidden] { display: none; }
+  .sbl__doc[data-away] { visibility: hidden; }
 
   .sbl__chrome {
     display: flex;
@@ -121,6 +122,7 @@ const c = COPY[locale];
     border-radius: 50%;
     background-color: oklch(0.75 0.16 75);
     box-shadow: 0 0 0 4px color-mix(in oklab, oklch(0.75 0.16 75) 18%, transparent);
+    margin-inline-end: 4px; /* l’alone resta a filo col testo */
   }
 
   .sbl__doc-body {
@@ -159,8 +161,10 @@ const c = COPY[locale];
     border-radius: var(--radius-lg);
     background-color: var(--surface-sunken);
     border: 1px dashed var(--border);
+    grid-area: 1 / 1;
+    align-self: center;
   }
-  .sbl__gone[hidden] { display: none; }
+  .sbl__gone[data-away] { visibility: hidden; }
   .sbl__gone-text {
     margin: 0;
     color: var(--ink-muted);
@@ -182,7 +186,7 @@ const c = COPY[locale];
     border: 0;
     background: transparent;
     color: inherit;
-    max-inline-size: min(27rem, calc(100% - 2rem));
+    max-inline-size: min(32rem, calc(100% - 2rem)); /* le tre strade stanno su una riga, in IT e in EN */
     inline-size: 100%;
   }
   .sbl__dialog:not([open]) { display: none; }
@@ -230,6 +234,13 @@ const c = COPY[locale];
   }
   .sbl__spacer { flex: 1; }
 
+  /* Su schermi stretti la riga andrebbe a capo con "Esci senza salvare"
+     proprio sopra "Salva": in colonna restano ai due capi. */
+  @media (max-width: 36rem) {
+    .sbl__actions { flex-flow: column nowrap; align-items: stretch; }
+    .sbl__spacer { display: none; }
+  }
+
   .sbl__cancel,
   .sbl__save,
   .sbl__discard {
@@ -264,7 +275,7 @@ const c = COPY[locale];
   /* terziaria, distruttiva, defilata: solo testo, tono di pericolo */
   .sbl__discard {
     background: transparent;
-    color: oklch(0.55 0.18 22);
+    color: light-dark(oklch(0.55 0.18 22), oklch(0.74 0.14 22));
     border: 1px solid transparent;
     padding-inline: 0.5rem;
   }
@@ -275,6 +286,10 @@ const c = COPY[locale];
   @media (prefers-reduced-motion: reduce) {
     .sbl__dialog[open] .sbl__panel,
     .sbl__dialog[data-closing='true'] .sbl__panel { animation-duration: 1ms; }
+  }
+
+  @media (max-width: 30rem) {
+    .sbl__doc-body { min-block-size: 4lh; }
   }
 </style>
 
@@ -289,6 +304,7 @@ const c = COPY[locale];
       const docView = el.querySelector<HTMLElement>('[data-view="open"]')!;
       const goneView = el.querySelector<HTMLElement>('[data-view="gone"]')!;
       const goneText = el.querySelector<HTMLElement>('[data-gone-text]')!;
+      const docBody = el.querySelector<HTMLElement>('[data-doc-body]')!;
       const live = el.querySelector<HTMLElement>('[data-live]')!;
       const dialog = el.querySelector<HTMLDialogElement>('.sbl__dialog')!;
       const saveBtn = el.querySelector<HTMLButtonElement>('[data-action="save"]')!;
@@ -301,11 +317,13 @@ const c = COPY[locale];
           savedAndLeft: 'Salvato. Documento chiuso.',
           canceled: 'Sei rimasto nel documento.',
           discarded: 'Uscito senza salvare. Le modifiche sono perse.',
+          bodyAfterSave: 'Le righe di prima sono salvate. Ne hai aggiunta una nuova, e quella ancora no. Prova a chiudere.',
         },
         en: {
           savedAndLeft: 'Saved. Document closed.',
           canceled: 'You stayed in the document.',
           discarded: 'Left without saving. The changes are lost.',
+          bodyAfterSave: 'Your earlier lines are saved. You’ve added a new one, and that one isn’t yet. Try to close it.',
         },
       }[lang];
 
@@ -326,33 +344,45 @@ const c = COPY[locale];
       const leave = (message: string) => {
         goneText.textContent = message;
         live.textContent = message;
-        docView.hidden = true;
-        goneView.hidden = false;
+        docView.toggleAttribute('data-away', true);
+        goneView.toggleAttribute('data-away', false);
         reopenBtn.focus();
       };
+
+      const unsavedBody = docBody.textContent!;
+
+      // Invio tenuto premuto ripete il clic, e il focus è già sul pulsante dopo: una pressione, una risposta.
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.repeat && (e.target as HTMLElement).closest('button')) e.preventDefault();
+      });
 
       closeBtn.addEventListener('click', () => dialog.showModal());
 
       saveBtn.addEventListener('click', () => {
-        closeDialog(() => leave(T.savedAndLeft));
+        closeDialog(() => {
+          docBody.textContent = T.bodyAfterSave; // riaperto, non finge di non essere mai stato salvato
+          leave(T.savedAndLeft);
+        });
       });
-      cancelBtn.addEventListener('click', () => {
-        live.textContent = T.canceled;
-        closeDialog();
-      });
+      // A dialog chiuso: finché è aperto, la regione viva qui fuori è inerte e resta muta.
+      const stay = () => closeDialog(() => { live.textContent = T.canceled; });
+      cancelBtn.addEventListener('click', stay);
       discardBtn.addEventListener('click', () => {
-        closeDialog(() => leave(T.discarded));
+        closeDialog(() => {
+          docBody.textContent = unsavedBody;
+          leave(T.discarded);
+        });
       });
 
       dialog.addEventListener('cancel', (e) => {
         e.preventDefault(); // Esc = annulla, mai "esci senza salvare"
-        live.textContent = T.canceled;
-        closeDialog();
+        stay();
       });
 
       reopenBtn.addEventListener('click', () => {
-        goneView.hidden = true;
-        docView.hidden = false;
+        goneView.toggleAttribute('data-away', true);
+        docView.toggleAttribute('data-away', false);
+        live.textContent = '';
         closeBtn.focus();
       });
     });

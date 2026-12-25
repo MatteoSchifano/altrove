@@ -3,11 +3,10 @@ lang: "en"
 translationKey: "chapter-21"
 number: "21"
 title: "Drag and drop"
-excerpt: "Dragging is the most direct gesture and the most excluding: born for the mouse, it leaves out anyone on a keyboard. This chapter builds five drag-and-drops and stitches a keyboard twin onto each one that really changes something, with spoken announcements — because an object in flight must be catchable without a hand too."
+excerpt: "Dragging is the most direct gesture and the most excluding: born for the mouse, it leaves out anyone on a keyboard. This chapter builds five drag-and-drops, stitches a keyboard twin with spoken announcements onto each one that really changes something, and closes with a list you reorder without dragging — because an object in flight must be catchable without a hand too."
 seoDescription: "Dragging is the most direct gesture and the most excluding: born for the mouse, yet an object in flight must be catchable without a hand too."
 date: "August 28, 2026"
 releaseDate: "2026-08-28"
-readMinutes: 12
 tags: ["components", "interaction", "accessibility"]
 ---
 
@@ -17,22 +16,24 @@ import DragToAction from '../../../components/dragdrop/DragToAction.astro';
 import GhostElement from '../../../components/dragdrop/GhostElement.astro';
 import KeyboardReorder from '../../../components/dragdrop/KeyboardReorder.astro';
 import KanbanLite from '../../../components/dragdrop/KanbanLite.astro';
+import MoveList from '../../../components/dragdrop/MoveList.astro';
+import Sources from '../../../components/Sources.astro';
 
 There's a question drag-and-drop has always carried: how do you hold an object in flight? On screen there's no weight, no friction, no hand closing around something. And yet the gesture works, because the browser and a little code rebuild the illusion: an element detaches, follows the pointer, leaves an empty spot, and settles elsewhere. It's one of the few moments where an interface really fakes physics — and exactly for that reason it's easy to fall in love with it and forget half the people.
 
-Because dragging is, at once, the most direct gesture and the most excluding we have. Direct because there's nothing to explain: you pick up and move, like in the world. Excluding because it's born for the mouse, and if you stop there, anyone navigating by keyboard, anyone using a screen reader, anyone with a tremor or reduced motor control is simply left out. A mouse-only kanban column isn't "hard" for them to use: it's impossible. It's the most common accessibility chasm on the web, and it almost always opens out of carelessness, not malice.
+Because dragging is, at once, the most direct gesture and the most excluding we have. Direct because there's nothing to explain: you pick up and move, as in the real world. Excluding because it's born for the mouse, and if you stop there, anyone navigating by keyboard, anyone using a screen reader, anyone with a tremor or reduced motor control is simply left out. A mouse-only kanban column isn't "inconvenient" for them: it's impossible, or exhausting. It's one of the easiest chasms to open, and it almost always opens out of carelessness, not malice.
 
-The thesis of this chapter is that it isn't fate. Every interaction here that changes something has a complete keyboard twin — not a fallback, a real alternative — and an `aria-live` region that announces pick-up, move, and drop, because someone who can't see the object fly must be able to *hear* it. Five demos, and no libraries: just Pointer Events for the hand and key handling for the keyboard, with the usual rule — colour is never the only signal, and motion is removed when someone asks for less of it.
+The thesis of this chapter is that this isn't inevitable. Every interaction here that changes something has a complete keyboard twin — not a fallback, a real alternative — and an `aria-live` region that announces how it went, because someone who can't see the object fly must be able to *hear* it. But not everyone has a keyboard: there has to be a road made of single taps too, for those who use a pointer and can't drag, and where it's missing I say so. Six demos, and no libraries: just Pointer Events for the hand and key handling for the keyboard, with the usual rule — colour is never the only signal, and motion is removed when someone asks for less of it.
 
 ## The list that reorders
 
-The first case is reordering: five rows, and the user decides the sequence. The part worth watching isn't the row that lifts, but the *drop indicator* — the thread that appears between two items to say where the one you're holding will land.
+The first case is reordering: five rows, and the user decides the sequence. The part worth watching isn't the row that lifts, but the *drop indicator* — the line that appears between two items to say where the one you're holding will land.
 
 <Demo title="Reorder with drop indicator · the line that says “here”" tag="21.a">
   <ReorderList locale="en" />
   <div slot="note">
     <p>Press the handle and the row detaches from the flow, following your finger; meanwhile a thin line slides through the *gaps* between the other rows, always where the item will settle. It's a choice of model, not graphics: the line says “between these two”, where a highlight would say “on this one”. For a reorder the truth is the first — you're not setting the object *on top of* another, you're slotting it *between* two positions. The drop indicator is honest because it shows the interval, not the target.</p>
-    <p>And here's the keyboard twin, doing the same work without the gesture: focus a handle and press <kbd>↑</kbd>/<kbd>↓</kbd>; the row moves up or down one position and a voice announces “moved to position 2 of 5”. No pointer, same result, same feedback. The list re-settling uses FLIP — we measure where each row was, perform the move, and let the difference animate; but it's guarded by <code>matchMedia</code>, so under <code>prefers-reduced-motion</code> the rows are simply already in place, no slide. The final state is identical for everyone; the journey is an extra you can remove.</p>
+    <p>And here's the keyboard twin, doing the same work without the gesture: focus a handle and press <kbd>↑</kbd>/<kbd>↓</kbd>; the row moves up or down one position and a voice announces “now at position 2 of 5”. No pointer, same result. A third road is missing, though, the one for people who use a pointer and can't drag: it's at the end of the chapter, in 21.f. The list re-settling uses FLIP — we measure where each row was, perform the move, and let the difference animate; but it's guarded by <code>matchMedia</code>, so under <code>prefers-reduced-motion</code> the rows are simply already in place, no slide. The final state is identical for everyone; the journey is an extra you can remove.</p>
   </div>
 </Demo>
 
@@ -43,7 +44,7 @@ Let's move from reordering to action. Sometimes you don't drag to change order, 
 <Demo title="Drag to an action · with the buttons beside it" tag="21.b">
   <DragToAction locale="en" />
   <div slot="note">
-    <p>Pick up the message and carry it onto one of the two zones — <em>Archive</em> or <em>Delete</em> — which light up as you hover. The zones aren't told apart by colour alone: they have a written label and an icon (the down arrow archives, the cross deletes), so someone who can't tell green from red still reads word and symbol. Colour is the third signal, never the first: it's the playground's rule applied to a case where getting it wrong costs — deleting isn't an action you want to hang on hue alone.</p>
+    <p>Pick up the message and carry it onto one of the two zones — <em>Archive</em> or <em>Delete</em> — which light up as you hover. The zones aren't told apart by colour alone: they have a written label and an icon (the down arrow archives, the cross deletes), so someone who can't tell the colours apart still reads word and symbol. Colour is the third signal, never the first: it's the playground's rule applied to a case where getting it wrong costs — deleting isn't an action you want to hang on hue alone.</p>
     <p>But the real point is the two buttons underneath, always present. The drag is a <em>shortcut</em>; the button is the <em>road</em>. A drag with no clickable, tabbable alternative is a trap: someone who can't drag has no way to archive. By putting the buttons right there — not hidden behind a menu, not “discoverable”, plainly in view — the action stays reachable for everyone, and the drag becomes what it should always be: an extra for those who like it, not the only door. When it's done, an <code>aria-live</code> region announces “message archived”, so the outcome is clear without looking.</p>
   </div>
 </Demo>
@@ -55,7 +56,7 @@ Back to the guiding question, taken literally: how do you hold an object in flig
 <Demo title="Ghost element · the copy that flies, the original that stays" tag="21.c">
   <GhostElement locale="en" />
   <div slot="note">
-    <p>While you drag, the original element doesn't move: you lift a <em>ghost</em> of it, a copy that follows the pointer with a touch of <code>scale</code> and <code>opacity</code>, as if it were mid-air. The original, meanwhile, fades and becomes a placeholder: “my spot is still here, I'm just flying”. These are two pieces of information the mind keeps apart — <em>what</em> I'm moving and <em>where</em> I took it from — and showing both avoids the disorientation of making the original vanish, which makes the object look teleported rather than carried.</p>
+    <p>While you drag, the original element doesn't move: you lift a <em>ghost</em> of it, a copy that follows the pointer with a touch of <code>scale</code> and <code>opacity</code>, as if it were mid-air. The original, meanwhile, fades and becomes a placeholder: “my spot is still here, I'm just flying”. I wanted to keep two pieces of information apart — <em>what</em> I'm moving and <em>where</em> I took it from — because showing both, to my eye, avoids the disorientation of making the original vanish, which makes the object look teleported rather than carried.</p>
     <p>This is the chapter's most honest demo in the negative too: it isolates a single phenomenon — the flight — and has no spatial outcome, there's no “where” to choose. So here the keyboard would have nothing to navigate, and saying so is more correct than inventing a fake alternative: real reordering and moving, 100% by keyboard, live in the other demos. It's still right to announce pick-up and drop via <code>aria-live</code>, so even someone using the pointer with a screen reader knows what's happening. And under <code>prefers-reduced-motion</code> the ghost doesn't “grow”: it appears already in its form and follows the pointer crisply, no fades.</p>
   </div>
 </Demo>
@@ -67,25 +68,82 @@ Now the acid test. Let's remove the pointer entirely and keep only the keyboard 
 <Demo title="Keyboard-only reorder · proof that DnD can have no mouse" tag="21.d">
   <KeyboardReorder locale="en" />
   <div slot="note">
-    <p>The model is the <em>explicit grab</em>, the same one serious accessible reorders use. <kbd>Tab</kbd> brings focus to a stop; <kbd>Space</kbd> <em>grabs</em> it and enters move mode; <kbd>↑</kbd>/<kbd>↓</kbd> move it one position; <kbd>Space</kbd> drops it, <kbd>Esc</kbd> cancels and returns it where it was. The mode matters: it tells the screen reader and the user <em>when</em> the arrows move instead of navigate. Without that “grabbed moment”, the arrows would be ambiguous — am I scrolling the list or dragging the item?</p>
-    <p>Every step has its voice: “Lisbon grabbed, position 1 of 5”, “moved to position 2 of 5”, “dropped at position 2 of 5”. And the “moving” state isn't left to colour alone — there's the spoken announcement, a visible label and a solid border, three channels for the same information. It's the explicit proof that drag-and-drop doesn't <em>require</em> the drag: it requires a model of grab, move and drop, and that model expresses itself just as well with five keys. The mouse is an option, not a prerequisite.</p>
+    <p>The model is the <em>explicit grab</em>, the same one serious accessible sortable lists use. <kbd>Tab</kbd> brings focus to a stop; <kbd>Space</kbd> <em>grabs</em> it and enters move mode; <kbd>↑</kbd>/<kbd>↓</kbd> move it one position; <kbd>Space</kbd> drops it, <kbd>Esc</kbd> cancels and returns it where it was. The mode matters: it tells the user <em>when</em> the arrows move instead of navigate. (For a screen reader it isn't enough: I come back to this in the notes.) Without that “grabbed moment”, the arrows would be ambiguous — am I scrolling the list or dragging the item?</p>
+    <p>Every step has its voice: “Lisbon grabbed, position 1 of 5”, “moved to position 2 of 5”, “dropped at position 2 of 5”. And the “moving” state isn't left to colour alone — there's the spoken announcement, a visible label and <code>aria-pressed</code>, three channels for the same information. It's the explicit proof that drag-and-drop doesn't <em>require</em> the drag: it requires a model of grab, move and drop, and that model expresses itself just as well with five keys. The mouse is an option, not a prerequisite.</p>
   </div>
 </Demo>
 
 ## The kanban that re-settles with FLIP
 
-Let's close with the case that gave drag-and-drop its terrible accessibility reputation: the kanban board. We keep the minimal version — two columns — but with both roads complete, and with the re-settling animated properly.
+Then there's the case that gave drag-and-drop its terrible accessibility reputation: the kanban board. We keep the minimal version — two columns — but with every road open, and with the re-settling animated properly.
 
-<Demo title="Kanban across two columns · move with the mouse or ←/→" tag="21.e">
+<Demo title="Kanban across two columns · drag, tap or use ←/→" tag="21.e">
   <KanbanLite locale="en" />
   <div slot="note">
-    <p>A card moves between “To do” and “Done” by dragging it — the target column lights up — or by focusing it and pressing <kbd>←</kbd>/<kbd>→</kbd>. The columns have a title and a count that updates, not just a tint: when one becomes the target it shows a solid border, because colour alone isn't enough to say “here”. And every move is announced: “Review PR #42, moved to Done”. The inaccessible kanban isn't inaccessible by nature — it becomes so when it leaves the keyboard out, and that's a choice, not a constraint.</p>
-    <p>The re-settling is where the board breathes. When a card leaves a column, the tail below closes up; when it enters the other, its siblings make room. We do it with FLIP: we measure the geometry of every card <em>before</em> the DOM move, measure it again <em>after</em>, and animate only the difference — a real, coherent motion, not four elements jumping. But it's guarded by <code>matchMedia</code>: under <code>prefers-reduced-motion</code> the card is simply already in the new column, no journey. The rule never changes — you don't slow an animation down, you remove it, leaving the final state untouched.</p>
+    <p>A card moves between “To do” and “Done” by dragging it — the target column lights up — or with a single tap, which sends it to the other column, or by focusing it and pressing <kbd>←</kbd>/<kbd>→</kbd>. The columns have a title and a count that updates, not just a tint: when one becomes the target it shows a solid border, because colour alone isn't enough to say “here”. And every move is announced: “Review PR #42, moved to ‘Done’”. The inaccessible kanban isn't inaccessible by nature — it becomes so when it leaves the keyboard out, and that's a choice, not a constraint.</p>
+    <p>The re-settling is where the board breathes. When a card leaves a column, the tail below closes up; when it enters the other, its siblings make room. We do it with FLIP: we measure the geometry of every card <em>before</em> the DOM move, measure it again <em>after</em>, and animate only the difference — a real, coherent motion, not three elements jumping. But it's guarded by <code>matchMedia</code>: under <code>prefers-reduced-motion</code> the card is simply already in the new column, no journey. The rule never changes — you don't slow an animation down, you remove it, leaving the final state untouched.</p>
   </div>
 </Demo>
 
+## Moving without dragging
+
+Arrows serve people who have a keyboard. That leaves out those who hold a pointer and can't keep it pressed along a path: a tremor, a head pointer, a phone used one-handed. For them the chapter's question flips: how do you move an object without making it fly?
+
+<Demo title="Move without dragging · one tap at a time" tag="21.f">
+  <MoveList locale="en" />
+  <div slot="note">
+    <p>Eight stops, and on each one a <em>Move</em> button that opens five roads: up, down, to top, to bottom, or an exact position. Nothing to hold down, nothing to aim at while moving. To top and to bottom matter as much as the other three: the longer the list, the less sense it makes to walk it one step at a time. Five buttons and a field on every row would be a wall, so they sit behind a single one, which does have its purpose written on it.</p>
+    <p>After every move the panel closes, and that isn't tidiness. Left open it would travel with the row, and a second tap in the same spot would land on something else. Focus returns to <em>Move</em>, on the row just moved, wherever it ended up; below the list appears “Pharmacy: 3 of 8, after Bookshop”, the same sentence for those who look and those who listen. On the first row <em>Up</em> stays reachable, and if you press it, it answers “already at the top” instead of saying nothing. Under <code>prefers-reduced-motion</code> the list doesn't slide: you find the moved row by its border and the bar on its left.</p>
+  </div>
+</Demo>
+
+## Notes on the hard decisions
+
+The list above arrived last, and it should have come first. It isn't the only thing I understood late.
+
+### The twin wasn't everyone's twin
+
+Unless the gesture is essential, WCAG asks that whatever is done by dragging can also be done [with a pointer, without dragging](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html). The keyboard equivalent, on its own, doesn't count: someone using a phone screen may not have a keyboard at all. At first this chapter claimed otherwise: that an object can be held in two ways, by mouse or by keys, and that looking after both was enough.
+
+In the kanban the missing road cost next to nothing: with two columns there's nothing to ask, a tap sends the card to the other one. And yet for months the click arrived and the code threw it away on purpose: “that's where you drag”, said my comment. The first list, though, has stayed as it was, handle and arrows. I could have added two little arrows to each row, but when the row goes up, what's left under your finger is the neighbour's arrow: the second tap puts everything back, which is to say undoes it. I'd rather the answer were 21.f, and 21.a were read as half a component.
+
+### The arrows already belonged to someone
+
+“Use the arrows to move it”, says 21.d. But a screen reader, when it's reading a page, uses the arrows for itself: in NVDA's browse mode [they move through the text](https://download.nvaccess.org/documentation/userGuide.html), and the switch to the other mode is automatic only for controls that require it. A button, as far as I understand, isn't one of them.
+
+The people who have worked on this seriously don't agree on the way out. GitHub kept the arrows and put a [`role="application"`](https://blog.github.com/engineering/user-experience/exploring-the-challenges-in-creating-an-accessible-sortable-list-drag-and-drop/) on the handle, a role they themselves warn should almost never be used: that's why, in [Primer's rules](https://primer.style/accessibility/patterns/drag-and-drop) too, it lasts only as long as the grab. Atlassian [advises against arrows](https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines) and proposes a menu of destinations: if you can't see, “down one” tells you little. In 21.f I took the second road halfway: Up and Down are still there, but the reply names the neighbour, “after Bookshop”. And I left 21.d as it is, because by keyboard, seeing the screen, it's quicker than a panel you have to open for every move. I haven't tried it with a real screen reader. Until I do, I won't call it accessible to everyone.
+
+### The finger can't say which
+
+A finger that lands on a card and moves: does it want to drag the card, or scroll the page? The browser has to know beforehand, and `touch-action` is what tells it: [changing it once the gesture has started](https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action) has no effect. I had written `none` on the whole message and on the whole cards. The drag worked beautifully, and the page under your thumb stood still. Now a finger can pick up the message and the cards only by the handle, and the rest scrolls; the tile in 21.c, which is all handle, still blocks the page. The price is a handle you have to notice, and a small target for the very people whose aim is least steady.
+
+Then there's the gesture the system [interrupts for you](/en/chapters/25-the-gesture/). I treated it as a release: interrupted over *Delete*, it deleted. Now it cancels, and so does <kbd>Esc</kbd>.
+
+### What holding down costs
+
+That dragging is harder than pointing isn't just an impression. In a 1991 experiment, twelve volunteers with a mouse went wrong 3.5% of the time when pointing and [10.8% when dragging](https://www.yorku.ca/mack/CHI91.html). In a 1998 thesis, a group of people with motor disabilities selected text with a mouse: out of 478 drags, [215 succeeded](https://era.ed.ac.uk/items/f294c24b-15d8-483d-8b3a-ae264a59d15b) (the total is my own sum, leaving out the 54 abandoned on purpose). Eighty-nine ended because the button had been let go by accident, a mistake that never happened in the comparison group.
+
+These are laboratory tasks, small samples, mice from another era. I haven't found studies on reordering real lists, or on kanban boards. I know the gesture costs something; I don't know how much mine does.
+
+### When the server says no
+
+None of these demos saves anything. In a product the card lands in “Done”, the voice says “moved”, and half a second later the request fails. The Atlassian and Primer guidelines I read are silent about this moment. My proposal is an opinion: the card goes back in plain sight, a sentence says which one and why, and next to it there's *Retry*. The rest is the craft of the [optimistic interface](/en/chapters/02-the-art-of-waiting/).
+
+One doubt remains that I can't settle. “Moved” is true for the screen and not yet for the server. Saying it twice, first *moved* and then *saved*, is honest, and after ten cards it's unbearable.
+
+<Sources locale="en" items={[
+  { title: "Understanding Success Criterion 2.5.7: Dragging Movements", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html", note: "why the keyboard equivalent isn’t enough, with conforming examples" },
+  { title: "Exploring the challenges in creating an accessible sortable list (drag-and-drop)", by: "GitHub Blog, 2024", url: "https://blog.github.com/engineering/user-experience/exploring-the-challenges-in-creating-an-accessible-sortable-list-drag-and-drop/", note: "contested arrows, late announcements, and a dialog for long lists" },
+  { title: "Accessibility guidelines", by: "Atlassian Design System, Pragmatic drag and drop", url: "https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines", note: "against arrows, in favour of a menu of destinations" },
+  { title: "Drag and Drop", by: "Primer, GitHub", url: "https://primer.style/accessibility/patterns/drag-and-drop", note: "GitHub’s rules: application only during the grab" },
+  { title: "NVDA User Guide", by: "NV Access", url: "https://download.nvaccess.org/documentation/userGuide.html", note: "what happens to keys in browse mode" },
+  { title: "touch-action CSS property", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action", note: "decided before the gesture, and what the value none takes away" },
+  { title: "A comparison of input devices in elemental pointing and dragging tasks", by: "MacKenzie, Sellen, Buxton, 1991", url: "https://www.yorku.ca/mack/CHI91.html", note: "errors when pointing and dragging, with three devices" },
+  { title: "Towards Intelligent, Adaptive Input Devices for Users with Physical Disabilities", by: "S. Trewin, University of Edinburgh, 1998", url: "https://era.ed.ac.uk/items/f294c24b-15d8-483d-8b3a-ae264a59d15b", note: "how many drags fail for people with a motor disability" },
+]} />
+
 ---
 
-Five drags, one discipline: the drag is a shortcut, never the only door. The line that says “here”, the zones with the buttons beside them, the ghost that flies leaving a placeholder, the reorder that lives entirely inside five keys, the kanban that re-settles with FLIP — each shows the same object in flight from a different angle, but all answer the same hidden question: and the person without a hand on the mouse? The answer isn't “let's add an alternative, if there's time left”. It's building the keyboard twin <em>together with</em> the gesture, announcing aloud what's seen at a glance, and removing the motion for whoever asks. An object in flight is held in two ways, and neither one is optional.
+Six ways to move an object, one discipline: the drag is a shortcut, never the only door. The line that says “here”, the zones with the buttons beside them, the ghost that flies leaving a placeholder, the reorder that lives entirely inside five keys, the kanban that re-settles with FLIP, the list you reorder by taps — each shows the same object from a different angle, but all circle the same hidden question: what about the person without a hand on the mouse? The answer isn't “let's add an alternative, if there's time left”. It's building the keyboard twin and the road of taps <em>together with</em> the gesture, announcing aloud what's seen at a glance, and removing the motion for whoever asks. An object in flight is held in three ways: by hand, by keys, one tap at a time. The optional one is the first.
 
 The next chapter leaves the objects that move and returns to the text you search. *Search* — what happens between every keystroke, how to answer before the user finishes typing, and how to say “there's nothing” without making it look like an error.

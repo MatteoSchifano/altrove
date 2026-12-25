@@ -36,8 +36,8 @@ const COPY = {
     title: 'Resoconto di marzo',
     meta: 'Modificato 2 giorni fa · 3 collaboratori',
     open: 'Apri il documento',
-    share: 'Condividi',
-    more: 'Altre azioni',
+    share: 'Condividi Resoconto di marzo',
+    more: 'Altre azioni per Resoconto di marzo',
     hint: 'Il titolo apre. Le icone restano azioni a sé.',
     sampleOpen: 'Esempio: qui si aprirebbe il documento.',
     sampleShare: 'Esempio: qui si condividerebbe il documento.',
@@ -48,8 +48,8 @@ const COPY = {
     title: 'March report',
     meta: 'Edited 2 days ago · 3 collaborators',
     open: 'Open the document',
-    share: 'Share',
-    more: 'More actions',
+    share: 'Share March report',
+    more: 'More actions for March report',
     hint: 'The title opens it. The icons stay separate actions.',
     sampleOpen: 'Sample: the document would open here.',
     sampleShare: 'Sample: the document would be shared here.',
@@ -63,6 +63,10 @@ const href = locale === 'en'
 ---
 
 <article class="qa" data-quick-action>
+  <h3 class="qa__title">
+    <a class="qa__link" href={href} data-sample={c.sampleOpen}>{c.open}: {c.title}</a>
+  </h3>
+
   <div class="qa__head">
     <span class="qa__eyebrow">{c.eyebrow}</span>
 
@@ -80,10 +84,6 @@ const href = locale === 'en'
       </button>
     </div>
   </div>
-
-  <h3 class="qa__title">
-    <a class="qa__link" href={href} data-sample={c.sampleOpen}>{c.open}: {c.title}</a>
-  </h3>
 
   <p class="qa__meta">{c.meta}</p>
   <p class="qa__hint">{c.hint}</p>
@@ -115,7 +115,10 @@ const href = locale === 'en'
     box-shadow: var(--shadow-md), var(--halo-focus);
   }
 
+  /* Nel codice viene dopo il titolo: prima si sa di quale documento si
+     parla, poi cosa ci si può fare. A schermo resta in cima. */
   .qa__head {
+    order: -1;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -137,6 +140,9 @@ const href = locale === 'en'
     z-index: 1;
     display: flex;
     gap: var(--space-3xs);
+    /* i bottoni sono più larghi delle icone: così sono queste ad allinearsi
+       ai margini della card */
+    margin: -0.45rem;
   }
 
   .qa__icon {
@@ -178,6 +184,12 @@ const href = locale === 'en'
     text-decoration: none;
     transition: color var(--dur-fast) var(--ease-out-soft);
   }
+  /* L’anello sta sulla card: sul testo sarebbe un doppione. L’outline
+     trasparente torna visibile in forced-colors, dove le ombre non ci sono. */
+  .qa__link:focus-visible {
+    outline-color: transparent;
+    box-shadow: none;
+  }
   /* Lo stretched-link: l’overlay copre la card. */
   .qa__link::after {
     content: '';
@@ -198,12 +210,16 @@ const href = locale === 'en'
     align-self: flex-start;
   }
 
+  /* Sotto la card e fuori dal flusso: quando compare, niente si sposta */
   .qa__status {
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-xs));
+    inset-inline: 0;
+    text-align: center;
     margin: 0;
     font-size: var(--text-2xs);
     color: var(--ink-muted);
   }
-  .qa__status:empty { display: none; }
 
   .qa__meta {
     font-size: var(--text-xs);

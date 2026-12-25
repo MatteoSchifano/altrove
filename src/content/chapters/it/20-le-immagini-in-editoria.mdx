@@ -7,7 +7,6 @@ excerpt: "Un’immagine a volte porta informazione e a volte è solo respiro, e 
 seoDescription: "Un’immagine a volte porta informazione e a volte è solo respiro: dove dice qualcosa la si annota e la si apre, dove fa prendere fiato resta muta."
 date: "21 agosto 2026"
 releaseDate: "2026-08-21"
-readMinutes: 11
 tags: ["editoriale", "immagini", "motion"]
 ---
 
@@ -17,12 +16,13 @@ import FocusGallery from '../../../components/images/FocusGallery.astro';
 import HonestLightbox from '../../../components/images/HonestLightbox.astro';
 import FigureCaptionHover from '../../../components/images/FigureCaptionHover.astro';
 import HotspotImage from '../../../components/images/HotspotImage.astro';
+import Sources from '../../../components/Sources.astro';
 
 I capitoli scorsi hanno lavorato sul testo e sul ritmo della pagina; questo si ferma sulla cosa che, in editoria, occupa più spazio di tutte e di cui si parla meno come *interazione*: l'immagine. La domanda di partenza è una sola, e taglia tutto il resto: quando un'immagine è **informazione** e quando è **respiro**? Sembrano lo stesso oggetto — un rettangolo con dentro qualcosa — ma chiedono trattamenti opposti. Un diagramma, una foto-documento, un dettaglio da leggere: lì l'immagine *dice*, e va annotata, ingrandita, didascalizzata. Un'apertura di capitolo, un fondale, una pausa fra due blocchi di testo: lì l'immagine *non dice*, fa prendere fiato, e ogni etichetta che le appiccichiamo addosso è rumore.
 
-Confondere i due casi è l'errore editoriale più comune. Si vedono respiri trattati come informazione — didascalie obbligatorie sotto ogni decorazione, alt-text che descrive una texture — e informazione trattata come respiro — la foto che andava letta lasciata muta, senza un appiglio. La differenza non è nell'immagine: è nella **promessa** che le facciamo fare. Le cinque dimostrazioni qui sotto sono cinque modi di mantenere quella promessa: dove mettere la voce, come dare fuoco a una sola foto, come ingrandirne una senza far cambiare pagina all'occhio, come nascondere la trama senza nasconderla davvero, e come annotare un dettaglio puntuale.
+Confondere i due casi è facile. Si vedono respiri trattati come informazione — didascalie obbligatorie sotto ogni decorazione, alt-text che descrive una texture — e informazione trattata come respiro — la foto che andava letta lasciata muta, senza un appiglio. La differenza non è nell'immagine: è nella **promessa** che le facciamo fare. Le cinque dimostrazioni qui sotto sono cinque modi di mantenere quella promessa: dove mettere la voce, come dare fuoco a una sola foto, come ingrandirne una senza far cambiare pagina all'occhio, come nascondere la trama senza nasconderla davvero, e come annotare un dettaglio puntuale.
 
-E come sempre niente file immagine: ogni "foto" qui è un gradient o un piccolo SVG con l'`aspect-ratio` fissato. Serve a tenere il discorso sul comportamento — la cornice, la didascalia, il movimento — e non sul soggetto. Il pattern è identico con immagini vere: basta sostituire la sorgente.
+E come sempre niente file immagine: ogni "foto" qui è un gradient o un piccolo SVG con l'`aspect-ratio` fissato. Serve a tenere il discorso sul comportamento — la cornice, la didascalia, il movimento — e non sul soggetto. Con immagini vere il comportamento resta questo, ma cambiare la sorgente non basta: ritaglio, contrasto e peso si ricontrollano foto per foto.
 
 ## Dove mettere la voce
 
@@ -31,8 +31,8 @@ La prima decisione su un'immagine-informazione non è quale filtro darle: è **d
 <Demo title="Didascalia posizionata · sotto, di fianco, in overlay" tag="20.a">
   <PositionedCaption locale="it" />
   <div slot="note">
-    <p>Tre posizioni, tre relazioni. <strong>Sotto</strong> la didascalia è una nota distinta: l'immagine resta intatta, la voce è chiaramente separata, è il caso editoriale classico per una foto-documento. <strong>Di fianco</strong> diventa un margine che dialoga alla pari — buona quando la nota è lunga quanto l'immagine è importante. <strong>In overlay</strong> la voce si fonde con la scena, ed è la più rischiosa: bisogna garantire il contrasto su <em>qualunque</em> pixel sotto, perché un cielo chiaro mangia il testo bianco. Per questo non c'è solo il colore del testo, c'è il velo a gradiente: il contrasto è progettato, non sperato.</p>
-    <p>La struttura sotto non cambia mai: è sempre una <code>&lt;figure&gt;</code> con una <code>&lt;figcaption&gt;</code> vera, qualunque sia la posizione. È la differenza fra una didascalia e una scritta-sopra-l'immagine: la prima è legata semanticamente alla figura, lo screen reader la legge come sua, sopravvive al copia-incolla; la seconda è testo orfano appoggiato lì. Spostare la voce è un fatto di <em>layout</em>, non di markup — e il markup onesto resta quello, costante, sotto tutte e tre le vesti.</p>
+    <p>Tre posizioni, tre relazioni. <strong>Sotto</strong> la didascalia è una nota distinta: l'immagine resta intatta, la voce è chiaramente separata, è il caso editoriale classico per una foto-documento. <strong>Di fianco</strong> diventa un margine che dialoga alla pari — buona quando la nota è lunga quanto l'immagine è importante. <strong>In overlay</strong> la voce si fonde con la scena, ed è la più rischiosa: bisogna garantire il contrasto su <em>qualunque</em> pixel sotto, perché un cielo chiaro mangia il testo bianco. Per questo non c'è solo il colore del testo, c'è il velo, pieno dietro le parole e sfumato solo sopra: il contrasto è progettato, non sperato.</p>
+    <p>La struttura sotto non cambia mai: è sempre una <code>&lt;figure&gt;</code> con una <code>&lt;figcaption&gt;</code> vera, qualunque sia la posizione. È la differenza fra una didascalia e una scritta-sopra-l'immagine: la prima è legata alla figura nel codice, anche se nei test di gennaio 2025 [quasi nessuno screen reader](https://adrianroselli.com/2025/01/brief-note-on-figure-and-figcaption-support.html) lo annunciava; la seconda è testo orfano appoggiato lì. Spostare la voce è un fatto di <em>layout</em>, non di markup — e il markup onesto resta quello, costante, sotto tutte e tre le vesti.</p>
   </div>
 </Demo>
 
@@ -44,31 +44,31 @@ Una galleria non è una griglia neutra. Quando guardi una foto, le altre dovrebb
   <FocusGallery locale="it" />
   <div slot="note">
     <p>La miniatura a fuoco si ingrandisce, recupera saturazione e prende un bordo marcato; le vicine si attenuano ma non scompaiono — restano lì, leggibili, come contesto periferico. Il punto onesto è che il fuoco non è dichiarato col <em>solo</em> colore: c'è la dimensione, c'è il bordo, e c'è una parola — «a fuoco» — più <code>aria-current</code> che lo screen reader annuncia. Chi non distingue la saturazione legge comunque dove sta l'attenzione. Tre canali per lo stesso segnale, mai uno solo.</p>
-    <p>E la tastiera è di prima classe, non un ripensamento: le frecce spostano il fuoco, un <em>roving tabindex</em> tiene un solo elemento tabbabile per volta, così la galleria è una tappa sola nel <kbd>Tab</kbd>, non cinque. L'attenuazione delle vicine usa <code>opacity</code> e <code>filter</code>, mai <code>display:none</code>: restano nel flusso, restano cliccabili, restano lette. Sotto <code>prefers-reduced-motion</code> l'ingrandimento non viaggia — il fuoco è semplicemente già lì. Stesso stato finale, nessuno scivolamento.</p>
+    <p>E la tastiera è di prima classe, non un ripensamento: le frecce spostano il fuoco, un <em>roving tabindex</em> tiene un solo elemento tabbabile per volta, così la galleria è una tappa sola nel <kbd>Tab</kbd>, non cinque. L'attenuazione delle vicine usa <code>opacity</code> e <code>filter</code> sulla sola foto, non sul titolo, e mai <code>display:none</code>: restano nel flusso, restano cliccabili, restano lette. Sotto <code>prefers-reduced-motion</code> l'ingrandimento non viaggia — il fuoco è semplicemente già lì. Stesso stato finale, nessuno scivolamento.</p>
   </div>
 </Demo>
 
 ## Ingrandire senza cambiare pagina
 
-Quando un dettaglio va guardato da vicino serve un lightbox. Ma un lightbox onesto non fa *apparire* una scatola dal nulla: prende la stessa immagine che hai toccato e la fa **crescere** fino a riempire lo schermo. La continuità è la cura — l'occhio segue l'oggetto, non «cambia pagina».
+Quando un dettaglio va guardato da vicino serve un lightbox. Ma un lightbox onesto non fa *apparire* una scatola dal nulla: prende la stessa immagine che hai toccato e la fa **crescere** al centro dello schermo. La continuità è la cura — l'occhio segue l'oggetto, non «cambia pagina».
 
 <Demo title="Lightbox con morph · la miniatura diventa la finestra" tag="20.c">
   <HonestLightbox locale="it" />
   <div slot="note">
-    <p>Cliccando, la miniatura non viene sostituita da un modal: <em>diventa</em> l'immagine grande. Lo facciamo con la View Transitions API — stesso <code>view-transition-name</code> sulla miniatura e sull'immagine a tutto schermo, e il browser interpola il morph fra le due posizioni. La scatola dentro cui atterra è un <code>&lt;dialog&gt;</code> nativo, che regala gratis il focus trap e la chiusura con <kbd>Esc</kbd>. Alla chiusura il morph va all'indietro: la finestra ridiventa miniatura, l'occhio la riaccompagna dov'era.</p>
-    <p>Il morph è un <em>miglioramento progressivo</em>, non un requisito: dove l'API non c'è il dialog si apre comunque, senza la crescita ma con un fade misurato (entrata ~280ms, uscita più rapida, perché le cose se ne vanno più in fretta di quanto entrino); sotto reduced motion si apre all'istante. Stesso stato finale, con o senza viaggio. E sopra tutto c'è il dettaglio che si dimentica sempre: alla chiusura il focus <strong>torna sul pulsante</strong> che ha aperto il lightbox, non si perde all'inizio del documento. Aprire qualcosa è metà del lavoro; rimettere a posto l'attenzione quando si chiude è l'altra metà.</p>
+    <p>Cliccando, la miniatura non viene sostituita da un modal: <em>diventa</em> l'immagine grande. Lo facciamo con la View Transitions API — stesso <code>view-transition-name</code> sulla miniatura e sull'immagine grande, e il browser interpola il morph fra le due posizioni. La scatola dentro cui atterra è un <code>&lt;dialog&gt;</code> nativo, che rende inerte il resto della pagina e regala la chiusura con <kbd>Esc</kbd>. Alla chiusura il morph va all'indietro: la finestra ridiventa miniatura, l'occhio la riaccompagna dov'era.</p>
+    <p>Il morph è un <em>miglioramento progressivo</em>, non un requisito: dove l'API non c'è il dialog si apre comunque, senza la crescita ma con un fade misurato (entrata ~280ms, uscita più rapida, perché le cose se ne vanno più in fretta di quanto entrino); sotto reduced motion si apre all'istante. Stesso stato finale, con o senza viaggio. E sopra tutto c'è il ritorno: alla chiusura il focus <strong>torna sul pulsante</strong> che ha aperto il lightbox. Il <code>&lt;dialog&gt;</code> lo riporta già dov'era; lo script lo ripete perché Safari [non mette a fuoco](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button) un pulsante cliccato, e lì non ci sarebbe niente a cui tornare. Aprire qualcosa è metà del lavoro; rimettere a posto l'attenzione quando si chiude è l'altra metà.</p>
   </div>
 </Demo>
 
 ## Nascondere la trama senza nasconderla
 
-A volte la didascalia è una *trama*, non una nota: il perché dietro lo scatto, che bello scoprire al passaggio invece di leggere subito. Far comparire la voce all'hover è elegante — l'immagine respira da sola e parla solo quando la cerchi. Ma è anche la trappola di accessibilità più frequente: una didascalia hover-only è muta per la tastiera, per lo screen reader, per il touch.
+A volte la didascalia è una *trama*, non una nota: il perché dietro lo scatto, che bello scoprire al passaggio invece di leggere subito. Far comparire la voce all'hover è elegante — l'immagine respira da sola e parla solo quando la cerchi. Ma è anche una trappola: una didascalia hover-only è muta per la tastiera, per lo screen reader, per il touch.
 
-<Demo title="Didascalia che si scopre · al hover e al focus, mai solo al hover" tag="20.d">
+<Demo title="Didascalia che si scopre · all’hover e al focus, mai solo all’hover" tag="20.d">
   <FigureCaptionHover locale="it" />
   <div slot="note">
-    <p>La distinzione che salva tutto è fra «nascosto agli occhi» e «nascosto all'accessibilità». Qui la didascalia è nascosta <em>visivamente</em> — <code>opacity</code> e <code>transform</code>, mai <code>display:none</code> né <code>visibility:hidden</code> — quindi resta nel DOM e lo screen reader la legge sempre, hover o no. Riappare in tre modi, non uno: al passaggio del mouse, al focus da tastiera (raggiungi il pulsante con <kbd>Tab</kbd> e la trama compare), e con un pulsante esplicito che la apre e la tiene aperta — l'unica via che funziona davvero su touch, dove l'hover non esiste.</p>
-    <p>Quel pulsante non è una ridondanza: è <em>la</em> via accessibile, con hover e focus come comodità in più per chi può usarli. Ha <code>aria-expanded</code> che dice se la trama è aperta, e l'etichetta cambia fra «mostra» e «nascondi» così lo stato è leggibile anche senza vedere l'animazione. La regola, identica al resto del playground: un effetto grazioso non può togliere informazione a nessuno. Se la trama vive solo nell'hover, per metà delle persone semplicemente non esiste.</p>
+    <p>La distinzione che salva tutto è fra «nascosto agli occhi» e «nascosto all'accessibilità». Qui la didascalia è nascosta <em>visivamente</em> — <code>opacity</code> e <code>transform</code>, mai <code>display:none</code> né <code>visibility:hidden</code> — quindi resta nel DOM e lo screen reader la legge sempre, hover o no. Riappare in tre modi, non uno: al passaggio del mouse, al focus da tastiera (raggiungi il pulsante con <kbd>Tab</kbd> e la trama compare), e con un pulsante esplicito che la fissa aperta — l'unica via che funziona davvero su touch, dove l'hover non esiste.</p>
+    <p>Quel pulsante non è una ridondanza: è <em>la</em> via accessibile, con hover e focus come comodità in più per chi può usarli. L'etichetta dice sempre che cosa succede a premerlo: «mostra» da chiusa, «tieni aperta» quando hover o focus l'hanno solo anticipata, «nascondi» quando è fissata. Non ha <code>aria-expanded</code>: per chi ascolta la trama non è mai chiusa, e dichiararla tale sarebbe una bugia. <kbd>Esc</kbd> la toglie di mezzo senza dover spostare il mouse. La regola, identica al resto del playground: un effetto grazioso non può togliere informazione a nessuno. Se la trama vive solo nell'hover, per chi non ha un mouse semplicemente non esiste.</p>
   </div>
 </Demo>
 
@@ -79,10 +79,60 @@ L'ultimo caso è l'immagine-informazione portata al suo estremo puntuale: non un
 <Demo title="Hot-spot annotati · punti che aprono una nota, da tastiera" tag="20.e">
   <HotspotImage locale="it" />
   <div slot="note">
-    <p>Ogni punto è un <code>&lt;button&gt;</code> vero, numerato e con etichetta, non un <code>&lt;div&gt;</code> con un tooltip al passaggio. La differenza è tutta in cosa sopravvive: il bottone è raggiungibile col <kbd>Tab</kbd>, si attiva con <kbd>Invio</kbd> o <kbd>Spazio</kbd>, funziona al primo tocco su mobile, e annuncia il proprio nome allo screen reader. Il tooltip-su-div muore in tutti e tre i casi. La nota che si apre è un piccolo popover ancorato al punto, e <code>aria-expanded</code> dice se è aperto o chiuso: l'informazione di stato non è affidata solo all'animazione.</p>
-    <p>Un solo punto aperto per volta — l'attenzione è dosata, non si apre un coro di note sovrapposte. Si chiude cliccando fuori o con <kbd>Esc</kbd>, e <kbd>Esc</kbd> riporta il focus sul punto che avevi aperto, non lo butta via. I punti sono posizionati in percentuale sull'immagine, così restano dove devono a qualunque dimensione, e il numero dentro il pallino è in <code>tabular-nums</code> perché un'etichetta puntuale non deve mai sussultare. È l'immagine che, invece di una sola voce per tutta la scena, ne offre molte piccole — ciascuna ancorata a ciò che spiega.</p>
+    <p>Ogni punto è un <code>&lt;button&gt;</code> vero, numerato e con etichetta, non un <code>&lt;div&gt;</code> con un tooltip al passaggio. La differenza è tutta in cosa sopravvive: il bottone è raggiungibile col <kbd>Tab</kbd>, si attiva con <kbd>Invio</kbd> o <kbd>Spazio</kbd>, funziona al primo tocco su mobile, e annuncia il proprio nome allo screen reader. Il tooltip-su-div muore in tutti questi casi. La nota che si apre è un piccolo popover ancorato al punto (sul telefono sta sotto la foto, che è troppo bassa per contenerla), e <code>aria-expanded</code> dice se è aperto o chiuso: l'informazione di stato non è affidata solo all'animazione.</p>
+    <p>Un solo punto aperto per volta — l'attenzione è dosata, non si apre un coro di note sovrapposte. Si chiude cliccando fuori, uscendo col <kbd>Tab</kbd> o con <kbd>Esc</kbd>, e <kbd>Esc</kbd> riporta il focus sul punto che avevi aperto, non lo butta via. I punti sono posizionati in percentuale sull'immagine, così restano dove devono a qualunque dimensione, finché il riquadro ha le stesse proporzioni dell'immagine. È l'immagine che, invece di una sola voce per tutta la scena, ne offre molte piccole — ciascuna ancorata a ciò che spiega.</p>
   </div>
 </Demo>
+
+## Appunti sulle decisioni difficili
+
+Queste demo hanno un vantaggio sleale: le foto le ho disegnate io. Ecco dove una foto vera le mette in difficoltà.
+
+### Due testi, due domande
+
+La marina del lightbox porta due frasi. Quella sotto dice che più di quattro quinti sono cielo e che il vuoto è il soggetto: la leggono tutti, e racconta ciò che guardando può sfuggire. L'altra sta nell'`alt` e dice orizzonte basso, cielo ampio, toni di lavanda: prende il posto dell'immagine per chi non la vede. La tentazione è scriverne una sola e incollarla due volte. Lo standard HTML lo considera [un errore](https://html.spec.whatwg.org/multipage/images.html), e basta ascoltare la pagina per capirlo: la stessa frase ripetuta, e ancora nessuna idea di che cosa ci sia nella foto.
+
+La parte scomoda è che l'`alt` giusto non si ricava dalla foto. Il W3C propone di [guardare anche il testo accanto](https://www.w3.org/WAI/tutorials/images/decision-tree/): se dice già tutto, l'`alt` resta vuoto. Lo stesso ritratto è informazione nell'articolo che parla di quella persona e respiro in cima a una pagina qualunque. Quindi la domanda da cui è partito il capitolo non ha una risposta per immagine, ne ha una per pagina. Un `alt` scritto una volta per tutte nell'archivio delle foto è una bozza, e qualcuno deve rileggerla a ogni uso.
+
+### Il velo che reggeva su una foto sola
+
+Un velo sfumato è più debole proprio dove il testo comincia, dietro la prima riga. Quello della didascalia in overlay andava dal nero al niente per tutta la sua altezza, e sulle mie colline scure funzionava. Poi ho fatto il conto con un pixel bianco sotto: la prima riga scendeva sotto 2:1. Per un testo così piccolo ne servono [4,5](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). Scrivevo "qualunque pixel" e ne avevo guardati pochi, tutti miei.
+
+Adesso il velo è pieno dietro le parole e sfuma solo sopra la prima riga, e regge anche sul bianco. Si paga in fotografia: su un telefono la fascia scura si prende più di metà dell'immagine. Quando succede, la foto sta chiedendo di mettere la voce sotto. L'overlay fisso lo tengo per una riga, due al massimo.
+
+### Il ritaglio lo decide il CSS
+
+In un concorso come il World Press Photo si può ritagliare il superfluo, [non aggiungere o togliere contenuto](https://www.worldpressphoto.org/contest/verification-process/what-counts-as-manipulation). È una regola per chi fotografa, ma mi fa pensare a `object-fit: cover`, che ritaglia a ogni larghezza di schermo senza chiedere a nessuno. Su un telefono può sparire proprio la persona di cui parla la didascalia, e chi ha scelto la foto non lo saprà mai. Il minimo è dire al browser dove sta il soggetto, foto per foto:
+
+```html
+<img src="molo.jpg" alt="Una donna sola in fondo al molo"
+     style="object-fit: cover; object-position: 80% 40%">
+```
+
+Anche gli hot-spot soffrono qui. Le percentuali reggono perché riquadro e disegno hanno le stesse proporzioni. Con una foto 16:9 nello stesso riquadro 16:11, un punto messo al 30% della foto andrebbe spostato al 25,6% del riquadro; verso i bordi lo scarto arriva a nove punti, e la nota finisce per indicare la cosa accanto. O il riquadro prende le proporzioni della foto, o i punti si ricalcolano insieme al ritaglio.
+
+### Ingrandire che cosa
+
+Su un telefono largo 390 pixel la marina del lightbox passa da 284 a 340: una cerimonia elegante per meno di un quinto in più. E il file è lo stesso, quindi nessun dettaglio nuovo. Il pulsante prometteva addirittura *Apri a tutto schermo*. Ora dice *Ingrandisci*, che almeno è vero, ma il limite resta.
+
+Un lightbox si guadagna il posto quando porta pixel che nella pagina non c'erano. Baymard nel 2016 ha provato cinquanta negozi mobile: nel 40% le foto dei prodotti [non rispondevano al pizzico o al tocco](https://baymard.com/blog/mobile-image-gestures), i gesti che nei suoi test le persone provavano per ingrandirle. Pochi altri li accettavano, ma con immagini a bassa risoluzione, quasi inutili. Portare la versione grande però apre un'attesa, e l'attesa può fallire: serve qualcosa da mostrare mentre arriva e qualcosa da dire se non arriva. Questa demo non lo fa. Il morph, che è la parte più bella, è anche la meno necessaria.
+
+### Il respiro pesa
+
+Ho scritto per un capitolo intero che certe immagini servono a far prendere fiato. La misura più vicina che ho trovato è del 2010, e non mi aiuta: le foto messe lì per riempire venivano [ignorate](https://www.nngroup.com/articles/photos-as-web-content/), quelle di persone e prodotti veri guardate a lungo. Racconta dove va l'occhio, non se una pausa aiuti a leggere. Quello, per quanto ho cercato, non l'ha misurato nessuno. Ci credo per mestiere, non per prova.
+
+Il peso invece si misura. L'immagine d'apertura, respiro puro, è spesso la più grande della pagina, e viene voglia di darle `loading="lazy"` come a tutte. È il posto sbagliato: in un test di web.dev sugli archivi di WordPress, le immagini pigre nel primo schermo [rallentavano la comparsa](https://web.dev/articles/lcp-lazy-loading) del contenuto principale. Pigre quelle sotto, la prima no. Come si misura quell'attesa sta nel [capitolo 02](/chapters/02-l-arte-dell-attesa/).
+
+<Sources locale="it" items={[
+  { title: "HTML Standard", by: "WHATWG", url: "https://html.spec.whatwg.org/multipage/images.html", note: "perché l’alt non è una copia della didascalia" },
+  { title: "An alt Decision Tree", by: "W3C WAI", url: "https://www.w3.org/WAI/tutorials/images/decision-tree/", note: "quando l’alt va scritto e quando resta vuoto" },
+  { title: "Brief Note on Figure and Figcaption Support", by: "Adrian Roselli, 2025", url: "https://adrianroselli.com/2025/01/brief-note-on-figure-and-figcaption-support.html", note: "che cosa annunciano davvero gli screen reader" },
+  { title: "Understanding Success Criterion 1.4.3: Contrast (Minimum)", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html", note: "la soglia che il velo deve tenere" },
+  { title: "What counts as manipulation", by: "World Press Photo", url: "https://www.worldpressphoto.org/contest/verification-process/what-counts-as-manipulation", note: "dove finisce il ritaglio lecito, in un concorso" },
+  { title: "Mobile Gestures: 40% of Sites Don’t Support Pinch or Tap Gestures for Product Images", by: "Baymard Institute, 2016", url: "https://baymard.com/blog/mobile-image-gestures", note: "chi prova a ingrandire e non trova niente" },
+  { title: "Photos as Web Content", by: "Nielsen Norman Group, 2010", url: "https://www.nngroup.com/articles/photos-as-web-content/", note: "quali foto si guardano e quali si saltano" },
+  { title: "The performance effects of too much lazy loading", by: "web.dev", url: "https://web.dev/articles/lcp-lazy-loading", note: "perché la prima immagine non va rimandata" },
+]} />
 
 ---
 

@@ -63,6 +63,9 @@ export default defineConfig({
       prefixDefaultLocale: false,
     },
   },
+  // Il codice nei capitoli usa gli inchiostri del sito, non un tema
+  // d'editor: i colori sono in Chapter.astro, chiaro e scuro compresi.
+  markdown: { shikiConfig: { theme: 'css-variables' } },
   integrations: [
     mdx(),
     sitemap({

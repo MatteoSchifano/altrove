@@ -15,7 +15,7 @@
      pannello è collegato via aria-controls.
    - La transizione di altezza è onesta: grid-template-rows che va da
      0fr a 1fr. Niente max-height inventata "abbastanza grande" (che
-     fa scattare l’animazione a metà se il contenuto è più corto);
+     finisce in anticipo e, alla chiusura, parte in ritardo);
      il grid misura il contenuto reale e anima fino a lì, esatto.
 
    Reduced motion: apre senza animare. La durata-token collassa a 1ms
@@ -162,6 +162,8 @@ const panelId = 'expandable-card-panel';
   .exp__panel {
     display: grid;
     grid-template-rows: 0fr;
+    /* chiuso non deve lasciare il suo gap in fondo alla card */
+    margin-block-start: calc(-1 * var(--space-2xs));
     /* chiuso è fuori anche per lo screen reader, a fine chiusura */
     visibility: hidden;
     transition:
@@ -185,7 +187,7 @@ const panelId = 'expandable-card-panel';
     letter-spacing: var(--tracking-wider);
     text-transform: uppercase;
     font-family: var(--font-mono);
-    margin: var(--space-2xs) 0 var(--space-3xs);
+    margin: var(--space-sm) 0 var(--space-3xs);
   }
 
   .exp__steps {

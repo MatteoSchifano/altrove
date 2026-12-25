@@ -11,8 +11,8 @@
    anche senza colore: la miniatura attiva è più grande e con un
    bordo marcato, non solo "più accesa".
 
-   Tastiera: frecce per spostare il fuoco, roving tabindex. Niente
-   file: ogni "foto" è un gradient generato dal seed.
+   Tastiera: è una toolbar, frecce per spostare il fuoco e roving
+   tabindex. Niente file: ogni "foto" è un gradient generato dal seed.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -22,7 +22,7 @@ const { locale = 'it' } = Astro.props;
 
 const COPY = {
   it: {
-    label: 'Galleria · usa le frecce per mettere a fuoco',
+    label: 'Galleria · scegli, o usa le frecce, per mettere a fuoco',
     items: [
       'Mattino sul porto',
       'Vicolo in controluce',
@@ -33,7 +33,7 @@ const COPY = {
     focusWord: 'A fuoco',
   },
   en: {
-    label: 'Gallery · use the arrows to focus',
+    label: 'Gallery · pick one, or use the arrows, to focus',
     items: [
       'Morning at the harbour',
       'Backlit alley',
@@ -66,11 +66,11 @@ const seeds = [
 const uid = `fg-${locale}`;
 ---
 
-<div class="fg" data-focus="0">
-  <span class="fg__heading">{c.label}</span>
-  <ul class="fg__grid" role="list">
+<div class="fg" data-focus="0" data-word={c.focusWord}>
+  <span class="fg__heading" id={`${uid}-label`}>{c.label}</span>
+  <ul class="fg__grid" role="toolbar" aria-labelledby={`${uid}-label`}>
     {c.items.map((title, i) => (
-      <li class="fg__cell" role="listitem">
+      <li class="fg__cell" role="none">
         <button
           type="button"
           class="fg__thumb"
@@ -102,6 +102,7 @@ const uid = `fg-${locale}`;
     color: var(--ink-strong);
     letter-spacing: var(--tracking-snug);
   }
+  .fg { container-type: inline-size; }
 
   .fg__grid {
     list-style: none;
@@ -110,6 +111,9 @@ const uid = `fg-${locale}`;
     display: flex;
     gap: var(--space-2xs);
     align-items: stretch;
+    /* L’altezza della foto a fuoco (1,6 parti su 5,6, in 3:4) resta anche a
+       metà passaggio, quando nessuna delle due è ancora grande. */
+    min-block-size: calc((100cqi - 4 * var(--space-2xs)) * 1.6 / 5.6 * 4 / 3);
   }
   .fg__cell {
     flex: 1 1 0;
@@ -125,18 +129,21 @@ const uid = `fg-${locale}`;
     display: block;
     aspect-ratio: 3 / 4;
     padding: 0;
-    border: 2px solid transparent;
+    border: 0;
     border-radius: var(--radius-md);
     overflow: hidden;
     background: var(--surface-sunken);
     cursor: pointer;
-    /* Non a fuoco → attenuata, ma mai invisibile (contesto). */
-    opacity: 0.5;
-    filter: saturate(0.7);
-    transition:
-      opacity var(--dur-normal) var(--ease-out-soft),
-      filter var(--dur-normal) var(--ease-out-soft),
-      border-color var(--dur-fast) var(--ease-out-soft);
+  }
+  /* Il bordo sta sopra la foto: un bordo vero, trasparente a riposo,
+     lascerebbe le foto più strette del titolo sopra. */
+  .fg__thumb::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 2px solid transparent;
+    border-radius: inherit;
+    transition: border-color var(--dur-fast) var(--ease-out-soft);
   }
   .fg__thumb img {
     position: absolute;
@@ -145,16 +152,23 @@ const uid = `fg-${locale}`;
     block-size: 100%;
     object-fit: cover;
     display: block;
+    /* Non a fuoco → attenuata, ma mai invisibile (contesto). Si attenua
+       solo la foto: il titolo deve restare leggibile. */
+    opacity: 0.5;
+    filter: saturate(0.7);
+    transition:
+      opacity var(--dur-normal) var(--ease-out-soft),
+      filter var(--dur-normal) var(--ease-out-soft);
   }
-  .fg__thumb:hover { opacity: 0.78; }
+  .fg__thumb:hover img { opacity: 0.78; }
   .fg__thumb:focus-visible { box-shadow: var(--halo-focus); }
 
   /* Il fuoco: più nitido, bordo marcato, badge testuale. Tre
      canali (dimensione, bordo, parola), non solo opacità. */
-  .fg__thumb[aria-current='true'] {
+  .fg__thumb[aria-current='true']::after { border-color: var(--accent); }
+  .fg__thumb[aria-current='true'] img {
     opacity: 1;
     filter: none;
-    border-color: var(--accent);
   }
 
   .fg__badge {
@@ -183,12 +197,20 @@ const uid = `fg-${locale}`;
     position: absolute;
     inset-inline: 0;
     inset-block-end: 0;
-    padding: 0.85rem 0.5rem 0.4rem;
+    padding: 1.75rem 0.6rem 0.5rem;
     font-size: var(--text-2xs);
     color: oklch(0.98 0.01 var(--hue-warm));
     line-height: var(--leading-snug);
     text-align: start;
-    background: linear-gradient(to top, oklch(0 0 0 / 0.72), transparent);
+    /* Pieno dietro il titolo, sfumato solo nel padding sopra: lungo e in tre
+       passi, o si vedrebbe una barra appoggiata sulla foto. */
+    background: linear-gradient(
+      to top,
+      oklch(0 0 0 / 0.62) calc(100% - 1.75rem),
+      oklch(0 0 0 / 0.4) calc(100% - 1.1rem),
+      oklch(0 0 0 / 0.14) calc(100% - 0.5rem),
+      transparent
+    );
   }
 
   .sr-only {
@@ -200,7 +222,8 @@ const uid = `fg-${locale}`;
 
   @media (prefers-reduced-motion: reduce) {
     .fg__cell,
-    .fg__thumb,
+    .fg__thumb::after,
+    .fg__thumb img,
     .fg__badge { transition-duration: 1ms; }
   }
 
@@ -210,7 +233,7 @@ const uid = `fg-${locale}`;
 
   /* Su telefono tre colonne: l'immagine a fuoco ne occupa due */
   @media (max-width: 30rem) {
-    .fg .fg__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .fg .fg__grid { min-block-size: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .fg .fg__cell:has([aria-current='true']) { grid-column: span 2; grid-row: span 2; }
   }
 </style>
@@ -236,8 +259,9 @@ const uid = `fg-${locale}`;
           t.tabIndex = active ? 0 : -1;
         });
         if (moveFocus) thumbs[idx]?.focus();
+        // Con le frecce il nome lo dice già il focus; col clic no.
         const label = thumbs[idx]?.getAttribute('aria-label') ?? '';
-        live.textContent = label;
+        live.textContent = moveFocus ? '' : `${root.dataset.word}: ${label}`;
       };
 
       thumbs.forEach((t, i) => {

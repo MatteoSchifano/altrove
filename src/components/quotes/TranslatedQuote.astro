@@ -13,13 +13,18 @@
      • serve allo screen reader, che cambia voce/pronuncia;
      • serve alla sillabazione (hyphens: auto vuole il dizionario
        giusto, lezione del cap. 08);
-     • serve alle virgolette: la proprietà `quotes` segue la lingua
-       del blocco, così l’originale francese porta i caporali e la
-       traduzione inglese le doppie curve. Un solo blocco con due
-       lingue mischiate sbaglierebbe entrambe.
+     • serve alle virgolette: qui un selettore sul lang assegna a
+       ogni blocco i suoi segni, così l’originale francese porta i
+       caporali e la traduzione inglese le doppie curve. Un solo
+       blocco con due lingue mischiate ne sbaglierebbe almeno una.
+
+   L’etichetta (“Originale · francese”) sta FUORI dal <blockquote>:
+   è nostra, non di chi parla. La firma nomina anche chi ha tradotto:
+   metà delle parole sono sue.
 
    Il toggle scambia solo la GERARCHIA visiva (chi è primario), non
-   il contenuto: è un <button> vero con aria-pressed, tastiera
+   il contenuto: è un <button> vero con aria-pressed, e il suo nome
+   dice cosa è acceso (“Traduzione in primo piano”). Tastiera
    gratis, anello di focus via --halo-focus. La transizione di scala
    passa dalle durate-token → con prefers-reduced-motion commuta
    secca, stesso stato finale.
@@ -39,7 +44,8 @@ const COPY = {
     trans: 'Non si vede bene che col cuore. L’essenziale è invisibile agli occhi.',
     person: 'Antoine de Saint-Exupéry',
     work: 'Il Piccolo Principe',
-    swap: 'Scambia primario',
+    edition: 'traduzione di Nini Bompiani Bregoli, 1949',
+    swap: 'Traduzione in primo piano',
     origCap: 'Originale · francese',
     transCap: 'Traduzione · italiano',
   },
@@ -47,10 +53,11 @@ const COPY = {
     origLang: 'fr',
     orig: 'On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux.',
     transLang: 'en',
-    trans: 'It is only with the heart that one can see rightly. What is essential is invisible to the eye.',
+    trans: 'It is only with the heart that one can see rightly; what is essential is invisible to the eye.',
     person: 'Antoine de Saint-Exupéry',
     work: 'The Little Prince',
-    swap: 'Swap primary',
+    edition: 'translated by Katherine Woods, 1943',
+    swap: 'Translation in front',
     origCap: 'Original · French',
     transCap: 'Translation · English',
   },
@@ -58,37 +65,47 @@ const COPY = {
 const c = COPY[locale];
 ---
 
-<figure class="tq" data-primary="orig">
-  <div class="tq__pair">
-    <blockquote class="tq__block tq__block--orig" lang={c.origLang}>
-      <span class="tq__cap" lang={locale}>{c.origCap}</span>
-      <p class="tq__text">{c.orig}</p>
-    </blockquote>
-
-    <blockquote class="tq__block tq__block--trans" lang={c.transLang}>
-      <span class="tq__cap" lang={locale}>{c.transCap}</span>
-      <p class="tq__text">{c.trans}</p>
-    </blockquote>
-  </div>
-
-  <figcaption class="tq__attr">
-    <span aria-hidden="true">—&nbsp;</span>{c.person},
-    <cite class="tq__work" lang={c.transLang}>{c.work}</cite>
-  </figcaption>
-
+<div class="tq" data-primary="orig">
+  <!-- Prima delle citazioni: lo scambio può cambiarne le righe, e un bottone
+       in fondo si sposterebbe sotto il dito. -->
   <button type="button" class="tq__swap" aria-pressed="false">
-    <span class="tq__swap-icon" aria-hidden="true">⇄</span>{c.swap}
+    <span class="tq__swap-icon" aria-hidden="true"></span>{c.swap}
   </button>
-</figure>
+
+  <figure class="tq__figure">
+    <div class="tq__pair">
+      <div class="tq__block tq__block--orig">
+        <span class="tq__cap">{c.origCap}</span>
+        <blockquote class="tq__quote" lang={c.origLang}>
+          <p class="tq__text">{c.orig}</p>
+        </blockquote>
+      </div>
+
+      <div class="tq__block tq__block--trans">
+        <span class="tq__cap">{c.transCap}</span>
+        <blockquote class="tq__quote" lang={c.transLang}>
+          <p class="tq__text">{c.trans}</p>
+        </blockquote>
+      </div>
+    </div>
+
+    <figcaption class="tq__attr">
+      <span aria-hidden="true">—&nbsp;</span>{c.person},
+      <cite class="tq__work" lang={c.transLang}>{c.work}</cite>, {c.edition}
+    </figcaption>
+  </figure>
+</div>
 
 <style>
-  .tq {
-    inline-size: min(34rem, 100%);
+  .tq { inline-size: min(34rem, 100%); }
+  .tq,
+  .tq__figure {
     margin: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
   }
+  .tq { gap: var(--space-md); }
 
   .tq__pair {
     display: grid;
@@ -99,7 +116,7 @@ const c = COPY[locale];
     margin: 0;
     padding-inline-start: var(--space-sm);
     border-inline-start: 2px solid var(--border-strong);
-    /* La scala è il segnale di gerarchia, mossa via --scale.
+    /* La scala è il segnale di gerarchia, mossa via font-size.
        Forma (dimensione) + opacità: non solo colore. */
     transition:
       font-size var(--dur-normal) var(--ease-out-soft),
@@ -115,6 +132,15 @@ const c = COPY[locale];
     margin-block-end: var(--space-3xs);
   }
 
+  /* Via gli stili globali di <blockquote>: filetto e rientro li ha
+     già il blocco, il corsivo resta ai titoli. */
+  .tq .tq__quote {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-style: normal;
+  }
+
   .tq__text {
     margin: 0;
     line-height: var(--leading-relaxed);
@@ -126,8 +152,8 @@ const c = COPY[locale];
     hyphens: auto;
     transition: opacity var(--dur-normal) var(--ease-out-soft);
   }
-  .tq__block[lang='en'] .tq__text { quotes: '“' '”' '‘' '’'; }
-  .tq__block[lang='fr'] .tq__text { quotes: '«\202f' '\202f»' '‘' '’'; }
+  .tq__quote[lang='en'] .tq__text { quotes: '“' '”' '‘' '’'; }
+  .tq__quote[lang='fr'] .tq__text { quotes: '«\202f' '\202f»' '‘' '’'; }
 
   .tq__text::before { content: open-quote; }
   .tq__text::after  { content: close-quote; }
@@ -147,7 +173,7 @@ const c = COPY[locale];
   .tq[data-primary='orig'] .tq__block--trans .tq__text,
   .tq[data-primary='trans'] .tq__block--orig .tq__text { opacity: 0.72; }
   /* In ordine sorgente l’originale è primo; quando il primario è la
-     traduzione, la portiamo sopra otticamente con l’ordine flex. */
+     traduzione, la portiamo sopra otticamente con `order`. */
   .tq[data-primary='trans'] .tq__block--orig { order: 2; }
 
   .tq__attr {
@@ -178,10 +204,16 @@ const c = COPY[locale];
   .tq__swap:focus-visible {
     box-shadow: var(--halo-focus);
   }
+  /* Acceso: bordo più forte e spunta. La forma cambia, non solo il colore. */
+  .tq__swap[aria-pressed='true'] { border-color: var(--accent); }
   .tq__swap-icon {
+    inline-size: 1em;
+    text-align: center;
     font-size: var(--text-base);
     color: var(--accent);
   }
+  .tq__swap-icon::before { content: '⇄'; }
+  .tq__swap[aria-pressed='true'] .tq__swap-icon::before { content: '✓'; }
 
   .tq__text::selection { background-color: var(--accent-soft); }
 </style>

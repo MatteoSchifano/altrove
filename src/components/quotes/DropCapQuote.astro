@@ -19,10 +19,10 @@
    il float regge la scena. È miglioramento progressivo, non una
    promessa che il browser non può mantenere.
 
-   Resta una <blockquote> vera: è parola di un altro, con la sua
-   fonte in <cite>. Il capolettera è vestito, non semantica: la
-   lettera resta nel testo, quindi lo screen reader legge la parola
-   intera, non “M” + “entre”.
+   Resta una <blockquote> vera: viene da un’altra pagina, il
+   capitolo 26, con la sua fonte in <cite>. Il capolettera è vestito,
+   non semantica: la lettera resta nel testo, e nel DOM la parola è
+   una sola, non “M” + “entre”.
 
    Niente motion: una citazione celebrativa si presenta ferma.
    ───────────────────────────────────────────────────────────── */
@@ -98,7 +98,8 @@ const c = COPY[locale];
       line-height: inherit;
       -webkit-initial-letter: 3;
       initial-letter: 3;
-      margin-inline-end: 0.1em;
+      /* em del testo, non della lettera: qui il corpo resta quello della riga */
+      margin-inline-end: 0.35em;
     }
   }
 

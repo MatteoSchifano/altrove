@@ -38,6 +38,7 @@ const COPY = {
     nextMonth: 'Mese successivo',
     askStart: 'Scegli la data di inizio',
     askEnd: 'Scegli la data di fine',
+    sameDay: 'Serve almeno una notte: scegli un altro giorno',
     nights: (n: number) => (n === 1 ? '1 notte' : `${n} notti`),
     clear: 'Azzera',
     start: 'inizio',
@@ -49,6 +50,7 @@ const COPY = {
     nextMonth: 'Next month',
     askStart: 'Pick the start date',
     askEnd: 'Pick the end date',
+    sameDay: 'It takes at least one night: pick another day',
     nights: (n: number) => (n === 1 ? '1 night' : `${n} nights`),
     clear: 'Clear',
     start: 'start',
@@ -64,16 +66,17 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
   data-locale={bcp}
   data-ask-start={c.askStart}
   data-ask-end={c.askEnd}
+  data-same-day={c.sameDay}
   data-word-start={c.start}
   data-word-end={c.end}
 >
   <div class="rng__head">
     <button type="button" class="rng__nav" data-step="-1" aria-label={c.prevMonth}>
-      <span aria-hidden="true">‹</span>
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 4 6 8l4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </button>
     <h4 class="rng__title" data-rng-title aria-live="polite">&nbsp;</h4>
     <button type="button" class="rng__nav" data-step="1" aria-label={c.nextMonth}>
-      <span aria-hidden="true">›</span>
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </button>
   </div>
 
@@ -116,13 +119,12 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     border: 1px solid var(--border);
     background-color: var(--surface-sunken);
     color: var(--ink-muted);
-    font-size: var(--text-md);
-    line-height: 1;
     cursor: pointer;
     transition:
       color var(--dur-fast) var(--ease-out-soft),
       border-color var(--dur-fast) var(--ease-out-soft);
   }
+  .rng__nav svg { inline-size: 1rem; block-size: 1rem; }
   .rng__nav:hover { color: var(--ink-strong); border-color: var(--border-strong); }
   .rng__nav:focus-visible { box-shadow: var(--halo-focus); }
 
@@ -134,6 +136,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     letter-spacing: var(--tracking-snug);
     text-align: center;
     text-transform: capitalize;
+    font-family: var(--font-sans); /* maiuscole centrate fra le due frecce */
   }
 
   .rng__grid { display: flex; flex-direction: column; gap: 0.2rem; }
@@ -148,7 +151,8 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     align-items: center;
     justify-content: space-between;
     gap: var(--space-sm);
-    min-block-size: 1.5rem;
+    min-block-size: 3rem; /* la frase più lunga e «Azzera» */
+    font-size: var(--text-xs);
   }
   .rng__status {
     margin: 0;
@@ -170,6 +174,9 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
   }
   .rng__clear:hover { color: var(--ink-strong); }
   .rng__clear:focus-visible { box-shadow: var(--halo-focus); }
+  @media (max-width: 30rem) {
+    .rng__foot { min-block-size: 4.1rem; }
+  }
 </style>
 
 <!-- Le settimane, le celle e i giorni sono creati via JS: gli stili scoped
@@ -188,6 +195,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     font-family: var(--font-mono);
     color: var(--ink-subtle);
     letter-spacing: var(--tracking-wider);
+    padding-inline-start: var(--tracking-wider); /* pareggia lo spazio dopo l’ultima lettera */
     text-transform: uppercase;
     padding-block: 0.25rem;
   }
@@ -240,6 +248,17 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     font-weight: var(--weight-medium);
   }
   .rng__day[data-edge]:hover { background-color: var(--accent); }
+  /* La fine ancora da confermare: un contorno, non un pieno. */
+  .rng__day[data-preview] { border: 1px dashed var(--accent-ink); }
+
+  /* Forced colors: i riempimenti spariscono, la scelta no. */
+  @media (forced-colors: active) {
+    .rng__day { border-color: ButtonFace; }
+    .rng__day[aria-current='date'] { border-color: ButtonText; }
+    .rng__cell--in-range .rng__day { border-color: Highlight; }
+    .rng__day[data-edge],
+    .rng__day[data-edge]:hover { background-color: Highlight; color: HighlightText; }
+  }
 </style>
 
 <script>
@@ -259,6 +278,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
       const bcp = root.dataset.locale ?? 'it-IT';
       const askStart = root.dataset.askStart ?? '';
       const askEnd = root.dataset.askEnd ?? '';
+      const sameDay = root.dataset.sameDay ?? '';
       const wordStart = root.dataset.wordStart ?? '';
       const wordEnd = root.dataset.wordEnd ?? '';
       const titleEl = root.querySelector<HTMLElement>('[data-rng-title]')!;
@@ -331,6 +351,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
           const key = day.dataset.key!;
           cell.classList.remove('rng__cell--in-range', 'rng__cell--range-start', 'rng__cell--range-end');
           delete day.dataset.edge;
+          delete day.dataset.preview;
           const t = keyToTime(key);
           // Selezionato = la scelta fatta, non l’anteprima.
           const selected = !!start && t >= keyToTime(start) && t <= keyToTime(end ?? start);
@@ -341,8 +362,11 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
           const [lo, hi] = b;
           const inRange = t >= keyToTime(lo) && t <= keyToTime(hi);
           if (inRange) cell.classList.add('rng__cell--in-range');
-          if (key === lo) { cell.classList.add('rng__cell--range-start'); day.dataset.edge = 'start'; }
-          if (key === hi) { cell.classList.add('rng__cell--range-end'); day.dataset.edge = 'end'; }
+          if (key === lo) cell.classList.add('rng__cell--range-start');
+          if (key === hi) cell.classList.add('rng__cell--range-end');
+          // Pieno solo ciò che è stato scelto; il capo sotto il cursore è un'ipotesi.
+          if (key === start || key === end) day.dataset.edge = key === lo ? 'start' : 'end';
+          else if (key === lo || key === hi) day.dataset.preview = '';
         });
       };
 
@@ -355,6 +379,12 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
       };
 
       const pick = (key: string) => {
+        setActive(key); // anche dove il clic non dà il focus al bottone
+        if (start && !end && key === start) {
+          // zero notti non è un intervallo: lo si dice, e l'inizio resta
+          statusEl.textContent = `${labelOf(start)} → … · ${sameDay}`;
+          return;
+        }
         if (!start || (start && end)) {
           // primo gesto, o terzo clic che ricomincia
           start = key; end = null; hover = null;
@@ -375,10 +405,13 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
       };
 
       const onKey = (e: KeyboardEvent, key: string) => {
+        // Alt+← è "indietro" del browser: le scorciatoie altrui non si toccano.
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        const pages = e.shiftKey ? 12 : 1;
         const [y, m, d] = key.split('-').map(Number);
         const dow = (new Date(y, m - 1, d).getDay() - weekStart + 7) % 7;
-        // stesso numero di giorno nel mese vicino, clampando i mesi corti
-        const page = (dir: 1 | -1) =>
+        // stesso numero di giorno N mesi più in là, clampando i mesi corti
+        const page = (dir: number) =>
           new Date(y, m - 1 + dir, Math.min(d, new Date(y, m + dir, 0).getDate()));
         const targets: Record<string, Date> = {
           ArrowLeft: new Date(y, m - 1, d - 1),
@@ -387,8 +420,8 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
           ArrowDown: new Date(y, m - 1, d + 7),
           Home: new Date(y, m - 1, d - dow),
           End: new Date(y, m - 1, d - dow + 6),
-          PageUp: page(-1),
-          PageDown: page(1),
+          PageUp: page(-pages),
+          PageDown: page(pages),
         };
         const to = targets[e.key];
         if (!to) return;
@@ -450,6 +483,11 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
         setActive(inView(active) ? active : fallback);
         paint();
       };
+
+      // Via il puntatore, via l'anteprima: resta solo ciò che è stato scelto.
+      weeksEl.addEventListener('pointerleave', () => {
+        if (hover) { hover = null; paint(); }
+      });
 
       navs.forEach((nav) => {
         nav.addEventListener('click', () => {

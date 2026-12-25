@@ -7,7 +7,6 @@ excerpt: "Una linea che separa è la decisione più piccola di una pagina, e per
 seoDescription: "Una linea che separa è la decisione più piccola di una pagina e la più trascurata: regola disegnata o aria che accade fra due blocchi?"
 date: "10 luglio 2026"
 releaseDate: "2026-07-10"
-readMinutes: 9
 tags: ["componenti", "tipografia", "layout"]
 ---
 
@@ -17,12 +16,14 @@ import LabeledDivider from '../../../components/dividers/LabeledDivider.astro';
 import VerticalDivider from '../../../components/dividers/VerticalDivider.astro';
 import IconBreath from '../../../components/dividers/IconBreath.astro';
 import RhythmDivider from '../../../components/dividers/RhythmDivider.astro';
+import SpaceDivider from '../../../components/dividers/SpaceDivider.astro';
+import Sources from '../../../components/Sources.astro';
 
 Il divider è il componente che nessuno difende. Una linea, grigia, fra due cose: cosa c'è da progettare? Eppure è proprio la sua umiltà a renderlo interessante. Quando finiamo di parlare di toast, dialog e form — gli oggetti che chiedono attenzione — resta la domanda più quieta di tutte: come si separano due blocchi di contenuto senza dire niente? La linea è l'unico componente il cui scopo è *non* farsi notare, e farlo male è facilissimo.
 
 La domanda guida del capitolo è quasi un koan: «il silenzio nella pagina si disegna o si lascia accadere?». Perché ci sono due modi opposti di separare. Uno è *disegnare* la cesura — tracciare una riga, mettere un glifo, alzare un muro. L'altro è *lasciarla accadere* — togliere ogni segno e fidarsi dello spazio bianco, che separa benissimo da solo. Tutto il capitolo gioca su questa tensione: quanta linea serve davvero, e quanta è solo paura del vuoto.
 
-Cinque dimostrazioni, dal divider più letterale al divider come puro ritmo. E come sempre la semantica viene prima della grafica: l'HTML conosce già il separatore — l'`<hr>`, il `role="separator"` con la sua orientazione — e il nostro compito è vestirlo senza spogliarlo, non sostituirlo con un `<div>` muto perché il default è brutto.
+Sei dimostrazioni, dal divider più letterale al divider che non c'è. E come sempre la semantica viene prima della grafica: l'HTML conosce già il separatore — l'`<hr>`, il `role="separator"` con la sua orientazione — e il nostro compito è vestirlo senza spogliarlo, non sostituirlo con un `<div>` muto perché il default è brutto.
 
 ## La regola onesta
 
@@ -31,8 +32,8 @@ Il primo è il divider nella sua forma nuda: una regola orizzontale. Il browser 
 <Demo title="L’<hr> curato · vestire la semantica, non sostituirla" tag="14.a">
   <HonestRule locale="it" />
   <div slot="note">
-    <p>A sinistra il default del browser: un border incassato, grigio, con margini che nessuno ha scelto. A destra lo stesso `<hr>` — non un `<div>` — con il border azzerato, un solo filo sottile preso da token e lo spazio attorno deciso. La differenza è tutta cosmetica, e questo è il punto: la semantica non si tocca. Lo screen reader continua ad annunciare «separatore», l'outline del documento lo capisce, la tastiera lo salta. L'errore comune è proprio rinunciare a tutto questo per un `<div class="divider">` solo perché il default è sgradevole.</p>
-    <p>C'è anche una lezione sullo spazio: una regola è fatta per metà di linea e per metà del vuoto che ci mette attorno. Margini stretti la fanno sembrare un taglio; margini generosi la fanno sembrare una pausa. Il colore non è l'unico canale — la separazione si legge dalla linea *e* dallo spazio, così regge anche per chi non distingue bene le tinte. La regola onesta non grida: si limita a esserci dove serve, e a sparire dal pensiero subito dopo.</p>
+    <p>Sopra, il default del browser: un border incassato, con un colore e dei margini che nessuno ha scelto. Sotto, lo stesso `<hr>` — non un `<div>` — con il border ridotto a un solo filo sottile preso da token e lo spazio attorno deciso. La differenza è tutta cosmetica, e questo è il punto: la semantica non si tocca. Gli screen reader continuano a riconoscerlo come separatore, ognuno con parole sue. L'errore comune è proprio rinunciare a questo per un `<div class="divider">` solo perché il default è sgradevole.</p>
+    <p>C'è anche una lezione sullo spazio: una regola è fatta per metà di linea e per metà del vuoto che ci mette attorno. Margini stretti la fanno sembrare un taglio; margini generosi la fanno sembrare una pausa. Il colore non è l'unico canale — la separazione si legge dalla linea *e* dallo spazio, e deve reggere anche senza la prima: il nostro filo è così tenue che chi vede poco può perderlo, e allora resta solo lo spazio. La regola onesta non grida: si limita a esserci dove serve, e a sparire dal pensiero subito dopo.</p>
   </div>
 </Demo>
 
@@ -43,7 +44,7 @@ A volte la cesura deve dire una parola. «Oppure», fra due vie di accesso: entr
 <Demo title="Divider con etichetta · “oppure” fra due login" tag="14.b">
   <LabeledDivider locale="it" />
   <div slot="note">
-    <p>Il pattern è ovunque, e quasi sempre costruito male: tre `<div>` e una `<span>`, graficamente perfetti e semanticamente muti. Qui invece la cesura è un `role="separator"` con `aria-orientation="horizontal"` e un'etichetta accessibile, mentre le due righe ai lati sono pura decorazione — `aria-hidden`, perché la parola «oppure» basta da sola. La struttura è un flex a tre colonne: riga elastica · parola · riga elastica, così le linee si allungano da sé qualunque sia la larghezza.</p>
+    <p>Il pattern è ovunque, e di solito è costruito con tre `<div>` e una `<span>`: graficamente perfetti, ma per chi ascolta c'è una parola e nessuna cesura. Qui invece la cesura è un `role="separator"` con un'etichetta accessibile, mentre le due righe ai lati sono pura decorazione — `aria-hidden`, perché la parola «oppure» basta da sola. La struttura è un flex a tre colonne: riga elastica · parola · riga elastica, così le linee si allungano da sé qualunque sia la larghezza.</p>
     <p>La parolina al centro è un segnale, non un ornamento: dice che le due strade sono *alternative pari-grado*, non un passaggio obbligato. Per questo il divider con etichetta vive bene fra un bottone primario e un'alternativa più discreta — racconta «questa, o quella» senza mettere le due in conflitto. Toglile l'etichetta e diventa una linea qualsiasi; toglile la semantica e diventa un disegno. Tenere entrambe costa tre attributi, e li vale tutti.</p>
   </div>
 </Demo>
@@ -55,7 +56,7 @@ La regola finora è stata orizzontale. Ma c'è un posto dove il divider si rizza
 <Demo title="Divider verticale · role=separator, aria-orientation vertical" tag="14.c">
   <VerticalDivider locale="it" />
   <div slot="note">
-    <p>Un separatore verticale non è un `<hr>`: quel tag nasce orizzontale. La risposta onesta è `role="separator"` con `aria-orientation="vertical"`, che lo screen reader riconosce per quello che è. Il dettaglio che si dimentica sempre è l'*inset*: il filo non arriva ai bordi della barra, ha un piccolo respiro sopra e sotto. Un filo che tocca i margini «taglia» il gruppo in due; un filo più corto lo «separa» soltanto — la stessa differenza fra una recisione e una virgola.</p>
+    <p>Un `<hr>` può anche stare in piedi, ma resta il segno di un cambio di tema, e fra Rispondi e Inoltra non cambia nessun tema. La risposta onesta è `role="separator"` con `aria-orientation="vertical"`, che lo screen reader riconosce per quello che è. Il dettaglio che si dimentica sempre è l'*inset*: il filo non arriva ai bordi della barra, ha un piccolo respiro sopra e sotto. Un filo che tocca i margini «taglia» il gruppo in due; un filo più corto lo «separa» soltanto — la stessa differenza fra una recisione e una virgola.</p>
     <p>Anche qui la separazione è geometrica, non cromatica: la barra resta leggibile come gruppo anche se il filo scomparisse, perché lo dicono già la spaziatura e l'allineamento. Il divider verticale è il caso in cui è più forte la tentazione di esagerare — alzarlo, scurirlo, distanziarlo — e quasi sempre la versione giusta è la più timida: un filo di un pixel, con un po' d'aria ai capi, che ricorda all'occhio dove finisce un'azione e ne comincia un'altra.</p>
   </div>
 </Demo>
@@ -67,25 +68,94 @@ Una linea piena, a volte, è troppo netta: taglia dove vorresti solo far tirare 
 <Demo title="Divider con icona · il glifo come pausa, non come muro" tag="14.d">
   <IconBreath locale="it" />
   <div slot="note">
-    <p>Tre puntini al centro di una linea interrotta: il glifo addolcisce la cesura. Dice «qui si tira il fiato» invece di «qui finisce» — la differenza fra una soglia e un muro. È il separatore giusto fra due sezioni che sono parenti, non estranee: una fine di capitolo, un cambio di scena, il punto in cui un pensiero lascia spazio al successivo. La linea piena sarebbe troppo decisa; il glifo la ammorbidisce senza cancellarla.</p>
-    <p>L'onestà sta nella distinzione fra struttura e ornamento. La cesura è un `role="separator"` vero, che chi naviga di struttura sente; ma l'icona è puro fronzolo decorativo — un glifo che non aggiunge significato — quindi `aria-hidden`. Lo screen reader percepisce la pausa, non il disegnino. E metà del lavoro non è il glifo: è lo spazio generoso sopra e sotto. Il respiro è nell'aria attorno; il puntino è solo il segno che lo invita.</p>
+    <p>Tre puntini al centro di una linea interrotta: il glifo addolcisce la cesura. Dice «qui si tira il fiato» invece di «qui finisce» — la differenza fra una soglia e un muro. È il separatore giusto dentro un discorso, fra due parti che sono parenti, non estranee: un cambio di scena, il punto in cui un pensiero lascia spazio al successivo. La linea piena sarebbe troppo decisa; il glifo la ammorbidisce senza cancellarla.</p>
+    <p>L'onestà sta nella distinzione fra struttura e ornamento. La cesura è un `<div>`, perché un `<hr>` non può contenere niente, ma non è muto: ha un `role="separator"` vero, che chi naviga di struttura sente; ma l'icona è puro fronzolo decorativo — un glifo che non aggiunge significato — quindi `aria-hidden`. Lo screen reader percepisce la pausa, non il disegnino. E metà del lavoro non è il glifo: è lo spazio generoso sopra e sotto. Il respiro è nell'aria attorno; il puntino è solo il segno che lo invita.</p>
   </div>
 </Demo>
 
-## Il ritmo, e il vuoto
+## Il ritmo
+
+La stessa linea può fermarsi dove finisce il testo, o attraversare tutto. Sembra una questione di larghezza, ed è un tono di voce.
+
+<Demo title="Il divider come ritmo · full-bleed o larghezza-prosa" tag="14.e">
+  <RhythmDivider locale="it" />
+  <div slot="note">
+    <p>Lo switch alterna due ritmi della stessa linea. *Full-bleed*: la regola attraversa tutto lo stage e recide il flusso con autorità — è il taglio fra sezioni grandi. *Larghezza-prosa*: la stessa linea, ma allineata al testo e larga quanto lui, separa *dentro* la lettura senza spezzare la colonna. Stessa `<hr>`, due gesti diversi; cambiano dove arriva la linea e quanto margine si tiene attorno, e con loro quanto «vuoto» resta nella pagina — il numero in alto rende visibile quel rapporto, di solito invisibile.</p>
+    <p>Lo switch dice cosa accende, *Linea a tutta larghezza*, perché un nome come «Ritmo» a chi ascolta non racconta niente. E la sola animazione, la linea che si allarga, sotto `prefers-reduced-motion` collassa a un istante: stesso ritmo finale, nessun viaggio.</p>
+  </div>
+</Demo>
+
+## Il vuoto
 
 L'ultima dimostrazione porta la domanda guida al limite. Finora abbiamo *disegnato* il silenzio: linee, glifi, fili. Ma il separatore più quieto non si disegna affatto — è lo spazio bianco, che separa benissimo da solo. Quando una linea serve, e quando è solo paura del vuoto?
 
-<Demo title="Il divider come ritmo · full-bleed, prosa, e il vuoto come separatore" tag="14.e">
-  <RhythmDivider locale="it" />
+<Demo title="Lo spazio come divider · conta il rapporto, non i pixel" tag="14.f">
+  <SpaceDivider locale="it" />
   <div slot="note">
-    <p>Lo switch alterna due ritmi della stessa linea. *Full-bleed*: la regola attraversa tutto lo stage e recide il flusso con autorità — è il taglio fra sezioni grandi. *Larghezza-prosa*: la stessa linea, ma allineata al testo e larga quanto lui, separa *dentro* la lettura senza spezzare la colonna. Stessa `<hr>`, due gesti diversi; cambia solo dove arriva la linea, e con essa quanto «vuoto» resta nella pagina — il numero a destra rende visibile quel rapporto, di solito invisibile.</p>
-    <p>Ma il blocco più importante è quello senza linea. Togli la regola, lascia solo aria fra due paragrafi, e la separazione *continua a leggersi*: l'occhio sa dove finisce un pensiero e ne comincia un altro. La linea era un'opzione, non un obbligo. È la risposta al koan — il silenzio si può disegnare, ma spesso basta lasciarlo accadere. La cesura senza segno resta un `role="separator"` per chi naviga di struttura, così l'aria che vede l'occhio è dichiarata anche a chi non la vede. E la sola animazione, la linea che si allarga, sotto `prefers-reduced-motion` collassa a un istante: stesso ritmo finale, nessun viaggio.</p>
+    <p>Sei voci, tre gruppi, nessuna linea. Il cursore cambia il rapporto fra lo spazio *fra* i gruppi e quello *dentro*, da uno a uno fino a quattro a uno. Il vuoto totale non cambia mai: quello che si toglie alle righe vicine passa fra i gruppi. A uno a uno resta una lista di sei cose qualsiasi; sposta un po' d'aria e la separazione *torna a leggersi*: l'occhio sa dove finisce un gruppo e ne comincia un altro. La linea era un'opzione, non un obbligo. È la risposta al koan — il silenzio si può disegnare, ma spesso basta lasciarlo accadere.</p>
+    <p>L'interruttore aggiunge le linee, per confronto. Stanno a metà dello spazio e non ne occupano. A uno a uno fanno tutto il lavoro da sole; a quattro a uno ripetono quello che l'aria ha già detto. Chi ascolta la pagina non riceve né le linee né l'aria, quindi i gruppi sono tre liste vere, ognuna con il suo nome, dovunque sia il cursore. Lo spazio segue il dito senza animazioni: qui il movimento lo fai tu.</p>
   </div>
 </Demo>
 
+## Appunti sulle decisioni difficili
+
+Un filo grigio sembra il componente con meno decisioni di tutti. Finché, su certi schermi, non sparisce.
+
+### Il filo che spariva
+
+Per tutto il capitolo ho detto di vestire l'`<hr>`. Il mio, vestito, in un caso spariva: con i colori forzati, gli stessi che nel [capitolo 09](/chapters/09-anatomia-di-un-toggle/) cancellavano la levetta. Lì gli sfondi prendono tutti il colore di fondo, [i bordi restano visibili](https://drafts.csswg.org/css-color-adjust-1/). Io avevo disegnato il filo come un rettangolo alto un pixel, con uno sfondo. Fondo su fondo: niente. L'unica riga a salvarsi era quella brutta del browser, che è un bordo.
+
+```css
+/* prima: con i colori forzati scompare */
+hr { border: 0; block-size: 1px; background-color: var(--border); }
+
+/* adesso: resta */
+hr { border: 0; border-block-start: 1px solid var(--border); }
+```
+
+Ora i fili di queste demo sono bordi, e a guardarli non è cambiato nulla. È il motivo per cui non me n'ero accorto. Anche questo l'ho verificato solo emulando i colori forzati in Chrome, non su un Windows vero.
+
+### La parola fra due linee
+
+«Oppure» è il punto su cui sono meno sicuro. Nella demo la cesura è un `role="separator"`, e la parola c'è due volte: una scritta, nascosta a chi ascolta, e una in `aria-label`. Serve così, perché per la specifica quello che sta dentro un separatore [è solo presentazione](https://w3c.github.io/aria/#separator), e il nome glielo deve dare l'autore. Risultato: più dichiaro la cesura, più la parola dipende da un'etichetta che nessuno vede. Se uno screen reader dice «separatore» e tace il resto, la pagina ha perso l'unica parola che contava. Quali lo facciano, non lo so.
+
+Il design system del governo britannico, fra le opzioni di un gruppo di radio, mette [un semplice `div`](https://design-system.service.gov.uk/components/radios/) con dentro *or*. Nessun ruolo, niente ARIA: è testo, e il testo si legge. La cesura non è dichiarata, ma la parola la fa già da sola. L'argomento è mio, non loro, e più lo scrivo più mi convince. La demo resta com'è perché tiene insieme le due cose; se scoprissi che anche un solo lettore perde la parola, terrei il testo e butterei il ruolo.
+
+### Quanto vuoto, rispetto a cosa
+
+Il numero della quinta demo mi piaceva: una percentuale misurata davvero. Però risponde a un'altra domanda. Dice quanto vuoto c'è in tutta la scheda, mentre a separare è il rapporto fra uno spazio e il suo vicino. Trentadue pixel fra due blocchi non dicono niente, se dentro i blocchi le righe ne hanno trenta. La sesta demo è nata da qui: il vuoto è sempre lo stesso, cambia solo come è diviso.
+
+Sotto c'è uno studio del 1998, con un limite grosso. Misura come l'occhio raggruppa dei reticoli di punti, e trova che la forza del legame [cala con la distanza relativa](https://pubmed.ncbi.nlm.nih.gov/9520318/), più o meno come un'esponenziale. Punti, non paragrafi, e io ne ho letto solo il riassunto. Uno studio che metta una linea contro uno spazio, su testo vero, e guardi chi legge meglio non l'ho trovato. Per questo la demo non dice quale rapporto sia giusto.
+
+### La linea che dice: finito
+
+Della regola a tutta larghezza ho scritto che recide con autorità. A volte ne ha troppa. Nielsen Norman Group lo chiama [*false floor*](https://www.nngroup.com/articles/common-region/), un finto pavimento: un bordo o un fondo da lato a lato può sembrare la fine della pagina, e chi legge smette di scorrere. Sono osservazioni con esempi, senza numeri, ma il meccanismo lo riconosco. Una riga, un po' d'aria sotto, e il resto è oltre lo schermo, dove nessuno sa che esiste.
+
+Il rimedio sarebbe far spuntare qualcosa sotto la riga: mezzo titolo, il bordo di un'immagine. Solo che il fondo dello schermo sta in un punto diverso per ognuno, e nessun margine lo indovina. Così la larghezza-prosa è diventata la mia scelta di partenza, e la riga intera la tengo per quando qualcosa finisce sul serio.
+
+### Linee che non sono elementi
+
+A fine 2026 una linea si può disegnare direttamente [nello spazio fra gli elementi](https://developer.chrome.com/blog/gap-decorations-stable), senza aggiungerne uno. Per ora solo nei browser basati su Chromium, da Chrome 149; altrove resta lo spazio vuoto, che in questo capitolo è un ripiego più che dignitoso.
+
+```css
+.list { display: grid; gap: 1.5rem; row-rule: 1px solid var(--border); }
+```
+
+Mi tenta molto, e ha un difetto simmetrico al suo pregio: la linea conosce il posto, non il senso. Posso dirle di saltare un intervallo ogni due, non di fermarsi dove cambia l'argomento. E un segno nel posto sbagliato si paga. In uno studio sui menu trentasei persone dovevano trovare una parola: chi vedeva dei riquadri attorno a voci messe insieme a caso [ci metteva di più](https://discovery.ucl.ac.uk/1499240/1/DuncanBrumby_Visual%20Grouping_paper359final.pdf) di chi non ne vedeva, 4,51 secondi contro 3,95. Attorno a gruppi sensati, secondo gli autori, i riquadri aiutavano, ma solo se i gruppi erano grandi. Riquadri interi, non fili; mi basta lo stesso per una regola piccola: `row-rule` per il ritmo di una lista, `<hr>` quando cambia il discorso. La prima si vede soltanto, il secondo si può anche sentire.
+
+<Sources locale="it" items={[
+  { title: "HTML Standard", by: "WHATWG", url: "https://html.spec.whatwg.org/multipage/grouping-content.html", note: "cosa significa un hr, e dove non serve" },
+  { title: "CSS Color Adjustment Module Level 1", by: "CSS Working Group", url: "https://drafts.csswg.org/css-color-adjust-1/", note: "cosa succede a sfondi, bordi e ombre con i colori forzati" },
+  { title: "Accessible Rich Internet Applications (WAI-ARIA) 1.3", by: "W3C", url: "https://w3c.github.io/aria/#separator", note: "il ruolo separator: contenuto di presentazione, nome dato dall’autore" },
+  { title: "Radios", by: "GOV.UK Design System", url: "https://design-system.service.gov.uk/components/radios/", note: "un “oppure” fatto con un div e nient’altro" },
+  { title: "On the lawfulness of grouping by proximity", by: "Kubovy, Holcombe, Wagemans, 1998", url: "https://pubmed.ncbi.nlm.nih.gov/9520318/", note: "vicinanza relativa e raggruppamento, su reticoli di punti; solo il riassunto" },
+  { title: "The Principle of Common Region: Containers Create Groupings", by: "Nielsen Norman Group", url: "https://www.nngroup.com/articles/common-region/", note: "il finto pavimento, e quando lo spazio basta" },
+  { title: "Gap decorations: Now available in Chromium", by: "Chrome for Developers, 2026", url: "https://developer.chrome.com/blog/gap-decorations-stable", note: "linee disegnate nei gap di flex e grid" },
+  { title: "Visual Grouping in Menu Interfaces", by: "Brumby, Zhuang, 2015", url: "https://discovery.ucl.ac.uk/1499240/1/DuncanBrumby_Visual%20Grouping_paper359final.pdf", note: "quando i riquadri aiutano la ricerca e quando la rallentano; testo completo, in PDF" },
+]} />
+
 ---
 
-Cinque modi di separare, un'unica intuizione: il divider non è una linea, è una *quantità di silenzio*, e la linea è solo uno dei modi per dosarla. La regola onesta che si veste senza tradirsi, l'etichetta che offre una scelta, il filo verticale che separa senza tagliare, il glifo che fa tirare il fiato, il vuoto che basta da solo — ognuno risponde alla stessa domanda con un volume diverso. E la risposta più ricorrente, in un playground che insegue il togliere, è che la separazione migliore spesso non si disegna: si lascia accadere. Una pagina ben spaziata ha pochissime linee, perché non ne ha bisogno.
+Sei modi di separare, un'unica intuizione: il divider non è una linea, è una *quantità di silenzio*, e la linea è solo uno dei modi per dosarla. La regola onesta che si veste senza tradirsi, l'etichetta che offre una scelta, il filo verticale che separa senza tagliare, il glifo che fa tirare il fiato, la regola che sceglie quanto allargarsi, il vuoto che basta da solo — ognuno risponde alla stessa domanda con un volume diverso. E la risposta più ricorrente, in un playground che insegue il togliere, è che la separazione migliore spesso non si disegna: si lascia accadere. Una pagina ben spaziata ha pochissime linee, perché non ne ha bisogno.
 
 Con questo si chiude la Fase B: dagli oggetti che si toccano ai messaggi che arrivano, fino al silenzio che li tiene distanti. Il prossimo capitolo cambia scala e guarda l'insieme: *la pagina lunga* — come si tiene compagnia a chi legge per dieci minuti, fra ritmo, soste e il filo che non si deve mai spezzare.

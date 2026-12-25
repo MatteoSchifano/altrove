@@ -5,8 +5,8 @@
    Uno switch fisico ha un *detent*: una molletta che resiste, poi
    cede e fa "clac". È quel piccolo scatto a dirti, col polpastrello,
    che la posizione è stata raggiunta — non a metà, ma fino in fondo.
-   Sullo schermo non c'è polpastrello, ma il cervello accetta un
-   surrogato visivo se è abbastanza breve: il thumb che arriva, si
+   Sullo schermo non c'è polpastrello: la scommessa è che basti un
+   surrogato visivo, se è abbastanza breve: il thumb che arriva, si
    schiaccia un istante contro il fondo corsa (squash) e si ricompone.
 
    È la differenza, portata all'estremo, fra un bottone e uno switch.
@@ -14,11 +14,11 @@
    posizione*, e l'overshoot vende proprio quell'arrivo: l'oggetto
    che si assesta nel suo detent.
 
-   Onestà sul movimento: l'overshoot dev'essere minuscolo e meritato
+   Onestà sul movimento: l'overshoot dev'essere brevissimo e meritato
    (feel "expressive", non un rimbalzo da cartone animato). Sotto
    prefers-reduced-motion il thumb non si schiaccia e il rail non
    pulsa — il thumb è semplicemente già in posizione. Stesso stato
-   finale, nessun viaggio. E dove esiste l'hardware (mobile), un
+   finale, nessun viaggio. E dove il browser la offre (Chrome su Android), un
    navigator.vibrate brevissimo aggiunge il "clac" vero.
    ───────────────────────────────────────────────────────────── */
 
@@ -57,7 +57,7 @@ const c = COPY[locale];
     </span>
   </span>
   <span class="haptic__label">{c.label}</span>
-  <span class="haptic__state" aria-hidden="true">{c.off}</span>
+  <span class="haptic__state" aria-hidden="true" data-a={c.on} data-b={c.off}>{c.off}</span>
 </button>
 
 <style>
@@ -72,7 +72,7 @@ const c = COPY[locale];
     gap: 0.7rem;
     cursor: pointer;
   }
-  .haptic:focus-visible .haptic__track { box-shadow: var(--halo-focus); }
+  .haptic:focus-visible { border-radius: var(--radius-pill); }
 
   .haptic__track {
     position: relative;
@@ -129,10 +129,19 @@ const c = COPY[locale];
   .haptic__state {
     font-size: var(--text-xs);
     color: var(--ink-muted);
-    inline-size: 3rem;
+    display: inline-grid;
     text-align: start;
     transition: color var(--dur-fast) var(--ease-out-soft);
   }
+  /* Le due parole occupano sempre il posto della più lunga: cambiando, non spostano niente */
+  .haptic__state::before,
+  .haptic__state::after {
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  .haptic__state::before { content: attr(data-a); }
+  .haptic__state::after { content: attr(data-b); }
   .haptic[aria-checked='true'] .haptic__state { color: var(--accent-ink); }
   .haptic[aria-checked='true'] .haptic__label { color: var(--ink-strong); }
 
@@ -154,6 +163,16 @@ const c = COPY[locale];
   @keyframes haptic-flash {
     0%   { opacity: 0.55; }
     100% { opacity: 0; }
+  }
+
+  /* Forced colors: i fondi e le ombre spariscono, e con loro binario e
+     thumb. Si ridisegnano con i colori di sistema. */
+  @media (forced-colors: active) {
+    .haptic__track { outline: 1px solid ButtonText; outline-offset: -1px; }
+    .haptic__flash { display: none; }
+    .haptic__core { background-color: ButtonText; }
+    .haptic[aria-checked='true'] .haptic__track { background-color: Highlight; }
+    .haptic[aria-checked='true'] .haptic__core { background-color: HighlightText; }
   }
 
   @media (prefers-reduced-motion: reduce) {

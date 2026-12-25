@@ -40,7 +40,7 @@ const versions = LOCALES.map((lang) => {
   <div class="page">
     <SiteHeader locale="it" />
 
-    <main id="main" tabindex="-1" class="lost container container--prose">
+    <main id="main" class="lost container container--prose">
       {versions.map(({ lang, copy, chapter }) => (
         <section class="lost__version" lang={lang} data-lost={lang} data-skip={t('header.skip', lang)}>
           <p class="eyebrow">404</p>
