@@ -7,7 +7,6 @@ excerpt: "Un bottone si preme e torna. Uno switch si impegna in una posizione e 
 seoDescription: "Un bottone si preme e torna, uno switch resta in una posizione: due posizioni, non due stati. Cambia il modo di disegnare ogni controllo binario."
 date: "5 giugno 2026"
 releaseDate: "2026-06-05"
-readMinutes: 11
 tags: ["componenti", "accessibilità", "motion"]
 ---
 
@@ -17,12 +16,14 @@ import SegmentedControl from '../../../components/toggles/SegmentedControl.astro
 import CustomCheckbox from '../../../components/toggles/CustomCheckbox.astro';
 import HapticSwitch from '../../../components/toggles/HapticSwitch.astro';
 import GuardedToggle from '../../../components/toggles/GuardedToggle.astro';
+import ServerSwitch from '../../../components/toggles/ServerSwitch.astro';
+import Sources from '../../../components/Sources.astro';
 
 Il capitolo scorso parlava di pagine; questo torna ai componenti, con una domanda che sembra banale: che differenza c'è tra un bottone e uno switch? A guardarli, sembra solo grafica — uno è un rettangolo, l'altro è una pillola con un pallino. Ma il gesto che descrivono è diverso alla radice. Il bottone si preme e *torna*: è un'azione che accade una volta e finisce. Lo switch *si impegna in una posizione* e ci resta finché non lo si sposta: non ha due stati astratti, ha due posizioni fisiche, come una levetta della luce. È l'unico controllo dell'interfaccia che si comporta davvero come un oggetto del mondo.
 
-Quella distinzione — due posizioni, non due stati — non è pedanteria. Decide quando un controllo deve avere effetto immediato e quando differito, quando va spinto a fondo con un detent e quando basta sfiorarlo, e perfino quale tag HTML è quello onesto. E sotto il nome generico di "toggle" si nasconde una famiglia più larga di quanto sembri: lo switch acceso/spento, il controllo segmentato che sceglie fra tre, la checkbox che promette qualcosa al submit, lo switch sorvegliato che non si lascia toccare per sbaglio. Cinque parenti, cinque gesti diversi, spesso confusi l'uno con l'altro.
+Quella distinzione — due posizioni, non due stati — non è pedanteria. Decide quando un controllo deve avere effetto immediato e quando differito, quando va spinto a fondo con un detent e quando basta sfiorarlo, e perfino quale tag HTML è quello onesto. E sotto il nome generico di "toggle" si nasconde una famiglia più larga di quanto sembri: lo switch acceso/spento, il controllo segmentato che sceglie fra tre, la checkbox che promette qualcosa al submit, lo switch che arriva in fondo con uno scatto, lo switch sorvegliato che non si lascia toccare per sbaglio. Cinque parenti, cinque gesti diversi, spesso confusi l'uno con l'altro.
 
-Cinque dimostrazioni, una per parente. E come sempre niente librerie: l'HTML nativo conosce già lo switch, il radio group, la checkbox con tutti i loro stati e la loro tastiera. Il nostro lavoro è solo vestirli senza spogliarli della semantica.
+Sei dimostrazioni: una per parente, più una per quando la risposta non dipende da noi. E come sempre niente librerie: l'HTML nativo conosce già il bottone, il radio group, la checkbox con tutti i loro stati e la loro tastiera. Il nostro lavoro è solo vestirli senza spogliarli della semantica.
 
 ## Lo switch che ha due posizioni
 
@@ -31,7 +32,7 @@ Il primo è il toggle nella sua forma più pura: acceso o spento, e il thumb che
 <Demo title="Lo switch fondamentale · button role=switch" tag="09.a">
   <SoftSwitch locale="it" />
   <div slot="note">
-    <p>Clicca, o dai il focus e premi <kbd>Spazio</kbd>: il thumb scivola dall'altra parte. Non è una checkbox ridipinta — è un <code>{"<button role=\"switch\">"}</code> con <code>aria-checked</code>. La differenza la sente lo screen reader: annuncia <em>«interruttore, attivo»</em>, non <em>«casella, selezionata»</em>. Ed è la verità, perché lo switch ha <strong>effetto immediato</strong>: accende la sincronizzazione adesso, non «al salvataggio del modulo». Una checkbox, invece, è una scelta differita che si applica al submit. Scegliere il tag giusto è scegliere quale dei due gesti stai promettendo.</p>
+    <p>Clicca, o dai il focus e premi <kbd>Spazio</kbd>: il thumb scivola dall'altra parte. Non è una checkbox ridipinta — è un <code>{"<button role=\"switch\">"}</code> con <code>aria-checked</code>. La differenza la sente lo screen reader: annuncia qualcosa come <em>«interruttore, attivo»</em>, non <em>«casella, selezionata»</em>. E chi lo sente si aspetta, per convenzione, un <strong>effetto immediato</strong>: accende la sincronizzazione adesso, non «al salvataggio del modulo». Una checkbox, invece, di solito è una scelta differita che si applica al submit. Scegliere il tag giusto è scegliere quale dei due gesti stai promettendo.</p>
     <p>Essendo un <code>&lt;button&gt;</code> vero, la tastiera arriva gratis: <kbd>Spazio</kbd> e <kbd>Invio</kbd> commutano, <code>:focus-visible</code> disegna l'anello, niente JS per la navigazione. Il colore del binario è il <em>secondo</em> segnale, non il primo: chi non distingue bene i colori legge comunque la posizione del thumb e la parolina di stato accanto. E con <code>prefers-reduced-motion</code> il thumb non viaggia — si trova già dall'altra parte. Stesso stato finale, nessuno scivolamento.</p>
   </div>
 </Demo>
@@ -43,32 +44,32 @@ Spostiamo di un passo. Quando le opzioni non sono due ma tre, e pari-grado, lo s
 <Demo title="Controllo segmentato · una scelta fra poche, non on/off" tag="09.b">
   <SegmentedControl locale="it" />
   <div slot="note">
-    <p>La pillola scivola sotto il segmento attivo, in stile iOS. Ma sotto la pelle non c'è niente di esotico: sono tre normali <code>{"<input type=\"radio\">"}</code> in un <code>&lt;fieldset&gt;</code>. Da lì arriva gratis tutto ciò che conta — le frecce <kbd>←</kbd>/<kbd>→</kbd> muovono la selezione, un solo segmento è scelto <em>sempre</em> (lo garantisce il browser, non il nostro codice), e in un form il valore parte da solo. L'unica cosa che aggiungiamo è l'indicatore che si muove: una custom property <code>{"--idx"}</code> che trasla la pillola di un segmento.</p>
-    <p>La lezione è di tassonomia: un controllo segmentato è una scelta <em>singola fra poche alternative</em>, non un acceso/spento. Usarne uno da due segmenti dove servirebbe uno switch — o, peggio, uno switch che nasconde tre opzioni dietro un gesto solo — è il modo più frequente di disorientare. La forma deve dire quante strade ci sono: una levetta per due, una fila di segmenti per tre o quattro, un menu quando diventano troppe. La pillola non fa acrobazie: scivola e si ferma, perché è un indicatore di posizione, non un fuoco d'artificio.</p>
+    <p>La pillola scivola sotto il segmento attivo, in stile iOS. Ma sotto la pelle non c'è niente di esotico: sono tre normali <code>{"<input type=\"radio\">"}</code> in un <code>&lt;fieldset&gt;</code>. Da lì arriva gratis tutto ciò che conta — le frecce <kbd>←</kbd>/<kbd>→</kbd> muovono la selezione, non c'è mai più di un segmento scelto (lo garantisce il browser; che ce ne sia sempre uno lo garantiamo noi, partendo con «Normale» già scelta), e in un form il valore parte da solo. L'unica cosa che aggiungiamo è l'indicatore che si muove: una custom property <code>{"--idx"}</code> che trasla la pillola di un segmento.</p>
+    <p>La lezione è di tassonomia: un controllo segmentato è una scelta <em>singola fra poche alternative</em>, non un acceso/spento. Usarne uno da due segmenti dove servirebbe uno switch — o, peggio, uno switch che nasconde tre opzioni dietro un gesto solo — è, a occhio, il modo più facile di disorientare. La forma deve dire quante strade ci sono: una levetta per due, una fila di segmenti per tre o quattro, un menu quando diventano troppe. La pillola non fa acrobazie: scivola e si ferma, perché è un indicatore di posizione, non un fuoco d'artificio.</p>
   </div>
 </Demo>
 
 ## La scelta che si conferma dopo
 
-Terzo parente: la checkbox. Se lo switch agisce adesso, la checkbox è una promessa — «questo lo voglio, e lo confermerò al submit». Per questo non scivola: si *spunta*. È il gesto di una conferma che prende corpo.
+Terzo parente: la checkbox. Se lo switch agisce adesso, la checkbox per convenzione è una promessa — «questo lo voglio, e lo confermerò al submit». Per questo non scivola: si *spunta*. È il gesto di una conferma che prende corpo.
 
-<Demo title="Checkbox custom · appearance:none senza tradire la semantica" tag="09.c">
+<Demo title="Checkbox custom · disegnata accanto all’originale, non al suo posto" tag="09.c">
   <CustomCheckbox locale="it" />
   <div slot="note">
-    <p>Le caselle sono ridisegnate da zero — <code>appearance: none</code> sul vestito — e la spunta <em>si disegna</em> invece di apparire di colpo (un tratto SVG con <code>stroke-dashoffset</code> che va da nascosto a pieno). Ma l'<code>{"<input type=\"checkbox\">"}</code> reale resta lì sotto, solo reso invisibile, mai sostituito: è l'errore classico del «checkbox custom» rifatto con un <code>&lt;div&gt;</code>, che butta via tastiera, focus, partecipazione al form e stato indeterminato per reimplementarli a mano, peggio. <code>appearance: none</code> è sul vestito, mai sulla semantica.</p>
-    <p>Il «Seleziona tutto» mostra il parente più dimenticato degli stati: l'<em>indeterminato</em>. Spunta solo alcuni figli e la casella in alto non è né accesa né spenta — è a metà, disegnata con un trattino. <code>indeterminate</code> è una proprietà DOM vera (non un attributo HTML), e lo screen reader la annuncia «parzialmente spuntata»: lo stato del genitore è <em>derivato</em> dai figli, non deciso a mano. È la dimostrazione che vestire un controllo nativo, invece di rifarlo, ti regala anche gli stati che non avevi pensato di dover gestire.</p>
+    <p>Le caselle sono ridisegnate da zero, in uno <code>&lt;span&gt;</code> accanto all'input, e la spunta <em>si disegna</em> invece di apparire di colpo (un tratto SVG con <code>stroke-dashoffset</code> che va da nascosto a pieno). Ma l'<code>{"<input type=\"checkbox\">"}</code> reale resta lì sotto, solo reso invisibile, mai sostituito: è l'errore classico del «checkbox custom» rifatto con un <code>&lt;div&gt;</code>, che butta via tastiera, focus, partecipazione al form e stato indeterminato per reimplementarli a mano, peggio. Si cambia il vestito, mai la semantica.</p>
+    <p>Il «Seleziona tutto» mostra il parente più dimenticato degli stati: l'<em>indeterminato</em>. Spunta solo alcuni figli e la casella in alto non è né accesa né spenta — è a metà, disegnata con un trattino. <code>indeterminate</code> è una proprietà DOM vera (non un attributo HTML), e gli screen reader la annunciano come stato misto, ognuno con le sue parole: lo stato del genitore è <em>derivato</em> dai figli, non deciso a mano. È la dimostrazione che vestire un controllo nativo, invece di rifarlo, ti regala anche gli stati che non avevi pensato di dover gestire.</p>
   </div>
 </Demo>
 
 ## La posizione che si conquista
 
-Torniamo allo switch, ma stavolta guardiamo il *movimento*. Uno switch fisico ha un detent: una molletta che resiste, cede e fa «clac». È quello scatto a dirti, col polpastrello, che la posizione è stata raggiunta fino in fondo. Sullo schermo non c'è polpastrello — ma il cervello accetta un surrogato visivo.
+Torniamo allo switch, ma stavolta guardiamo il *movimento*. Uno switch fisico ha un detent: una molletta che resiste, cede e fa «clac». È quello scatto a dirti, col polpastrello, che la posizione è stata raggiunta fino in fondo. Sullo schermo non c'è polpastrello — ma la mia scommessa è che l'occhio accetti un surrogato.
 
 <Demo title="Switch con aptica visiva · lo squash dell’arrivo" tag="09.d">
   <HapticSwitch locale="it" />
   <div slot="note">
-    <p>Al toggle, il thumb non si limita a scivolare: arriva, si schiaccia un istante contro il fondo corsa (uno <em>squash</em>: si allarga e si appiattisce) e si ricompone, mentre un lampo di colore attraversa il binario. È la differenza fra un bottone e uno switch portata all'estremo — il bottone si preme e torna, lo switch si impegna in una posizione, e l'overshoot vende proprio quell'arrivo nel detent. Sul mobile, dove esiste l'hardware, un <code>navigator.vibrate</code> brevissimo aggiunge il «clac» vero.</p>
-    <p>Qui l'onestà è tutta nel dosaggio. L'overshoot dev'essere minuscolo e meritato — feel <em>«expressive»</em>, non un rimbalzo da cartone animato che fa sembrare rotto il controllo. È la stessa soglia del capitolo 01: <code>0.97</code> sembra premuto, <code>0.95</code> sembra guasto. E sotto <code>prefers-reduced-motion</code> lo squash sparisce e il lampo non parte: il thumb è semplicemente già in posizione. La regola non cambia mai — non si rallenta un'animazione, la si toglie, lasciando intatto lo stato finale.</p>
+    <p>Al toggle, il thumb non si limita a scivolare: arriva, si schiaccia un istante contro il fondo corsa (uno <em>squash</em>: si allarga e si appiattisce) e si ricompone, mentre un lampo di colore accende il binario e svanisce. È la differenza fra un bottone e uno switch portata all'estremo — il bottone si preme e torna, lo switch si impegna in una posizione, e l'overshoot vende proprio quell'arrivo nel detent. Su Android, in Chrome e affini, un <code>navigator.vibrate</code> brevissimo aggiunge il «clac» vero.</p>
+    <p>Qui l'onestà è tutta nel dosaggio. L'overshoot dev'essere brevissimo e meritato — feel <em>«expressive»</em>, non un rimbalzo da cartone animato che fa sembrare rotto il controllo. Il thumb si allarga del 22%: su un bottone intero sarebbe un disastro (nel capitolo 01 già <code>0.95</code> sembra rotto), ma su un pallino di una ventina di pixel, per un terzo di secondo, a me sembra un clac. E sotto <code>prefers-reduced-motion</code> lo squash sparisce e il lampo non parte: il thumb è semplicemente già in posizione. La regola non cambia mai — non si rallenta un'animazione, la si toglie, lasciando intatto lo stato finale.</p>
   </div>
 </Demo>
 
@@ -79,13 +80,77 @@ L'ultimo parente rovescia la tesi di tutto il playground. Quasi ovunque rincorri
 <Demo title="Toggle sorvegliato · tieni premuto per confermare" tag="09.e">
   <GuardedToggle locale="it" />
   <div slot="note">
-    <p>Alcuni switch hanno conseguenze grosse: mettere un sito in manutenzione, spegnere la 2FA, disattivare un backup. Lì un tap accidentale non è un fastidio, è un danno. La risposta non è un modal «Sei sicuro?» che si clicca via senza leggere: è rendere il gesto <em>fisicamente</em> deliberato. Tieni premuto — col puntatore o con <kbd>Spazio</kbd> — finché l'anello si chiude, circa 700ms, e allora commuta. Molli prima col puntatore, non succede nulla; da tastiera o con un lettore di schermo, dove tenere premuto può essere impossibile, il primo tocco chiede conferma e il secondo commuta. L'anello è progresso <em>funzionale</em>, non decorazione: per questo resta anche con reduced motion, perché dice quanto manca.</p>
+    <p>Alcuni switch hanno conseguenze grosse: mettere un sito in manutenzione, spegnere la 2FA, disattivare un backup. Lì un tap accidentale non è un fastidio, è un danno. La risposta non è un modal «Sei sicuro?» che si clicca via senza leggere: è rendere il gesto <em>fisicamente</em> deliberato. Tieni premuto — col puntatore o con <kbd>Spazio</kbd> — finché l'anello si chiude, circa 700ms, e allora commuta. Scivoli via, e non succede nulla. Molli prima, e ti chiede di premere di nuovo per confermare: tenere premuto può essere impossibile, con un dito, con un tasto o con un lettore di schermo, e la guardia deve avere una seconda porta. L'anello è progresso <em>funzionale</em>, non decorazione: per questo resta anche con reduced motion, perché dice quanto manca.</p>
     <p>E qui sta la regola che tiene insieme il capitolo: l'attrito si mette <strong>solo dove la conseguenza è reale</strong>, e <strong>solo nella direzione pericolosa</strong>. Accendere la manutenzione richiede la pressione lunga; <em>spegnerla è immediato</em> — riportare il sito online non ha bisogno di guardie. Mettere attrito su un toggle banale, o «per sicurezza» ovunque, sarebbe un dark pattern: frizione fabbricata, il contrario del rispetto. La guardia è onesta solo finché custodisce qualcosa che vale davvero la pena custodire.</p>
   </div>
 </Demo>
 
+## Lo switch che aspetta una risposta
+
+Fin qui ho dato per scontato che «adesso» fosse adesso. Ma molti switch veri non accendono niente: chiedono a un server di accendere, e il server ci pensa, e qualche volta dice di no. In quel tempo il thumb dove sta?
+
+<Demo title="Switch in attesa del server · si sposta quando è vero" tag="09.f">
+  <ServerSwitch locale="it" />
+  <div slot="note">
+    <p>Scegli come risponderà il server, poi premi. Il thumb resta dov'è: all'altro capo compare un posto vuoto tratteggiato, e la parola accanto diventa <em>Accendo…</em>. Dopo poco più di un secondo e mezzo arriva la risposta. Se è sì, il thumb parte. Se è no, non è mai partito, e una frase dice perché e in che posizione sei rimasto. L'alternativa è spostarlo subito e riportarlo indietro se va male. Per «non disturbare» la preferirei. Per un backup no: chi ha visto la levetta arrivare in fondo chiude la pagina, e il rimbalzo non lo vede nessuno.</p>
+    <p>Anche <code>aria-checked</code> aspetta: dice solo ciò che il server ha confermato. Attesa ed esito si annunciano <em>fuori</em> dal bottone, in un <code>role="status"</code> e in un <code>role="alert"</code> già presenti nella pagina. Durante l'attesa il bottone è <code>aria-disabled</code>, non <code>disabled</code>, così il focus non cade nel vuoto, e una seconda pressione non fa niente. Con <code>prefers-reduced-motion</code> il posto vuoto smette di pulsare, ma resta.</p>
+  </div>
+</Demo>
+
+## Appunti sulle decisioni difficili
+
+I toggle sembrano la cosa più semplice del libro. Sono quelli su cui ho dovuto cambiare idea più volte.
+
+### La guardia che si apriva bussando due volte
+
+Una guardia va provata con i gesti sbagliati. La mia aveva una serratura e parecchie finestre aperte. Due colpi veloci di <kbd>Spazio</kbd> accendevano lo switch: il primo chiedeva conferma, il secondo la dava, e un tremore bastava a farli entrambi. Si accendeva anche tenendo premuto il tasto destro del mouse. Sul telefono, chi ci ripensava e faceva scivolare via il dito metteva comunque il sito offline. E chi faceva un clic normale, perché tenere premuto non gli riesce, non otteneva niente, nemmeno una parola. Ora ho chiuso tutte e quattro: il clic breve chiede conferma, e per mezzo secondo la conferma non ascolta.
+
+L'ultima l'avevo creata io cercando di indovinare chi stesse usando un lettore di schermo, per offrire i due passi solo a lui. È una domanda a cui il browser risponde male, e non serviva farla: la strada in due passi adesso è di tutti.
+
+Una cosa resta aperta. La levetta scatta quando l'anello si chiude, col dito ancora giù. La guida alle WCAG, parlando di pressione lunga, descrive un'azione che parte [quando il dito si alza](https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html), ed è la stessa regola che difendo nel [capitolo 01](/chapters/01-anatomia-di-un-bottone/). Ho tenuto lo scatto immediato perché così l'anello dice la verità: pieno vuol dire fatto. Il prezzo è l'ultimo ripensamento. Se poi tenere premuto protegga più di una finestra di conferma, non lo so, e un confronto fra i due non l'ho visto. Anche i 700 millisecondi li ho scelti io.
+
+### Lo switch nativo è una checkbox
+
+Ho aperto il capitolo dicendo che scegliere il tag è scegliere la promessa. Poi, nel novembre 2026, lo standard HTML ha [accolto lo switch](https://github.com/whatwg/html/pull/9546), e l'ha fatto così:
+
+```html
+<input type="checkbox" switch>
+```
+
+Una checkbox con un attributo. La differenza fra «adesso» e «al salvataggio», su cui ho costruito mezza pagina, per la macchina quasi non esiste: è una convenzione fra chi disegna e chi usa. Continuo a rispettarla, ma non posso più attribuirla al tag.
+
+E allora perché le demo usano ancora un bottone? Perché a fine 2026 l'attributo funziona solo in Safari. Altrove resta [una checkbox qualunque](https://webkit.org/blog/15054/an-html-switch-control/), cioè l'altra promessa. Il conto però lo paga qualcun altro: lo switch di Safari mostra i segni di acceso e spento a chi li ha chiesti nelle impostazioni di sistema. I miei, quella preferenza, non la conoscono.
+
+### Ambigua era la parola
+
+Si dice spesso che gli switch siano ambigui: è acceso, o si accenderà se lo tocco? Uno studio del 2026 ha fatto giudicare 394 toggle reali a quaranta persone. Pillola e pallino sono stati letti bene [nel 98% dei casi](https://pubmed.ncbi.nlm.nih.gov/42992957/), quelli fatti di testo nel 93, quelli di sola icona nel 63. Conosco solo l'abstract, e giudicare una figura non è usare un controllo. Ma mi ha fatto guardare nel posto giusto, cioè accanto alla levetta.
+
+Lì c'era scritto *Attiva*. Per me era un aggettivo: la sincronizzazione è attiva. Letta da sola, vicino a qualcosa da premere, è un imperativo: attivala. La parola messa a togliere il dubbio lo fabbricava. Adesso c'è *Accesa*. In inglese *On* non aveva il problema, e infatti non l'avrei mai trovato traducendo.
+
+### Quando i colori li sceglie qualcun altro
+
+Nella prima demo scrivo che la posizione è il primo segnale e il colore il secondo. C'è un caso in cui sparivano insieme. Con i colori forzati, come nei temi a contrasto di Windows, il sistema [sostituisce i fondi e toglie le ombre](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/forced-colors). Il mio binario era un fondo, il thumb un fondo con un'ombra: restava una parola accanto al nulla. Il controllo segmentato, che la parola di stato non ce l'ha, non mostrava più quale opzione fosse scelta. La checkbox invece era intatta, perché bordo e spunta sono tratti.
+
+Switch e segmenti li ho ridisegnati con i colori di sistema. Li ho provati in un browser che simula quella modalità, non su un vero Windows, e la differenza va detta.
+
+### Il server che non dice niente
+
+La demo dell'attesa ha due finali, sì e no. La Nielsen Norman Group ne trarrebbe una conclusione più severa: se l'effetto non è immediato, [non usare uno switch](https://www.nngroup.com/articles/toggle-switch-guidelines/), usa una checkbox o dei radio. Per dieci secondi di attesa darei ragione a loro. Per uno o due preferisco uno switch che ammette di aspettare. GitHub fa una scelta vicina, uno switch con la rotellina, e avverte che la rotellina [non arriva ai lettori di schermo](https://primer.style/product/components/toggle-switch/accessibility/): il messaggio va aggiunto a parte.
+
+Manca il terzo finale, il più scomodo: il silenzio. Se la risposta si perde, forse il backup è acceso e forse no. Riportare il thumb indietro sarebbe una bugia quanto spostarlo. Bisogna richiedere lo stato al server, e finché non arriva dire *non lo so*. Uno switch ha due posizioni, e nessuna delle due è quella. Non ho ancora un disegno che mi convinca.
+
+<Sources locale="it" items={[
+  { title: "Add switch attribute to the input element to allow for a two-state switch control.", by: "WHATWG", url: "https://github.com/whatwg/html/pull/9546", note: "lo switch entra nello standard HTML, come attributo di una checkbox" },
+  { title: "An HTML Switch Control", by: "WebKit", url: "https://webkit.org/blog/15054/an-html-switch-control/", note: "lo switch nativo di Safari, e cosa mostra chi non lo conosce" },
+  { title: "Visual Signifiers and User Error: Quantifying Miscalibration and Ambiguity in Modern Minimalist UI Toggle Designs", by: "Giwa, Song, Kim, Human Factors, 2026", url: "https://pubmed.ncbi.nlm.nih.gov/42992957/", note: "quanto si leggono bene i toggle: 394 esempi, quaranta persone" },
+  { title: "Toggle-Switch Guidelines", by: "Nielsen Norman Group", url: "https://www.nngroup.com/articles/toggle-switch-guidelines/", note: "effetto immediato, etichette, e quando scegliere altro" },
+  { title: "Understanding Success Criterion 2.5.2: Pointer Cancellation", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html", note: "la pressione lunga, e l’azione che parte al rilascio" },
+  { title: "forced-colors CSS media feature", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/forced-colors", note: "cosa resta dello stile quando i colori li impone il sistema" },
+  { title: "Accessibility - ToggleSwitch", by: "GitHub Primer", url: "https://primer.style/product/components/toggle-switch/accessibility/", note: "l’attesa di uno switch, e il messaggio che va scritto a parte" },
+]} />
+
 ---
 
-Cinque parenti, un'unica intuizione: il toggle non è un'icona, è un *gesto*, e il gesto cambia col peso di ciò che commuta. Lo switch che agisce subito, il segmento che sceglie fra pari, la checkbox che promette per dopo, lo squash che vende l'arrivo, la guardia che chiede di insistere — ognuno racconta una relazione diversa fra l'intenzione dell'utente e la sua conseguenza. Disegnare un controllo binario, alla fine, è soprattutto decidere quanto deve essere facile cambiarne la posizione: facilissimo per «non disturbare», deliberato per «metti offline il sito». La grafica viene dopo. Prima c'è la domanda su cosa, davvero, sta per succedere.
+Cinque parenti e un ritardatario, un'unica intuizione: il toggle non è un'icona, è un *gesto*, e il gesto cambia col peso di ciò che commuta. Lo switch che agisce subito, il segmento che sceglie fra pari, la checkbox che promette per dopo, lo squash che vende l'arrivo, la guardia che chiede di insistere, la levetta che aspetta il sì del server — ognuno racconta una relazione diversa fra l'intenzione dell'utente e la sua conseguenza. Disegnare un controllo binario, alla fine, è soprattutto decidere quanto deve essere facile cambiarne la posizione: facilissimo per «non disturbare», deliberato per «metti offline il sito». La grafica viene dopo. Prima c'è la domanda su cosa, davvero, sta per succedere.
 
 Il prossimo capitolo resta tra i componenti ma cambia registro: dall'oggetto che si tocca al messaggio che arriva. *Anatomia di un toast* — come si dà un'informazione senza interrompere, e come la si lascia andare quando ha finito di servire.

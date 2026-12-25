@@ -14,8 +14,10 @@
    (da "11" a "18" non si muove, richiamo del cap. 06) e ha una
    colonna propria: anche da "9" a "10" i pulsanti restano fermi.
 
-   I limiti si rispettano "morbidamente": il bottone si disabilita
-   al raggiungimento dell'estremo, non blocca l'utente con un alert.
+   I limiti si rispettano "morbidamente": il bottone si dichiara
+   non disponibile all'estremo (aria-disabled), non blocca l'utente con un alert.
+   Quello che non è un numero intero non viene "ripulito": "1.5" non
+   è 15. Resta scritto, e all'uscita dal campo una riga lo dice.
 
    Reduced motion: nessuna animazione di press sui bottoni.
    ───────────────────────────────────────────────────────────── */
@@ -35,12 +37,16 @@ const COPY = {
     dec: 'Diminuisci di uno',
     inc: 'Aumenta di uno',
     keys: 'frecce ↑↓ per regolare da tastiera.',
+    bad: 'Serve un numero intero, da {min} a {max}.',
+    clamped: 'Si va da {min} a {max}: ho messo {n}.',
   },
   en: {
     label: 'Quantity · guests at the table',
     dec: 'Decrease by one',
     inc: 'Increase by one',
     keys: 'use ↑↓ to adjust from the keyboard.',
+    bad: 'Enter a whole number, from {min} to {max}.',
+    clamped: 'The range is {min} to {max}: I set it to {n}.',
   },
 } as const;
 
@@ -55,7 +61,7 @@ const {
 const c = COPY[locale];
 ---
 
-<div class="qty">
+<div class="qty" data-bad={c.bad} data-clamped={c.clamped}>
   <label class="qty__label" id={`${id}-label`} for={id}>{label ?? c.label}</label>
   <div class="qty__group" role="group" aria-labelledby={`${id}-label`}>
     <button
@@ -77,7 +83,7 @@ const c = COPY[locale];
       value={String(initial)}
       data-min={String(min)}
       data-max={String(max)}
-      aria-live="polite"
+      aria-describedby={`${id}-hint ${id}-msg`}
     />
     <button
       type="button"
@@ -90,9 +96,11 @@ const c = COPY[locale];
       </svg>
     </button>
   </div>
-  <p class="qty__hint">
+  <span class="qty__live sr-only" role="status"></span>
+  <p class="qty__hint" id={`${id}-hint`}>
     <span class="tabular">min {min} · max {max}</span> — {c.keys}
   </p>
+  <p class="qty__msg" id={`${id}-msg`} role="status"></p>
 </div>
 
 <style>
@@ -117,17 +125,16 @@ const c = COPY[locale];
     align-items: stretch;
     border-radius: var(--radius-md);
     background-color: var(--surface-raised);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     overflow: hidden;
     transition:
       border-color var(--dur-fast) var(--ease-out-soft),
       box-shadow var(--dur-fast) var(--ease-out-soft);
   }
 
-  .qty__group:focus-within {
-    border-color: var(--accent);
-    box-shadow: var(--halo-focus);
-  }
+  .qty__group:focus-within { border-color: var(--accent); }
+  /* Un anello solo: attorno al gruppo quando si scrive, dentro il pulsante quando si è lì */
+  .qty__group:has(.qty__input:focus-visible) { box-shadow: var(--halo-focus); }
 
   .qty__btn {
     appearance: none;
@@ -185,6 +192,8 @@ const c = COPY[locale];
 
   .qty__input:focus-visible {
     outline-offset: -2px;
+    outline-color: transparent; /* torna visibile da solo in forced-colors */
+    box-shadow: none;
     background-color: color-mix(in oklab, var(--accent) 5%, transparent);
   }
 
@@ -193,6 +202,15 @@ const c = COPY[locale];
   .qty__input::-webkit-inner-spin-button {
     appearance: none;
     margin: 0;
+  }
+
+  /* Riga riservata: se comparendo spostasse il gruppo, il clic su + che
+     fa uscire dal campo cadrebbe nel vuoto. */
+  .qty__msg {
+    margin: 0;
+    min-block-size: 1lh;
+    font-size: var(--text-xs);
+    color: light-dark(oklch(0.52 0.17 28), oklch(0.75 0.14 28));
   }
 
   .qty__hint {
@@ -217,8 +235,23 @@ const c = COPY[locale];
       const min = Number(input.dataset.min ?? 0);
       const max = Number(input.dataset.max ?? 99);
 
+      const msg = root.querySelector<HTMLElement>('.qty__msg')!;
+      const live = root.querySelector<HTMLElement>('.qty__live')!;
+
+      const isWhole = () => /^\d*$/.test(input.value.replace(/\s/g, ''));
+      let last = clamp(Number(input.value || min), min, max);
+      // il numero scritto, o l'ultimo buono se quello scritto non è un intero
+      const current = () => (isWhole() ? Number(input.value.replace(/\s/g, '') || 0) : last);
+
+      const say = (text = '', n = last) => {
+        msg.textContent = text
+          .replace('{min}', String(min))
+          .replace('{max}', String(max))
+          .replace('{n}', String(n));
+      };
+
       const sync = () => {
-        const v = Number(input.value || 0);
+        const v = current();
         btns.forEach((b) => {
           const step = Number(b.dataset.step ?? 0);
           // aria-disabled e non disabled: il focus resta sul pulsante
@@ -229,33 +262,65 @@ const c = COPY[locale];
       const set = (next: number) => {
         const c = clamp(Math.round(next), min, max);
         input.value = String(c);
+        last = c;
+        input.removeAttribute('aria-invalid');
+        say();
         sync();
+      };
+
+      const refuse = () => {
+        input.setAttribute('aria-invalid', 'true');
+        say(root.dataset.bad);
+      };
+
+      // un passo parte da un numero: su "1.5" si chiede, non si sovrascrive
+      const nudge = (step: number) => {
+        if (!isWhole()) {
+          refuse();
+          return false;
+        }
+        set(current() + step);
+        return true;
       };
 
       btns.forEach((b) => {
         const step = Number(b.dataset.step ?? 0);
         b.addEventListener('click', () => {
-          if (b.getAttribute('aria-disabled') !== 'true') set(Number(input.value || 0) + step);
+          if (b.getAttribute('aria-disabled') === 'true') return;
+          // il focus resta sul pulsante: il nuovo valore va detto a parte
+          if (nudge(step)) live.textContent = input.value;
         });
       });
 
       input.addEventListener('input', () => {
-        // Pulisci a soli numeri mentre l'utente digita; non clampare
-        // finché sta scrivendo per evitare di sovrascrivere "1" → "10".
-        const cleaned = input.value.replace(/[^\d]/g, '');
-        if (cleaned !== input.value) input.value = cleaned;
+        // Mentre l'utente scrive non si corregge niente: né le lettere,
+        // né "1" sulla strada di "10". Se ne riparla all'uscita.
+        // «Ho messo 20» parla del numero di prima: al primo tasto è vecchio.
+        if (isWhole() || input.getAttribute('aria-invalid') !== 'true') {
+          input.removeAttribute('aria-invalid');
+          say();
+        }
         sync();
       });
 
-      input.addEventListener('blur', () => set(Number(input.value || min)));
+      input.addEventListener('blur', () => {
+        // vuoto non vuol dire zero: anche qui si chiede, non si riempie
+        if (!isWhole() || !input.value.trim()) {
+          refuse();
+          return;
+        }
+        const typed = current();
+        set(typed);
+        if (typed !== last) say(root.dataset.clamped);
+      });
 
       input.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowUp') {
           e.preventDefault();
-          set(Number(input.value || 0) + 1);
+          nudge(1);
         } else if (e.key === 'ArrowDown') {
           e.preventDefault();
-          set(Number(input.value || 0) - 1);
+          nudge(-1);
         }
       });
 

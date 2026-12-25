@@ -17,12 +17,13 @@ import StickyHeading from '../../../components/scrolling/StickyHeading.astro';
 import HonestParallax from '../../../components/scrolling/HonestParallax.astro';
 import ScrollyStory from '../../../components/scrolling/ScrollyStory.astro';
 import FloatingToc from '../../../components/scrolling/FloatingToc.astro';
+import Sources from '../../../components/Sources.astro';
 
-C'è un gesto, nel modo in cui usiamo il web, che non abbiamo mai dovuto imparare: scorrere. Non c'è nessun tutorial per lo scroll, nessuna voce che dice "puoi continuare a leggere se vai giù". Eppure è il gesto più comune che facciamo in una giornata davanti a uno schermo — il pollice che sale, la rotella che gira, la barra spaziatrice premuta a metà di un paragrafo. Una pagina che vale è una pagina che riconosce questo gesto come l'azione principale dell'utente, e che decide cosa farne.
+C'è un gesto, nel modo in cui usiamo il web, che ormai nessuno deve più imparare: scorrere. Non c'è nessun tutorial per lo scroll, nessuna voce che dice "puoi continuare a leggere se vai giù". Eppure è il gesto più comune che facciamo in una giornata davanti a uno schermo — il pollice che sale, la rotella che gira, la barra spaziatrice premuta a metà di un paragrafo. Una pagina che vale è una pagina che riconosce questo gesto come l'azione principale dell'utente, e che decide cosa farne.
 
 Lo scroll è una variabile narrativa: può essere il tempo di una storia, l'asse di un argomento, la cadenza di una rivelazione. Ma può anche essere il rumore di un'interfaccia che insegue il pollice — rivela, nasconde, anima, sussulta. La differenza fra le due cose non è quanto si "muove" la pagina, è *cosa* si muove e *quando*. Le pagine che raccontano qualcosa con lo scroll lo fanno con una mano leggera: la mappa del progresso, un dettaglio che entra, un titolo che resta. Mai un'orchestra.
 
-In questo capitolo apriamo sei modi diversi di "scorrere bene". Dal più discreto — una barra che dice solo dove sei — al più strutturato — un'illustrazione che cambia man mano che la storia avanza. Sei modi, una stessa filosofia: lo scroll è il *gesto dell'utente*, e l'interfaccia che lo rispetta è quella che si fa scorrere senza scorrerlo dietro.
+In questo capitolo apriamo sei modi diversi di "scorrere bene". Dal più discreto — una barra che dice solo dove sei — al più strutturato — un'illustrazione che cambia man mano che la storia avanza. Sei modi, una stessa filosofia: lo scroll è il *gesto dell'utente*, e l'interfaccia che lo rispetta è quella che si fa scorrere senza correrti dietro.
 
 ## La barra che sa dove sei
 
@@ -31,7 +32,7 @@ In ogni lettura un po' lunga c'è un momento in cui l'occhio cerca un appiglio: 
 <Demo title="Barra di lettura · scroll-driven, niente teatro" tag="05.a">
   <ReadingProgress />
   <div slot="note">
-    <p>La barra è guidata dallo scroll dello scroller via <code>{"animation-timeline: --rp-scroll"}</code>, una timeline con nome — il CSS legge la posizione direttamente dal compositor, senza passare dal main thread. La barra non ha bisogno di eventi <code>scroll</code> né di <code>requestAnimationFrame</code>: solo la percentuale accanto usa un listener passivo. Sui browser senza supporto, un fallback con listener passivo dà lo stesso risultato — più tradizionale, più costoso, ma onesto.</p>
+    <p>La barra è guidata dallo scroll dello scroller via <code>{"animation-timeline: --rp-scroll"}</code>, una timeline con nome — il CSS legge la posizione da sé e, dove il browser lo permette, lo fa sul compositor, senza passare dal main thread. La barra non ha bisogno di eventi <code>scroll</code> né di <code>requestAnimationFrame</code>: solo la percentuale accanto usa un listener passivo. Sui browser senza supporto, un fallback con listener passivo dà lo stesso risultato — più tradizionale, più costoso, ma onesto.</p>
     <p>Il valore percentuale a destra usa <code>font-variant-numeric: tabular-nums</code>: cifre a larghezza fissa, così passando da 11 a 18 non sussulta. È un dettaglio invisibile finché non lo togli — è esattamente il tipo di cura che fa la differenza fra "barra che funziona" e "barra che si lascia guardare". Reduced motion non cambia niente, perché non c'è motion: c'è solo mappatura. Una distinzione importante che torna anche nelle altre demo.</p>
   </div>
 </Demo>
@@ -43,7 +44,7 @@ Il pattern del "fade-up on scroll" è uno dei più abusati del web. Quando funzi
 <Demo title="Reveal al primo ingresso · niente rincorsa" tag="05.b">
   <RevealOnEnter />
   <div slot="note">
-    <p>Un <code>IntersectionObserver</code> con soglia al 18% e <code>unobserve</code> dopo il primo trigger. Ogni card riceve un <code>{'data-revealed="true"'}</code> permanente, le transizioni CSS partono da lì. Lo stagger fra una card e l'altra è di 40 ms — corto, niente coda di pavone. Più lungo sarebbe celebrazione, più corto un'unica cosa che entra.</p>
+    <p>Un <code>IntersectionObserver</code> con soglia al 18% della card e <code>unobserve</code> dopo il primo trigger. Ogni card riceve un <code>{'data-revealed="true"'}</code> permanente, le transizioni CSS partono da lì. Lo stagger fra le card che entrano insieme è di 40 ms — corto, niente coda di pavone. Più lungo sarebbe celebrazione, più corto un'unica cosa che entra.</p>
     <p>Lo spazio della card è già riservato in layout: l'opacità parte da 0 ma la geometria no. È la differenza fra "reveal" e "layout shift". Su <code>prefers-reduced-motion: reduce</code> tutte le card appaiono subito al loro posto e l'observer non viene neanche allestito — chi ha chiesto meno movimento non riceve "meno movimento", riceve <em>l'informazione</em>. È un punto importante: ridurre il motion non significa rallentare, significa dare lo stesso stato finale senza il tragitto.</p>
   </div>
 </Demo>
@@ -62,13 +63,13 @@ Quando un articolo è diviso in sezioni, ognuna con il suo titolo, c'è un momen
 
 ## La profondità che non dà nausea
 
-La parallasse è un trucco antico — lo usavano già i cartoni Disney, anni prima dei browser. Sul web ha vissuto un decennio di abusi: layer che si rincorrono, sfondi che galoppano, scene che si "rivelano" come al circo. La versione onesta è quasi invisibile: i layer si muovono di pochi pixel, le proporzioni sono coerenti (la luna più lenta delle creste, le creste più lente dei sassolini), e su <code>prefers-reduced-motion</code> tutto si spegne. Atmosfera, non spettacolo.
+La parallasse è un trucco antico — lo usavano già i cartoni Disney, anni prima dei browser. Sul web ha vissuto un decennio di abusi: layer che si rincorrono, sfondi che galoppano, scene che si "rivelano" come al circo. La versione onesta è quasi invisibile: i layer si spostano di pochi pixel rispetto alla finestra, le proporzioni sono coerenti (la luna più lenta delle creste, le creste più lente dei sassolini), e su <code>prefers-reduced-motion</code> tutto si spegne. Atmosfera, non spettacolo.
 
-<Demo title="Parallasse onesto · meno di 20px su tutto lo scroll" tag="05.d">
+<Demo title="Parallasse onesta · fondali sotto i 20px" tag="05.d">
   <HonestParallax />
   <div slot="note">
-    <p>Tre layer sticky in cima allo scroller, animati con <code>animation-timeline: scroll()</code> sul singolo asse Y. Ampiezze: −3px sul layer "lontano" (luna e stelle), −8px sul medio (creste), −18px sul vicino (sassolini). Niente oltre. Una parallasse che si vede a colpo d'occhio è una parallasse di troppo: l'occhio l'apprezza, lo stomaco no.</p>
-    <p>La scelta di rispettare la fisica — più lontano è un layer, più lentamente si muove — non è feticismo: è la chiave per cui la profondità sembra reale invece di "effetto". Su <code>prefers-reduced-motion: reduce</code> non offriamo una versione "soft" con meno ampiezza: spegniamo tutto. Il rispetto del setting è binario; chi ha chiesto meno motion non vuole vedere il trucco in versione attenuata, vuole non vederlo per niente.</p>
+    <p>Tre layer sticky in cima allo scroller, animati con <code>{"animation-timeline: --hp-scroll"}</code> sul singolo asse Y. Ampiezze: −3px sul layer "lontano" (luna e stelle), −8px sul medio (creste), −18px sul vicino (sassolini), misurate rispetto alla finestra mentre il testo scorre davanti. Niente oltre: è una soglia scelta a occhio. Una parallasse che si vede a colpo d'occhio è una parallasse di troppo: l'occhio l'apprezza, lo stomaco no.</p>
+    <p>La scelta di rispettare la fisica — più lontano è un layer, più lentamente si muove — non è feticismo: è la chiave per cui la profondità sembra reale invece di "effetto". Su <code>prefers-reduced-motion: reduce</code> non offriamo una versione "soft" con meno ampiezza: spegniamo tutto, e i fondali scorrono insieme al testo. Il rispetto del setting è binario; chi ha chiesto meno motion non vuole vedere il trucco in versione attenuata, vuole non vederlo per niente.</p>
   </div>
 </Demo>
 
@@ -80,21 +81,70 @@ Lo scrollytelling — testo a sinistra che scorre, immagine a destra che cambia 
   <ScrollyStory />
   <div slot="note">
     <p>Il testo scorre normalmente; il pannello laterale è in <code>position: sticky</code> e cambia stato quando una nuova sezione del testo attraversa la zona centrale del viewport (IntersectionObserver con rootMargin <code>-20% 0px -20% 0px</code>). Le tre illustrazioni — seme, albero, bosco — vivono nello stesso SVG sovrapposte; quella attiva diventa opaca con una piccola scala-up, le altre svaniscono. Cross-fade, non morph.</p>
-    <p>Perché a passi e non scrub continuo? Perché su tastiera, screen reader e zoom 200% lo scrub continuo è essenzialmente invisibile: non c'è "metà strada" semantica fra "seme" e "albero". A passi, ogni stato è un'unità di significato, raggiungibile e annunciabile. Su mobile (sotto 32rem) il pannello laterale diventa una card in cima — stesso markup, geometria diversa, semantica intatta.</p>
+    <p>Perché a passi e non scrub continuo? Perché su tastiera, screen reader e zoom 200% lo scrub continuo è essenzialmente invisibile: non c'è "metà strada" semantica fra "seme" e "albero". A passi, ogni stato è un'unità di significato, e il suo testo si legge per intero anche senza vedere il disegno, che è solo decorazione. Su mobile (sotto 32rem) il pannello laterale diventa una card in cima — stesso markup, geometria diversa, semantica intatta.</p>
   </div>
 </Demo>
 
 ## L'indice che segue, mai si mette davanti
 
-Un articolo lungo che si divide in sezioni vuole un indice — non un menu, non una breadcrumb: una piccola colonnina che dice "stai leggendo questa". La voce attiva si sposta da sola mentre scorri, e cliccarci sopra ti porta lì con un scroll dolce. La regola della discrezione: l'indice esiste finché serve. Su uno schermo stretto sparisce — non si trasforma in un hamburger, non chiede attenzione: cede lo spazio al testo, che è il vero protagonista.
+Un articolo lungo che si divide in sezioni vuole un indice — non un menu, non una breadcrumb: una piccola colonnina che dice "stai leggendo questa". La voce attiva si sposta da sola mentre scorri, e cliccarci sopra ti porta lì con uno scroll dolce. La regola della discrezione: l'indice esiste finché serve. Su uno schermo stretto sparisce — non si trasforma in un hamburger, non chiede attenzione: cede lo spazio al testo, che è il vero protagonista.
 
 <Demo title="Indice flottante · scroll-spy con marker laterale" tag="05.f">
   <FloatingToc />
   <div slot="note">
-    <p>Cinque sezioni, cinque voci nell'indice. La voce attiva è scelta da un <code>IntersectionObserver</code> che misura la maggior intersezione visibile, con un <code>{"rootMargin: '-30% 0px -50% 0px'"}</code> per alzare la "linea di lettura" — l'evidenziazione cambia quando l'occhio è davvero sulla nuova sezione, non quando il suo bordo è entrato per primo. Il marker laterale (l'accento sul bordo sinistro) scivola con una transizione di 180 ms, abbastanza per non perdere il filo, abbastanza poco per non sembrare un trucchetto.</p>
-    <p>I link funzionano da tastiera: focus visibile, <code>scroll-behavior: smooth</code> per il navigatore vocale, <code>scroll-margin-block-start</code> sulle sezioni perché il titolo non finisca incollato al bordo. Su <code>prefers-reduced-motion</code> lo smooth scroll diventa istantaneo e la transizione del marker sparisce: chi ha chiesto meno motion riceve la stessa informazione, nello stesso posto, senza il tragitto. È lo stesso principio della prima demo: ridurre il motion non significa nascondere lo stato.</p>
+    <p>Cinque sezioni, cinque voci nell'indice. La voce attiva è scelta da un <code>IntersectionObserver</code> che guarda solo una fascia dello scroller, fra il 30% e il 50% dell'altezza (<code>{"rootMargin: '-30% 0px -50% 0px'"}</code>): vince la sezione che ci tiene dentro la quota maggiore di sé. È un'approssimazione di dove sta l'occhio, e favorisce un po' le sezioni corte. Qui sono lunghe quasi uguali, e tanto basta; quando una è molto più lunga delle altre la regola non regge, e il [capitolo 15](/chapters/15-la-pagina-lunga/) ne usa un'altra. Il marker laterale (l'accento sul bordo sinistro) scivola con una transizione di 180 ms, abbastanza per non perdere il filo, abbastanza poco per non sembrare un trucchetto.</p>
+    <p>Le voci sono link normali, senza script al clic: focus visibile, <code>scroll-behavior: smooth</code> per lo scorrimento, <code>scroll-margin-block-start</code> sulle sezioni perché il titolo non finisca incollato al bordo, <code>aria-current</code> sulla voce attiva. Su <code>prefers-reduced-motion</code> lo smooth scroll diventa istantaneo e la transizione del marker sparisce: chi ha chiesto meno motion riceve la stessa informazione, nello stesso posto, senza il tragitto. È lo stesso principio della prima demo: ridurre il motion non significa nascondere lo stato.</p>
   </div>
 </Demo>
+
+## Appunti sulle decisioni difficili
+
+Con lo scroll è facile non vedere un errore: passa. In tre demo il testo diceva una cosa e il codice un'altra, e me ne sono accorto tardi. Le ho corrette; quello che non so ancora è rimasto.
+
+### Il fondale fermo
+
+Con il movimento ridotto, la parallasse di questo capitolo si spegneva. O così credevo: toglievo la deriva dei fondali, tre, otto e diciotto pixel, e mi sentivo a posto. Ma i fondali restavano fissati alla finestra. Poi ho misurato: trecento pixel di scroll, il testo ne percorreva trecento, la luna zero. La parallasse è la differenza di velocità fra i piani, e quella era rimasta tutta. Avevo spento la mia animazione, non il movimento.
+
+Le WCAG separano il contenuto che scorre perché lo hai spinto tu, che è essenziale, dal movimento aggiunto sopra, e fra gli esempi c'è [proprio la parallasse](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html). WebKit mette i movimenti a più velocità fra [i possibili inneschi](https://webkit.org/blog/7551/responsive-design-for-motion/) di un disturbo vestibolare. Adesso, per chi ha chiesto meno movimento, luna, creste e sassolini salgono insieme al testo, come stampati sulla pagina. Il prezzo è la profondità, tutta.
+
+I venti pixel restano invece una scelta mia. Non ho trovato nessuno studio che dica dove comincia la nausea, e nemmeno uno che assolva i miei diciotto.
+
+### La scheda che aspettava uno sguardo
+
+Nella demo del reveal le schede nascevano trasparenti e lo script le accendeva. Se lo script non arrivava, al loro posto restava uno spazio bianco: uno screen reader ci leggeva sei schede, l'occhio niente. Ho invertito l'ordine. Le schede nascono visibili, e a nasconderle è lo stesso script che poi le svela.
+
+```css
+/* data-bound lo scrive lo script, quando è pronto */
+.galleria[data-bound] .scheda:not([data-revealed]) {
+  opacity: 0;
+}
+```
+
+Costa qualcosa: se lo script è lento, una scheda può esserci, sparire e rientrare. In una pagina vera si evita nascondendo solo ciò che sta ancora sotto il bordo dello schermo.
+
+Anche "una volta sola" è più difficile da dire di quanto sembri. In CSS, `animation-timeline: view()` lega l'animazione alla posizione: torni su e si riavvolge, cioè fa la cosa che qui prometto di non fare. Le animazioni *innescate* dallo scroll sanno invece [partire una volta e restare lì](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Animation_triggers/Using_scroll-triggered_animations), ma a fine 2026 le ha solo Chromium. Altrove la regola viene ignorata, e l'animazione parte al caricamento, quando non la guarda nessuno. Per ora tengo l'`IntersectionObserver`.
+
+### L'indice che aveva smesso di essere un link
+
+Per avere uno scroll più dolce, l'indice flottante fermava il clic e muoveva il testo da sé. Bello da vedere. Ma il focus restava sull'indice: chi usa la tastiera arrivava alla sezione con gli occhi, e al `Tab` successivo finiva sulla voce dopo. L'indirizzo non cambiava, e il clic con `Cmd` non apriva una nuova scheda.
+
+Un link a un frammento fa già tutto questo: scorre, cambia l'indirizzo e [sposta il punto da cui riparte il `Tab`](https://html.spec.whatwg.org/multipage/browsing-the-web.html#scrolling-to-a-fragment). Ho cancellato lo script e non ho scritto niente al suo posto, perché la dolcezza era una riga di CSS che c'era già. In cambio, il browser muove anche la pagina intorno alla demo per portare la sezione in cima: al primo clic, anche più di duecento pixel. E la voce attiva, che era solo un colore, ora si dichiara con `aria-current`.
+
+Un difetto l'ho lasciato. Durante un salto lungo il marker tocca tutte le voci in mezzo, come un ascensore che accende ogni piano. Potrei congelarlo fino all'evento `scrollend`, che però [non arriva se la posizione non è cambiata](https://developer.mozilla.org/en-US/docs/Web/API/Document/scrollend_event). Fra un indice nervoso per mezzo secondo e uno bloccato per sempre, tengo il nervoso.
+
+### Il ritardo che il rapporto non mostra
+
+Una barra di lettura deve stare attaccata al pollice. Quando la muove un listener, lo scroll può procedere per conto suo mentre lei arriva [in ritardo, o a scatti](https://source.firefox.dev/docs/performance/scroll-linked_effects.html). E INP, la metrica con cui si misura la reattività di una pagina, conta clic, tocchi e tasti: [lo scroll è escluso](https://web.dev/articles/inp). Puoi avere un rapporto tutto verde e una barra che insegue.
+
+La timeline CSS aiuta, ma non è una garanzia. La nota della prima demo diceva "senza passare dal main thread", come se valesse ovunque. Safari ha queste animazioni dalla versione 26, e le ha portate su un thread separato [solo con la 26.4](https://webkit.org/blog/17862/webkit-features-for-safari-26-4/). Un numero che dica se la tua barra insegue non ce l'ho. Resta un controllo da artigiano: un telefono vecchio, e il pollice.
+
+### Ottantasei persone
+
+Nel 2013 una tesi ha diviso ottantasei persone fra due siti identici, uno con la parallasse e uno senza. Usabilità, soddisfazione, piacere, aspetto: [nessuna differenza significativa](https://docs.lib.purdue.edu/cgttheses/27/), tranne il divertimento. È uno studio solo, su un sito solo, ma è più di quanto abbia la maggior parte delle cose che ho scritto qui.
+
+L'altro dato riguarda dove si guarda. In uno studio di eyetracking con 120 persone, il 57% del tempo andava [alla prima schermata](https://www.nngroup.com/articles/scrolling-and-attention/), il 74% alle prime due. Chi affida la cosa importante a una rivelazione a metà pagina la mette dove l'attenzione è già calata.
+
+Che un reveal unico sembri più calmo, che 40 ms siano lo scarto giusto (altrove nel libro vanno da 60 a 90), che i passi si capiscano meglio dello scrub: su questo, per quanto ho cercato, nessuno ha misurato niente. Sono opinioni con una demo attaccata.
 
 ## Cosa portiamo via
 
@@ -103,8 +153,19 @@ Lo scroll è il gesto più trasparente che abbiamo. Una pagina che lo asseconda 
 1. **La barra di lettura** che mappa la posizione, scroll-driven, mai animata.
 2. **Il reveal una sola volta**, perché una pagina che ri-anima a ogni passaggio è una pagina nervosa.
 3. **Il titolo sticky** che cambia in silenzio, un solo slot per evitare i doppi-sticky.
-4. **La parallasse onesta**, sotto i 20 px, completa di spegnimento totale con reduced-motion.
+4. **La parallasse onesta**, fondali sotto i 20 px, completa di spegnimento totale con reduced-motion.
 5. **Lo scrollytelling a passi** — tre stati discreti, semantica intatta su tastiera.
 6. **L'indice flottante** che evidenzia, mai si mette davanti, e cede lo spazio a chi legge.
 
-Sei modi, una sola regola: lo scroll è il gesto dell'utente, e l'interfaccia che lo rispetta è quella che si fa scorrere senza scorrerlo dietro. Il prossimo capitolo cambia registro — *numeri che hanno peso* — perché dopo aver imparato a far raccontare lo scroll, è tempo di imparare anche a far parlare le quantità: cifre tabulari, count-up onesti, delta con segno, e formati che riconoscono chi sta guardando.
+Sei modi, una sola regola: lo scroll è il gesto dell'utente, e l'interfaccia che lo rispetta è quella che si fa scorrere senza correrti dietro. Il prossimo capitolo cambia registro — *numeri che hanno peso* — perché dopo aver imparato a far raccontare lo scroll, è tempo di imparare anche a far parlare le quantità: cifre tabulari, count-up onesti, delta con segno, e formati che riconoscono chi sta guardando.
+
+<Sources locale="it" items={[
+  { title: "Understanding SC 2.3.3: Animation from Interactions", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html", note: "il movimento aggiunto allo scroll, con la parallasse fra gli esempi" },
+  { title: "Responsive Design for Motion", by: "WebKit", url: "https://webkit.org/blog/7551/responsive-design-for-motion/", note: "i movimenti che possono dare disturbo, e cosa ridurre" },
+  { title: "Using CSS scroll-triggered animations", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Animation_triggers/Using_scroll-triggered_animations", note: "animazioni che partono una volta sola, e poi restano dove sono arrivate" },
+  { title: "Scrolling to a fragment", by: "WHATWG, HTML Standard", url: "https://html.spec.whatwg.org/multipage/browsing-the-web.html#scrolling-to-a-fragment", note: "cosa fa il browser quando segui un link interno, focus compreso" },
+  { title: "Scroll-linked effects", by: "Mozilla, Firefox Source Docs", url: "https://source.firefox.dev/docs/performance/scroll-linked_effects.html", note: "perché un effetto mosso da un listener arriva in ritardo" },
+  { title: "Interaction to Next Paint (INP)", by: "web.dev", url: "https://web.dev/articles/inp", note: "cosa misura la metrica, e perché lo scroll ne è fuori" },
+  { title: "The Effects of Parallax Scrolling on User Experience and Preference in Web Design", by: "Frederick, Purdue University, 2013", url: "https://docs.lib.purdue.edu/cgttheses/27/", note: "86 persone, due siti identici, una sola differenza: il divertimento" },
+  { title: "Scrolling and Attention", by: "Nielsen Norman Group, 2018", url: "https://www.nngroup.com/articles/scrolling-and-attention/", note: "quanto tempo si guarda la prima schermata, e quanto il resto" },
+]} />

@@ -17,6 +17,7 @@ import NoResults from '../../../components/emptiness/NoResults.astro';
 import KindError from '../../../components/emptiness/KindError.astro';
 import PermissionAsk from '../../../components/emptiness/PermissionAsk.astro';
 import ZeroDashboard from '../../../components/emptiness/ZeroDashboard.astro';
+import Sources from '../../../components/Sources.astro';
 
 Most interfaces are designed for the happy path: data is there, the user scrolls, the action succeeds. But between one full screen and the next there are the empty moments — when the page has nothing to show. And it's right there that an interface speaks about itself more than anywhere else: it tells you how much it respects the people using it, how much it trusts its own future, how much thought went into the less glorious case.
 
@@ -31,7 +32,7 @@ The 404 is the first void anyone meets. For most sites it's a shortcut: a steril
 <Demo title="Honest 404 · a page that doesn’t run away" tag="03.a">
   <Voice404 locale="en" />
   <div slot="note">
-    <p>The "warm" version treats the 404 as a conversation: a sentence that acknowledges the situation ("This page has gone elsewhere. I'll keep you company while we find our way back."), an honest primary action, and a useful secondary one (nearby suggestions: three existing titles). The toggle <em>"show me how not to do it"</em> flips to the sterile version — same page, different voice, and you feel the difference in your chest, not just your eyes.</p>
+    <p>The "warm" version treats the 404 as a conversation: a sentence that acknowledges the situation ("This page has gone elsewhere. I'll keep you company while we find our way back."), an honest primary action, and a useful secondary one (a few suggestions: three existing titles to start again from). The toggle <em>"show me how not to do it"</em> flips to the sterile version — same page, different voice, and you feel the difference in your chest, not just your eyes.</p>
     <p>The honest detail is the fake URL in the browser bar: replaying a small fragment of the context the user just left — not for nostalgia, but because it confirms <em>what</em> they didn't find. It's an act of transparency: "we understood what you were looking for." No magic, no generic screens. Just honesty about the error.</p>
   </div>
 </Demo>
@@ -44,7 +45,7 @@ The first-run empty state is a delicate moment: there's nothing yet because *not
   <EmptyList locale="en" />
   <div slot="note">
     <p>A minimal SVG illustration — a line tracing a bookmark — draws itself only on first appearance in the viewport, once, and then doesn't re-stage the scene. It's a small sign of life: "this state was thought about, not forgotten." Re-animating it on every revisit would be nervousness.</p>
-    <p>The microcopy is the real craftsman's piece: <em>"No bookmarks, for now."</em> "For now" is the little word that changes everything — it promises a future without imposing one. The primary CTA reuses the staggered pattern from the previous chapter: the new item enters with a calibrated delay, the existing ones stay put. Visual memory is built, not interrupted.</p>
+    <p>The microcopy is the real piece of craftsmanship: <em>"No bookmarks, for now."</em> "For now" is the little word that changes everything — it promises a future without imposing one. When you add one, the new item enters alone, the existing ones stay put. Visual memory is built, not interrupted.</p>
   </div>
 </Demo>
 
@@ -52,35 +53,35 @@ The first-run empty state is a delicate moment: there's nothing yet because *not
 
 A search with no results is an interface failure, not a user failure. Yet most sites return a cold "No results found" — as if the responsibility lay with whoever is searching. An honest void offers alternatives: maybe a misspelled word, maybe a synonym, maybe a lateral tag that redirects the search onto an adjacent track.
 
-<Demo title="Did you mean… · a void that proposes" tag="03.c">
+<Demo title="Did you mean… · a void that suggests" tag="03.c">
   <NoResults locale="en" />
   <div slot="note">
-    <p>The input is pre-filled with <code>typgraphy</code> — a plausible typo. Below, the empty state is composed: an honest title ("No results for <em>typgraphy</em>"), a single strong suggestion ("Did you mean: <strong>typography</strong>" — a pressable chip that rewrites the query and shows three results), and three lateral routes ("Try without accents", "Browse the tags", "Open the index"). Three concrete actions, no apologies.</p>
-    <p>The "did you mean" isn't magic — it's a simplified Levenshtein distance over a small dictionary of probable words. Thirty lines of JavaScript. The value isn't in the algorithm; it's in the <em>expectation that there is one</em>. A void that proposes spares the reader the "start over" step: that's exactly the friction care saves them.</p>
+    <p>The input is pre-filled with <code>typgraphy</code> — a plausible typo. Below, the empty state is composed: an honest title ("No results for <em>typgraphy</em>"), a single strong suggestion ("Did you mean: <strong>typography</strong>" — a pressable chip that rewrites the query and shows three results), and two lateral routes ("Browse the tags", "Open the index"). Three concrete actions, no apologies. A fourth, "Try without accents", appears only if the word has an accent in it.</p>
+    <p>The "did you mean" isn't magic — it's a Levenshtein distance over a small dictionary of probable words. Fewer than forty lines of JavaScript. The value isn't in the algorithm; it's in the <em>expectation that there is one</em>. A void that makes suggestions spares the reader the "start over" step: that's exactly the friction that care removes.</p>
   </div>
 </Demo>
 
 ## The error that explains instead of shouting
 
-Blocking errors are the most uncomfortable void: the page was there, the action fails, and we're usually shouted at with a red icon and a technical phrase. The *kind* error does the opposite: it explains what happened in plain language, says whether it's temporary or permanent, and offers the next action — without blaming the next click.
+Errors are the most uncomfortable void: the page was there, the action fails, and we're usually shouted at with a red icon and a technical phrase. The *kind* error does the opposite: it explains what happened in plain language, says whether it's temporary or permanent, and offers the next action — without blaming the next click.
 
 <Demo title="Error without panic · explain, don’t shout" tag="03.d">
   <KindError locale="en" />
   <div slot="note">
     <p>The pattern is "error inside the card, not over the user": no destructive toast, no emergency modal. The "Notes sync" card changes its visual state — discreet amber border, small icon, a title that names the problem in plain language ("I can't reach the server right now"), a timestamp, and two CTAs: <em>Retry</em> (primary) and <em>Technical details</em> (a native <code>&lt;details&gt;</code> that opens the stack trace only for those who actually want it).</p>
-    <p>The title uses <code>{'role="alert"'}</code> with <code>{'aria-live="assertive"'}</code> — screen-reader users hear the error immediately, but in a single sentence, not a flood. The technical details live in <code>{'aria-live="polite"'}</code>: they arrive when the user asks for them, not before. It's the same register difference as shouting versus explaining.</p>
+    <p>The title uses <code>{'role="status"'}</code> — screen-reader users hear the error without being interrupted, and in a single sentence, not a flood. I keep <code>{'role="alert"'}</code> for errors that block, and this one blocks nothing: the local notes are still there. The technical details aren't announced: they're read when the user opens them, not before. It's the same difference in register as between shouting and explaining.</p>
   </div>
 </Demo>
 
 ## The permission that explains itself before asking
 
-System prompts (location, notifications, photos, microphone) are dialogs that are brutal by design: two buttons, no context, a decision that weighs. The difference between 60% "accept" and 90% isn't in the pixels of the system dialog — it's in what the interface says *before* triggering the prompt. The *pre-prompt pattern*: explain the why, then ask.
+System prompts (location, notifications, photos, microphone) are dialogs that are brutal by design: a few buttons, almost no context, a decision that weighs. The pixels of the system dialog aren't yours. What's yours is what the interface says *before* triggering the prompt. The *pre-prompt pattern*: explain the why, then ask.
 
 <Demo title="Location · the why first, the request second" tag="03.e">
   <PermissionAsk locale="en" />
   <div slot="note">
-    <p>The "Nearby shops" card doesn't start by asking. It starts by motivating: <em>"To show you shops within 2 km, we need your approximate location. No tracking, no history."</em> Two CTAs — <em>"OK, show me"</em> (primary) and <em>"Not now"</em> (secondary, <strong>without</strong> a guilt-tripping tone). Press the primary and a fake handshake starts (a 1200 ms map skeleton) and the card transitions to the granted state; "Not now" leads to the refused one. Each state has its own voice, never accusatory.</p>
-    <p>The "Not now" is the real signal of respect: it isn't "I never want to hear from you again," it's "not in this moment." The user knows they can come back, and the refusal costs them nothing socially. The machine that explains before asking gets more — not because it manipulates, but because it shows itself to be collaborative. It's the exact opposite of a dark pattern.</p>
+    <p>The "Nearby shops" card doesn't start by asking. It starts by giving its reasons: <em>"To show you shops within 2 km, we need your approximate location. No tracking, no history."</em> Two CTAs — <em>"OK, show me"</em> (primary) and <em>"Not now"</em> (secondary, <strong>without</strong> a guilt-tripping tone). Press the primary and a fake handshake starts (a 1200 ms map skeleton), then the card transitions to the granted state; "Not now" leads to the refused one. From the granted state, <em>"And if the browser says no?"</em> shows the other ending. Both refusals leave the search by city open. Each state has its own voice, never accusatory.</p>
+    <p>The "Not now" is the real signal of respect: it isn't "I never want to hear from you again", it's "not in this moment." The user knows they can come back, and the refusal costs them nothing socially. My bet is that the machine that explains before asking gets more — not because it manipulates, but because it shows itself to be collaborative. To me it's the opposite of a dark pattern.</p>
   </div>
 </Demo>
 
@@ -96,15 +97,72 @@ The empty dashboard is the subtlest test. Four widgets, all without data: easy t
   </div>
 </Demo>
 
+## Notes on the hard decisions
+
+The six voids above nearly all ended well. These are the points where the voice cracked.
+
+### The "no" I hadn't foreseen
+
+The first version of *Nearby shops* knew only one refusal: the one given to me. If you pressed *OK, show me*, the map always arrived. But after that "yes" it's the browser's turn to speak, and it has its own ways of saying "no". In Chrome, closing the request with the x blocks it for a while, and the site can bring it back [three times at most](https://developer.chrome.com/blog/one-time-permissions). Choosing *Allow this time* grants a permission that expires: after sixteen hours at the latest, often much sooner.
+
+Then there's silence. In geolocation the `timeout` [doesn't count](https://www.w3.org/TR/geolocation/) the time spent waiting for an answer to the request: if nobody answers, a skeleton like mine can spin forever. And there's the "no" that nobody said: in a frame embedded by another site, without delegation, the call [fails with the same error](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy/geolocation) as a refusal. "You denied your location" can scold someone who was never asked a thing.
+
+Now the demo has one more way out, *And if the browser says no?*. It says what's missing without saying whose fault it is, and explains where the permission can be reopened. The search by city, which used to be a word in a paragraph, is now a field you can type in. Silence I still haven't solved: it would take a second clock, my own.
+
+### The button Apple forbids
+
+"Not now" is the piece of that card I'm proudest of, and in an iPhone app it would be out of place. [Apple's guidelines](https://developer.apple.com/design/human-interface-guidelines/privacy) want the screen before the request to have a single button, one that leads to the system dialog and is called something like *Continue*. A side exit, they say, diverts people from the choice and can make them feel manipulated.
+
+On the web I'm keeping it, but with an admission: it suits me too. A "Not now" said to my card doesn't use up the real question, which stays intact for another time.
+
+And does it work? An earlier version of this chapter said that explaining why moves the "yes" answers from 60 to 90%. I found no source for those numbers and I took them out. The ones I did find are smaller and about something else. In a [2014 study](https://blues.cs.berkeley.edu/wp-content/uploads/2014/07/p91-tan.pdf) of 568 people, a line of explanation inside the iOS dialog took approvals from 65.8 to 73.6%, and how it was worded made no visible difference. They were screens to judge in a survey, not a phone in the hand. On desktop Chrome, requests that come after a gesture are accepted [30% of the time](https://web.dev/articles/permissions-best-practices), the others 12%. As for a card like mine, one you can say no to, the only measurement I found came from someone who had built one: in 2014 [Cluster](https://techcrunch.com/2014/04/04/the-right-way-to-ask-users-for-ios-permissions/), an iPhone app, reported that 46% of the people who refused its own question about photos later granted access, when asked at a better time. On the web I found nothing.
+
+### A kind page that lies
+
+A 404 has two readers. One reads the sentence. The other reads the status code, the number the server sends before everything else, and doesn't care about the sentence. Pleasing only the first is very easy: a single-page application often answers 200 to any address and draws the message afterwards.
+
+```http
+HTTP/1.1 200 OK
+
+This page has gone elsewhere
+```
+
+Google calls them [soft 404s](https://developers.google.com/search/docs/crawling-indexing/http-network-errors): pages that say "all good" and show an error. A real 404 takes the address out of the index, a 200 leaves room for doubt. My demo is no help here, because it's a box inside a page that exists. The voice can joke all it likes, the number can't. The price is that the answer has to be decided on the server, before knowing how lovely the page will be.
+
+### How many times a joke holds up
+
+The British government's design system would fail my warm 404. It [asks for](https://design-system.service.gov.uk/patterns/page-not-found-pages/) a title that says "page not found", without the number 404 and without funny words. Nielsen Norman Group adds that humour [can go stale](https://www.nngroup.com/articles/error-message-guidelines/) if the error keeps coming back, but cites no studies to back it up.
+
+There is one study, [Korean, from 2022](https://aodr.org/_common/do.php?a=full&b=12&bidx=3122&aidx=34758): 141 people, average age 25, a simulated shop. The witty 404 was liked more and made people more willing to carry on. But with a lot of interaction the negative emotions grew too, and everyone saw it only once, with nothing to lose. The fifth time, as far as I know, nobody has measured.
+
+So I split it by what's at stake. "This page has gone elsewhere" stays, because getting lost here costs nothing. On a site for medical results I'd use the British sentence. And the sync error doesn't joke, because it comes back at every tunnel the train goes through.
+
+### How much a "did you mean" may guess
+
+My search suggested too much. It forgave at least two mistakes in any word, and two mistakes in five letters are nearly half the word: it asked anyone typing *troll* whether they meant *scroll*. I took the scale from [Elasticsearch](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/common-options): no mistakes up to two letters, one up to five, two from there on.
+
+*Troll* is now met with silence. *Mutton* and *cotton* aren't: they're two letters or fewer away from *button*, and to the threshold they're typos. In exchange I lost *inptu*, a real typo, because Levenshtein distance counts two swapped letters as two mistakes. [Algolia](https://www.algolia.com/doc/guides/managing-results/optimize-search-results/typo-tolerance) counts them as one, and so does my own search in chapter 22. This one, for now, doesn't. No threshold can fix the rest: whoever looks for cotton in a book about interfaces has spelled it perfectly, and the honest answer is that it isn't here. How a search behaves while you type belongs to [chapter 22](/en/chapters/22-type-as-you-go-search/).
+
 ## What we take away
 
 Emptiness isn't a hole to hide: it's a **shape** the interface draws when it has nothing to show. And like every shape, it has a voice. The six demos above explore six possible voices:
 
 1. **The 404** that welcomes, instead of accusing.
 2. **The list** that invites the first move, instead of looking broken.
-3. **The empty search** that proposes, instead of apologising.
+3. **The empty search** that makes suggestions, instead of apologising.
 4. **The error** that explains, instead of shouting.
-5. **The permission** that motivates itself, instead of asking cold.
+5. **The permission** that gives its reasons, instead of asking cold.
 6. **The zero-data dashboard** that teaches itself, instead of staying grey.
 
 Six voids, six ways to say something when there's nothing to show. The next chapter opens an adjacent territory — *the silent dialogue* — because an interface, when it really must speak, has to do it well: with the keyboard in hand, focus where it belongs, and the humility to know when to be quiet.
+
+<Sources locale="en" items={[
+  { title: "One-time permissions in Chrome", by: "Chrome for Developers", url: "https://developer.chrome.com/blog/one-time-permissions", note: "how long a permission lasts, and how often it can be asked" },
+  { title: "Geolocation", by: "W3C", url: "https://www.w3.org/TR/geolocation/", note: "why the timeout doesn’t cover waiting for permission" },
+  { title: "Privacy", by: "Apple, Human Interface Guidelines", url: "https://developer.apple.com/design/human-interface-guidelines/privacy", note: "a single button before the system request" },
+  { title: "The Effect of Developer-Specified Explanations for Permission Requests on Smartphone User Behavior", by: "Tan et al., 2014", url: "https://blues.cs.berkeley.edu/wp-content/uploads/2014/07/p91-tan.pdf", note: "how much explaining the why helps, measured in a survey" },
+  { title: "How HTTP Status Codes Affect Google’s Crawlers", by: "Google for Developers", url: "https://developers.google.com/search/docs/crawling-indexing/http-network-errors", note: "what happens to addresses that answer 404, or a fake 200" },
+  { title: "Page not found pages", by: "GOV.UK Design System", url: "https://design-system.service.gov.uk/patterns/page-not-found-pages/", note: "the 404 without the number and without jokes" },
+  { title: "Understanding the Effects of Message Context and Level of Interaction on 404 Error Page Design", by: "Kim, Yoo, Kim, 2022", url: "https://aodr.org/_common/do.php?a=full&b=12&bidx=3122&aidx=34758", note: "the only controlled test I found on a witty 404" },
+  { title: "Elasticsearch API common options", by: "Elastic", url: "https://www.elastic.co/docs/reference/elasticsearch/rest-apis/common-options", note: "how many mistakes to forgive, by word length" },
+]} />

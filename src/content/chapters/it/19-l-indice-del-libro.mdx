@@ -3,11 +3,10 @@ lang: "it"
 translationKey: "chapter-19"
 number: "19"
 title: "L’indice del libro"
-excerpt: "Un sito che parla di sé deve sapersi orientare al suo interno: indici che si espandono, briciole che omettono i livelli inutili, miniature fatte di tipografia e non di screenshot. La navigazione editoriale è prima di tutto una questione di onestà su dove ti trovi."
-seoDescription: "Indici che si espandono, briciole che omettono i livelli inutili, miniature di tipografia: navigare è prima di tutto onestà su dove ti trovi."
+excerpt: "Un sito che parla di sé deve sapersi orientare al suo interno: indici che si espandono, briciole che ripiegano i livelli di mezzo, miniature fatte di tipografia e non di screenshot. La navigazione editoriale è prima di tutto una questione di onestà su dove ti trovi."
+seoDescription: "Indici che si espandono, briciole che ripiegano i livelli di mezzo, miniature di tipografia: navigare è prima di tutto onestà su dove ti trovi."
 date: "14 agosto 2026"
 releaseDate: "2026-08-14"
-readMinutes: 11
 tags: ["navigazione", "editoriale", "accessibilità"]
 ---
 
@@ -17,10 +16,11 @@ import SmartBreadcrumb from '../../../components/bookindex/SmartBreadcrumb.astro
 import ChapterMiniature from '../../../components/bookindex/ChapterMiniature.astro';
 import TagIndex from '../../../components/bookindex/TagIndex.astro';
 import YouAreHere from '../../../components/bookindex/YouAreHere.astro';
+import Sources from '../../../components/Sources.astro';
 
 Questo playground ha passato diciotto capitoli a guardare i componenti uno per uno: il bottone, il toast, il toggle, i numeri. Questo capitolo fa un passo indietro e guarda l’insieme — il sito come *libro*. E un libro, per essere navigabile, ha bisogno di un apparato che non è il contenuto: l’indice in testa, l’indice analitico in coda, le briciole che dicono in che capitolo sei, il «tu sei qui» della mappa. La domanda è una sola: un sito che parla di sé, come si orienta al suo interno?
 
-La tentazione, qui, è trattare la navigazione come decorazione — un menu carino, un fil rouge animato. Ma l’orientamento è la più seria delle responsabilità UX, perché un utente disorientato non si lamenta: se ne va. E il disorientamento non nasce dalla mancanza di link, nasce da link che *mentono* — un breadcrumb che si srotola e nasconde proprio le due voci che contano, un’anteprima che è una foto vecchia di tre redesign, un indice che evidenzia una sezione che non stai leggendo.
+La tentazione, qui, è trattare la navigazione come decorazione — un menu carino, un fil rouge animato. Ma l’orientamento è la più seria delle responsabilità UX, perché un utente disorientato, scommetto, non si lamenta: se ne va. E il disorientamento non nasce dalla mancanza di link, nasce da link che *mentono* — un breadcrumb che si srotola e seppellisce proprio le due voci che contano, un’anteprima che è una foto vecchia di tre redesign, un indice che evidenzia una sezione che non stai leggendo.
 
 Cinque strumenti d’orientamento, una sola regola di fondo, la stessa di sempre: dire la verità su dove ti trovi. L’indice deve sapere quale sezione stai leggendo *davvero*; la briciola deve mostrare la radice e la foglia, non il ventre molle in mezzo; la miniatura deve essere il contenuto, non una sua fotografia che invecchia. E ogni «sei qui» va annunciato con `aria-current`, non solo dipinto, perché orientarsi è un diritto di chi non vede lo schermo quanto di chi lo vede.
 
@@ -31,20 +31,20 @@ Il primo strumento è l’indice generale: capitoli, e sotto ogni capitolo le se
 <Demo title="Indice del sito · espandibile, con scroll-spy" tag="19.a">
   <SiteToc locale="it" />
   <div slot="note">
-    <p>Due gesti tenuti separati, perché sono due responsabilità diverse. Espandere un capitolo è una <em>scelta tua</em>: un <code>&lt;button aria-expanded&gt;</code> apre la lista delle sue sezioni. Evidenziare la sezione corrente è invece una <em>conseguenza dello scroll</em>, non un click: un <code>IntersectionObserver</code> guarda la colonna a destra e marca nell’indice la sezione che hai davvero sotto gli occhi — non «quella più in alto», ma quella con più sé sopra la riga di lettura. Se la sezione attiva sta in un capitolo chiuso, l’indice lo apre da solo: non può evidenziare una riga nascosta.</p>
-    <p>L’evidenza della sezione corrente non è solo colore. C’è <code>{'aria-current="true"'}</code> sul link — che lo screen reader annuncia come «corrente» — più un marker a sinistra e un cambio di peso. Tre canali per una cosa sola, così chi non distingue l’accento legge comunque dov’è. E l’apertura non anima l’altezza a strappi: usa una griglia che passa da <code>0fr</code> a <code>1fr</code>, fluida; sotto <code>prefers-reduced-motion</code> salta allo stato aperto senza il viaggio. Stesso esito, nessun srotolamento.</p>
+    <p>Due gesti tenuti separati, perché sono due responsabilità diverse. Espandere un capitolo è una <em>scelta tua</em>: un <code>&lt;button aria-expanded&gt;</code> apre la lista delle sue sezioni. Evidenziare la sezione corrente è invece una <em>conseguenza dello scroll</em>, non un click: una riga di lettura, a un terzo della colonna di destra, decide per te — la sezione corrente non è «quella più in alto», è l’ultima che ha passato quella riga. Se sta in un capitolo che hai chiuso, l’indice non lo riapre: segna la riga del capitolo.</p>
+    <p>L’evidenza della sezione corrente non è solo colore. C’è <code>{'aria-current="true"'}</code> sulla voce — che lo screen reader annuncia come «corrente» — più un marker e un cambio di peso. Tre canali per una cosa sola, così chi non distingue l’accento legge comunque dov’è. E l’apertura non anima l’altezza a strappi: usa una griglia che passa da <code>0fr</code> a <code>1fr</code>, fluida; sotto <code>prefers-reduced-motion</code> salta allo stato aperto senza il viaggio. Stesso esito, nessun srotolamento.</p>
   </div>
 </Demo>
 
 ## La briciola che non si srotola tutta
 
-Il breadcrumb è il filo d’Arianna: «sei qui, ed ecco la strada per tornare». Onesto finché è corto. Ma su un sito profondo diventa un serpente che va a capo e nasconde le due voci che davvero contano — la radice da cui sei partito e la foglia dove sei adesso.
+Il breadcrumb è il filo d’Arianna: «sei qui, ed ecco la strada per tornare». Onesto finché è corto. Ma su un sito profondo diventa un serpente che va a capo e seppellisce le due voci che davvero contano — la radice da cui sei partito e la foglia dove sei adesso.
 
-<Demo title="Breadcrumb intelligente · omette il centro, espandibile" tag="19.b">
+<Demo title="Breadcrumb intelligente · ripiega il centro, espandibile" tag="19.b">
   <SmartBreadcrumb locale="it" />
   <div slot="note">
-    <p>La soluzione è la stessa dei giornali di carta: quando il sommario è lungo, si tengono il primo e l’ultimo e si mette un «…» in mezzo. Qui quel «…» non è muto: è un <code>&lt;button aria-expanded&gt;</code> con un’etichetta parlante — «Mostra N livelli nascosti» — che, premuto, srotola i livelli intermedi e poi annuncia «nascondi». La briciola resta corta e leggibile per default, ma la profondità completa è a un click di distanza, non amputata.</p>
-    <p>Niente accessibilità barattata per estetica. È un <code>&lt;nav&gt;</code> con una <code>&lt;ol&gt;</code>, perché un breadcrumb <em>è</em> una lista ordinata: l’ordine è informazione, è la gerarchia genitore→figlio. La pagina corrente è l’ultima voce, marcata <code>{'aria-current="page"'}</code> e non resa un link, perché non si naviga dove già si è. E i livelli nascosti restano nel DOM con <code>hidden</code> — fuori dal flusso e dallo screen reader finché sono chiusi, ma presenti: la struttura del documento non mente sulla profondità reale del percorso.</p>
+    <p>La soluzione è piegarlo: quando il percorso è lungo, si tengono il primo e l’ultimo e si mette un «…» in mezzo. Quel «…» non è muto: è un <code>&lt;button aria-expanded&gt;</code> con un nome parlante — «2 livelli intermedi» — che, premuto, li srotola. Il nome non cambia mai: se sono aperti o chiusi lo dice già <code>aria-expanded</code>. La briciola resta corta e leggibile per default, ma la profondità completa è a un click di distanza, non amputata.</p>
+    <p>Niente accessibilità barattata per estetica. È un <code>&lt;nav&gt;</code> con una <code>&lt;ol&gt;</code>, perché un breadcrumb <em>è</em> una lista ordinata: l’ordine è informazione, è la gerarchia genitore→figlio. La pagina corrente è l’ultima voce, marcata <code>{'aria-current="page"'}</code> e non resa un link, perché non si naviga dove già si è. E i livelli piegati sono <code>hidden</code>: finché sono chiusi non esistono per nessuno, né per l’occhio né per lo screen reader. A dire che ci sono, e quanti, è il nome del bottone.</p>
   </div>
 </Demo>
 
@@ -56,19 +56,19 @@ Come si dà l’anteprima di un capitolo in un indice? Il riflesso facile è lo 
   <ChapterMiniature locale="it" />
   <div slot="note">
     <p>Ogni miniatura è un mini-impaginato: occhiello, titolo, lede, in scala tipografica ridotta. È leggibile — almeno il titolo lo è — è sempre aggiornata perché <em>è</em> il contenuto, non un PNG cotto, e rispetta il tema chiaro/scuro perché usa i token, non un’immagine ferma a ieri. Uno screenshot mente due volte: finge contenuto dove c’è solo grigio, e mostra un layout che potrebbe non esistere più. Le parole, no.</p>
-    <p>C’è una regola tipografica nascosta nel rimpicciolire: non si scala tutto in modo uniforme. Il titolo, in miniatura, vuole un filo di peso e di spaziatura fra le lettere in meno per non impastarsi; il lede vuole una riga corta — <code>measure-tight</code> — e un clamp a poche righe, perché è respiro, non corpo intero. La gerarchia si conserva con i <em>rapporti</em>, non con uno zoom cieco. Tutta la card è un <code>&lt;a&gt;</code> con un <code>aria-label</code> che riassume cosa apre: chi usa lo screen reader non «vede» la miniatura, ne deve sentire il senso in una frase.</p>
+    <p>C’è una regola tipografica nascosta nel rimpicciolire: non si scala tutto in modo uniforme. Il titolo, in miniatura, tiene il suo peso ma vuole fra le lettere più aria di quello grande, per non impastarsi; il lede vuole una riga corta — <code>measure-tight</code> — e un clamp a poche righe, perché è respiro, non corpo intero. La gerarchia si conserva con i <em>rapporti</em>, non con uno zoom cieco. Tutta la card è un <code>&lt;a&gt;</code> con un <code>aria-label</code> che dice cosa apre e il lede come descrizione, via <code>aria-describedby</code>: chi usa lo screen reader non «vede» la miniatura, ne deve sentire il senso in una frase.</p>
   </div>
 </Demo>
 
 ## L’indice analitico dei tag
 
-In fondo a un saggio c’è l’indice analitico: ogni voce, le pagine che la trattano. È l’altra metà dell’indice generale. Quello in testa dice «di cosa parla, nell’ordine»; questo in coda dice «dove si parla *di questo*», saltando l’ordine. Qui le voci sono i tag.
+In fondo a un saggio c’è l’indice analitico: ogni voce, le pagine che la trattano. È l’altra metà dell’indice generale. Quello in testa dice «di cosa parla, nell’ordine»; questo in coda dice «dove si parla *di questo*», saltando l’ordine. Qui le voci sono i tag: il parente povero di un indice vero, ma lo stesso gesto.
 
 <Demo title="Indice dei tag · filtro a stato locale" tag="19.d">
   <TagIndex locale="it" />
   <div slot="note">
     <p>Tutti i tag del sito, ordinati per frequenza — i più portanti per primi — e sotto la lista dei capitoli. Cliccando un tag, i capitoli che non lo portano si tolgono; ri-cliccando lo stesso tag il filtro sparisce e tornano tutti. È uno stato puramente <em>locale</em>: nessuna navigazione, nessuna query alla content collection, solo un attributo che decide chi resta. I tag sono <code>&lt;button aria-pressed&gt;</code> in una <code>toolbar</code>, perché sono interruttori di filtro, non link a pagine.</p>
-    <p>L’onestà è nei numeri e nel modo di togliere. Accanto a ogni tag il conteggio dei capitoli, in <code>tabular-nums</code> così le cifre hanno tutte la stessa larghezza; e quando un filtro è attivo, una riga «N di M capitoli» che <em>riferisce</em>, invece di svuotare la lista in silenzio lasciando temere un bug. I capitoli esclusi non sono solo sbiaditi: sono <code>hidden</code>, fuori dal tab order e dallo screen reader, perché un filtro deve filtrare davvero anche per chi non vede l’opacità. Il chip che ha causato il match si illumina: dice <em>perché</em> quel capitolo è rimasto.</p>
+    <p>L’onestà è nei numeri e nel modo di togliere. Accanto a ogni tag il conteggio dei capitoli, in <code>tabular-nums</code> così le cifre hanno tutte la stessa larghezza (sul tag premuto lascia il posto a una spunta, e il numero lo dice la riga sotto); e quando un filtro è attivo, una riga «N di M capitoli con quel tag» che <em>riferisce</em>, invece di svuotare la lista in silenzio lasciando temere un bug. I capitoli esclusi non sono solo sbiaditi: sono <code>hidden</code>, fuori dal tab order e dallo screen reader, perché un filtro deve filtrare davvero anche per chi non vede l’opacità. Il chip che ha causato il match si illumina: dice <em>perché</em> quel capitolo è rimasto.</p>
   </div>
 </Demo>
 
@@ -79,10 +79,59 @@ In fondo a un saggio c’è l’indice analitico: ogni voce, le pagine che la tr
 <Demo title="Tu sei qui · posizione corrente con aria-current" tag="19.e">
   <YouAreHere locale="it" />
   <div slot="note">
-    <p>La differenza con un indice qualunque è tutta nella voce corrente. Qui non è solo «evidenziata»: è l’unica che <em>non</em> è un link — non si naviga dove già si è — è marcata <code>{'aria-current="true"'}</code> e porta un’etichetta «sei qui» leggibile, non un semplice cambio di colore. Tre canali — testo, posizione sul cammino, colore — per dire una cosa sola, perché chi non distingue l’accento deve comunque capire dov’è. Anche le tappe passate e future si separano oltre il colore: una spunta per «letto», un cerchietto per «da leggere».</p>
-    <p>Il pallino corrente respira appena, una pulsazione lenta che attira l’occhio senza agitarsi — ed è puro accento, quindi sparisce del tutto sotto <code>prefers-reduced-motion</code>: la posizione resta marcata da tutto il resto, che non dipende dall’animazione. È la prova del nove di un orientamento onesto: l’informazione su «dove sei» non deve mai vivere solo dentro un movimento. Se togli il movimento e non sai più dove sei, il movimento stava facendo un lavoro che non gli spettava.</p>
+    <p>La differenza con un indice qualunque è tutta nella voce corrente. Qui non è solo «evidenziata»: è l’unica che <em>non</em> è un link — non si naviga dove già si è — è marcata <code>{'aria-current="page"'}</code> e porta un’etichetta «sei qui» leggibile, non un semplice cambio di colore. Tre canali — testo, posizione sul cammino, colore — per dire una cosa sola, perché chi non distingue l’accento deve comunque capire dov’è. Anche le tappe vicine si separano oltre il colore: una freccia in su per «prima», una in giù per «dopo».</p>
+    <p>Il pallino corrente respira due volte quando la mappa entra in vista, una pulsazione lenta che attira l’occhio, e poi sta fermo — ed è puro accento, quindi sparisce del tutto sotto <code>prefers-reduced-motion</code>: la posizione resta marcata da tutto il resto, che non dipende dall’animazione. È la prova del nove di un orientamento onesto: l’informazione su «dove sei» non deve mai vivere solo dentro un movimento. Se togli il movimento e non sai più dove sei, il movimento stava facendo un lavoro che non gli spettava.</p>
   </div>
 </Demo>
+
+## Appunti sulle decisioni difficili
+
+Chi scrive un capitolo sull’onestà della navigazione dovrebbe aspettarsi un controllo. L’ho fatto io, e non tutto reggeva.
+
+### La voce che ho piegato era quella utile
+
+La briciola tiene la radice e la foglia e piega quello che c’è in mezzo. Suona bene finché non la usi. La foglia è la pagina che stai già leggendo, col suo titolo in cima. Quando voglio salire, il posto che cerco è quello appena sopra, il genitore, e il genitore sta sotto il «…».
+
+Sono andato a vedere come fanno gli altri, sperando in una risposta. Ne ho trovate tre. Il design system del governo britannico [lascia fuori la pagina corrente](https://design-system.service.gov.uk/components/breadcrumbs/), e su uno schermo piccolo può mostrare solo la prima e l’ultima voce: Home e il genitore. Nielsen Norman Group propone, sul telefono, di [accorciare la traccia agli ultimi livelli](https://www.nngroup.com/articles/breadcrumbs/), al limite a un solo link al genitore. Baymard, dopo dei test di usabilità sui negozi online, è [contrario al solo genitore](https://baymard.com/blog/implementing-mobile-hierarchy-breadcrumbs): preferisce la traccia intera, da scorrere col dito, e piegare il centro come faccio io lo ammette con cautela.
+
+Potrei rifare la demo e salvare anche il genitore. Non l’ho fatto perché il dubbio vero è un altro: Altrove non ha bisogno di briciole. Nei siti piatti e nei percorsi lineari il governo britannico dice di non usarle e Nielsen Norman le trova superflue, e ventisei capitoli in fila sono tutte e due le cose. Infatti in cima a questa pagina non ne vedi. Dei quattro livelli della demo, i due di mezzo sono punti della home, non pagine. Il gesto lo difendo ancora, ma il percorso l’ho gonfiato io perché ci fosse qualcosa da piegare.
+
+### «Letto», da chi?
+
+Il sito non sa cosa hai letto. Sa che il diciassette viene prima del diciannove, e da lì a raccontarlo come se fosse la tua storia il passo è breve. La mappa del «tu sei qui» l’aveva fatto: una spunta e la parola *letto* accanto ai capitoli 17 e 18, per chiunque, anche per chi arrivava da un motore di ricerca e di questo libro non aveva aperto altro. Adesso dice *prima* e *dopo*.
+
+Un indice può anche passare sopra a quello che hai deciso. Nella prima demo chiudevi un capitolo e, appena la colonna si muoveva, lui lo riapriva, perché la sezione corrente stava lì dentro. La nota parlava di scelta tua, il codice non era d’accordo. Ora un capitolo chiuso resta chiuso, e il segno passa sulla sua riga. Qualcosa costa: con tutto chiuso sai in che capitolo sei, non in quale sezione.
+
+### Dodici voci, una pagina ciascuna
+
+Nella quarta demo, prova il tag «navigazione». Resta un capitolo, questo. A fine 2026 i tag sono ventidue, e dodici compaiono una volta sola: più che filtri, sono link travestiti. All’altro capo c’è «accessibilità», che ne prende quattordici su ventisei e quindi filtra poco.
+
+Un indice analitico vero lo compila una persona, raccoglie [concetti e non parole](https://www.ptg-indexers.org.uk/about/searchvsindex.htm), e ha i rimandi: «popup, vedi dialog». A dirlo sono gli indicizzatori di mestiere, che hanno il loro interesse a dirlo. Ma il problema è serio. In uno studio del 1987, due persone sceglievano la stessa parola per la stessa cosa [meno di una volta su cinque](https://doi.org/10.1145/32206.32212). Riguardava le parole con cui si chiede qualcosa a un sistema, non i tag, e ne ho letto solo il riassunto. Il rimedio, lì, erano molti sinonimi per ogni cosa.
+
+Qui i sinonimi non ci sono. Andrebbero scritti a mano, e rivisti a ogni capitolo nuovo. Finché non lo faccio, chi cerca «popup» fra i tag non trova niente, e non trova niente nemmeno se sa che da queste parti si chiama dialog.
+
+### Tre righe identiche
+
+La sezione che stai leggendo ha peggiorato la prima demo. L’indice prende i titoli veri dei capitoli 19, 20 e 21, e tutti e tre adesso ne hanno uno che dice «Appunti sulle decisioni difficili». Dentro un capitolo il titolo fisso aiuta: chi torna sa dove trovare la parte scomoda. In un indice è quasi muto. Un link si sceglie soprattutto [dall’etichetta e da quello che ha intorno](https://www.nngroup.com/articles/information-scent/), e qui l’etichetta non distingue niente. Rimane il capitolo scritto sopra, che però si perde quando uno screen reader elenca i link da soli.
+
+Potevo dare a ogni sezione un titolo suo, e rinunciare all’appuntamento. Potevo toglierla dall’indice, che così avrebbe taciuto una parte del libro. Ho tenuto le tre righe e ho aggiunto il nome del capitolo: si vede nella colonna che scorre e si sente nel link. Per chi guarda l’indice, restano tre righe uguali.
+
+### Quello che non ho contato
+
+Se in questo libro ci si orienti davvero, non l’ha misurato nessuno, me compreso. La prima misura che viene in mente è contare i clic, ma la regola dei tre clic [non ha dati a sostegno](https://www.nngroup.com/articles/3-click-rule/). Un metodo c’è, il [tree test](https://www.nngroup.com/articles/tree-testing/): si dà alle persone la gerarchia nuda, senza grafica, con qualcosa da trovare, e si guarda dove vanno. Fatto con tante persone, racconta che cosa succede, raramente perché. Qui non l’ho fatto.
+
+Non ho trovato nemmeno uno studio che metta una miniatura di parole contro uno screenshot. Che le parole restino aggiornate da sole è un fatto. Che aiutino a scegliere meglio è una mia convinzione.
+
+<Sources locale="it" items={[
+  { title: "Breadcrumbs", by: "GOV.UK Design System", url: "https://design-system.service.gov.uk/components/breadcrumbs/", note: "la pagina corrente fuori dalla traccia, e quando la traccia non serve" },
+  { title: "Breadcrumbs: 11 Design Guidelines for Desktop and Mobile", by: "Nielsen Norman Group", url: "https://www.nngroup.com/articles/breadcrumbs/", note: "briciole corte sul telefono, inutili sui siti piatti o lineari" },
+  { title: "6 Important Aspects of Well-Performing Mobile Product Page Breadcrumbs", by: "Baymard Institute, 2020", url: "https://baymard.com/blog/implementing-mobile-hierarchy-breadcrumbs", note: "test di usabilità sull’e-commerce: contro il solo genitore, a favore della traccia intera" },
+  { title: "Search vs Index", by: "Publishing Technology Group, Society of Indexers", url: "https://www.ptg-indexers.org.uk/about/searchvsindex.htm", note: "perché un indice raccoglie concetti e non parole; è una posizione di parte" },
+  { title: "The vocabulary problem in human-system communication", by: "Furnas, Landauer, Gomez, Dumais, 1987", url: "https://doi.org/10.1145/32206.32212", note: "quanto di rado due persone scelgono la stessa parola (dall’abstract)" },
+  { title: "Information Scent: How Users Decide Where to Go Next", by: "Raluca Budiu, Nielsen Norman Group", url: "https://www.nngroup.com/articles/information-scent/", note: "un link si sceglie dall’etichetta e dal contesto" },
+  { title: "The 3-Click Rule for Navigation Is False", by: "Page Laubheimer, Nielsen Norman Group", url: "https://www.nngroup.com/articles/3-click-rule/", note: "da dove non viene la regola dei tre clic" },
+  { title: "Tree Testing: Evaluate Menu Labels and Categories", by: "Nielsen Norman Group", url: "https://www.nngroup.com/articles/tree-testing/", note: "provare una gerarchia senza la grafica, con dei compiti" },
+]} />
 
 ---
 

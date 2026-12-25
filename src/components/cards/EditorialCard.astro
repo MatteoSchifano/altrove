@@ -11,10 +11,11 @@
    - L’immagine è un placeholder a gradient CSS con aspect-ratio,
      nessun file: la *forma* c’è prima del contenuto, così il layout
      non sobbalza quando l’immagine vera arriverà (niente CLS).
-   - Lo stato di hover è *derivato* con :has(). Non lego l’effetto a
-     ":hover sul titolo" né a ":hover sull’immagine": dico alla card
-     «se contieni un link su cui c’è il puntatore, illuminati». È la
-     card a reagire come un tutt’uno, non le sue parti scollegate.
+   - Lo stato è *derivato* con :has(): «se contieni un link attivo,
+     illuminati». Per l’hover basterebbe .ec:hover, perché il link
+     copre tutto; :has() serve al focus: con :focus-visible l’anello
+     sulla card compare da tastiera, non a ogni clic (:focus-within).
+   Il prezzo del link steso su tutto: il lede non si seleziona.
 
    Il pezzo è di esempio: il link porta a una pagina vera, ma il click
    semplice resta qui e lo dice.
@@ -88,7 +89,6 @@ const href = locale === 'en'
     display: flex;
     flex-direction: column;
     border-radius: var(--radius-xl);
-    overflow: hidden;
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
     box-shadow: var(--shadow-sm);
@@ -110,6 +110,9 @@ const href = locale === 'en'
   .ec__media {
     position: relative;
     aspect-ratio: 16 / 9;
+    /* gli angoli li taglia l’immagine, non la card: il messaggio sta fuori */
+    overflow: hidden;
+    border-radius: calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px) 0 0;
     background:
       radial-gradient(
         ellipse at 28% 18%,
@@ -169,6 +172,12 @@ const href = locale === 'en'
     /* il titolo si illumina con lo stato derivato della card */
     transition: color var(--dur-fast) var(--ease-out-soft);
   }
+  /* L’anello sta sulla card: sul testo sarebbe un doppione. L’outline
+     trasparente torna visibile in forced-colors, dove le ombre non ci sono. */
+  .ec__link:focus-visible {
+    outline-color: transparent;
+    box-shadow: none;
+  }
   .ec__link::after {
     /* stretched-link: il link copre tutta la card */
     content: '';
@@ -185,12 +194,16 @@ const href = locale === 'en'
     box-shadow: var(--shadow-lg), var(--halo-focus);
   }
 
+  /* Sotto la card e fuori dal flusso: quando compare, niente si sposta */
   .ec__status {
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-xs));
+    inset-inline: 0;
+    text-align: center;
     margin: 0;
     font-size: var(--text-2xs);
     color: var(--ink-muted);
   }
-  .ec__status:empty { display: none; }
 
   .ec__lede {
     font-size: var(--text-sm);

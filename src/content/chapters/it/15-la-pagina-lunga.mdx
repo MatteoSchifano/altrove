@@ -7,7 +7,6 @@ excerpt: "Dieci minuti di lettura sono un piccolo viaggio: chi parte vuole saper
 seoDescription: "Dieci minuti di lettura sono un piccolo viaggio: i dettagli che dicono dove sei e quanto manca, senza mettersi davanti al testo."
 date: "17 luglio 2026"
 releaseDate: "2026-07-17"
-readMinutes: 12
 tags: ["editoriale", "scroll", "accessibilità"]
 ---
 
@@ -17,12 +16,14 @@ import ReadingProgressBar from '../../../components/longform/ReadingProgressBar.
 import FootnotePopover from '../../../components/longform/FootnotePopover.astro';
 import BackToTop from '../../../components/longform/BackToTop.astro';
 import ReadingBookmark from '../../../components/longform/ReadingBookmark.astro';
+import WaysBack from '../../../components/longform/WaysBack.astro';
+import Sources from '../../../components/Sources.astro';
 
-Il capitolo scorso parlava di componenti che si toccano una volta e finiscono. Questo cambia la scala del tempo: non un gesto da un secondo, ma una lettura da dieci minuti. La domanda diventa diversa — non «come rispondo a un click?», ma «come si tiene compagnia a chi legge per dieci minuti?». Una pagina lunga è un piccolo viaggio, e chi viaggia ha bisogni semplici: sapere dove si trova, quanto manca, ritrovare il punto se si allontana, leggere un inciso senza perdere il filo.
+I capitoli scorsi parlavano di componenti: si toccano, o si guardano, una volta e finiscono. Questo cambia la scala del tempo: non un gesto da un secondo, ma una lettura da dieci minuti. La domanda diventa diversa — non «come rispondo a un click?», ma «come si tiene compagnia a chi legge per dieci minuti?». Una pagina lunga è un piccolo viaggio, e chi viaggia ha bisogni semplici: sapere dove si trova, quanto manca, ritrovare il punto se si allontana, leggere un inciso senza perdere il filo.
 
 Sono bisogni umili, e per questo facili da trascurare. Quasi tutto il playground rincorre micro-interazioni che durano un battito; qui i dettagli devono *durare*, accompagnare senza stancare, restare utili al primo come al nono minuto. È un tipo di onestà particolare: il rischio non è mentire su uno stato, è fingere progresso, celebrare un traguardo che il lettore non ha ancora raggiunto, rubargli il controllo dello scroll «per aiutarlo».
 
-Cinque dettagli, cinque compagni di lettura. E come sempre niente librerie: il browser conosce già lo scroll-spy con l'IntersectionObserver, le timeline di scroll in CSS, la Popover API, l'ancoraggio, il localStorage. Il nostro lavoro è solo orchestrarli con misura — perché il protagonista resti il testo, e i dettagli sappiano stare un passo indietro.
+Cinque dettagli, cinque compagni di lettura, e in fondo una prova su uno di loro. E come sempre niente librerie: il browser conosce già lo scroll-spy con l'IntersectionObserver, le timeline di scroll in CSS, la Popover API, l'ancoraggio, il localStorage. Il nostro lavoro è solo orchestrarli con misura — perché il protagonista resti il testo, e i dettagli sappiano stare un passo indietro.
 
 ## L'indice che dice «sei qui»
 
@@ -31,8 +32,8 @@ Il primo compagno è una mappa. In una pagina lunga il lettore perde facilmente 
 <Demo title="Indice sticky · la sezione corrente si evidenzia da sola" tag="15.a">
   <StickyToc locale="it" />
   <div slot="note">
-    <p>Scorri l'articolo a destra e guarda l'indice a sinistra: la voce attiva cambia da sola. Ma la scelta del «cosa è attivo» non è banale — non è la sezione più in alto, è quella che stai <em>davvero</em> leggendo. Un IntersectionObserver con un rootMargin che alza la riga di lettura al 35% dal bordo decide quale sezione occupa lo sguardo, e l'evidenziazione si sposta quando l'occhio è già lì, non un attimo prima. È scroll-spy affidato al browser, non un listener che rimisura tutto a ogni frame.</p>
-    <p>L'indice è una vera <code>&lt;nav&gt;</code> con una lista di link in-page, e la voce attiva porta <code>{'aria-current="location"'}</code>: lo screen reader annuncia «posizione corrente», il colore è il secondo segnale, non il primo. Il click scorre alla sezione in modo fluido — ma sotto <code>prefers-reduced-motion</code> diventa un salto netto, perché lo smooth-scroll è motion a tutti gli effetti. E quando il viewport si stringe l'indice sparisce: su schermo piccolo lo spazio va al contenuto, non a un sommario che ruba colonne.</p>
+    <p>Scorri l'articolo a destra e guarda l'indice a sinistra: la voce attiva cambia da sola. Ma la scelta del «cosa è attivo» non è banale — non è la sezione che tocca il bordo in alto, è quella che <em>probabilmente</em> stai leggendo: l'ultima il cui inizio ha passato una riga ideale, al 35% dal bordo. Un IntersectionObserver guarda la fascia sopra quella riga e avvisa quando qualcuno entra o esce. È scroll-spy affidato al browser, non un listener che rimisura tutto a ogni frame.</p>
+    <p>L'indice è una vera <code>&lt;nav&gt;</code> con una lista di link in-page, e la voce attiva porta <code>{'aria-current="location"'}</code>: lo screen reader dice «posizione corrente» quando arriva su quella voce, il colore è il secondo segnale, non il primo. Il click scorre alla sezione in modo fluido e ci porta anche il focus — ma sotto <code>prefers-reduced-motion</code> diventa un salto netto, perché lo smooth-scroll è motion a tutti gli effetti. L'indirizzo invece non cambia, e solo perché qui la pagina intorno alla demo deve stare ferma: in un articolo vero lascerei il salto al browser, che ti dà anche il tasto Indietro e un link da copiare. E quando il viewport si stringe l'indice sparisce: su schermo piccolo lo spazio va al contenuto, non a un sommario che ruba colonne.</p>
   </div>
 </Demo>
 
@@ -43,8 +44,8 @@ Secondo compagno: l'avanzamento. Una barra sottile in cima risponde alla domanda
 <Demo title="Barra di lettura · animation-timeline: scroll() con fallback" tag="15.b">
   <ReadingProgressBar locale="it" />
   <div slot="note">
-    <p>Il riempimento della barra è legato allo scroll del contenitore con <code>animation-timeline: scroll()</code>: una timeline di scroll in CSS puro, zero JavaScript per il movimento. Gira sul compositor, e questo cambia tutto — non sussulta, non perde un colpo mentre l'occhio corre, non occupa il main thread. Un <code>@supports (animation-timeline: scroll())</code> apre il percorso nativo; dove ancora manca, un piccolo script col <code>scroll</code> event passivo spinge la stessa barra. Stesso risultato, due strade, e la nativa vince sempre.</p>
-    <p>Il numero percentuale, invece, lo aggiorna il JavaScript, perché il CSS anima la larghezza e non il testo — e usa cifre tabulari, così passando da 11 a 18 la riga non sobbalza. Sotto <code>prefers-reduced-motion</code> non c'è nulla da togliere: questa non è un'animazione temporale, è una mappatura di posizione. Ridurre il movimento non significa nascondere informazione, e la barra resta legata allo scroll esattamente come prima. È la distinzione che il capitolo 02 ripeteva: si toglie il <em>percorso</em>, mai lo <em>stato</em>.</p>
+    <p>Il riempimento della barra è legato allo scroll del contenitore con <code>animation-timeline: scroll()</code>: una timeline di scroll in CSS puro, zero JavaScript per il movimento. Dove il browser la fa girare sul compositor ([non succede ovunque](/chapters/05-lo-scroll-che-racconta/)) cambia tutto — non sussulta, non perde un colpo mentre l'occhio corre, non occupa il main thread. Un <code>@supports (animation-timeline: scroll())</code> apre il percorso nativo; nei browser più vecchi, dove manca, un piccolo script col <code>scroll</code> event passivo spinge la stessa barra. Stesso risultato, due strade, e se c'è la nativa si prende quella.</p>
+    <p>Il numero percentuale, invece, lo aggiorna il JavaScript, perché il CSS anima la larghezza e non il testo — e usa cifre tabulari, così passando da 11 a 18 la riga non sobbalza. Sotto <code>prefers-reduced-motion</code> non c'è nulla da togliere: questa non è un'animazione temporale, è una mappatura di posizione. Ridurre il movimento non significa nascondere informazione, e la barra resta legata allo scroll esattamente come prima. È la distinzione che il capitolo 05 ripeteva: si toglie il <em>percorso</em>, mai lo <em>stato</em>.</p>
   </div>
 </Demo>
 
@@ -56,7 +57,7 @@ Terzo compagno: l'inciso. La nota a piè di pagina è una grande invenzione edit
   <FootnotePopover locale="it" />
   <div slot="note">
     <p>Il numerino del richiamo apre una nota lì dove stai leggendo, ancorata al richiamo stesso. Sotto la pelle ci sono due API native che fanno il lavoro pesante: la <strong>Popover API</strong> (<code>popovertarget</code> + <code>{'popover="auto"'}</code>) gestisce top layer, light-dismiss e <kbd>Esc</kbd> senza una riga di codice; il <strong>CSS Anchor Positioning</strong> incolla il popover al numero con <code>position-anchor</code> e si gira da solo verso lo spazio libero con <code>position-try-fallbacks</code>. Niente trappola del focus fatta a mano, niente libreria di tooltip.</p>
-    <p>Il richiamo è un <code>&lt;sup&gt;</code> con dentro un vero <code>&lt;button&gt;</code>: la tastiera ci arriva con Tab, lo screen reader lo annuncia come pulsante, e il popover ha <code>{'role="note"'}</code>. La cura in più che aggiungiamo a mano è il <em>focus restore</em>: quando la nota si chiude — con la X, con <kbd>Esc</kbd>, o cliccando fuori — il focus torna al richiamo che l'aveva aperta, così la tastiera non resta orfana in cima alla pagina. È la differenza fra un componente che funziona e uno che si lascia usare anche a occhi chiusi.</p>
+    <p>Il richiamo è un <code>&lt;sup&gt;</code> con dentro un vero <code>&lt;button&gt;</code>: la tastiera ci arriva con Tab, lo screen reader lo annuncia come pulsante, e il popover ha <code>{'role="note"'}</code>. L'altra cura è il <em>focus restore</em>: quando la nota si chiude con la X o con <kbd>Esc</kbd>, il focus torna al richiamo che l'aveva aperta, così la tastiera non resta orfana in cima alla pagina. Quasi sempre lo fa già il browser; il nostro script è una rete per quando il focus finisce nel nulla. Se invece clicchi fuori, hai già scelto dove andare, e la nota non ti riporta indietro. È la differenza fra un componente che funziona e uno che si lascia usare anche a occhi chiusi.</p>
   </div>
 </Demo>
 
@@ -67,7 +68,7 @@ Quarto compagno: la scorciatoia di ritorno. In cima alla pagina un «torna su» 
 <Demo title="Torna su · appare dopo una soglia di scroll" tag="15.d">
   <BackToTop locale="it" />
   <div slot="note">
-    <p>Scorri verso il basso dentro la finestra: all'inizio, in basso a destra, non c'è niente. Il pulsante appare solo dopo il 35% di scroll, la soglia oltre la quale risalire smette di essere una scrollata e diventa un tragitto. Comparire prima sarebbe rumore — un pulsante che dice l'ovvio; comparire dopo è un servizio. E l'apparizione rispetta la legge del capitolo 04: entra in posizione in circa 220 ms, e quando risali sopra la soglia se ne va <em>più in fretta</em> di come è arrivato, perché le cose escono di scena più rapide di come entrano.</p>
+    <p>Scorri verso il basso dentro la finestra: all'inizio, in basso a destra, non c'è niente. Il pulsante appare solo dopo il 35% di scroll, una soglia scelta a occhio per questa finestra, più o meno dove risalire smette di essere una scrollata e diventa un tragitto. Comparire prima sarebbe rumore — un pulsante che dice l'ovvio; comparire dopo è un servizio. E l'apparizione rispetta la legge del capitolo 04: entra in posizione in circa 220 ms, e quando risali sopra la soglia se ne va <em>più in fretta</em> di come è arrivato, perché le cose escono di scena più rapide di come entrano.</p>
     <p>È un vero <code>&lt;button&gt;</code> con etichetta accessibile, e quando è invisibile viene tolto dal flusso con <code>hidden</code>: così non lo incontri con Tab quando non serve, e ricompare nella tab-order solo da visibile. Il click riporta in cima con scroll fluido — salto netto, di nuovo, sotto <code>prefers-reduced-motion</code> — e poi sposta il focus sul contenuto, non su un pulsante che sta già sparendo. Tutto dentro un finto contenitore scrollabile, perché la demo non muova la pagina vera: il «torna su» onesto è quello che ha davvero una pagina da cui valga la pena tornare.</p>
   </div>
 </Demo>
@@ -79,13 +80,70 @@ L'ultimo compagno è il più delicato sul piano dell'onestà. Chi legge dieci mi
 <Demo title="Segnaposto · salva in localStorage, onesto su dove sei rimasto" tag="15.e">
   <ReadingBookmark locale="it" />
   <div slot="note">
-    <p>Scorri un po', premi «Metti il segnaposto qui»: il browser ricorda in <code>localStorage</code> l'altezza esatta a cui eri — non in continuazione, ma quando lo decidi tu o quando lasci la pagina. Alla riapertura non riparte da solo: comparirebbe arrogante, ti scippa lo scroll. Ti <em>offre</em> di riprendere, con un banner che dice «ti eri fermato qui, circa al N%», e lascia a te la scelta fra tornarci e ricominciare. Il ripristino è uno scroll fluido, salto netto sotto reduced motion.</p>
-    <p>Qui l'onestà è tutta nella differenza fra <strong>posizione</strong> e <strong>progresso</strong>. Una barra dice «quanto manca»; un segnaposto dice «dove sei rimasto» — il primo è una misura, il secondo è una memoria. Per questo non scrive mai «67% completato» come se avessi <em>capito</em> quel 67%: mostra dove eri, non un voto di avanzamento. È un nastro fra le pagine, non una pagella. E quando il browser nega la memoria — modalità privata, storage pieno, permessi negati — il componente lo dichiara con franchezza invece di fingere: un segnaposto che mente sarebbe peggio di nessun segnaposto.</p>
+    <p>Scorri un po', premi «Metti il segnaposto qui»: il browser ricorda in <code>localStorage</code> il paragrafo a cui eri e quanto ne avevi già passato, non un numero di pixel. Se non premi, ci prova da solo quando lasci la pagina; ma il segno che hai messo tu non lo tocca. Alla riapertura non riparte da solo: comparirebbe arrogante, ti scippa lo scroll. Ti <em>offre</em> di riprendere, con un banner che dice «ti eri fermato qui, circa al N%», e lascia a te la scelta fra tornarci e ricominciare. Il ripristino è uno scroll fluido, salto netto sotto reduced motion.</p>
+    <p>Qui l'onestà è tutta nella differenza fra <strong>posizione</strong> e <strong>progresso</strong>. Una barra dice «quanto manca»; un segnaposto dice «dove sei rimasto» — il primo è una misura, il secondo è una memoria. Per questo non scrive mai «67% completato» come se avessi <em>capito</em> quel 67%: mostra dove eri, non un voto di avanzamento. È un nastro fra le pagine, non una pagella. E quando il browser nega la memoria — spazio finito, permessi negati — il componente lo dichiara con franchezza invece di fingere: un segnaposto che mente sarebbe peggio di nessun segnaposto.</p>
   </div>
 </Demo>
 
+## Dove porta un segno
+
+Un segnaposto deve ricordare un punto, e un punto si può dire in tanti modi: a tanti pixel dall'inizio, a metà o quasi, a quella frase lì. Finché la pagina non cambia sono la stessa cosa. Prova a cambiarla.
+
+<Demo title="Pixel, percentuale o frase · dove riporta lo stesso segno" tag="15.f">
+  <WaysBack locale="it" />
+  <div slot="note">
+    <p>Il segno è stato messo una volta sola, sulla frase sottolineata, e ricordato in tre modi. Scegli una pagina diversa e guarda i tre binari a sinistra. Il <strong>pixel</strong> resta immobile mentre il testo gli scorre sotto. La <strong>percentuale</strong> ci va più vicina, a volte ci prende, ma si fida di una pagina che cresca tutta insieme, e la figura non cresce con il testo. Il <strong>paragrafo</strong> non sa quanto è lontano, sa solo quale frase cercare, e la trova.</p>
+    <p>Il confronto è un po' truccato: il testo si impagina di nuovo, ma le parole restano quelle. Se cancello il paragrafo segnato, il pixel e la percentuale cadono comunque da qualche parte, il terzo segno non ha più dove andare. Le posizioni sono misurate sulla pagina vera, a ogni cambio, e la riga sopra il testo le dice a parole, per chi i binari non li vede. Con <code>prefers-reduced-motion</code> i segni saltano al loro posto invece di scivolarci.</p>
+  </div>
+</Demo>
+
+## Appunti sulle decisioni difficili
+
+Cinque compagni discreti, dicevo. Almeno due sbagliavano senza farsi notare, e di qualcun altro non so dire quanto serva.
+
+### «Qui» è un'opinione
+
+Il primo indice di questo capitolo guardava una fascia al centro della finestra e accendeva la sezione che ci stava dentro in proporzione maggiore. Funzionava, finché le sezioni erano lunghe più o meno uguali. Poi ne ho allungata una fino a tremila pixel e il segno si è fermato: la fascia ne copriva il due per cento, troppo poco per contare, e per tutta la lettura l'indice ha continuato a indicare quella di prima. Contare quanto si vede premia le sezioni corte e perde quelle lunghe, le sole in cui ci si smarrisce davvero. Ora vince l'ultima sezione il cui inizio ha passato la riga.
+
+Anche questa regola ha il suo caso storto. Se l'ultima sezione è corta, lo scroll finisce prima che il suo titolo arrivi alla riga. L'indice che accompagna questo libro se la cava con un'eccezione: in fondo alla pagina accende l'ultima voce. Una penultima corta può non accendersi mai. Il problema è abbastanza comune da stare in una [bozza del CSS](https://drafts.csswg.org/css-overflow-5/), che ridistribuisce vicino ai due estremi i punti che lo scroll non può raggiungere. A fine 2026 l'indice che si accende da solo, senza script, è ancora [sperimentale](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/scroll-target-group).
+
+### Il segno che si spostava da solo
+
+Un nastro di stoffa resta dove l'hai messo. Il mio segnaposto, all'inizio, no: lo lasciavi a metà, risalivi a rileggere una riga, chiudevi, e uscendo la pagina salvava l'ultima posizione sopra la tua. Il punto che scegli e quello in cui capiti di fermarti sono due cose diverse, e adesso il primo lo sposti solo tu. Anche salvare può andare storto. Se lo spazio è finito il browser si rifiuta di scrivere, e la riga sotto diceva lo stesso *Segnaposto messo*. Ora dice che il segno non c'è.
+
+Quello che non posso correggere è la memoria del browser. Safari [cancella](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/) ciò che uno script ha salvato dopo sette giorni di uso senza che tu tocchi il sito: chi legge un capitolo a settimana sta sul filo. Si può mettere il segno in un link che punta alle parole, con [`#:~:text=`](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments). Non scade e si può spedire, ma se la frase viene riscritta la pagina si apre dall'inizio. Un segno che duri davvero vuole un account, cioè qualcuno che sappia che cosa leggi e fin dove. Per un articolo, preferisco che ogni tanto si perda.
+
+### I minuti, più o meno
+
+In cima a questo capitolo c'è scritto quanti minuti chiede. È una stima che nasconde la sua forbice. Una [meta-analisi di 190 studi](https://www.gwern.net/doc/psychology/linguistics/2019-brysbaert.pdf) mette la lettura silenziosa di saggistica, in inglese, a 238 parole al minuto, con la maggior parte degli adulti fra 175 e 300. Per l'italiano riporta 285, ma da tre studi e 253 persone: lo cito, non ci regolerei un orologio. L'autore stesso avverte che nella vita vera si va probabilmente più piano, perché ci si interrompe.
+
+Questo sito conta 200 parole al minuto. Non l'ho preso da una media, è prudenza. Prima il numero lo scrivevo a mano, e a forza di aggiunte era rimasto indietro: diceva dodici, il conto dava quattordici. Ora lo calcola il sito, dal testo, a ogni pubblicazione. A 285 ne basterebbero dieci. Nessuno dei due conti vede le demo, che possono prendersi dieci secondi o un quarto d'ora. Scrivere «10–14 minuti» sarebbe più vero. Ho tenuto un numero solo: chi lo guarda vuole sapere se ci sta prima della sua fermata, e due minuti in più di rado cambiano la risposta.
+
+### Cento per cento, e niente letto
+
+Una barra di lettura sa quanto hai scorso. Se salti in fondo per vedere quanto è lungo il pezzo, segna cento, e non hai letto niente.
+
+La si mette convinti che aiuti a finire. Ho cercato uno studio sugli articoli e non l'ho trovato. Il parente più vicino sono i questionari online, e lì, come racconta il [capitolo 24](/chapters/24-la-timeline/), a trattenere la gente è la barra che bara.
+
+La mia va a passo costante e la tengo per un motivo più piccolo: qualcuno si chiede quanto manca, e lei risponde. A chi ascolta la pagina non risponde affatto. Barra e numero sono nascosti agli screen reader, perché una percentuale senza contesto mi sembrava rumore. È una scelta, e non l'ho fatta provare a nessuno.
+
+### Sarebbe meglio su carta
+
+Sì, un po'. In [54 studi, con oltre 170.000 partecipanti](https://www.uv.es/lasalgon/papers/Delgado%202018%20dont%20throw%20away%20your%20printed%20books.pdf), chi legge su carta capisce meglio, di circa un quinto di deviazione standard. Il divario si allarga quando il tempo stringe, si riduce a poco quando ognuno va al suo passo, e sui testi solo narrativi sparisce. Mi aspettavo che l'abitudine lo stesse chiudendo. Fra il 2000 e il 2017 è cresciuto.
+
+Sarebbe comodo dare la colpa allo scroll e vendere questi cinque compagni come cura. Lo stesso lavoro non me lo permette: senza scroll il divario è più piccolo, ma la differenza non è significativa. Gli altri strumenti dello schermo, link e navigazione per esempio, gli autori li hanno esclusi apposta: che effetto abbiano su ciò che si capisce resta, scrivono, una domanda aperta. I miei compagni stanno lì dentro. Tolgono un attrito, questo sì. Il resto tocca al testo.
+
+<Sources locale="it" items={[
+  { title: "CSS Overflow Module Level 5", by: "W3C, CSS Working Group (bozza)", url: "https://drafts.csswg.org/css-overflow-5/", note: "come si sceglie la voce attiva quando una sezione non arriva in cima" },
+  { title: "scroll-target-group CSS property", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/scroll-target-group", note: "l’indice che si accende senza script, e quanto è ancora acerbo" },
+  { title: "Full Third-Party Cookie Blocking and More", by: "WebKit, 2020", url: "https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/", note: "i sette giorni dopo cui Safari dimentica" },
+  { title: "Text fragments", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments", note: "link che puntano alle parole, e cosa succede se le parole cambiano" },
+  { title: "How many words do we read per minute? A review and meta-analysis of reading rate", by: "Marc Brysbaert, 2019", url: "https://www.gwern.net/doc/psychology/linguistics/2019-brysbaert.pdf", note: "le parole al minuto, lingua per lingua, con le loro incertezze" },
+  { title: "Don’t throw away your printed books: A meta-analysis on the effects of reading media on reading comprehension", by: "Delgado, Vargas, Ackerman, Salmerón, 2018", url: "https://www.uv.es/lasalgon/papers/Delgado%202018%20dont%20throw%20away%20your%20printed%20books.pdf", note: "carta contro schermo, e ciò che sullo scroll resta incerto" },
+]} />
+
 ---
 
-Cinque compagni, un'unica disciplina: accompagnare senza mettersi davanti. L'indice che dice «sei qui», la barra che dice «quanto manca», la nota che non ti sposta, il pulsante che compare solo se serve, il segnaposto che ricorda dove eri senza fingere quanto hai capito. Nessuno di loro è il protagonista — il protagonista è il testo, e dieci minuti di attenzione che merita rispetto. Tenere compagnia a chi legge a lungo non è riempire i margini di gadget: è togliere ogni piccolo attrito del «dove sono, quanto manca, come torno» così in silenzio che il lettore non se ne accorge, e può restare *altrove* con la mente, dentro le parole.
+Cinque compagni, un'unica disciplina: accompagnare senza mettersi davanti. L'indice che dice «sei qui», la barra che dice «quanto manca», la nota che non ti sposta, il pulsante che compare solo se serve, il segnaposto che ricorda dove eri senza fingere quanto hai capito, e che ti ritrova meglio se segna una frase e non un'altezza. Nessuno di loro è il protagonista — il protagonista è il testo, e dieci minuti di attenzione che merita rispetto. Tenere compagnia a chi legge a lungo non è riempire i margini di gadget: è togliere ogni piccolo attrito del «dove sono, quanto manca, come torno» così in silenzio che il lettore non se ne accorge, e può restare *altrove* con la mente, dentro le parole.
 
 Il prossimo capitolo resta sulla pagina lunga ma cambia sguardo: dall'accompagnare il lettore al *comporre* lo spazio in cui si muove. *La griglia editoriale* — cosa rende una pagina elegante prima ancora di essere bella?

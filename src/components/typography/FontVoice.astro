@@ -10,7 +10,9 @@
    la componga davvero — un capitolo onesto sulla tipografia non finge.
 
    Due interruttori, due feature REALI e visibili:
-     • Frazioni (frac) → "1/2" diventa il glifo ½, non tre caratteri.
+     • Frazioni (frac) → "1/2" diventa una frazione vera: cifre
+       piccole e barra obliqua. Va accesa SOLO sulla frazione: su tutto
+       il paragrafo anche l'intero di "1 1/2" diventa un numeratore.
      • Cifre incolonnate (tnum) → ogni cifra prende la stessa
        larghezza, e la colonna di numeri si allinea in verticale.
 
@@ -26,13 +28,13 @@ const COPY = {
   it: {
     frac: 'Frazioni',
     tnum: 'Cifre incolonnate',
-    recipe: '1 1/2 tazza di farina, 3/4 di zucchero, 1/3 di latte',
+    recipe: ['1 ', '1/2', ' tazza di farina, ', '3/4', ' di zucchero, ', '1/3', ' di latte'],
     rows: ['8,90', '124,50', '1.250,00'],
   },
   en: {
     frac: 'Fractions',
     tnum: 'Aligned figures',
-    recipe: '1 1/2 cups of flour, 3/4 sugar, 1/3 milk',
+    recipe: ['1 ', '1/2', ' cups of flour, ', '3/4', ' sugar, ', '1/3', ' milk'],
     rows: ['8.90', '124.50', '1,250.00'],
   },
 } as const;
@@ -41,8 +43,8 @@ const c = COPY[locale];
 
 <div class="voice">
   <div class="voice__stage">
-    <p class="voice__recipe" data-frac="off">{c.recipe}</p>
-    <div class="voice__column" data-tnum="off" aria-hidden="true">
+    <p class="voice__recipe" data-frac="off">{c.recipe.map((part) => part.includes('/') ? <span class="voice__frac">{part}</span> : part)}</p>
+    <div class="voice__column" data-tnum="off">
       {c.rows.map((n) => <span class="voice__num">{n}</span>)}
     </div>
   </div>
@@ -92,7 +94,7 @@ const c = COPY[locale];
     font-variant-numeric: normal;
   }
 
-  .voice__recipe[data-frac='on'] { font-variant-numeric: diagonal-fractions; }
+  .voice__recipe[data-frac='on'] .voice__frac { font-variant-numeric: diagonal-fractions; }
 
   /* colonna di numeri: a destra, così l'allineamento (o il suo
      fallimento) si legge a colpo d'occhio sui bordi delle cifre */
@@ -108,6 +110,12 @@ const c = COPY[locale];
 
   .voice__column[data-tnum='on'] { font-variant-numeric: tabular-nums; }
 
+  /* Con le frazioni composte la ricetta si accorcia di una riga: il posto resta,
+     o gli interruttori qui sotto si sposterebbero sotto il dito */
+  @media (max-width: 30rem) {
+    .voice__recipe { min-block-size: 3lh; flex-basis: 100%; }
+  }
+
   /* ── switch (stesso linguaggio del resto del capitolo) ── */
   .voice__controls {
     display: flex;
@@ -119,6 +127,9 @@ const c = COPY[locale];
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
+    /* bersaglio più alto, stesso disegno */
+    padding-block: 0.6rem;
+    margin-block: -0.6rem;
     cursor: pointer;
     font-size: var(--text-sm);
     color: var(--ink-strong);

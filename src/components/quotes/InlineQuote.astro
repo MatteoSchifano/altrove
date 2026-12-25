@@ -5,18 +5,22 @@
    Citare dentro una riga sembra banale: si mettono due virgolette.
    Ma due cose vanno fatte bene, e quasi nessuno le fa:
 
-   1. Il TAG. Una citazione inline è <q>, non virgolette battute a
-      mano. Il browser aggiunge i segni da solo, e — cosa che a mano
-      è impossibile — sa annidare: una <q> dentro un’altra <q> usa
-      automaticamente il livello giusto di virgolette.
+   1. Il TAG. Con <q> il browser aggiunge i segni da solo e annida:
+      una <q> dentro un’altra <q> usa automaticamente il livello
+      giusto. Le virgolette battute a mano sono altrettanto corrette
+      (lo dice lo standard HTML); sbagliato è metterle insieme a <q>.
 
    2. La LINGUA. Quali segni metta il browser dipende dalla proprietà
       CSS `quotes`, che cambia con la lingua:
         • italiano: «… “…” …»  — caporali fuori, doppie curve dentro
         • inglese:  “… ‘…’ …”  — doppie curve fuori, singole dentro
-      Senza dichiarare la convenzione giusta, <q> userebbe quella di
-      default del browser — spesso quella inglese, anche su testo
-      italiano. È il bug silenzioso della citazione.
+      Il valore iniziale, `auto`, sceglie già in base al lang: basta
+      che il lang sia giusto. Qui le fissiamo comunque, per non
+      dipendere dalle tabelle del browser. Con il lang sbagliato o
+      assente possono uscire i segni inglesi su testo italiano.
+
+   Il costo: segni generati dal CSS possono perdersi nel copia e
+   incolla.
 
    Niente JS, niente motion: il livello di annidamento e i glifi li
    risolve il CSS via `quotes` + content: open-quote / close-quote,
@@ -54,7 +58,8 @@ const c = COPY[locale];
 
 <style>
   .iq {
-    inline-size: min(30rem, 100%);
+    /* A misura di frase: più largo, il blocco sembrerebbe spostato a sinistra */
+    inline-size: min(22.5em, 100%);
     margin: 0;
     font-size: var(--text-md);
     line-height: var(--leading-relaxed);
@@ -70,11 +75,12 @@ const c = COPY[locale];
   }
   /* La convenzione inglese: doppie curve fuori, singole dentro. */
   .iq[lang='en'] {
+    inline-size: min(23em, 100%);
     quotes: '“' '”' '‘' '’';
   }
 
-  /* <q> mette i segni da solo dal valore `quotes`; non scriviamo
-     noi le virgolette nel markup — sarebbe il modo per sbagliarle. */
+  /* <q> mette i segni da solo dal valore `quotes`: nel markup non
+     ne scriviamo altri, o uscirebbero doppi. */
   .iq__inner { font-style: italic; }
 
   /* Un soffio d’accento sulla citazione interna per leggibilità,

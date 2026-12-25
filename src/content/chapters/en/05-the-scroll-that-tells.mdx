@@ -17,8 +17,9 @@ import StickyHeading from '../../../components/scrolling/StickyHeading.astro';
 import HonestParallax from '../../../components/scrolling/HonestParallax.astro';
 import ScrollyStory from '../../../components/scrolling/ScrollyStory.astro';
 import FloatingToc from '../../../components/scrolling/FloatingToc.astro';
+import Sources from '../../../components/Sources.astro';
 
-There's a gesture, in the way we use the web, that we never had to learn: scrolling. There is no tutorial for the scroll, no voice that says "you can keep reading if you go down". And yet it's the most common gesture we make in a day in front of a screen — the thumb going up, the wheel turning, the spacebar pressed in the middle of a paragraph. A page worth its salt is a page that recognises this gesture as the user's main action, and that decides what to do with it.
+There's a gesture, in the way we use the web, that by now nobody has to learn: scrolling. There is no tutorial for the scroll, no voice that says "you can keep reading if you go down". And yet it's the most common gesture we make in a day in front of a screen — the thumb going up, the wheel turning, the spacebar pressed in the middle of a paragraph. A page worth its salt is a page that recognises this gesture as the user's main action, and that decides what to do with it.
 
 Scrolling is a narrative variable: it can be the time of a story, the axis of an argument, the cadence of a reveal. But it can also be the noise of an interface that chases the thumb — revealing, hiding, animating, twitching. The difference isn't how much the page "moves", it's *what* moves and *when*. The pages that tell something with the scroll do it with a light hand: a progress map, a detail entering, a title that stays. Never an orchestra.
 
@@ -31,7 +32,7 @@ In any reasonably long read there's a moment when the eye looks for a handhold: 
 <Demo title="Reading bar · scroll-driven, no theatre" tag="05.a">
   <ReadingProgress locale="en" />
   <div slot="note">
-    <p>The bar is driven by the scroller's scroll via <code>{"animation-timeline: --rp-scroll"}</code>, a named timeline — CSS reads the position straight from the compositor, without going through the main thread. The bar needs neither <code>scroll</code> events nor <code>requestAnimationFrame</code>: only the percentage next to it uses a passive listener. On browsers without support, a passive-listener fallback gives the same result — more traditional, more expensive, but honest.</p>
+    <p>The bar is driven by the scroller's scroll via <code>{"animation-timeline: --rp-scroll"}</code>, a named timeline — CSS reads the position by itself and, where the browser allows it, does so on the compositor, without going through the main thread. The bar needs neither <code>scroll</code> events nor <code>requestAnimationFrame</code>: only the percentage next to it uses a passive listener. On browsers without support, a passive-listener fallback gives the same result — more traditional, more expensive, but honest.</p>
     <p>The percentage value on the right uses <code>font-variant-numeric: tabular-nums</code>: fixed-width digits, so going from 11 to 18 it doesn't twitch. It's an invisible detail until you remove it — exactly the kind of care that separates "a bar that works" from "a bar that's pleasant to watch". Reduced motion changes nothing, because there is no motion here: there's only a mapping. An important distinction that returns in the other demos.</p>
   </div>
 </Demo>
@@ -43,7 +44,7 @@ The "fade-up on scroll" pattern is one of the most overused on the web. When it 
 <Demo title="Reveal on first entry · no chasing" tag="05.b">
   <RevealOnEnter locale="en" />
   <div slot="note">
-    <p>An <code>IntersectionObserver</code> with an 18% threshold and <code>unobserve</code> after the first trigger. Each card gets a permanent <code>{'data-revealed="true"'}</code> attribute; CSS transitions run from there. The stagger between cards is 40 ms — short, no peacock tail. Longer would be celebration, shorter would be one thing entering all at once.</p>
+    <p>An <code>IntersectionObserver</code> with a threshold at 18% of the card and <code>unobserve</code> after the first trigger. Each card gets a permanent <code>{'data-revealed="true"'}</code> attribute; CSS transitions run from there. The stagger between cards that enter together is 40 ms — short, no peacock tail. Longer would be celebration, shorter would be one thing entering all at once.</p>
     <p>The card's space is already reserved in layout: opacity starts at 0 but geometry doesn't. It's the difference between "reveal" and "layout shift". On <code>prefers-reduced-motion: reduce</code> all cards appear immediately in their final place and the observer isn't even set up — whoever asked for less motion doesn't get "less motion", they get <em>the information</em>. An important point: reducing motion doesn't mean slowing down, it means delivering the same final state without the journey.</p>
   </div>
 </Demo>
@@ -62,13 +63,13 @@ When an article is divided into sections, each with its own title, there's a sub
 
 ## Depth that doesn't make you sick
 
-Parallax is an old trick — Disney cartoons used it long before browsers did. On the web it's lived through a decade of abuse: layers chasing each other, backgrounds galloping, scenes "revealing" themselves like at a fairground. The honest version is almost invisible: layers move by a handful of pixels, proportions are coherent (the moon slower than the ridges, the ridges slower than the pebbles), and on <code>prefers-reduced-motion</code> everything stops. Atmosphere, not spectacle.
+Parallax is an old trick — Disney cartoons used it long before browsers did. On the web it's lived through a decade of abuse: layers chasing each other, backgrounds galloping, scenes "revealing" themselves like at a fairground. The honest version is almost invisible: layers shift by a handful of pixels relative to the window, proportions are coherent (the moon slower than the ridges, the ridges slower than the pebbles), and on <code>prefers-reduced-motion</code> everything stops. Atmosphere, not spectacle.
 
-<Demo title="Honest parallax · under 20px across the whole scroll" tag="05.d">
+<Demo title="Honest parallax · backdrops under 20px" tag="05.d">
   <HonestParallax locale="en" />
   <div slot="note">
-    <p>Three sticky layers at the top of the scroller, animated with <code>animation-timeline: scroll()</code> on the single Y axis. Amplitudes: −3px on the "far" layer (moon and stars), −8px on mid (ridges), −18px on near (pebbles). Nothing more. A parallax you can see at a glance is one parallax too many: the eye appreciates it, the stomach doesn't.</p>
-    <p>Respecting physics — the farther a layer is, the slower it moves — isn't fetishism: it's why depth feels real instead of "effect-like". On <code>prefers-reduced-motion: reduce</code> we don't offer a "soft" version with reduced amplitudes: we turn everything off. Respecting the setting is binary; whoever asked for less motion doesn't want a watered-down trick, they want no trick at all.</p>
+    <p>Three sticky layers at the top of the scroller, animated with <code>{"animation-timeline: --hp-scroll"}</code> on the single Y axis. Amplitudes: −3px on the "far" layer (moon and stars), −8px on mid (ridges), −18px on near (pebbles), measured relative to the window while the text scrolls in front. Nothing more: it's a threshold set by eye. A parallax you can see at a glance is one parallax too many: the eye appreciates it, the stomach doesn't.</p>
+    <p>Respecting physics — the farther a layer is, the slower it moves — isn't fetishism: it's why depth feels real instead of "effect-like". On <code>prefers-reduced-motion: reduce</code> we don't offer a "soft" version with reduced amplitudes: we turn everything off, and the backdrops scroll along with the text. Respecting the setting is binary; whoever asked for less motion doesn't want a watered-down trick, they want no trick at all.</p>
   </div>
 </Demo>
 
@@ -80,7 +81,7 @@ Scrollytelling — text on the left scrolling, image on the right changing — i
   <ScrollyStory locale="en" />
   <div slot="note">
     <p>Text scrolls normally; the side panel is in <code>position: sticky</code> and changes state when a new text section crosses the viewport's central zone (IntersectionObserver with rootMargin <code>-20% 0px -20% 0px</code>). The three illustrations — seed, tree, forest — live in the same SVG, overlapped; the active one becomes opaque with a small scale-up, the others fade. Cross-fade, not morph.</p>
-    <p>Why stepped and not continuous scrub? Because on keyboard, screen reader, and 200% zoom, continuous scrub is essentially invisible: there's no semantic "halfway" between "seed" and "tree". Stepped, each state is a unit of meaning, reachable and announceable. On mobile (below 32rem) the side panel becomes a card on top — same markup, different geometry, semantics intact.</p>
+    <p>Why stepped and not continuous scrub? Because on keyboard, screen reader, and 200% zoom, continuous scrub is essentially invisible: there's no semantic "halfway" between "seed" and "tree". Stepped, each state is a unit of meaning, and its text can be read in full without seeing the drawing, which is only decoration. On mobile (below 32rem) the side panel becomes a card on top — same markup, different geometry, semantics intact.</p>
   </div>
 </Demo>
 
@@ -91,10 +92,59 @@ A long article divided into sections wants an index — not a menu, not a breadc
 <Demo title="Floating ToC · scroll-spy with side marker" tag="05.f">
   <FloatingToc locale="en" />
   <div slot="note">
-    <p>Five sections, five entries in the index. The active entry is chosen by an <code>IntersectionObserver</code> measuring the largest visible intersection, with <code>{"rootMargin: '-30% 0px -50% 0px'"}</code> to lift the "reading line" — the highlight changes when the eye is actually on the new section, not when its edge has just entered. The side marker (the accent on the left border) slides with a 180 ms transition, enough not to lose the thread, little enough not to feel like a trick.</p>
-    <p>Links work with the keyboard: visible focus, <code>scroll-behavior: smooth</code> for the navigation, <code>scroll-margin-block-start</code> on sections so the title doesn't end up glued to the edge. On <code>prefers-reduced-motion</code> smooth scroll becomes instant and the marker transition disappears: whoever asked for less motion gets the same information, in the same place, without the journey. Same principle as the first demo: reducing motion doesn't mean hiding state.</p>
+    <p>Five sections, five entries in the index. The active entry is chosen by an <code>IntersectionObserver</code> that watches only a band of the scroller, between 30% and 50% of its height (<code>{"rootMargin: '-30% 0px -50% 0px'"}</code>): the section with the largest share of itself inside wins. It's an approximation of where the eye is, and it slightly favours short sections. Here they're all about the same length, and that's enough; when one is much longer than the others it breaks down, and [chapter 15](/en/chapters/15-the-long-page/) changes the rule. The side marker (the accent on the left border) slides with a 180 ms transition, enough not to lose the thread, little enough not to feel like a trick.</p>
+    <p>The entries are ordinary links, with no click script: visible focus, <code>scroll-behavior: smooth</code> for the movement, <code>scroll-margin-block-start</code> on sections so the title doesn't end up glued to the edge, <code>aria-current</code> on the active entry. On <code>prefers-reduced-motion</code> smooth scroll becomes instant and the marker transition disappears: whoever asked for less motion gets the same information, in the same place, without the journey. Same principle as the first demo: reducing motion doesn't mean hiding state.</p>
   </div>
 </Demo>
+
+## Notes on the hard decisions
+
+With scroll it's easy to miss a mistake: it goes by. In three demos the text said one thing and the code another, and I noticed late. I've fixed them; what I still don't know remains.
+
+### The backdrop that stood still
+
+With reduced motion on, this chapter's parallax switched itself off. Or so I thought: I removed the drift of the backdrops, three, eight and eighteen pixels, and felt I'd done my part. But the backdrops stayed pinned to the window. Then I measured: three hundred pixels of scroll, the text travelled three hundred, the moon zero. Parallax is the difference in speed between planes, and that was all still there. I had switched off my animation, not the movement.
+
+WCAG separates content that scrolls because you pushed it, which is essential, from movement added on top, and among its examples is [parallax itself](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html). WebKit lists multi-speed movement among [the possible triggers](https://webkit.org/blog/7551/responsive-design-for-motion/) of a vestibular response. Now, for anyone who asked for less motion, moon, ridges and pebbles move up with the text, as if printed on the page. The price is the depth, all of it.
+
+The twenty pixels, though, remain my own choice. I found no study that says where nausea begins, nor one that acquits my eighteen.
+
+### The card that waited to be looked at
+
+In the reveal demo the cards were born transparent and the script switched them on. If the script never arrived, a blank space was left in their place: a screen reader found six cards there, the eye found nothing. I reversed the order. The cards are born visible, and what hides them is the same script that later reveals them.
+
+```css
+/* data-bound is written by the script, once it's ready */
+.gallery[data-bound] .card:not([data-revealed]) {
+  opacity: 0;
+}
+```
+
+It costs something: if the script is slow, a card can be there, vanish and come back in. On a real page you avoid that by hiding only what is still below the edge of the screen.
+
+"Only once" is harder to say than it looks, too. In CSS, `animation-timeline: view()` ties the animation to position: scroll back up and it rewinds, which is the very thing I promise not to do here. Scroll-*triggered* animations, on the other hand, can [play once and stay there](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Animation_triggers/Using_scroll-triggered_animations), but at the end of 2026 only Chromium has them. Elsewhere the rule is ignored, and the animation runs on page load, when nobody is watching. For now I'm keeping the `IntersectionObserver`.
+
+### The index that had stopped being a link
+
+To get a softer scroll, the floating index stopped the click and moved the text itself. Lovely to look at. But focus stayed on the index: keyboard users reached the section with their eyes, and at the next `Tab` landed on the following entry. The address didn't change, and a click with `Cmd` didn't open a new tab.
+
+A link to a fragment already does all of this: it scrolls, changes the address and [moves the point `Tab` starts from](https://html.spec.whatwg.org/multipage/browsing-the-web.html#scrolling-to-a-fragment). I deleted the script and wrote nothing in its place, because the softness was a line of CSS that was already there. In return, the browser also moves the page around the demo to bring the section to the top: on the first click, by more than two hundred pixels at times. And the active entry, which was only a colour, now declares itself with `aria-current`.
+
+One flaw I've left in. During a long jump the marker touches every entry along the way, like a lift lighting up each floor. I could freeze it until the `scrollend` event, but that one [doesn't arrive if the position hasn't changed](https://developer.mozilla.org/en-US/docs/Web/API/Document/scrollend_event). Between an index that's nervous for half a second and one that's stuck forever, I'll take the nervous one.
+
+### The lag the report doesn't show
+
+A reading bar has to stick to the thumb. When a listener moves it, the scroll can carry on by itself while the bar arrives [late, or in jerks](https://source.firefox.dev/docs/performance/scroll-linked_effects.html). And INP, the metric used to measure how responsive a page is, counts clicks, taps and keys: [scrolling is excluded](https://web.dev/articles/inp). You can have an all-green report and a bar that's chasing.
+
+The CSS timeline helps, but it's no guarantee. The note on the first demo said "without going through the main thread", as if that held everywhere. Safari has had these animations since version 26, and moved them to a separate thread [only with 26.4](https://webkit.org/blog/17862/webkit-features-for-safari-26-4/). I don't have a number that tells you whether your bar is chasing. What's left is a craftsman's check: an old phone, and your thumb.
+
+### Eighty-six people
+
+In 2013 a thesis split eighty-six people between two identical sites, one with parallax and one without. Usability, satisfaction, enjoyment, visual appeal: [no significant difference](https://docs.lib.purdue.edu/cgttheses/27/), except for fun. It's a single study, on a single site, but it's more than most of what I've written here can claim.
+
+The other figure is about where people look. In an eyetracking study with 120 people, 57% of the time went [to the first screenful](https://www.nngroup.com/articles/scrolling-and-attention/), 74% to the first two. Entrusting the important thing to a reveal halfway down the page puts it where attention has already dropped.
+
+That a single reveal feels calmer, that 40 ms is the right offset (elsewhere in the book it runs from 60 to 90), that steps are easier to follow than scrub: on this, as far as I've searched, nobody has measured anything. They're opinions with a demo attached.
 
 ## What we take away
 
@@ -103,8 +153,19 @@ Scrolling is the most transparent gesture we have. A page that goes along with i
 1. **The reading bar** that maps position, scroll-driven, never animated.
 2. **The reveal that happens once**, because a page that re-animates on every pass is a restless page.
 3. **The sticky title** that changes in silence — one slot to avoid double-stickies.
-4. **The honest parallax**, under 20 px, with a complete off-switch on reduced motion.
+4. **The honest parallax**, backdrops under 20 px, with a complete off-switch on reduced motion.
 5. **The stepped scrollytelling** — three discrete states, semantics intact on keyboard.
 6. **The floating index** that highlights, never stands in front, and gives space to the reader.
 
 Six ways, one rule: scrolling is the user's gesture, and the interface that respects it is the one that lets itself be scrolled without running after you. The next chapter changes register — *numbers that have weight* — because after teaching the scroll to tell a story, it's time to let the quantities speak too: tabular figures, honest count-ups, signed deltas, and formats that recognise who's looking.
+
+<Sources locale="en" items={[
+  { title: "Understanding SC 2.3.3: Animation from Interactions", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html", note: "movement added to scrolling, with parallax among the examples" },
+  { title: "Responsive Design for Motion", by: "WebKit", url: "https://webkit.org/blog/7551/responsive-design-for-motion/", note: "the movements that can cause trouble, and what to reduce" },
+  { title: "Using CSS scroll-triggered animations", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Animation_triggers/Using_scroll-triggered_animations", note: "animations that play only once, then stay where they landed" },
+  { title: "Scrolling to a fragment", by: "WHATWG, HTML Standard", url: "https://html.spec.whatwg.org/multipage/browsing-the-web.html#scrolling-to-a-fragment", note: "what the browser does when you follow an internal link, focus included" },
+  { title: "Scroll-linked effects", by: "Mozilla, Firefox Source Docs", url: "https://source.firefox.dev/docs/performance/scroll-linked_effects.html", note: "why an effect moved by a listener arrives late" },
+  { title: "Interaction to Next Paint (INP)", by: "web.dev", url: "https://web.dev/articles/inp", note: "what the metric measures, and why scrolling is left out" },
+  { title: "The Effects of Parallax Scrolling on User Experience and Preference in Web Design", by: "Frederick, Purdue University, 2013", url: "https://docs.lib.purdue.edu/cgttheses/27/", note: "86 people, two identical sites, one difference: fun" },
+  { title: "Scrolling and Attention", by: "Nielsen Norman Group, 2018", url: "https://www.nngroup.com/articles/scrolling-and-attention/", note: "how long people look at the first screenful, and at the rest" },
+]} />

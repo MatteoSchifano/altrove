@@ -8,9 +8,9 @@
    la prima volta che entra in viewport, poi non rifà più la
    scena — re-animare il già-visto sarebbe nervosismo.
 
-   Click su "Aggiungi il primo" inserisce un item con stagger
-   leggero. I successivi inserimenti seguono lo stesso pattern
-   di StaggerList del Cap. 02 — gli esistenti non si re-animano.
+   Click su "Aggiungi il primo" inserisce un item che entra da
+   solo: gli esistenti non si re-animano. Finiti i tre capitoli
+   d'esempio, il bottone svuota la lista e si ricomincia.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -26,6 +26,8 @@ const COPY = {
     cta: 'Aggiungi il primo',
     js: {
       more: 'Aggiungi un altro',
+      reset: 'Svuota la lista',
+      emptied: 'Lista svuotata',
       added: 'Segnalibro aggiunto:',
       samples: [
         { title: 'Anatomia di un bottone', meta: 'cap. 01' },
@@ -41,6 +43,8 @@ const COPY = {
     cta: 'Add the first one',
     js: {
       more: 'Add another',
+      reset: 'Empty the list',
+      emptied: 'List emptied',
       added: 'Bookmark added:',
       samples: [
         { title: 'Anatomy of a button',    meta: 'ch. 01' },
@@ -59,6 +63,8 @@ const c = COPY[locale];
     <span class="elst__count tabular" aria-hidden="true">0</span>
   </header>
 
+  {/* I due stati occupano la stessa cella: riempire e svuotare non cambia l'altezza */}
+  <div class="elst__body">
   {/* Stato vuoto */}
   <div class="elst__empty">
     <svg class="elst__illu" viewBox="0 0 80 64" aria-hidden="true">
@@ -83,7 +89,10 @@ const c = COPY[locale];
   </div>
 
   {/* Lista popolata */}
-  <ol class="elst__list" role="list"></ol>
+  <div class="elst__filled">
+    <ol class="elst__list" role="list"></ol>
+  </div>
+  </div>
 
   <p class="elst__live sr-only" role="status"></p>
 </div>
@@ -123,6 +132,15 @@ const c = COPY[locale];
     letter-spacing: var(--tracking-wider);
   }
 
+  .elst__body { display: grid; }
+  .elst__empty,
+  .elst__filled { grid-area: 1 / 1; min-inline-size: 0; }
+  .elst__filled {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+
   /* ─── Stato vuoto ─── */
   .elst__empty {
     display: flex;
@@ -133,7 +151,8 @@ const c = COPY[locale];
     text-align: center;
   }
 
-  .elst[data-state='filled'] .elst__empty { display: none; }
+  .elst[data-state='filled'] .elst__empty,
+  .elst[data-state='empty'] .elst__filled { visibility: hidden; }
 
   .elst__illu {
     inline-size: 3.5rem;
@@ -150,6 +169,9 @@ const c = COPY[locale];
   .elst__illu[data-drawn='true'] .elst__path {
     animation: elst-draw 900ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
   }
+
+  /* Già vista: se la lista torna vuota, il segno è lì e non si ridisegna */
+  .elst__illu[data-drawn='done'] .elst__path { stroke-dashoffset: 0; }
 
   @keyframes elst-draw {
     to { stroke-dashoffset: 0; }
@@ -203,12 +225,11 @@ const c = COPY[locale];
     gap: 0.35rem;
   }
 
-  .elst[data-state='empty'] .elst__list { display: none; }
-
   .elst :global(.elst__item) {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
+    gap: var(--space-sm);
     padding: 0.55rem var(--space-sm);
     border-radius: var(--radius-md);
     background-color: var(--surface);
@@ -219,7 +240,6 @@ const c = COPY[locale];
     opacity: 0;
     transform: translateY(6px);
     animation: elst-in var(--dur-slow) var(--ease-out-snug) forwards;
-    animation-delay: calc(var(--stagger-i, 0) * 80ms);
   }
 
   @keyframes elst-in {
@@ -233,6 +253,7 @@ const c = COPY[locale];
   }
 
   .elst :global(.elst__item-meta) {
+    flex: none;
     margin: 0;
     color: var(--ink-subtle);
     font-size: var(--text-2xs);
@@ -294,16 +315,27 @@ const c = COPY[locale];
         more.type = 'button';
         more.className = 'elst__more';
         more.textContent = copy.more;
-        more.addEventListener('click', () => addItem());
+        more.addEventListener('click', () => (added < copy.samples.length ? addItem() : reset()));
         list.after(more);
       };
 
+      const reset = () => {
+        list.replaceChildren();
+        added = 0;
+        count.textContent = '0';
+        more?.remove();
+        more = null;
+        illu.setAttribute('data-drawn', 'done');
+        el.dataset.state = 'empty';
+        live.textContent = copy.emptied;
+        cta.focus();
+      };
+
       const addItem = () => {
-        const sample = copy.samples[added % copy.samples.length];
+        const sample = copy.samples[added];
         const li = document.createElement('li');
         li.className = 'elst__item';
         li.setAttribute('data-enter', 'true');
-        li.style.setProperty('--stagger-i', '0');
         li.innerHTML = `
           <h5 class="elst__item-title">${sample.title}</h5>
           <p class="elst__item-meta tabular">${sample.meta}</p>
@@ -313,7 +345,6 @@ const c = COPY[locale];
           if (settled) return;
           settled = true;
           li.removeAttribute('data-enter');
-          li.style.removeProperty('--stagger-i');
         };
         li.addEventListener('animationend', settle, { once: true });
         setTimeout(settle, 800);
@@ -324,6 +355,7 @@ const c = COPY[locale];
         const fromCta = document.activeElement === cta;
         el.dataset.state = 'filled';
         renderMoreButton();
+        if (added === copy.samples.length) more!.textContent = copy.reset;
         // La CTA scompare: il focus passa al suo erede
         if (fromCta) more!.focus();
       };

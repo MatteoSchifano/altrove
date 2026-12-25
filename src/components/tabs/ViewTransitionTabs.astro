@@ -7,7 +7,7 @@
    barra o una pillola che scivola, mentre i pannelli si scambiano
    di colpo. Qui il movimento è sul *pannello* stesso: il vecchio
    esce, il nuovo entra, e il browser fa il cross-fade per noi con
-   document.startViewTransition. Niente keyframe scritti a mano per
+   startViewTransition. Niente keyframe scritti a mano per
    coordinare l’uscita di uno con l’entrata dell’altro: la API
    cattura il "prima" e il "dopo" e interpola da sola.
 
@@ -15,10 +15,15 @@
    progressivo*, non un requisito. Dove l’API non c’è (o reduced
    motion la rende inutile), il cambio dev’essere identico nel
    risultato — solo senza la dissolvenza. Per questo lo scambio di
-   stato (hidden, aria-selected) sta in una funzione a parte, e la
+   stato (pannello visibile, aria-selected) sta in una funzione a parte, e la
    transizione è solo la confezione attorno: se startViewTransition
    non esiste, si chiama la funzione e basta. Stesso stato finale,
    con o senza viaggio.
+
+   La transizione parte dal riquadro, non dal documento. Quella di
+   documento cattura l’intera pagina, e finché dura un clic su
+   un’altra tab va perso: troppo, per tre righe di testo. Dove la
+   versione sull’elemento manca, si scambia e basta.
 
    Onestà sul tempo: l’uscita è più rapida dell’entrata (le cose
    se ne vanno più in fretta di quanto entrino). Lo esprimiamo con
@@ -27,8 +32,8 @@
    Resta il pattern ARIA tabs: tablist/tab/tabpanel, aria-selected,
    frecce ←/→ + Home/End, roving tabindex.
 
-   Reduced motion: le @keyframes della transizione sono disattivate
-   esplicitamente; lo scambio di stato avviene comunque, istantaneo.
+   Reduced motion: la transizione non parte; lo scambio di stato
+   avviene comunque, istantaneo.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -85,7 +90,7 @@ const uid = `vtt-${locale}`;
         id={`${uid}-panel-${t.id}`}
         aria-labelledby={`${uid}-tab-${t.id}`}
         tabindex="0"
-        hidden={i !== initial}
+        data-active={i === initial ? 'true' : 'false'}
       >
         <p>{t.body}</p>
       </div>
@@ -130,6 +135,10 @@ const uid = `vtt-${locale}`;
       color var(--dur-fast) var(--ease-out-soft),
       border-color var(--dur-fast) var(--ease-out-soft);
   }
+  /* Schermi stretti: la fila deve starci tutta, senza sbordare in silenzio. */
+  @media (max-width: 24rem) {
+    .vtt__tab { padding-inline: 0.35rem; }
+  }
   .vtt__tab:hover { color: var(--ink); }
   .vtt__tab[aria-selected='true'] {
     color: var(--accent-ink);
@@ -143,19 +152,30 @@ const uid = `vtt-${locale}`;
      cattura il suo "prima" e "dopo" e interpola fra i due. */
   .vtt__viewport {
     view-transition-name: vtt-panel;
-    min-block-size: 5.5rem;
+    display: grid;
   }
+  /* Tutti i pannelli nella stessa cella: vince l’altezza del più lungo, e
+     cambiando tab la fila non si sposta. */
   .vtt__panel {
+    grid-area: 1 / 1;
+    visibility: hidden;
     color: var(--ink);
     font-size: var(--text-sm);
     line-height: var(--leading-relaxed);
     border-radius: var(--radius-sm);
   }
-  .vtt__panel[hidden] { display: none; }
+  .vtt__panel[data-active='true'] { visibility: visible; }
   .vtt__panel:focus-visible {
     box-shadow: var(--halo-focus);
   }
   .vtt__panel p { margin: 0; }
+
+  /* Colori forzati: il bordo trasparente diventerebbe visibile ovunque,
+     e tutte le tab sembrerebbero scelte. */
+  @media (forced-colors: active) {
+    .vtt__tab { border-block-end-color: Canvas; }
+    .vtt__tab[aria-selected='true'] { border-block-end-color: Highlight; }
+  }
 
   /* Le cose escono più in fretta di quanto entrino: old più corto
      di new. Curve nominate, niente bezier inline. */
@@ -186,24 +206,26 @@ const uid = `vtt-${locale}`;
 
 <script>
   function bind() {
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
     document.querySelectorAll<HTMLElement>('.vtt').forEach((root) => {
       if (root.dataset.bound === 'true') return;
       root.dataset.bound = 'true';
 
       const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.vtt__tab'));
       const panels = Array.from(root.querySelectorAll<HTMLElement>('.vtt__panel'));
-      if (!tabs.length) return;
+      const viewport = root.querySelector<HTMLElement>('.vtt__viewport');
+      if (!tabs.length || !viewport) return;
 
       let current = Number(root.dataset.initial ?? '0');
 
       // La sostanza: scambia lo stato. Vive da sola, senza animazione.
       const swap = (idx: number, focus: boolean) => {
-        current = idx;
         tabs.forEach((tab, i) => {
           const selected = i === idx;
           tab.setAttribute('aria-selected', selected ? 'true' : 'false');
           tab.tabIndex = selected ? 0 : -1;
-          if (panels[i]) panels[i].hidden = !selected;
+          if (panels[i]) panels[i].dataset.active = String(selected);
         });
         if (focus) tabs[idx]?.focus();
       };
@@ -212,11 +234,15 @@ const uid = `vtt-${locale}`;
       // Se non c’è (o non è il caso), chiama swap e basta — stesso esito.
       const set = (idx: number, focus: boolean) => {
         if (idx === current) return;
-        const start = (document as Document & {
-          startViewTransition?: (cb: () => void) => unknown;
-        }).startViewTransition;
-        if (typeof start === 'function') {
-          start.call(document, () => swap(idx, focus));
+        // Subito, non dentro lo scambio (che arriva dopo): due frecce veloci
+        // devono fare due passi.
+        current = idx;
+        const scoped = viewport as HTMLElement & {
+          startViewTransition?: (cb: () => void) => ViewTransition;
+        };
+        if (typeof scoped.startViewTransition === 'function' && !motion.matches) {
+          // Un clic nuovo salta la transizione in corso: è voluto, non è un errore.
+          scoped.startViewTransition(() => swap(idx, focus)).ready.catch(() => {});
         } else {
           swap(idx, focus);
         }
@@ -225,6 +251,8 @@ const uid = `vtt-${locale}`;
       tabs.forEach((tab, i) => {
         tab.addEventListener('click', () => set(i, false));
         tab.addEventListener('keydown', (e: KeyboardEvent) => {
+          // Alt/Cmd+← è «Indietro» del browser: non è una freccia nostra.
+          if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
           let next: number | null = null;
           if (e.key === 'ArrowRight') next = (current + 1) % tabs.length;
           else if (e.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;

@@ -7,7 +7,7 @@
    leggibile (il caso editoriale classico). Di fianco: diventa un
    margine, dialoga con l’immagine alla pari. In overlay: si fonde
    con la scena, ma deve restare leggibile su qualunque pixel —
-   per questo il velo, non solo il testo bianco.
+   per questo il velo è pieno dietro le parole e sfuma solo sopra.
 
    Una sola <figure>/<figcaption>: cambia solo il data-pos. Niente
    file: l’immagine è un gradient SVG con aspect-ratio fissato.
@@ -38,7 +38,7 @@ const COPY = {
       { id: 'overlay', label: 'Overlay' },
     ],
     alt: 'Abstract view of hills at sunset, in warm tones.',
-    caption: 'Hills at dusk, study no.4 — the raking light tells more than the subject.',
+    caption: 'Hills at dusk, study no. 4 — the raking light tells more than the subject.',
     credit: 'Altrove Archive',
   },
 } as const;
@@ -107,6 +107,7 @@ const uid = `poc-${locale}`;
   }
 
   .poc__seg {
+    position: relative;
     appearance: none;
     border: 0;
     background: transparent;
@@ -127,7 +128,7 @@ const uid = `poc-${locale}`;
     background-color: var(--surface-raised);
     box-shadow: var(--shadow-sm);
   }
-  .poc__seg:focus-visible { box-shadow: var(--halo-focus); }
+  .poc__seg:focus-visible { z-index: 1; box-shadow: var(--halo-focus); } /* sopra il vicino, che coprirebbe l’anello */
 
   .poc__media {
     position: relative;
@@ -188,14 +189,14 @@ const uid = `poc-${locale}`;
     position: absolute;
     inset-inline: 0;
     inset-block-end: 0;
-    padding: var(--space-sm) var(--space-md) var(--space-xs);
+    padding: var(--space-lg) var(--space-md) var(--space-xs);
     margin: 0;
     color: oklch(0.98 0.01 var(--hue-warm));
-    /* Il velo garantisce il contrasto su qualunque pixel sotto. */
+    /* Pieno dietro le parole, sfumato solo nel padding sopra: 0.68 di
+       nero tiene il testo oltre 4,5:1 anche su un pixel bianco. */
     background: linear-gradient(
       to top,
-      oklch(0 0 0 / 0.78),
-      oklch(0 0 0 / 0.4) 55%,
+      oklch(0 0 0 / 0.68) calc(100% - var(--space-lg)),
       transparent
     );
     border-end-start-radius: var(--radius-lg);

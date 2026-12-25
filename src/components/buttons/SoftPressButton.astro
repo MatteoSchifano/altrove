@@ -8,7 +8,7 @@
    La sensazione viene da:
      • Shadow che cambia (lift up, then inset on press)
      • Scale 1 → 1.02 → 0.97
-     • Tutto su spring snappy, durata breve
+     • Giù in 60 ms, su in 180 ms: la curva snappy è sul transform
 
    Il risultato è imperceptibile da fermi, percepibile a usarlo:
    esattamente l'idea di "Altrove".
@@ -71,7 +71,7 @@ const c = COPY[locale];
   .soft-press:active {
     transform: translateY(var(--y-press)) scale(var(--scale-press));
     box-shadow: var(--shadow-pressed);
-    transition-duration: 60ms;
+    transition-duration: min(60ms, var(--dur-fast));
   }
 
   .soft-press:focus-visible {

@@ -17,6 +17,7 @@ import DelayedSpinner from '../../../components/waiting/DelayedSpinner.astro';
 import ProgressiveImage from '../../../components/waiting/ProgressiveImage.astro';
 import StaggerList from '../../../components/waiting/StaggerList.astro';
 import RetryToast from '../../../components/waiting/RetryToast.astro';
+import Sources from '../../../components/Sources.astro';
 
 There's a wrong idea about waiting: that it's a hole to fill. We drop in a spinner, a "loading…" label, a bouncing bar, and we feel satisfied — we *did something*. In fact, we plugged a silence with noise.
 
@@ -31,8 +32,8 @@ The skeleton screen pattern isn't "put grey rectangles where the content will be
 <Demo title="Honest skeleton · shape of the content" tag="02.a">
   <SkeletonOnest locale="en" />
   <div slot="note">
-    <p>The avatar is a circle, not a square. The three lede lines have different widths — the last one is 60% — because real prose never fills the final line. The shimmer is a linear gradient animated on <code>background-position</code>, not a pulsing opacity: it scrolls like light over a surface, hinting that *something* is underneath.</p>
-    <p>The honest detail is the duration. We resolve after 1500–2300 ms — not by accident: a realistic time, not instant. A skeleton shown for only 100 ms is worse than no skeleton (it's just a flash). Below 400 ms, better not to show one at all.</p>
+    <p>The avatar is a circle, not a square. The lede lines aren't all the same — the last one is 60% — because real prose almost never fills the final line. The shimmer is a linear gradient animated on <code>background-position</code>, not a pulsing opacity: it scrolls like light over a surface, hinting that *something* is underneath.</p>
+    <p>The honest detail is the duration. We resolve after 1500–2300 ms — not by accident: a realistic time, not instant. A skeleton shown for only 100 ms is worse than no skeleton (it's just a flash). But whoever is loading can't know in advance how long it will take: so wait a few hundred milliseconds before drawing it. I'd say 400, by eye. Here it appears at once only because the demo already knows the wait will be long.</p>
   </div>
 </Demo>
 
@@ -43,38 +44,38 @@ Most of the time the network says yes. So why make the user wait to find out? **
 <Demo title="Optimistic check · a heart that trusts" tag="02.b">
   <OptimisticHeart locale="en" />
   <div slot="note">
-    <p>Two hearts, two networks. On the left, good network: the heart activates, a brief "burst" plays (an expanding ring), and 600 ms later the call confirms — the user has already moved on mentally. On the right, weak network: activation is just as instant, but 700 ms later the server says no. So the heart goes back to empty, with a small desaturated *shake* lasting half a second. No alert, no modal — just an unmistakable, gentle signal.</p>
-    <p>Rollback timing matters. Too fast (under 200 ms) and the user doesn't catch what happened; too slow (over a second) and it feels like a broken machine. Half a second is the right window for the eye to register *that something happened* without feeling slowed down.</p>
+    <p>Two hearts, two networks. On the left, good network: the heart activates, a brief "burst" plays (an expanding ring), and 600 ms later the call confirms — the user has already moved on mentally. On the right, weak network: activation is just as instant, but 700 ms later the server says no. So the heart goes back to empty, with a small desaturated *shake* lasting half a second and a line that says what went wrong. No alert, no modal — just an unmistakable, gentle signal.</p>
+    <p>Rollback timing matters, and I chose it by eye. Too fast (under 200 ms) and the user doesn't catch what happened; too slow (over a second) and it feels like a broken machine. Half a second is the right window for the eye to register *that something happened* without feeling slowed down.</p>
   </div>
 </Demo>
 
 ## The spinner you shouldn't have seen
 
-There's a pattern I call "spinner shame": showing a spinner for two hundred milliseconds. It's a gratuitous unkindness — a flash of loading the user didn't ask for. The rule: the spinner appears *only if* the response is genuinely late. Below threshold, the action completes silently.
+There's a pattern I call "spinner shame": showing a spinner for two hundred milliseconds. It's a gratuitous unkindness — a flash of loading the user didn't ask for. The rule: the spinner appears *only if* the response is genuinely late. Below threshold, the action completes silently. And if it does appear, it stays long enough to be seen.
 
 <Demo title="Spinner only after 400 ms · threshold of restraint" tag="02.c">
   <DelayedSpinner locale="en" />
   <div slot="note">
-    <p>Three buttons, three latencies: 200 ms, 600 ms, 1500 ms. Threshold is 400 ms: below, no spinner — the confirmation check just appears. Above, the spinner fades in quietly. The "Borderline" 600 ms button is the most interesting: the spinner shows for only 200 ms before the check. Worst case? Yes, but honest: the network *did* take a moment.</p>
-    <p>The JS pattern is trivial: a 400 ms <code>setTimeout</code> that shows the spinner, and the call <code>Promise</code> that cancels it if it returns first. The hard part isn't writing it: it's remembering that showing it less often is almost always the right call.</p>
+    <p>Three buttons, three latencies: 200 ms, 600 ms, 1500 ms. Threshold is 400 ms: below, no spinner — the confirmation check just appears. Above, the spinner fades in quietly. The "Borderline" 600 ms button is the most interesting: the answer arrives 200 ms after the spinner, which, once shown, stays for at least 500 ms. The check shows up at 900. Worst case? Yes, but honest: the network *did* take a moment.</p>
+    <p>The JS pattern is trivial: a 400 ms <code>setTimeout</code> that shows the spinner, and the call <code>Promise</code> that cancels it if it returns first. If the spinner has been seen, you wait for its half second to finish. The hard part isn't writing it: it's remembering that showing it less often is almost always the right call.</p>
   </div>
 </Demo>
 
 ## The image has shape before it exists
 
-Images are the most "page-jumping" content type on the web: the space they will occupy is unknown until loaded, and when they finally arrive they push everything else around. The **LQIP blur-up** pattern solves two problems at once: space is reserved (fixed aspect-ratio), and while the high-quality image loads, a tiny blurred version sits in its place — already the right colour, already the same composition.
+Images are the most "page-jumping" content type on the web: if nobody declares their proportions, the space they will occupy is unknown until they load, and when they finally arrive they push everything else around. There are two problems. The space is reserved by the fixed aspect-ratio. The emptiness is handled by **LQIP blur-up**: while the high-quality image loads, a tiny blurred version sits in its place — already the right colour, already the same composition.
 
 <Demo title="Progressive image · LQIP blur-up" tag="02.d">
   <ProgressiveImage locale="en" />
   <div slot="note">
-    <p>The frame's aspect-ratio is fixed at 16:10. The LQIP is a 16×10 pixel vector image rendered large with <code>filter: blur(18px)</code> — the blur lives in the CSS, not in the asset. When the high-res image loads, opacity fades in and blur drops to zero over 480 ms with a soft curve. The <code>transform: scale(1.06)</code> on the LQIP avoids blurry edges at the margins — a small detail that anyone who's tried it knows weighs heavily on the eye.</p>
-    <p>In production, the LQIP is generated at build time (e.g. with tools like plaiceholder or sharp). Its size is roughly 300 bytes: it ships with the first HTML response, the real image is lazy-loaded. The result: zero CLS, and the eye always has somewhere to rest.</p>
+    <p>The frame's aspect-ratio is fixed at 16:10. The LQIP is a 16×10 pixel vector image rendered large with <code>filter: blur(18px)</code> — the blur lives in the CSS, not in the asset. When the high-res image loads, opacity fades in and blur drops to zero over 480 ms with a soft curve. The <code>transform: scale(1.06)</code> on the LQIP avoids blurry edges at the margins — a small detail, but anyone who's tried it knows how much the eye notices.</p>
+    <p>In production, the LQIP is generated at build time (e.g. with sharp). It weighs a few hundred bytes and ships with the first HTML response. The real image is lazy-loaded only if it sits below the fold: the first large one is written straight into the HTML, with <code>fetchpriority="high"</code>. The result: zero CLS, thanks to the fixed proportions, and the eye always has somewhere to rest.</p>
   </div>
 </Demo>
 
 ## The list that doesn't re-animate
 
-There's a golden rule for list animations: **an element animates once, on first appearance only**. Re-animating what's already been seen, every time the list grows, is a nervous tick — not care. The user remembers the previous items — re-animating them is like saying "look at them again".
+There's a golden rule for list animations: **an element animates once, on first appearance only**. Re-animating what's already been seen, every time the list grows, is a nervous tic — not care. The user remembers the previous items — re-animating them is like saying "look at them again".
 
 <Demo title="Growing list · only the new ones enter" tag="02.e">
   <StaggerList locale="en" />
@@ -86,15 +87,63 @@ There's a golden rule for list animations: **an element animates once, on first 
 
 ## The error that retries itself
 
-Most network failures are transient — a lost packet, a brief timeout, a wifi that turned its head. Making the user shout at the first error is impatient. More respectful: retry in silence, with a discreet countdown, and disturb the user *only* if all automatic attempts fail.
+My hunch is that most network failures are transient — a lost packet, a brief timeout, a wifi that turned its head. Making the user shout at the first error is impatient. More respectful: retry without raising your voice, with a discreet countdown, and disturb the user *only* if all automatic attempts fail.
 
 <Demo title="Silent retry · the error that tries to fix itself" tag="02.f">
   <RetryToast locale="en" />
   <div slot="note">
-    <p>The demo script is deterministic for clarity: two failures, then a success. Press "Load": after 700 ms, the first fail. No alert — an inline toast appears ("Connection unstable · retrying") with a pulsing amber dot and a 3…2…1 countdown. On retry, second fail, same pattern. On the third attempt, the dot turns green, the text becomes "Loaded — all good", and the toast disappears 1.4 s later.</p>
-    <p>If the sequence had been fail × 3, there would have been a fourth state: a manual action ("Try again") with gentle instructions. The rule: the machine handles the small stumbles; the user only decides when it's truly necessary. This is exactly Altrove's philosophy — the interface works in silence, and disturbs only when it matters.</p>
+    <p>The demo script is deterministic for clarity: two failures, then a success. Press "Load the notes": after 700 ms, the first failure. No alert — an inline toast appears ("Connection unstable · retrying (2 of 3)") with a pulsing amber dot and a 3…2…1 countdown. On retry, a second failure, same pattern. On the third attempt, the dot turns green, the text becomes "Loaded — all good", and the toast disappears 1.4 s later.</p>
+    <p>If the sequence had been fail × 3, the toast would have stayed there with gentle instructions, and the button would have become "Try again". The rule: the machine handles the small stumbles; the user only decides when it's truly necessary. This is exactly Altrove's philosophy — the interface works in silence, and disturbs only when it matters.</p>
   </div>
 </Demo>
+
+## Notes on the hard decisions
+
+Waiting well is harder than I made it sound. In places the chapter contradicted itself; in others I still don't know who is right.
+
+### The flash, moved a little further
+
+I condemned the two-hundred-millisecond spinner, and a few lines later I showed one. The *Borderline* button answered at 600, the spinner appeared at 400: exactly two hundred milliseconds of flash. The threshold alone doesn't remove the problem, it moves it to the answers that arrive just after.
+
+It takes a second number, the minimum time on screen. Now the spinner, if it appears, stays for at least half a second. The price is written in the note: an answer ready at 600 is seen at 900. I make someone wait three hundred milliseconds longer so that the wait feels less nervous, and I'm not sure everyone would thank me.
+
+Nobody agrees on the two numbers. TanStack Router waits [one second, then holds the indicator for half](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading). The small spin-delay library uses [500 and 200](https://github.com/smeijer/spin-delay). Nielsen Norman Group recommends an indicator for anything that takes [more than about a second](https://www.nngroup.com/articles/progress-indicators/). My 400 and 500 have no study behind them, or none that I know of.
+
+### Two presses, one network
+
+The optimistic heart had a rather unoptimistic habit: while the request was in flight, it ignored anyone who pressed it again. It trusted the network and not the person, who had changed their mind in the meantime. Now the heart always follows the last press, and the network catches up when it can.
+
+```js
+while (wanted !== confirmed) {
+  const target = wanted;
+  if (await send(target)) confirmed = target;
+  else if (wanted === target) wanted = confirmed; // rollback
+}
+```
+
+Keeping *what you want* apart from *what the server has confirmed* also answers the more awkward question: roll back, but to what? A snapshot taken before the click goes stale as soon as requests overlap, and the data reloaded after the first can [undo the second on screen](https://tkdodo.eu/blog/concurrent-optimistic-updates-in-react-query), for a moment, right in front of the person who just made it.
+
+Then there are those who have left. With `keepalive` the browser [doesn't abort the request](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit) when the page closes. It saves the delivery, not the bad news: if the server says no, there's nobody left to see the heart go out. For a favourite I accept that. For a bank transfer I don't, and there optimism is just a lie told early.
+
+### Retry what, exactly?
+
+A timeout doesn't say the operation failed. It says you don't know. If the *Load the notes* demo retries, the worst case is reading them twice. If an order retries, the worst case is having two.
+
+The HTTP standard puts it in writing: a `POST` [is not repeated automatically](https://www.rfc-editor.org/rfc/rfc9110.html#name-idempotent-methods), unless you know that repeating it is harmless or that the first one was never applied. The interface alone can't know that. It's a promise the server has to make, and this chapter's gentle retry only holds where that promise exists.
+
+There are also two flaws I haven't fixed. The same section of the standard advises against automatically repeating an automatic retry that has already failed, and the demo does it. And then it waits three seconds, always three. For one person it's a clear rhythm. For ten thousand people cut off at the same instant it's an appointment: they all come back together, to a server that was just getting back on its feet. Amazon describes how five layers of services, with three attempts each, can [multiply the load on the database by 243](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter), and recommends slightly random waits. A random countdown is harder to explain than a 3, 2, 1. In production I'd choose it anyway.
+
+### The bar that cheats
+
+A wait can be made to feel shorter without shortening it. In a 2007 study with twenty-two people, bars that sped up towards the end [felt faster](https://www.chrisharrison.net/projects/progressbars/ProgBarHarrison.pdf), and those that paused near the finish felt slower. Three years later, a 5.61-second bar with ribbing that moved backwards [seemed to last as long as](https://www.chrisharrison.net/projects/progressbars2/ProgressBarsHarrison.pdf) a plain 5-second one. The authors of the first study suggest holding back a little progress at the start, to give it away at the end.
+
+This is where I stop. The ribbing is clothing: it claims nothing. A percentage, though, is a sentence, *I've done 40%*, and if the work is at 60 that sentence is false even when it's welcome. I decorate the movement, not the number. When I don't have the number, I'd rather not show one.
+
+### Nicer to look at, or shorter
+
+There's less evidence than the chapter's tone suggests. That the skeleton "configures the eye" is a belief of mine. Nielsen Norman Group [recommends it](https://www.nngroup.com/articles/skeleton-screens/) for full pages that load in under ten seconds, and advises against it below one second: a stricter threshold than mine. I haven't found solid proof that it makes the wait feel shorter.
+
+The blurred image has a limit that can be measured. Largest Contentful Paint, the moment the largest piece of content appears, in Chromium-based browsers [doesn't count placeholders](https://web.dev/articles/lcp) this poor in detail: it waits for the real image. Blur-up makes the wait nicer to look at. To make it shorter you have to send the image sooner.
 
 ## What we take away
 
@@ -105,6 +154,17 @@ Waiting isn't a hole to fill: it's a **shape** the interface draws while waiting
 3. **The delayed spinner** admits that, below threshold, there was nothing to show.
 4. **LQIP** gives the image a shape before it exists.
 5. **Selective stagger** respects the viewer's visual memory.
-6. **Silent retry** knows most failures aren't stories worth telling.
+6. **Silent retry** bets that most failures aren't stories worth telling.
 
 Six different ways to handle the same thing: the time the network takes, and the time the user doesn't want to give. The next chapter opens an adjacent territory — *the voice of emptiness* — because an interface, sooner or later, has to say something too. Even when there's nothing to say.
+
+<Sources locale="en" items={[
+  { title: "Data Loading", by: "TanStack Router", url: "https://tanstack.com/router/latest/docs/framework/react/guide/data-loading", note: "one second before showing the wait, half a second to hold it" },
+  { title: "Skeleton Screens 101", by: "Nielsen Norman Group", url: "https://www.nngroup.com/articles/skeleton-screens/", note: "when to use a skeleton, and when not to" },
+  { title: "Concurrent Optimistic Updates in React Query", by: "TkDodo", url: "https://tkdodo.eu/blog/concurrent-optimistic-updates-in-react-query", note: "what breaks when two changes overlap" },
+  { title: "HTTP Semantics", by: "IETF, RFC 9110, §9.2.2", url: "https://www.rfc-editor.org/rfc/rfc9110.html#name-idempotent-methods", note: "which requests can be repeated without harm" },
+  { title: "Timeouts, retries, and backoff with jitter", by: "Amazon Builders’ Library", url: "https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter", note: "how retries sink a server already in trouble" },
+  { title: "Rethinking the Progress Bar", by: "Harrison et al., 2007", url: "https://www.chrisharrison.net/projects/progressbars/ProgBarHarrison.pdf", note: "twenty-two people, and bars that feel faster" },
+  { title: "Faster Progress Bars: Manipulating Perceived Duration with Visual Augmentations", by: "Harrison, Yeo, Hudson, 2010", url: "https://www.chrisharrison.net/projects/progressbars2/ProgressBarsHarrison.pdf", note: "how much moving ribbing can deceive" },
+  { title: "Largest Contentful Paint (LCP)", by: "web.dev", url: "https://web.dev/articles/lcp", note: "why a blurred placeholder doesn’t improve the metric" },
+]} />

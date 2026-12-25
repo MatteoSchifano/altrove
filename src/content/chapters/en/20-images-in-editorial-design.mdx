@@ -7,7 +7,6 @@ excerpt: "An image sometimes carries information and sometimes is only breath, a
 seoDescription: "An image sometimes carries information and sometimes is only breath: where it says something you annotate and open it, elsewhere you leave it silent."
 date: "August 21, 2026"
 releaseDate: "2026-08-21"
-readMinutes: 11
 tags: ["editorial", "images", "motion"]
 ---
 
@@ -17,12 +16,13 @@ import FocusGallery from '../../../components/images/FocusGallery.astro';
 import HonestLightbox from '../../../components/images/HonestLightbox.astro';
 import FigureCaptionHover from '../../../components/images/FigureCaptionHover.astro';
 import HotspotImage from '../../../components/images/HotspotImage.astro';
+import Sources from '../../../components/Sources.astro';
 
-The last chapters worked on text and the rhythm of the page; this one stops on the thing that, in editorial design, takes up more room than anything and gets talked about least as an *interaction*: the image. The starting question is just one, and it cuts through the rest: when is an image **information** and when is it **breath**? They look like the same object — a rectangle with something inside — but they ask for opposite treatments. A diagram, a document-photo, a detail to be read: there the image *says* something, and it should be annotated, enlarged, captioned. A chapter opener, a backdrop, a pause between two blocks of text: there the image *doesn't say*, it lets you take a breath, and every label we stick on it is noise.
+The last chapters worked on text and the rhythm of the page; this one stops on the thing that, in editorial design, takes up more room than anything and gets talked about least as an *interaction*: the image. The starting question is just one, and it cuts through the rest: when is an image **information** and when is it **breath**? They look like the same object — a rectangle with something inside — but they ask for opposite treatments. A diagram, a documentary photo, a detail to be read: there the image *says* something, and it should be annotated, enlarged, captioned. A chapter opener, a backdrop, a pause between two blocks of text: there the image *doesn't say*, it lets you take a breath, and every label we stick on it is noise.
 
-Confusing the two is the most common editorial mistake. You see breath treated as information — mandatory captions under every decoration, alt-text describing a texture — and information treated as breath — the photo that should have been read left mute, with no handle. The difference isn't in the image: it's in the **promise** we make it keep. The five demos below are five ways of keeping that promise: where to put the voice, how to give focus to a single photo, how to enlarge one without making the eye change page, how to hide the story without really hiding it, and how to annotate a specific detail.
+Confusing the two is easy. You see breath treated as information — mandatory captions under every decoration, alt-text describing a texture — and information treated as breath — the photo that should have been read left mute, with no handle. The difference isn't in the image: it's in the **promise** we make it keep. The five demos below are five ways of keeping that promise: where to put the voice, how to give focus to a single photo, how to enlarge one without making the eye change page, how to hide the story without really hiding it, and how to annotate a specific detail.
 
-And as always, no image files: every "photo" here is a gradient or a small SVG with the `aspect-ratio` fixed. It keeps the discussion on behaviour — the frame, the caption, the motion — and off the subject. The pattern is identical with real images: just swap the source.
+And as always, no image files: every "photo" here is a gradient or a small SVG with the `aspect-ratio` fixed. It keeps the discussion on behaviour — the frame, the caption, the motion — and off the subject. With real images the behaviour stays the same, but swapping the source isn't enough: crop, contrast and weight get checked again photo by photo.
 
 ## Where to put the voice
 
@@ -31,8 +31,8 @@ The first decision about an information-image isn't which filter to give it: it'
 <Demo title="Positioned caption · below, beside, overlay" tag="20.a">
   <PositionedCaption locale="en" />
   <div slot="note">
-    <p>Three positions, three relationships. <strong>Below</strong>, the caption is a distinct note: the image stays intact, the voice is clearly separate, the classic editorial case for a document-photo. <strong>Beside</strong>, it becomes a margin that talks as an equal — good when the note is as long as the image is important. <strong>Overlay</strong>, the voice merges with the scene, and is the riskiest: you have to guarantee contrast over <em>any</em> pixel beneath, because a bright sky eats white text. That's why it isn't just the text colour, there's the gradient scrim: the contrast is designed, not hoped for.</p>
-    <p>The structure underneath never changes: it's always a <code>&lt;figure&gt;</code> with a real <code>&lt;figcaption&gt;</code>, whatever the position. That's the difference between a caption and writing-over-the-image: the first is semantically tied to the figure, a screen reader reads it as its own, it survives copy-paste; the second is orphan text propped up there. Moving the voice is a matter of <em>layout</em>, not markup — and the honest markup stays the same, constant, under all three guises.</p>
+    <p>Three positions, three relationships. <strong>Below</strong>, the caption is a distinct note: the image stays intact, the voice is clearly separate, the classic editorial case for a documentary photo. <strong>Beside</strong>, it becomes a margin that talks as an equal — good when the note is as long as the image is important. <strong>Overlay</strong>, the voice merges with the scene, and is the riskiest: you have to guarantee contrast over <em>any</em> pixel beneath, because a bright sky eats white text. That's why there's more than the text colour: there's the scrim, solid behind the words and fading only above them: the contrast is designed, not hoped for.</p>
+    <p>The structure underneath never changes: it's always a <code>&lt;figure&gt;</code> with a real <code>&lt;figcaption&gt;</code>, whatever the position. That's the difference between a caption and writing-over-the-image: the first is tied to the figure in the code, even if in tests from January 2025 [hardly any screen reader](https://adrianroselli.com/2025/01/brief-note-on-figure-and-figcaption-support.html) announced it; the second is orphan text propped up there. Moving the voice is a matter of <em>layout</em>, not markup — and the honest markup stays the same, constant, under all three guises.</p>
   </div>
 </Demo>
 
@@ -44,45 +44,95 @@ A gallery isn't a neutral grid. When you look at one photo, the others should st
   <FocusGallery locale="en" />
   <div slot="note">
     <p>The focused thumbnail enlarges, recovers saturation and takes a marked border; the neighbours dim but don't disappear — they stay there, legible, as peripheral context. The honest point is that focus isn't declared by colour <em>alone</em>: there's the size, the border, and a word — "in focus" — plus <code>aria-current</code> that a screen reader announces. Someone who can't tell the saturation apart still reads where the attention is. Three channels for the same signal, never just one.</p>
-    <p>And the keyboard is first-class, not an afterthought: the arrows move the focus, a <em>roving tabindex</em> keeps exactly one element tabbable at a time, so the gallery is a single stop in <kbd>Tab</kbd>, not five. The dimming of the neighbours uses <code>opacity</code> and <code>filter</code>, never <code>display:none</code>: they stay in the flow, stay clickable, stay read. Under <code>prefers-reduced-motion</code> the enlargement doesn't travel — the focus is simply already there. Same final state, no slide.</p>
+    <p>And the keyboard is first-class, not an afterthought: the arrows move the focus, a <em>roving tabindex</em> keeps exactly one element tabbable at a time, so the gallery is a single stop in <kbd>Tab</kbd>, not five. The dimming of the neighbours uses <code>opacity</code> and <code>filter</code> on the photo alone, not on the title, and never <code>display:none</code>: they stay in the flow, stay clickable, stay read. Under <code>prefers-reduced-motion</code> the enlargement doesn't travel — the focus is simply already there. Same final state, no slide.</p>
   </div>
 </Demo>
 
 ## Enlarging without changing page
 
-When a detail needs a close look you need a lightbox. But an honest lightbox doesn't make a box *appear* from nowhere: it takes the same image you touched and makes it **grow** until it fills the screen. The continuity is the care — the eye follows the object, it doesn't "change page".
+When a detail needs a close look you need a lightbox. But an honest lightbox doesn't make a box *appear* from nowhere: it takes the same image you touched and makes it **grow** at the centre of the screen. The continuity is the care — the eye follows the object, it doesn't "change page".
 
 <Demo title="Lightbox with morph · the thumbnail becomes the window" tag="20.c">
   <HonestLightbox locale="en" />
   <div slot="note">
-    <p>On click, the thumbnail isn't replaced by a modal: it <em>becomes</em> the large image. We do it with the View Transitions API — the same <code>view-transition-name</code> on the thumbnail and on the full-screen image, and the browser interpolates the morph between the two positions. The box it lands in is a native <code>&lt;dialog&gt;</code>, which hands over the focus trap and <kbd>Esc</kbd> to close for free. On closing, the morph runs backwards: the window becomes a thumbnail again, the eye walks it back to where it was.</p>
-    <p>The morph is a <em>progressive enhancement</em>, not a requirement: where the API is missing the dialog opens anyway, without the growth but with a measured fade (entrance ~280ms, a faster exit, because things leave more quickly than they enter); under reduced motion it opens instantly. Same final state, with or without the journey. And above it all is the detail that's always forgotten: on closing, the focus <strong>returns to the button</strong> that opened the lightbox, it isn't lost at the top of the document. Opening something is half the work; putting attention back when you close is the other half.</p>
+    <p>On click, the thumbnail isn't replaced by a modal: it <em>becomes</em> the large image. We do it with the View Transitions API — the same <code>view-transition-name</code> on the thumbnail and on the large image, and the browser interpolates the morph between the two positions. The box it lands in is a native <code>&lt;dialog&gt;</code>, which makes the rest of the page inert and gives you <kbd>Esc</kbd> to close for free. On closing, the morph runs backwards: the window becomes a thumbnail again, the eye walks it back to where it was.</p>
+    <p>The morph is a <em>progressive enhancement</em>, not a requirement: where the API is missing the dialog opens anyway, without the growth but with a measured fade (entrance ~280ms, a faster exit, because things leave more quickly than they enter); under reduced motion it opens instantly. Same final state, with or without the journey. And above it all is the return: on closing, the focus <strong>returns to the button</strong> that opened the lightbox. The <code>&lt;dialog&gt;</code> already takes it back where it was; the script repeats it because Safari [doesn't focus](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button) a clicked button, and there would be nothing there to return to. Opening something is half the work; putting attention back when you close is the other half.</p>
   </div>
 </Demo>
 
 ## Hiding the story without hiding it
 
-Sometimes the caption is a *story*, not a note: the why behind the shot, nice to discover on hover rather than read up front. Revealing the voice on hover is elegant — the image breathes on its own and speaks only when you look for it. But it's also the most frequent accessibility trap: a hover-only caption is mute to the keyboard, to the screen reader, to touch.
+Sometimes the caption is a *story*, not a note: the why behind the shot, nice to discover on hover rather than read up front. Revealing the voice on hover is elegant — the image breathes on its own and speaks only when you look for it. But it's also a trap: a hover-only caption is mute to the keyboard, to the screen reader, to touch.
 
 <Demo title="Caption that reveals · on hover and on focus, never hover-only" tag="20.d">
   <FigureCaptionHover locale="en" />
   <div slot="note">
-    <p>The distinction that saves everything is between "hidden from the eyes" and "hidden from accessibility". Here the caption is hidden <em>visually</em> — <code>opacity</code> and <code>transform</code>, never <code>display:none</code> or <code>visibility:hidden</code> — so it stays in the DOM and the screen reader always reads it, hover or not. It reappears in three ways, not one: on mouse-over, on keyboard focus (you <kbd>Tab</kbd> to the button and the story shows), and with an explicit button that opens it and keeps it open — the only way that truly works on touch, where hover doesn't exist.</p>
-    <p>That button isn't redundancy: it's <em>the</em> accessible way, with hover and focus as extra conveniences for those who can use them. It carries <code>aria-expanded</code> saying whether the story is open, and the label switches between "show" and "hide" so the state is legible even without seeing the animation. The rule, identical to the rest of the playground: a graceful effect can't take information away from anyone. If the story lives only in hover, for half the people it simply doesn't exist.</p>
+    <p>The distinction that saves everything is between "hidden from the eyes" and "hidden from accessibility". Here the caption is hidden <em>visually</em> — <code>opacity</code> and <code>transform</code>, never <code>display:none</code> or <code>visibility:hidden</code> — so it stays in the DOM and the screen reader always reads it, hover or not. It reappears in three ways, not one: on mouse-over, on keyboard focus (you <kbd>Tab</kbd> to the button and the story shows), and with an explicit button that pins it open — the only way that truly works on touch, where hover doesn't exist.</p>
+    <p>That button isn't redundancy: it's <em>the</em> accessible way, with hover and focus as extra conveniences for those who can use them. The label always says what pressing it will do: "show" when closed, "keep open" when hover or focus have only previewed it, "hide" when it's pinned. It has no <code>aria-expanded</code>: for someone listening the story is never closed, and declaring it so would be a lie. <kbd>Esc</kbd> gets it out of the way without having to move the mouse. The rule, identical to the rest of the playground: a graceful effect can't take information away from anyone. If the story lives only in hover, for anyone without a mouse it simply doesn't exist.</p>
   </div>
 </Demo>
 
 ## Annotating a detail
 
-The last case is the information-image taken to its pointed extreme: not a caption for the whole photo, but a note *here*, on this precise detail. Hot-spots are the honest way to do it — small points on the image that, when touched, open a localized explanation.
+The last case is the information-image taken to its pointed extreme: not a caption for the whole photo, but a note *here*, on this precise detail. Hot-spots are the honest way to do it — small points on the image that, when touched, open a localised explanation.
 
 <Demo title="Annotated hot-spots · points that open a note, by keyboard" tag="20.e">
   <HotspotImage locale="en" />
   <div slot="note">
-    <p>Each point is a real <code>&lt;button&gt;</code>, numbered and labelled, not a <code>&lt;div&gt;</code> with a hover tooltip. The difference is all in what survives: the button is reachable with <kbd>Tab</kbd>, activates with <kbd>Enter</kbd> or <kbd>Space</kbd>, works on the first tap on mobile, and announces its own name to the screen reader. The tooltip-on-div dies in all three cases. The note that opens is a small popover anchored to the point, and <code>aria-expanded</code> says whether it's open or closed: the state information isn't entrusted to the animation alone.</p>
-    <p>One point open at a time — attention is dosed, you don't open a chorus of overlapping notes. It closes by clicking outside or with <kbd>Esc</kbd>, and <kbd>Esc</kbd> returns the focus to the point you had opened, it doesn't throw it away. The points are positioned in percentages over the image, so they stay where they belong at any size, and the number inside the dot is in <code>tabular-nums</code> because a pointed label must never flinch. It's the image that, instead of one voice for the whole scene, offers many small ones — each anchored to what it explains.</p>
+    <p>Each point is a real <code>&lt;button&gt;</code>, numbered and labelled, not a <code>&lt;div&gt;</code> with a hover tooltip. The difference is all in what survives: the button is reachable with <kbd>Tab</kbd>, activates with <kbd>Enter</kbd> or <kbd>Space</kbd>, works on the first tap on mobile, and announces its own name to the screen reader. The tooltip-on-div dies in all these cases. The note that opens is a small popover anchored to the point (on a phone it sits below the photo, which is too short to hold it), and <code>aria-expanded</code> says whether it's open or closed: the state information isn't entrusted to the animation alone.</p>
+    <p>One point open at a time — attention is rationed, you don't open a chorus of overlapping notes. It closes by clicking outside, by leaving with <kbd>Tab</kbd> or with <kbd>Esc</kbd>, and <kbd>Esc</kbd> returns the focus to the point you had opened, it doesn't throw it away. The points are positioned in percentages over the image, so they stay where they belong at any size, as long as the frame has the same proportions as the image. It's the image that, instead of one voice for the whole scene, offers many small ones — each anchored to what it explains.</p>
   </div>
 </Demo>
+
+## Notes on the hard decisions
+
+These demos have an unfair advantage: I drew the photos myself. Here is where a real photo gets them into trouble.
+
+### Two texts, two questions
+
+The seascape in the lightbox carries two sentences. The one below says that more than four fifths is sky and that the emptiness is the subject: everyone reads it, and it tells you what you might miss while looking. The other lives in the `alt` and says low horizon, wide sky, lavender tones: it takes the image's place for those who can't see it. The temptation is to write just one and paste it twice. The HTML standard considers that [a mistake](https://html.spec.whatwg.org/multipage/images.html), and you only have to listen to the page to see why: the same sentence repeated, and still no idea what's in the photo.
+
+The awkward part is that the right `alt` can't be worked out from the photo. The W3C suggests [looking at the text around it too](https://www.w3.org/WAI/tutorials/images/decision-tree/): if that already says everything, the `alt` stays empty. The same portrait is information in the article about that person and breath at the top of some other page. So the question this chapter started from has no answer per image, it has one per page. An `alt` written once and for all in the photo archive is a draft, and someone has to reread it at every use.
+
+### The scrim that held on one photo only
+
+A fading scrim is weakest exactly where the text begins, behind the first line. The one on the overlay caption went from black to nothing over its whole height, and on my dark hills it worked. Then I did the sums with a white pixel underneath: the first line dropped below 2:1. Text that small needs [4.5](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). I was writing "any pixel" and had looked at only a few, all of them mine.
+
+Now the scrim is solid behind the words and fades only above the first line, and it holds on white too. You pay for it in picture area: on a phone the dark band takes more than half the image. When that happens, the photo is asking you to put the voice below. I keep a permanent overlay for one line, two at most.
+
+### The crop is decided by CSS
+
+In a contest like World Press Photo you may crop away what is superfluous, [not add or remove content](https://www.worldpressphoto.org/contest/verification-process/what-counts-as-manipulation). It's a rule for people who take photographs, but it makes me think of `object-fit: cover`, which crops at every screen width without asking anyone. On a phone the very person the caption is about may disappear, and whoever chose the photo will never know. The least you can do is tell the browser where the subject is, photo by photo:
+
+```html
+<img src="pier.jpg" alt="A woman alone at the end of the pier"
+     style="object-fit: cover; object-position: 80% 40%">
+```
+
+Hot-spots suffer here too. The percentages hold because the frame and the drawing have the same proportions. With a 16:9 photo in the same 16:11 frame, a point placed at 30% of the photo would have to move to 25.6% of the frame; towards the edges the gap reaches nine points, and the note ends up pointing at the thing next to it. Either the frame takes the photo's proportions, or the points get recalculated along with the crop.
+
+### Enlarging what
+
+On a phone 390 pixels wide the seascape in the lightbox goes from 284 to 340: an elegant ceremony for less than a fifth more. And the file is the same one, so there is no new detail. The button even promised *Open full screen*. Now it says *Enlarge*, which is at least true, but the limit remains.
+
+A lightbox earns its place when it brings pixels that weren't on the page. In 2016 Baymard tested fifty mobile shops: in 40% of them the product photos [didn't respond to a pinch or a tap](https://baymard.com/blog/mobile-image-gestures), the gestures people in its tests tried in order to enlarge them. A few others accepted them, but with low-resolution images that were almost useless. Bringing in the large version, though, opens a wait, and a wait can fail: you need something to show while it's coming and something to say if it doesn't come. This demo does neither. The morph, its most beautiful part, is also the least necessary.
+
+### Breath has weight
+
+I've spent a whole chapter writing that some images are there to let you take a breath. The closest measurement I found is from 2010, and it doesn't help me: photos put there as filler were [ignored](https://www.nngroup.com/articles/photos-as-web-content/), those of real people and products were looked at for a long time. It tells you where the eye goes, not whether a pause helps you read. That, as far as I've searched, nobody has measured. I believe it as a matter of craft, not of proof.
+
+The weight, on the other hand, can be measured. The opening image, pure breath, is often the largest on the page, and it's tempting to give it `loading="lazy"` like all the others. That's the wrong place: in a web.dev test on WordPress archive pages, lazy images in the first screen [slowed the appearance](https://web.dev/articles/lcp-lazy-loading) of the main content. Lazy for the ones below, not for the first. How that wait is measured is in [chapter 02](/en/chapters/02-the-art-of-waiting/).
+
+<Sources locale="en" items={[
+  { title: "HTML Standard", by: "WHATWG", url: "https://html.spec.whatwg.org/multipage/images.html", note: "why alt text isn’t a copy of the caption" },
+  { title: "An alt Decision Tree", by: "W3C WAI", url: "https://www.w3.org/WAI/tutorials/images/decision-tree/", note: "when alt gets written and when it stays empty" },
+  { title: "Brief Note on Figure and Figcaption Support", by: "Adrian Roselli, 2025", url: "https://adrianroselli.com/2025/01/brief-note-on-figure-and-figcaption-support.html", note: "what screen readers actually announce" },
+  { title: "Understanding Success Criterion 1.4.3: Contrast (Minimum)", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html", note: "the threshold the scrim has to hold" },
+  { title: "What counts as manipulation", by: "World Press Photo", url: "https://www.worldpressphoto.org/contest/verification-process/what-counts-as-manipulation", note: "where acceptable cropping ends, in a contest" },
+  { title: "Mobile Gestures: 40% of Sites Don’t Support Pinch or Tap Gestures for Product Images", by: "Baymard Institute, 2016", url: "https://baymard.com/blog/mobile-image-gestures", note: "people who try to zoom and find nothing" },
+  { title: "Photos as Web Content", by: "Nielsen Norman Group, 2010", url: "https://www.nngroup.com/articles/photos-as-web-content/", note: "which photos get looked at and which get skipped" },
+  { title: "The performance effects of too much lazy loading", by: "web.dev", url: "https://web.dev/articles/lcp-lazy-loading", note: "why the first image shouldn’t be deferred" },
+]} />
 
 ---
 

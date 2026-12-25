@@ -12,15 +12,21 @@
      • espandere/comprimere un capitolo è una scelta dell’utente
        (un <button aria-expanded> che apre la lista delle sezioni);
      • evidenziare la sezione corrente è una conseguenza dello
-       scroll — non un click. È lo scroll-spy: un
-       IntersectionObserver guarda la colonna-demo a destra e
-       segna nell’indice la sezione con più sé sopra la riga di
-       lettura.
+       scroll — non un click. È lo scroll-spy: la sezione corrente
+       è l’ultima della colonna a destra che ha passato la riga di
+       lettura, a un terzo dell’altezza.
+
+   Le due non si pestano i piedi: se la sezione corrente sta in un
+   capitolo chiuso, si segna la riga del capitolo e non lo si riapre.
 
    Onestà: la voce attiva non è "quella più in alto", è quella che
    stai davvero leggendo. E l’evidenza non è solo colore — c’è
-   aria-current="true" sul link, che lo screen reader annuncia, più
-   un marker a sinistra. Il colore è il secondo segnale.
+   aria-current="true" sulla voce, che lo screen reader annuncia, più
+   un marker e un peso diverso. Il colore è il secondo segnale.
+
+   Titoli ripetuti: più capitoli chiudono con una sezione dallo stesso
+   nome. Il link porta allora anche il nome del capitolo, per chi legge
+   le voci fuori dalla loro lista.
 
    Reduced motion: l’apertura non anima l’altezza, il marker non
    scivola e la colonna salta alla sezione. Stesso stato finale.
@@ -50,7 +56,8 @@ const chapters = (await listChapters(locale))
       label: m[1].replace(/[*_`]/g, '').replace(/'/g, '’').trim(),
     })),
   }));
-const allSections = chapters.flatMap((ch) => ch.sections);
+const allSections = chapters.flatMap((ch) => ch.sections.map((s) => ({ ...s, chapter: ch.title })));
+const isRepeated = (label: string) => allSections.filter((s) => s.label === label).length > 1;
 const firstId = allSections[0]?.id;
 ---
 
@@ -65,7 +72,9 @@ const firstId = allSections[0]?.id;
             aria-expanded={i === 0 ? 'true' : 'false'}
             aria-controls={`sitoc-sec-${ch.id}`}
           >
-            <span class="sitoc__chevron" aria-hidden="true"></span>
+            <svg class="sitoc__chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 4l4 4-4 4" />
+            </svg>
             <span class="sitoc__chapter-title">{ch.title}</span>
           </button>
           <div class="sitoc__sections" id={`sitoc-sec-${ch.id}`} data-open={i === 0 ? 'true' : undefined}>
@@ -79,7 +88,7 @@ const firstId = allSections[0]?.id;
                     aria-current={s.id === firstId ? 'true' : undefined}
                   >
                     <span class="sitoc__marker" aria-hidden="true"></span>
-                    <span class="sitoc__label">{s.label}</span>
+                    <span class="sitoc__label">{s.label}{isRepeated(s.label) && <span class="sr-only">, {ch.title}</span>}</span>
                   </a>
                 </li>
               ))}
@@ -92,7 +101,8 @@ const firstId = allSections[0]?.id;
 
   <div class="sitoc__scroller" data-scroller role="region" tabindex="0" aria-label={c.demoAria}>
     {allSections.map((s) => (
-      <section class="sitoc__pane" id={s.id} data-section={s.id}>
+      <section class="sitoc__pane" id={s.id} tabindex="-1">
+        <p class="sitoc__pane-chapter">{s.chapter}</p>
         <p class="sitoc__pane-title">{s.label}</p>
       </section>
     ))}
@@ -148,17 +158,28 @@ const firstId = allSections[0]?.id;
   .sitoc__toggle:hover { background-color: var(--surface-sunken); }
   .sitoc__toggle:focus-visible { box-shadow: var(--halo-focus); }
 
+  /* Capitolo chiuso che contiene la sezione corrente: il segno sta qui */
+  .sitoc__toggle[aria-current='true'] {
+    color: var(--accent-ink);
+    font-weight: var(--weight-semibold);
+  }
+  .sitoc__toggle[aria-current='true']::after {
+    content: '';
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    border: 0.2rem solid var(--accent);
+    border-radius: 50%;
+  }
+
   /* Chevron: ruota a 90° quando il capitolo è aperto */
   .sitoc__chevron {
     flex-shrink: 0;
-    inline-size: 0.5rem;
-    block-size: 0.5rem;
-    border-inline-end: 1.5px solid var(--ink-muted);
-    border-block-end: 1.5px solid var(--ink-muted);
-    transform: rotate(-45deg);
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    color: var(--ink-muted);
     transition: transform var(--dur-fast) var(--ease-out-soft);
   }
-  .sitoc__toggle[aria-expanded='true'] .sitoc__chevron { transform: rotate(45deg); }
+  .sitoc__toggle[aria-expanded='true'] .sitoc__chevron { transform: rotate(90deg); }
 
   /* Sezioni: chiuse per default. La tecnica grid 0fr → 1fr anima
      l’altezza in modo fluido, ma richiede un *unico* figlio di griglia:
@@ -185,22 +206,23 @@ const firstId = allSections[0]?.id;
 
   .sitoc__link {
     display: flex;
-    align-items: center;
+    align-items: start; /* il pallino sta sulla prima riga, anche se sono due */
     gap: 0.5rem;
     padding: 0.3rem 0 0.3rem 1rem;
+    min-block-size: 1.5rem;
     color: var(--ink-subtle);
     font-size: var(--text-xs);
     text-decoration: none;
     line-height: var(--leading-snug);
     border-inline-start: 1.5px solid var(--border);
-    margin-inline-start: 0.55rem;
+    margin-inline-start: calc(0.4rem + 0.4375rem - 0.75px); /* sotto il centro della freccia */
     transition: color var(--dur-fast) var(--ease-out-soft);
   }
   .sitoc__link:hover { color: var(--ink); }
   .sitoc__link:focus-visible {
     outline-offset: -2px; /* dentro: il contenitore ritaglia */
     color: var(--ink-strong);
-    box-shadow: var(--halo-focus);
+    box-shadow: none;
     border-radius: var(--radius-xs);
   }
 
@@ -209,6 +231,7 @@ const firstId = allSections[0]?.id;
     flex-shrink: 0;
     inline-size: 0.3rem;
     block-size: 0.3rem;
+    margin-block-start: calc((1lh - 0.3rem) / 2);
     border-radius: 50%;
     background-color: currentColor;
     opacity: 0.35;
@@ -261,6 +284,12 @@ const firstId = allSections[0]?.id;
     scroll-margin-block-start: var(--space-2xs);
   }
   .sitoc__pane + .sitoc__pane { border-block-start: 1px solid var(--border); }
+  .sitoc__pane:focus-visible { outline-offset: -2px; box-shadow: none; }
+  .sitoc .sitoc__pane-chapter {
+    margin: 0;
+    font-size: var(--text-2xs);
+    color: var(--ink-subtle);
+  }
   .sitoc .sitoc__pane-title {
     margin: 0;
     font-size: var(--text-base);
@@ -286,69 +315,64 @@ const firstId = allSections[0]?.id;
       if (root.dataset.siteTocBound === 'true') return;
       root.dataset.siteTocBound = 'true';
 
-      // ── Espansione dei capitoli (scelta dell’utente) ──
+      const scroller = root.querySelector<HTMLElement>('[data-scroller]');
+      if (!scroller) return;
       const toggles = Array.from(root.querySelectorAll<HTMLButtonElement>('.sitoc__toggle'));
+      const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('.sitoc__link'));
+      const panes = Array.from(root.querySelectorAll<HTMLElement>('.sitoc__pane'));
+      let currentId = panes[0]?.id;
+
+      const listOf = (btn: HTMLButtonElement) =>
+        document.getElementById(btn.getAttribute('aria-controls') ?? '');
+
+      // Un solo segno: sulla sezione, o sul suo capitolo se è chiuso.
+      const mark = () => {
+        const link = links.find((a) => a.dataset.target === currentId);
+        const toggle = toggles.find((btn) => link && listOf(btn)?.contains(link));
+        const marked = toggle?.getAttribute('aria-expanded') === 'true' ? link : toggle;
+        [...links, ...toggles].forEach((el) => {
+          if (el === marked) el.setAttribute('aria-current', 'true');
+          else el.removeAttribute('aria-current');
+        });
+      };
+
+      // ── Espansione dei capitoli (scelta dell’utente) ──
       toggles.forEach((btn) => {
         btn.addEventListener('click', () => {
-          const open = btn.getAttribute('aria-expanded') === 'true';
-          btn.setAttribute('aria-expanded', String(!open));
-          const id = btn.getAttribute('aria-controls');
-          const list = id ? root.querySelector<HTMLElement>(`#${id}`) : null;
+          const list = listOf(btn);
           if (!list) return;
-          if (open) delete list.dataset.open;
-          else list.dataset.open = 'true';
+          const open = btn.getAttribute('aria-expanded') !== 'true';
+          btn.setAttribute('aria-expanded', String(open));
+          if (open) list.dataset.open = 'true';
+          else delete list.dataset.open;
+          mark();
         });
       });
 
       // ── Scroll-spy (conseguenza dello scroll, non click) ──
-      const scroller = root.querySelector<HTMLElement>('[data-scroller]');
-      if (!scroller) return;
-      const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('.sitoc__link'));
-      const panes = Array.from(root.querySelectorAll<HTMLElement>('.sitoc__pane'));
-
-      const setCurrent = (id: string) => {
-        links.forEach((a) => {
-          if (a.dataset.target === id) a.setAttribute('aria-current', 'true');
-          else a.removeAttribute('aria-current');
-        });
-        // Se la sezione corrente è in un capitolo chiuso, lo apriamo:
-        // l’indice non può evidenziare una riga nascosta.
-        const active = links.find((a) => a.dataset.target === id);
-        const list = active?.closest<HTMLElement>('.sitoc__sections');
-        if (list && !list.dataset.open) {
-          list.dataset.open = 'true';
-          const btn = root.querySelector<HTMLButtonElement>(`[aria-controls="${list.id}"]`);
-          btn?.setAttribute('aria-expanded', 'true');
-        }
+      let frame = 0;
+      const update = () => {
+        frame = 0;
+        const line = scroller.getBoundingClientRect().top + scroller.clientHeight / 3;
+        const passed = panes.filter((p) => p.getBoundingClientRect().top <= line);
+        const id = (passed.at(-1) ?? panes[0])?.id;
+        if (id === currentId) return;
+        currentId = id;
+        mark();
       };
+      scroller.addEventListener('scroll', () => { frame ||= requestAnimationFrame(update); }, { passive: true });
+      update(); // il browser può ripristinare lo scroll della colonna
 
-      const ratios = new Map<string, number>();
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((e) => {
-            const id = (e.target as HTMLElement).dataset.section;
-            if (id) ratios.set(id, e.isIntersecting ? e.intersectionRatio : 0);
-          });
-          let bestId: string | null = null;
-          let bestRatio = 0;
-          ratios.forEach((r, id) => {
-            if (r > bestRatio) { bestRatio = r; bestId = id; }
-          });
-          if (bestId) setCurrent(bestId);
-        },
-        { root: scroller, threshold: [0.1, 0.4, 0.7], rootMargin: '-20% 0px -55% 0px' },
-      );
-      panes.forEach((p) => observer.observe(p));
-      document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
-
-      // Click su una voce → scorre solo lo scroller (no jump di pagina);
-      // smooth o immediato lo decide il CSS (reduced motion).
+      // Click su una voce → scorre solo lo scroller (no jump di pagina) e
+      // porta il focus alla sezione, come farebbe un’ancora vera; smooth o
+      // immediato lo decide il CSS (reduced motion).
       links.forEach((a) => {
         a.addEventListener('click', (e) => {
-          e.preventDefault();
-          const id = a.dataset.target;
-          const target = id ? root.querySelector<HTMLElement>(`#${id}`) : null;
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          const target = panes.find((p) => p.id === a.dataset.target);
           if (!target) return;
+          e.preventDefault();
+          target.focus({ preventScroll: true });
           scroller.scrollTo({ top: target.offsetTop - 8 });
         });
       });

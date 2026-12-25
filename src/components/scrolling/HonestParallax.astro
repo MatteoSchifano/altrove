@@ -2,17 +2,19 @@
 /* ─────────────────────────────────────────────────────────────
    HonestParallax — la profondità che non dà nausea.
 
-   Tre layer dietro al testo, ognuno si muove più lento del
-   contenuto. Movimento *molto* contenuto: 3px sul layer più
+   Tre layer dietro al testo, fissi alla finestra a meno di una deriva
+   *molto* contenuta: 3px sul layer più
    lontano, 8px su quello intermedio, 18px su quello vicino.
    Più un layer è lontano, meno si muove.
    Mai oltre — la quantità è la differenza fra "atmosfera" e
    "carosello da fiera".
 
-   Implementazione: `animation-timeline: scroll()` nativo dove
-   supportato; fallback transform via passive scroll listener.
+   Implementazione: `scroll-timeline` nativa, con nome, dove
+   supportata; fallback transform via passive scroll listener.
 
-   Reduced motion: TUTTO il movimento di parallasse si annulla.
+   Reduced motion: TUTTO il movimento di parallasse si annulla. Non
+   basta togliere la deriva: un fondale fermo mentre il testo scorre è
+   la parallasse più forte. I layer lasciano lo sticky e salgono col testo.
    Niente compromessi: chi chiede meno motion non vuole vedere
    un trucchetto in versione "soft".
    ───────────────────────────────────────────────────────────── */
@@ -28,24 +30,24 @@ const COPY = {
     kicker: 'Capitolo zero',
     title: 'Il fondale si muove appena',
     hero: 'Tre layer dietro a queste parole. Scorri e nota: la luna in cima si sposta di pochi pixel, le creste a metà altezza un po’ di più, i sassolini in basso più di tutti.',
+    still: 'Hai chiesto meno movimento: qui la parallasse non c’è. La luna, le creste e i sassolini salgono insieme al testo, come un’illustrazione stampata sulla pagina. Niente versione «soft»: il rispetto è binario.',
     body: [
       'La parallasse onesta non si vede a colpo d’occhio. Si vede quando la togli: la pagina sembra piatta, mentre prima sembrava semplicemente «buona». Quello scarto sottile è il regalo del trucco.',
-      'La regola dei millimetri vale anche qui: meno di 20 px di traslazione su tutto il viaggio dello scroll. Oltre, lo stomaco se ne accorge prima dell’occhio.',
-      'Le tre quote di profondità sono coerenti: più un layer è «lontano», più lentamente si muove. È la fisica: la luna è più stabile delle nuvole, le nuvole sono più stabili degli alberi.',
+      'La regola dei millimetri vale anche qui: su tutto il viaggio dello scroll i fondali si spostano di meno di 20 px rispetto alla finestra. È una soglia mia, scelta a occhio: nessuno studio dice dove cominci la nausea.',
+      'Le tre quote di profondità sono coerenti: più un layer è «lontano», più lentamente si muove. È la fisica: la luna è più stabile delle creste, le creste sono più stabili dei sassolini.',
     ],
-    outro: 'Hai chiesto meno motion? Tutta la parallasse è spenta — niente trucchetti morbidi, niente versione «soft». Il rispetto è binario.',
   },
   en: {
     scroller: 'Page with a parallax effect',
     kicker: 'Chapter zero',
     title: 'The backdrop barely moves',
     hero: 'Three layers behind these words. Scroll and notice: the moon at the top shifts by a few pixels, the ridges halfway down a little more, the pebbles at the bottom the most.',
+    still: 'You asked for less motion: there’s no parallax here. The moon, the ridges and the pebbles move up with the text, like an illustration printed on the page. No “soft” version: respect is binary.',
     body: [
       'Honest parallax isn’t visible at a glance. You see it when you take it away: the page looks flat, where before it simply looked “good”. That thin gap is what the trick gives you.',
-      'The rule of millimetres applies here too: less than 20 px of translation over the whole journey of the scroll. Beyond that, the stomach notices before the eye does.',
-      'The three depths are coherent: the “farther” a layer is, the more slowly it moves. It’s physics: the moon is steadier than the clouds, the clouds are steadier than the trees.',
+      'The rule of millimetres applies here too: over the whole journey of the scroll the backdrops shift by less than 20 px relative to the window. That threshold is mine, set by eye: no study says where nausea begins.',
+      'The three depths are coherent: the “farther” a layer is, the more slowly it moves. It’s physics: the moon is steadier than the ridges, the ridges are steadier than the pebbles.',
     ],
-    outro: 'Did you ask for less motion? All the parallax is off — no gentle tricks, no “soft” version. Respect is binary.',
   },
 } as const;
 const c = COPY[locale];
@@ -73,16 +75,13 @@ const c = COPY[locale];
         <header class="hp__hero">
           <span class="hp__kicker tabular">{c.kicker}</span>
           <h3>{c.title}</h3>
-          <p>{c.hero}</p>
+          <p class="hp__moving">{c.hero}</p>
+          <p class="hp__still">{c.still}</p>
         </header>
 
         <section class="hp__body">
           {c.body.map((text) => <p>{text}</p>)}
         </section>
-
-        <footer class="hp__outro">
-          <p>{c.outro}</p>
-        </footer>
       </div>
     </div>
   </div>
@@ -148,6 +147,12 @@ const c = COPY[locale];
     inset-inline-end: 2.2rem;
     box-shadow: 0 0 24px 4px color-mix(in oklab, currentColor 30%, transparent);
   }
+  /* Finestra stretta: il testo passa sopra la luna. Di notte, piena, lo cancellerebbe */
+  @media (width < 40rem) {
+    .hp__chip--moon {
+      color: light-dark(oklch(0.93 0.04 var(--hue-warm)), oklch(0.86 0.05 var(--hue-warm) / 0.22));
+    }
+  }
   .hp__chip--star {
     inline-size: 0.25rem;
     block-size: 0.25rem;
@@ -161,8 +166,10 @@ const c = COPY[locale];
 
   .hp__ridge {
     inset-block-end: 35%;
-    block-size: 6rem;
-    border-radius: 100% 100% 0 0 / 100% 100% 0 0;
+    block-size: 7rem;
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    /* La base si perde nella foschia: tagliata dritta sembrerebbe un cartone */
+    mask-image: linear-gradient(black 25%, transparent);
     color: light-dark(oklch(0.78 0.04 var(--hue-warm)), oklch(0.32 0.02 var(--hue-warm)));
     opacity: 0.7;
   }
@@ -175,8 +182,9 @@ const c = COPY[locale];
     border-radius: 50%;
     color: light-dark(oklch(0.55 0.03 var(--hue-warm)), oklch(0.45 0.02 var(--hue-warm)));
   }
-  .hp__pebble--a { inline-size: 1.2rem; inset-inline-start: 24%; }
-  .hp__pebble--b { inline-size: 0.8rem; inset-inline-end: 18%; inset-block-end: 9%; }
+  /* A destra: a riposo il titolo occupa la metà sinistra */
+  .hp__pebble--a { inline-size: 1.2rem; inset-inline-end: 13%; inset-block-end: 5%; }
+  .hp__pebble--b { inline-size: 0.8rem; inset-inline-end: 5%; inset-block-end: 10%; }
 
   /* Animation timeline nativo — translateY ai layer in base allo scroll del scroller */
   @supports (animation-timeline: scroll()) {
@@ -217,15 +225,13 @@ const c = COPY[locale];
   }
   .hp__hero p { margin: 0; max-inline-size: 38ch; }
   .hp__body p { margin: 0 0 var(--space-sm); max-inline-size: 38ch; }
-  .hp__outro {
-    margin-block-start: var(--space-xl);
-    color: var(--ink-subtle);
-    font-size: var(--text-xs);
-  }
-  .hp__outro p { margin: 0; max-inline-size: 40ch; }
+  .hp__still { display: none; }
 
   @media (prefers-reduced-motion: reduce) {
-    .hp__layer { animation: none !important; transform: none !important; }
+    /* absolute: il fondale scorre col testo, senza differenza di velocità */
+    .hp__layer { position: absolute; animation: none !important; transform: none !important; }
+    .hp__moving { display: none; }
+    .hp__still { display: block; }
   }
 </style>
 

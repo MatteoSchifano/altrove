@@ -34,12 +34,12 @@ const COPY = {
   it: {
     p1: 'Per anni ho pensato che una pagina diventasse elegante con il font giusto o il colore giusto. È un’illusione comoda, perché sposta il problema su una scelta singola e visibile. L’eleganza non è ciò che aggiungi: è il fatto che ogni cosa si appoggia alla stessa linea.',
     quote: 'L’eleganza non è ciò che aggiungi: è il fatto che ogni cosa si appoggia alla stessa linea.',
-    p2: 'L’allineamento viene prima della bellezza. Una pagina con un solo font e una griglia onesta batte sempre una pagina ricca di font ma senza una struttura sotto. La griglia è il silenzio su cui poi la bellezza può parlare.',
+    p2: 'L’allineamento viene prima della bellezza. Una pagina con un solo font e una griglia onesta, per me, batte una pagina ricca di font ma senza una struttura sotto. La griglia è il silenzio su cui poi la bellezza può parlare.',
   },
   en: {
     p1: 'For years I thought a page became elegant with the right font or the right colour. It’s a comfortable illusion, because it moves the problem onto a single, visible choice. Elegance isn’t what you add: it’s the fact that everything rests on the same line.',
     quote: 'Elegance isn’t what you add: it’s the fact that everything rests on the same line.',
-    p2: 'Alignment comes before beauty. A page with one font and an honest grid always beats a page rich in fonts but with no structure underneath. The grid is the silence on which beauty can then speak.',
+    p2: 'Alignment comes before beauty. A page with one font and an honest grid, to me, beats a page rich in fonts but with no structure underneath. The grid is the silence on which beauty can then speak.',
   },
 } as const;
 const c = COPY[locale];
@@ -87,6 +87,8 @@ const c = COPY[locale];
      sconfinando nei margini che il corpo non tocca. */
   .pullquote__quote {
     grid-column: full;
+    /* Il sito ferma ogni blockquote a 62ch: qui vincerebbe sulla griglia */
+    max-inline-size: none;
     margin: 0;
     padding-block: var(--space-sm);
     padding-inline: var(--space-lg);

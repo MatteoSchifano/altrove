@@ -2,9 +2,8 @@
 /* ─────────────────────────────────────────────────────────────
    FavoriteButton — il feedback aptico simulato visivamente.
 
-   Il telefono vibra quando lo tocchi; il browser no. Ma il
-   cervello accetta una vibrazione visiva come surrogato — se è
-   abbastanza breve. Qui: al toggle, l'icona fa una micro-bounce
+   Il telefono vibra quando lo tocchi; il browser quasi mai. Una
+   vibrazione visiva, se è abbastanza breve, può farne le veci. Qui: al toggle, l'icona fa una micro-bounce
    (scale 1 → 1.45 → 0.9 → 1) e il colore si "imbeve" del rosso.
 
    Implementazione
@@ -23,7 +22,7 @@ const { locale = 'it' } = Astro.props;
 /* Il nome resta fisso: lo stato lo dice aria-pressed. */
 const COPY = {
   it: { label: 'Preferito' },
-  en: { label: 'Favorite' },
+  en: { label: 'Favourite' },
 } as const;
 const c = COPY[locale];
 ---
@@ -32,7 +31,7 @@ const c = COPY[locale];
   <span class="favorite__splash" aria-hidden="true"></span>
   <svg viewBox="0 0 24 24" class="favorite__icon" aria-hidden="true">
     <path
-      d="M12 21s-7-4.35-7-10a4.5 4.5 0 0 1 8-2.8 4.5 4.5 0 0 1 8 2.8c0 5.65-7 10-7 10z"
+      d="M12 21s-7.5-4.6-9.5-10A5 5 0 0 1 12 6a5 5 0 0 1 9.5 5C19.5 16.4 12 21 12 21z"
       fill="currentColor"
       stroke="currentColor"
       stroke-width="1.4"

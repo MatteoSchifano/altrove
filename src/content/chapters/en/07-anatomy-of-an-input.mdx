@@ -7,7 +7,6 @@ excerpt: "A field to fill in is the moment a website asks the user for something
 seoDescription: "A field to fill in is the moment a website asks the user for something. We open it up, from the label that doesn’t lie to the validation that listens."
 date: "May 22, 2026"
 releaseDate: "2026-05-22"
-readMinutes: 11
 tags: ["components", "forms", "accessibility"]
 ---
 
@@ -18,6 +17,7 @@ import QuantityStepper from '../../../components/inputs/QuantityStepper.astro';
 import PasswordReveal from '../../../components/inputs/PasswordReveal.astro';
 import AutofillForm from '../../../components/inputs/AutofillForm.astro';
 import GrowingTextarea from '../../../components/inputs/GrowingTextarea.astro';
+import Sources from '../../../components/Sources.astro';
 
 There's a moment, in every product, when a website stops talking *at* the user and starts asking *something of* them. A name, an email, a password, an address. It is the first true bi-directional exchange — until that moment, the page had been speaking about itself. And as in any conversation, the difference between a gentle question and a clumsy one is felt immediately: you hear it in the first three lines.
 
@@ -39,13 +39,13 @@ The first thing an input has to do is *make itself recognisable as an input*. No
 
 ## The validation that listens
 
-The most common defect in forms isn't missing validation: it's *impatient* validation. The user clicks into the field, starts typing "a", and an angry red message already pops up saying "invalid email". The message is technically right, but the timing is offensive — the user *is still typing*, of course they're not done. CSS has the right pseudo-class: `:user-invalid` only activates after the user has interacted with the field. It was designed for exactly this.
+The most common defect in forms isn't missing validation: it's *impatient* validation. The user clicks into the field, starts typing "a", and an angry red message already pops up saying "invalid email". The message is technically right, but the timing is offensive — the user *is still typing*, of course they're not done. CSS has the right pseudo-class: `:user-invalid` only activates after a finished change, or an attempt to submit. It was designed for exactly this.
 
-<Demo title="Inline error · only after the first blur" tag="07.b">
+<Demo title="Inline error · after the first change, or on submit" tag="07.b">
   <GentleValidation locale="en" />
   <div slot="note">
-    <p>Try typing "hi" and tabbing out: the error slides in below, the border turns red, and an icon leads it in reading order. Now try typing without ever leaving the field: no error appears, because <code>:user-invalid</code> waits for the interaction to be "complete" (blur or submit). It's the CSS-only version of what we used to do with a pile of JS listening to every keystroke to decide when "the moment was right" to show the error. The browser already knows.</p>
-    <p>The error is connected to the input via <code>aria-describedby</code> and uses <code>{'role="status"'}</code> with a polite announcement — screen readers pick it up after, they don't interrupt. On submit, if there are invalid fields, focus goes to the first problematic one and the submit attempt alone activates <code>:user-invalid</code> even on fields the user never visited. The button doesn't scold — it simply doesn't send. Gentle validation isn't permissive: it's just on time.</p>
+    <p>Try typing "hi" and tabbing out: the error slides in below, the border turns red, and an icon comes before it in reading order. Now try typing without ever leaving the field: no error appears, because <code>:user-invalid</code> waits for the change to be "complete" (you type, then leave) or for an attempt to submit; passing through the field without touching it isn't enough. After the first error the patience ends, and rightly so: while you're fixing it, the red disappears as soon as the address is valid again. It used to take a pile of JS listening to every keystroke to decide when "the moment was right" to show the error. The browser already knows.</p>
+    <p>When the error appears, a short script writes it into a <code>{'role="status"'}</code> region that is already there, ties it to the input via <code>aria-describedby</code> and marks the field with <code>aria-invalid</code>: the announcement is polite, designed not to interrupt. On submit, if there are invalid fields, focus goes to the first problematic one and the submit attempt alone activates <code>:user-invalid</code> even on fields the user never visited. The button doesn't scold — it simply doesn't send. Gentle validation isn't permissive: it's just on time.</p>
   </div>
 </Demo>
 
@@ -56,20 +56,20 @@ A "quantity" field — number of guests at the table, items in the cart, serving
 <Demo title="Stepper · type, click, arrow" tag="07.c">
   <QuantityStepper locale="en" />
   <div slot="note">
-    <p>The − and + buttons are <code>{'<button type="button">'}</code> with explicit <code>aria-label</code> — the icon alone isn't enough, the screen reader must hear "Increase by one". When the value hits the minimum, the “−” button disables; same for the maximum. The central digit uses <code>tabular-nums</code> so it doesn't jitter going from "11" to "18" (the lesson of ch. 06), and it has a column of its own: even from "9" to "10" the buttons stay put. The input has <code>{'inputmode="numeric"'}</code> to summon the numeric keyboard on mobile, but stays <code>{'type="text"'}</code> with <code>{'pattern="[0-9]*"'}</code>: <code>{'type="number"'}</code> has too many quirky cross-browser behaviours to be reliable in production.</p>
-    <p>From the keyboard, ArrowUp and ArrowDown adjust the value without moving focus. While the user types, non-digits are filtered out but <em>the value is not clamped</em>: if I'm typing "10", the intermediate step "1" should not be forced up to the minimum. Clamping happens on blur. It's the difference between a system that corrects you while you speak and a system that lets you finish the sentence.</p>
+    <p>The − and + buttons are <code>{'<button type="button">'}</code> with explicit <code>aria-label</code> — the icon alone isn't enough, the screen reader must hear "Increase by one". When the value hits the minimum, the “−” button declares itself unavailable but stays reachable; same for the maximum. The central digit uses <code>tabular-nums</code> so it doesn't jitter going from "11" to "18" (the lesson of ch. 06), and it has a column of its own: even from "9" to "10" the buttons stay put. The input has <code>{'inputmode="numeric"'}</code> to summon the numeric keyboard on mobile, but stays <code>{'type="text"'}</code> with <code>{'pattern="[0-9]*"'}</code>: <code>{'type="number"'}</code> has too many quirky cross-browser behaviours to be reliable in production.</p>
+    <p>From the keyboard, ArrowUp and ArrowDown adjust the value without moving focus. While the user types, <em>nothing is corrected</em>: if the minimum were 2 and I were typing "10", the intermediate step "1" should not be forced up to the minimum. On leaving the field, a number out of range goes back within the limits, and a line says so; whatever isn't a whole number stays as it is, with a request to fix it. It's the difference between a system that corrects you while you speak and a system that lets you finish the sentence.</p>
   </div>
 </Demo>
 
 ## The password and its veil
 
-When a user fills in a password field, a single mistyped key means starting over. We've all done it: you type carefully, you submit, "wrong password", and after five tries you discover Caps Lock was on. A tiny eye next to the field — a reveal toggle — solves 90% of those errors. It's counter-intuitive (showing the password seems less secure) but it's actually the opposite: fewer failed attempts, fewer resets, fewer traces in mistakenly remembered passwords.
+When a user fills in a password field, a single mistyped key means starting over. We've all done it: you type carefully, you submit, "wrong password", and after five tries you discover Caps Lock was on. A tiny eye next to the field — a reveal toggle — prevents, I believe, a good part of those errors. It's counter-intuitive (showing the password seems less secure), but my bet is the opposite: fewer failed attempts, fewer resets, fewer passwords kept short for fear of mistyping them.
 
-<Demo title="Password with reveal and honest strength" tag="07.d">
+<Demo title="Password with reveal and rough strength" tag="07.d">
   <PasswordReveal locale="en" />
   <div slot="note">
     <p>The toggle is a <code>{'<button type="button">'}</code> with <code>aria-pressed</code> alternating between <em>false</em> and <em>true</em>; the <code>aria-label</code> stays "Show the password", because <code>aria-pressed</code> already carries the state. What flips is the input's <code>type</code>, between "password" and "text". Four bars below form a strength indicator with four states: weak (red), medium (amber), good (yellow-green), strong (green) — colours in OKLCH to stay perceptually balanced.</p>
-    <p>The heuristic is simple and honest: it combines length and the classes of characters used (lower, upper, digits, symbols). It doesn't want to be zxcvbn — it wants to be readable in thirty lines and give a reasonable signal. The text "Strength: <em>good</em>" uses <code>{'aria-live="polite"'}</code>, so it's announced without interrupting typing. The <code>{'autocomplete="new-password"'}</code> attribute tells the password manager: <em>generate a new one</em>, don't fill with an existing one — it's the correct token for sign-up or password change.</p>
+    <p>The heuristic is simple: common words, sequences and repetitions are taken out, and the length that's left is counted. It doesn't want to be zxcvbn — it wants to be readable in thirty lines, and it remains an estimate. The requirement, at least 15 characters, sits below the field and not in the placeholder: it has to stay there while you type. The text "Strength: <em>good</em>" uses <code>{'aria-live="polite"'}</code> and <code>aria-atomic</code>, so that the announcement is the whole sentence and doesn't interrupt typing. The <code>{'autocomplete="new-password"'}</code> attribute tells the password manager: <em>generate a new one</em>, don't fill with an existing one — it's the correct token for sign-up or password change.</p>
   </div>
 </Demo>
 
@@ -80,22 +80,79 @@ The modern password manager (1Password, the system keychain, the browser's autof
 <Demo title="Address form · full autocomplete" tag="07.e">
   <AutofillForm locale="en" />
   <div slot="note">
-    <p>Every field carries the exact <code>autocomplete</code> token: <code>given-name</code>, <code>family-name</code>, <code>street-address</code>, <code>address-level2</code> (the city in many countries), <code>postal-code</code>, <code>email</code>, <code>tel</code>. On phone and postal code, <code>{'inputmode="numeric"'}</code> and <code>{'"tel"'}</code> call up the right mobile keyboard. The <code>&lt;fieldset&gt;</code> with <code>&lt;legend&gt;</code> groups the address: for a screen reader, the first thing heard on entering the first field is "Shipping address, First name".</p>
-    <p>When a field is filled by autofill, the <code>:autofill</code> rule applies an inner shadow of accent at 8%: a faint hue that whispers <em>this was filled by the browser, double-check if you like</em>. It's the same care you'd take reading a printed page before signing. To see the effect, enable autofill in the browser, reload, and click on First name.</p>
+    <p>Every field carries the exact <code>autocomplete</code> token: <code>given-name</code>, <code>family-name</code>, <code>address-line1</code>, <code>address-level2</code> (the city in many countries), <code>postal-code</code>, <code>email</code>, <code>tel</code>. On the phone field, <code>{'inputmode="tel"'}</code> calls up the right mobile keyboard; the postal code has none, on purpose: outside Italy it may contain letters too. The <code>&lt;fieldset&gt;</code> with <code>&lt;legend&gt;</code> groups the address: for a screen reader, the first thing heard on entering the first field is "Shipping address, First name".</p>
+    <p>When a field is filled by autofill, the <code>:autofill</code> rule applies an inner shadow in the accent colour at 8%: a faint hue that whispers <em>this was filled by the browser, double-check if you like</em>. It's the same care you'd take reading a printed page before signing. To see the effect, enable autofill in the browser, reload, and click on First name.</p>
   </div>
 </Demo>
 
 ## The textarea that grows with you
 
-The last detail is the youngest. For years, the only way to grow a textarea with its content was to measure `scrollHeight` in JavaScript, copy it onto the height, sync on `input`, and put up with the flicker on the first character. Today there's a one-line CSS property: `field-sizing: content`. The field adapts on its own, inside a range set by `min-height` and `max-height`. It ships in every evergreen browser now — finally.
+The last detail is the youngest. For years, the only way to grow a textarea with its content was to measure `scrollHeight` in JavaScript, copy it onto the height, sync on `input`, and put up with the flicker on the first character. Today there's a one-line CSS property: `field-sizing: content`. The field adapts on its own, inside a range set by `min-height` and `max-height`. At the end of 2026 it's in every major browser — finally: Chrome and Edge from 123, Safari from 26.2, Firefox from 152.
 
 <Demo title="Auto-resize textarea · field-sizing: content" tag="07.f">
   <GrowingTextarea locale="en" />
   <div slot="note">
-    <p>Type two lines, then twenty. The field grows up to 14rem, then stops and switches to inner scroll — the limit is there, but it doesn't feel like a wall. The counter at the top-right shifts colour at two thresholds: at 192 characters (80% of 240) it turns amber as a pre-warning, at 240 it turns red and bold. <code>maxlength</code> blocks at the browser level, so you can't go past it; the counter is only visual feedback, not a guard.</p>
-    <p>The JS fallback for the few browsers that still don't support <code>field-sizing</code> is light (eight lines) and runs only if <code>{"CSS.supports('field-sizing', 'content')"}</code> returns false — no penalty for users on a modern browser. The counter is tied to the field with <code>aria-describedby</code>, and an <code>{'aria-live="polite"'}</code> region announces only the two thresholds, without interrupting. It's an example of how the platform is reclaiming, one property at a time, patterns that until yesterday required a library.</p>
+    <p>Type two lines, then twenty. The field grows up to 14rem, then stops and switches to inner scroll — the limit is there, but it doesn't feel like a wall. The counter at the top-right shifts colour at two thresholds: at 192 characters (80% of 240) it turns amber as a pre-warning, past 240 it turns red, a little heavier, and says how far over you are. There is no <code>maxlength</code>, so you can go past it and cut later; the counter is only visual feedback, not a guard.</p>
+    <p>The JS fallback for the few browsers that still don't support <code>field-sizing</code> is light (eight lines) and runs only if <code>{"CSS.supports('field-sizing', 'content')"}</code> returns false — no penalty for users on a modern browser. The counter is tied to the field with <code>aria-describedby</code>, and an <code>{'aria-live="polite"'}</code> region speaks only when you pause, from the first threshold on, without interrupting. It's an example of how the platform is reclaiming, one property at a time, patterns that until yesterday required a library.</p>
   </div>
 </Demo>
+
+## Notes on the hard decisions
+
+Listening is this chapter's word, and five demos out of six were only half doing it.
+
+### The right moment has two schools
+
+Further up, the error arrives when you leave the field, and I wrote it as if it were a law. It is one of two serious answers. In 2009 Luke Wroblewski had [twenty-two people](https://alistapart.com/article/inline-validation-in-web-forms/) try a sign-up form: the best of the versions with messages next to the fields, against the one that only checked on submit, scored 22% more successes and took 42% less time. The British government's design system asks for [the opposite](https://design-system.service.gov.uk/patterns/validation/): don't check when a field is left, wait for the submit, step in earlier only if user research shows it pays off. It is thinking of slow typists, too.
+
+For a single email I keep my choice: the typical mistake is a typo, and it's easier to fix while it's fresh. For a long form that someone's benefits depend on, I'd follow the British. On one point I have no doubts: once the mistake is fixed, the red has to leave [at once](https://baymard.com/blog/inline-form-validation), while you're still typing.
+
+Which of the two roads is better for people who listen to the form is still to be measured: I, at least, haven't come across a measurement.
+
+### The clock can't speak
+
+I liked `:user-invalid` so much that I had trusted it with everything. The error message was in the page from the first instant, hidden with `display: none`, and CSS uncovered it at the right moment. For anyone looking, perfect. But the field already pointed to it as its description, and according to the specification hidden text, when it's pointed to that way, [ends up in there all the same](https://www.w3.org/TR/accname-1.2/): a screen reader could be handed "A valid email address is needed" before the first letter. Then, when the error really did appear, it risked silence: a live region announces text that changes, and there the text was always the same.
+
+The pseudo-class knows *when*. The rest has to be said in another language, and now the script does it, more or less like this:
+
+```js
+const bad = input.matches(':user-invalid');
+input.setAttribute('aria-invalid', String(bad));
+region.textContent = bad ? message : '';
+```
+
+I get this from the specification and the code, not from a test with a real screen reader. And it holds for a single field: with ten, moving focus to the first wrong one hides the other nine, and you need an [error summary](https://design-system.service.gov.uk/components/error-summary/) at the top.
+
+### The bar that passed Password123!
+
+I had called it "honest strength". Then I typed `Password123!` and it answered *strong*. I typed twenty-five lowercase letters, four random words in a row, and it answered *weak*. It was counting types of character, a method the authors of zxcvbn [judge ineffective](https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/wheeler) and one that rewards the very tricks everybody uses. The NIST guidelines [forbid](https://pages.nist.gov/800-63-4/sp800-63b.html) imposing capitals and symbols, and ask for length: at least fifteen characters, if the password is the only defence. Now the bar counts the characters left once the predictable ones are taken out.
+
+It's still an opinion, nicely drawn. In a study with [2,931 people](https://www.usenix.org/conference/usenixsecurity12/technical-sessions/presentation/ur) and fourteen meters, passwords got longer, but resistance to attack grew significantly only with the strict meters. My list of common words fits on one line. The one that really counts lives on the server, and when it rejects a password it has to say why.
+
+### The field that changes your words
+
+I had put `maxlength` on the textarea, proud of the counter. Anyone who pasted four hundred characters found two hundred and forty, without a word about the hundred and sixty that were lost. The stepper did worse: it threw away anything that wasn't a digit, and a pasted "1.5" became 15. Clean, valid, wrong.
+
+Correcting in silence looks like a courtesy, and it's the quickest way to get someone to sign something they didn't write. Now the textarea [lets you go over](https://design-system.service.gov.uk/components/character-count/) and says by how much; the stepper leaves "1.5" where it is and asks for a whole number. The price is one more error to handle on submit, which the wall used to spare me.
+
+A close relative is the field that refuses paste, perhaps in the name of security. In a login it shuts the door on password managers, and if there is no other way in, WCAG counts it as [a failure](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html).
+
+### Every form has an accent
+
+My postal code field opened the numeric keypad in the English version too, and in London the code starts with a letter. It was an Italian form in translation, and you could hear it.
+
+*First name* and *Last name* are the same accent, only harder to hear. Some people write the family name first, and [some don't have one](https://www.w3.org/International/questions/qa-personal-names) in the sense we mean. A single field, *Full name*, is more hospitable; two fields are useful to certain back offices, certain couriers, certain labels. In the demo I left two and I'm not sure about it. If I had to build it again I'd start from one, and add the second only when someone can tell me what it's for.
+
+<Sources locale="en" items={[
+  { title: "Inline Validation in Web Forms", by: "Luke Wroblewski, A List Apart, 2009", url: "https://alistapart.com/article/inline-validation-in-web-forms/", note: "twenty-two people, six variations of the same form" },
+  { title: "Recover from validation errors", by: "GOV.UK Design System", url: "https://design-system.service.gov.uk/patterns/validation/", note: "why to wait for the submit, and when to step in earlier" },
+  { title: "Accessible Name and Description Computation 1.2", by: "W3C", url: "https://www.w3.org/TR/accname-1.2/", note: "when hidden text still ends up in the description" },
+  { title: "zxcvbn: Low-Budget Password Strength Estimation", by: "USENIX Security, 2016", url: "https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/wheeler", note: "why counting types of character doesn’t work" },
+  { title: "NIST Special Publication 800-63B", by: "NIST, revision 4", url: "https://pages.nist.gov/800-63-4/sp800-63b.html", note: "length and a list of banned passwords, no composition rules" },
+  { title: "How Does Your Password Measure Up? The Effect of Strength Meters on Password Creation", by: "Ur et al., USENIX Security, 2012", url: "https://www.usenix.org/conference/usenixsecurity12/technical-sessions/presentation/ur", note: "fourteen strength meters compared" },
+  { title: "Character count", by: "GOV.UK Design System", url: "https://design-system.service.gov.uk/components/character-count/", note: "a limit you can go past, and then cut back" },
+  { title: "Personal names around the world", by: "W3C", url: "https://www.w3.org/International/questions/qa-personal-names", note: "how far first name plus last name is from universal" },
+]} />
 
 ---
 

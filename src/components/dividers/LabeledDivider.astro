@@ -8,11 +8,11 @@
    senza che le due sembrino in conflitto.
 
    L’errore comune è costruirlo con tre <div> e una <span>: graficamente
-   identico, semanticamente muto. Qui invece la separazione è onesta —
-   un elemento con role="separator" e aria-orientation="horizontal" —
-   mentre l’etichetta visibile resta leggibile e il separatore vero
-   è marcato per chi non vede. Le righe ai lati sono decorazione pura,
-   quindi aria-hidden: la parola "oppure" basta da sola.
+   identico, ma per chi ascolta c'è una parola e nessuna cesura. Qui
+   invece c'è un elemento con role="separator" (orizzontale è già il
+   suo default) e la parola ripetuta in aria-label, perché il testo
+   dentro un separatore non gli dà un nome. Le righe ai lati sono
+   decorazione pura, quindi aria-hidden: la parola "oppure" basta.
 
    Niente motion: è struttura, non gesto. Il colore non è l’unico
    canale: la separazione è data dalla geometria (riga · parola · riga),
@@ -42,7 +42,7 @@ const c = COPY[locale];
 <div class="labeled">
   <button type="button" class="labeled__btn labeled__btn--primary">{c.primary}</button>
 
-  <div class="labeled__rule" role="separator" aria-orientation="horizontal" aria-label={c.or}>
+  <div class="labeled__rule" role="separator" aria-label={c.or}>
     <span class="labeled__line" aria-hidden="true"></span>
     <span class="labeled__word" aria-hidden="true">{c.or}</span>
     <span class="labeled__line" aria-hidden="true"></span>
@@ -81,11 +81,15 @@ const c = COPY[locale];
     background-color: var(--accent);
     color: var(--accent-on);
   }
+  .labeled__btn--primary:hover {
+    background-color: color-mix(in oklab, var(--accent), oklch(0 0 0) 10%);
+  }
   .labeled__btn--ghost {
     border: 1px solid var(--border-strong);
     background-color: var(--surface-raised);
     color: var(--ink-strong);
   }
+  .labeled__btn--ghost:hover { background-color: var(--surface); }
 
   /* ── Il separatore con etichetta ──
      flex a tre colonne: riga elastica · parola · riga elastica. */
@@ -96,8 +100,8 @@ const c = COPY[locale];
   }
   .labeled__line {
     flex: 1 1 0;
-    block-size: 1px;
-    background-color: var(--border);
+    /* Bordo, non sfondo: con i colori forzati gli sfondi spariscono. */
+    border-block-start: 1px solid var(--border);
   }
   .labeled__word {
     flex-shrink: 0;

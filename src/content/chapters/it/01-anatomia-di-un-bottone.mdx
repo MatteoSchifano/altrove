@@ -17,6 +17,7 @@ import MagneticButton from '../../../components/buttons/MagneticButton.astro';
 import ConfirmInPlaceButton from '../../../components/buttons/ConfirmInPlaceButton.astro';
 import IconTooltipButton from '../../../components/buttons/IconTooltipButton.astro';
 import FavoriteButton from '../../../components/buttons/FavoriteButton.astro';
+import Sources from '../../../components/Sources.astro';
 
 C'è una scena in *Ratatouille* dove il critico assaggia il piatto e per un attimo torna bambino. Un bottone fatto bene fa qualcosa di simile: non lo noti, eppure quando lo premi ti torna in mente che le cose, quelle vere, hanno un peso.
 
@@ -33,8 +34,8 @@ Tre cose, in ordine di importanza:
 <Demo title="Bottone primario · soft press" tag="01.a">
   <SoftPressButton label="Salva la nota" />
   <div slot="note">
-    <p>Tre stati visibili: a riposo (ombra media, scala 1), al hover (lieve sollevamento + ombra più profonda), alla pressione (ombra interna + scala 0.97). La transizione su <code>transform</code> e <code>box-shadow</code> usa la curva *out-snappy* per 180 ms — abbastanza veloce da sembrare reattivo, abbastanza lento da essere percepito.</p>
-    <p>Il segreto è la pressione: la scala scende a 0.97, non a 0.95. Pochi centesimi di differenza, ma il primo sembra "premuto", il secondo "rotto".</p>
+    <p>Tre stati visibili: a riposo (ombra media, scala 1), all'hover (lieve sollevamento + ombra più profonda), alla pressione (ombra interna + scala 0.97). Scende in 60 ms e risale in 180, con la curva *out-snappy* sul <code>transform</code>: la pressione risponde subito, il ritorno ha il tempo di essere percepito.</p>
+    <p>Il segreto è la pressione: la scala scende a 0.97, non a 0.95. Due centesimi di differenza, ma il primo sembra "premuto", il secondo "rotto".</p>
   </div>
 </Demo>
 
@@ -45,32 +46,32 @@ Il pattern più stanco del web è il bottone con uno spinner dentro. Funziona, m
 <Demo title="Bottone async · morph & resolve" tag="01.b">
   <MorphLoadingButton />
   <div slot="note">
-    <p>Tre stati: <code>idle → loading → done</code>. Nel passaggio a <code>loading</code> il bottone non mostra uno spinner: <em>diventa</em> uno spinner — collassa in cerchio, gira, e poi si trasforma in check. La <code>inline-size</code> è animata con curva *out-snappy* (280 ms): più veloce e sembra glitch, più lento e sembra impacciato.</p>
-    <p>Il path del check ha <code>stroke-dasharray</code> animato — il segno viene <em>tracciato</em> davanti agli occhi, non semplicemente apparso. È un dettaglio gratuito che cambia tutto il tono.</p>
+    <p>Tre stati: <code>idle → loading → done</code>. Nel passaggio a <code>loading</code> lo spinner non sta <em>dentro</em> il bottone: il bottone <em>diventa</em> lo spinner — collassa in cerchio, gira, e poi si trasforma in check. La <code>inline-size</code> è animata con curva *out-snappy* (280 ms): più veloce e sembra glitch, più lento e sembra impacciato.</p>
+    <p>Il path del check ha <code>stroke-dashoffset</code> animato — il segno viene <em>tracciato</em> davanti agli occhi, non semplicemente apparso. È un dettaglio gratuito che cambia tutto il tono.</p>
   </div>
 </Demo>
 
 ## L'arte di chiamare l'attenzione senza farla notare
 
-Una pagina ha sempre più cose di quante ne servano. Il bottone "vero", quello che chiede una decisione, deve emergere — ma non gridare. Il pattern *magnetic* fa esattamente questo: da fermo è normale, ma quando il cursore lo avvicina, lui *si fa vivo*.
+Una pagina ha sempre più cose di quante ne servano. Il bottone "vero", quello che chiede una decisione, deve emergere — ma non gridare. Il pattern *magnetic* fa esattamente questo: da fermo è normale, ma quando il cursore ci entra, lui *si fa vivo*.
 
 <Demo title="Bottone magnetic · attenzione gentile" tag="01.c">
   <MagneticButton label="Iscriviti alla newsletter" />
   <div slot="note">
-    <p>L'attrazione è dosata: <code>strength: 0.4</code> — il bottone si sposta del 40 % della distanza dal centro al cursore. Più di così sembra "appiccicoso", meno e l'effetto non si percepisce. Il preset *snappy* dà al ritorno un'inerzia da pulsante meccanico.</p>
-    <p>Il vero trucco non è il movimento: è il <em>halo</em>. Si attiva al hover, suggerisce campo magnetico. Da fermo, il bottone è solo un bottone — è il rapporto con il cursore che lo accende.</p>
+    <p>L'attrazione è dosata: <code>strength: 0.4</code> — a ogni movimento il bottone punta al 40 % della distanza fra il suo centro e il cursore. Ma il centro si sposta con lui, e a conti fatti si ferma attorno al 29 %. Più di così sembra "appiccicoso", meno e l'effetto non si percepisce. Il preset *snappy* dà al ritorno un'inerzia da pulsante meccanico.</p>
+    <p>Il vero trucco non è il movimento: è il <em>halo</em>. Si attiva all'hover, suggerisce campo magnetico. Da fermo, il bottone è solo un bottone — è il rapporto con il cursore che lo accende.</p>
   </div>
 </Demo>
 
 ## Conferme che non rompono il flusso
 
-Aprire un modal per "sei sicuro?" è un atto di violenza. Oscura tutto, blocca lo scroll, sposta il focus. Per un'azione distruttiva semplice — eliminare una nota — è troppo. La conferma può vivere *dentro* lo stesso bottone.
+Aprire un modal per "sei sicuro?" è un atto di violenza. Oscura tutto, blocca lo scroll, ti porta via dalla pagina. Per un'azione distruttiva semplice — eliminare una nota — è troppo. La conferma può vivere *dentro* lo stesso bottone.
 
 <Demo title="Conferma in-place · senza modal" tag="01.d">
   <ConfirmInPlaceButton />
   <div slot="note">
-    <p>Click sul bottone idle → il pulsante si trasforma rivelando *Sicuro?* + due azioni inline. Il rosso resta presente solo nel verbo *Sì, elimina*: l'attenzione segue l'azione critica, non l'intero contenitore.</p>
-    <p>Auto-cancel dopo 4 secondi: se l'utente cambia idea, basta lasciar fare al tempo. Niente "stati appiccicosi", niente decisioni forzate. Lo stato di conferma è una <em>finestra</em> di intenzione, non un menu modale.</p>
+    <p>Click sul bottone idle → il pulsante si trasforma rivelando *Eliminare la nota?* + due azioni inline, col focus già su Annulla. Il rosso resta presente solo nel verbo *Sì, elimina*: l'attenzione segue l'azione critica, non l'intero contenitore.</p>
+    <p>Auto-cancel dopo 4 secondi, che ripartono finché il cursore è sopra o il focus da tastiera è dentro: se l'utente cambia idea, basta andarsene. Niente "stati appiccicosi", niente decisioni forzate. Lo stato di conferma è una <em>finestra</em> di intenzione, non un menu modale.</p>
   </div>
 </Demo>
 
@@ -82,21 +83,75 @@ I tooltip che "spuntano" da un punto magico vicino al cursore sono un pattern st
   <IconTooltipButton label="Aggiungi ai preferiti" tooltip="Aggiungi ai preferiti" />
   <div slot="note">
     <p>Trigger: hover con 280 ms di delay (gli utenti che attraversano il bottone non vogliono il tooltip) + focus immediato (chi naviga con tastiera ha bisogno della label *adesso*). Chiusura senza delay: deve sparire prima del prossimo hover.</p>
-    <p>Il tooltip è puramente decorativo. Il <em>vero</em> label è in <code>aria-label</code>: gli screen reader devono leggere sempre l'azione, non aspettare un hover che non avverrà mai.</p>
+    <p>Il tooltip ripete il nome per chi guarda, e resta aperto se ci porti sopra il cursore. Il <em>vero</em> label è in <code>aria-label</code>: gli screen reader devono leggere sempre l'azione, non aspettare un hover che non avverrà mai.</p>
   </div>
 </Demo>
 
 ## L'aptica simulata
 
-Il telefono vibra quando lo tocchi; il browser no. Ma il cervello accetta una vibrazione *visiva* come surrogato — se è abbastanza breve. Una micro-bounce sull'icona (360 ms, da 1 a 1.45 a 1, con un rimbalzo a 0.9) e un'onda d'impatto radiale sono sufficienti a far sembrare il click un *evento fisico*, non un cambio di colore.
+Il telefono vibra quando lo tocchi; il browser quasi mai. La mia scommessa è che una vibrazione *visiva* possa farne le veci — se è abbastanza breve. Una micro-bounce sull'icona (360 ms, da 1 a 1.45 a 1, con un rimbalzo a 0.9) e un'onda d'impatto radiale provano a far sembrare il click un *evento fisico*, non un cambio di colore.
 
 <Demo title="Toggle preferito · feedback aptico visivo" tag="01.f">
   <FavoriteButton />
   <div slot="note">
-    <p>Tre cose succedono insieme nello stesso istante: il fill dell'icona si imbeve di rosso, l'icona fa una bounce con scale 1 → 1.45 → 0.9 → 1, e una scia radiale si espande dietro. Sono tre segnali ridondanti, ma il cervello li integra in <em>una</em> sensazione di tatto.</p>
-    <p>Bonus: <code>navigator.vibrate(8)</code> chiama la vibrazione hardware su mobile quando il browser la espone. Otto millisecondi: percepibili ma non fastidiosi. La micro-bounce continua a lavorare anche su desktop, dove la vibrazione non c'è.</p>
+    <p>Tre cose succedono insieme nello stesso istante: il fill dell'icona si imbeve di rosso, l'icona fa una bounce con scale 1 → 1.45 → 0.9 → 1, e una scia radiale si espande dietro. Sono tre segnali ridondanti, ma partendo insieme si leggono come <em>uno</em>: un colpo, non tre effetti.</p>
+    <p>Bonus: <code>navigator.vibrate(8)</code> chiede la vibrazione vera dove il browser la offre: Chrome su Android sì, Safari su iPhone no. Otto millisecondi sono un colpetto, e quanto si senta dipende dal motore del telefono. Per questo il lavoro lo fa la micro-bounce: la vibrazione è un regalo, non un canale su cui contare.</p>
   </div>
 </Demo>
+
+## Appunti sulle decisioni difficili
+
+Fin qui il bottone si è comportato bene. Queste sono le scelte che ho dovuto rifare, o che non ho ancora chiuso.
+
+### Giù per rispondere, su per agire
+
+Una pressione sembra un istante, ma sono due: il dito che scende e il dito che risale. La risposta visiva appartiene al primo, l'azione al secondo. Non è pignoleria: fra i due c'è l'unica via di fuga che un bottone offre. Premi, ti accorgi che è quello sbagliato, scivoli fuori, rilasci: non è successo niente. Il `click` del browser funziona già così, e le WCAG ne fanno un [requisito di base](https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html). Chi sposta l'azione su `pointerdown` per guadagnare qualche decina di millisecondi si compra una velocità che si nota poco e vende un ripensamento che, quando serve, serve tantissimo.
+
+L'eccezione esiste: un pianoforte. Se il suono partisse al rilascio, non sarebbe più uno strumento.
+
+### Il secondo clic
+
+La conferma in-place aveva un difetto che non avevo visto. La domanda compare *esattamente dove stava il bottone*, e sotto il cursore finiva *Sì, elimina*. Chi fa doppio clic, per abitudine da desktop, per una risposta lenta, per un tremore, chiedeva e confermava con lo stesso gesto. La conferma più elegante del capitolo era anche la più facile da attraversare senza leggerla. Adesso per il primo mezzo secondo *Sì, elimina* non ascolta.
+
+Anche i quattro secondi erano troppo sicuri di sé. Un tempo fisso è comodo per chi ha già deciso e crudele per chi arriva a *Sì* con uno switch o ascoltando una voce. Ora il conto non scade finché sei lì.
+
+Resta la domanda sopra tutte le altre: serviva chiedere? Una conferma ripetuta ogni giorno si [clicca senza leggerla](https://www.nngroup.com/articles/confirmation-dialog/), mentre un *Annulla* dopo il fatto non chiede niente a chi non ha sbagliato. Se una nota si può recuperare, l'undo è migliore di questa demo. Ne parla il [capitolo 10](/chapters/10-anatomia-di-un-toast/).
+
+### Spento, o acceso che spiega
+
+Il bottone *Invia* grigio finché il modulo non è completo sembra gentile: ti evita un errore. In realtà ti nasconde quale. Con `disabled` il bottone non riceve clic e sparisce dal giro del `Tab`: chi naviga da tastiera può non sapere nemmeno che esiste. Il design system del governo britannico consiglia di [evitarlo](https://design-system.service.gov.uk/components/button/), a meno che la ricerca con gli utenti dica il contrario.
+
+La mia regola: se il motivo si vede accanto (un *Annulla azione* quando non c'è niente da annullare), `disabled` va bene. Se il motivo va spiegato, il bottone resta acceso e la spiegazione arriva al clic. In mezzo c'è `aria-disabled`, che resta raggiungibile e si dichiara non disponibile:
+
+```html
+<button type="submit" aria-disabled="true" aria-describedby="why">Invia</button>
+<p id="why">Manca l'indirizzo.</p>
+```
+
+Il prezzo è che `aria-disabled` *dice* e non *fa*: bloccare l'invio tocca a te, nello script. E nessuna delle tre strade protegge dal doppio invio. Quello si ferma sul server, che è l'unico a sapere se la richiesta è già arrivata.
+
+### Quello che il cerchio non dice
+
+Il bottone che si stringe in un cerchio è un messaggio per chi guarda. Per tutti gli altri serve una frase, *Salvataggio in corso*, poi *Salvato*, in una regione `role="status"` che la annunci [senza spostare il focus](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). L'avevo messa dentro il bottone, ed era il posto sbagliato: per l'accessibilità il contenuto di un bottone è solo il suo nome, e una regione viva lì dentro può restare muta. Ora sta accanto.
+
+Manca ancora un finale. La demo sa solo riuscire; un bottone vero deve saper fallire, e il fallimento non ci sta in un cerchio. Lì la forma deve riaprirsi, tornare larga e lasciare spazio a una parola: *Riprova*.
+
+### Quanto di tutto questo è misurato
+
+Poco, ed è giusto dirlo. Uno studio del 2014 ha misurato quanto può tardare la risposta di un pulsante virtuale: fra 30 e 85 millisecondi per quella visiva, con il giudizio che [cala fra 100 e 150](https://www.dcs.gla.ac.uk/~stephen/papers/TAP%20-%20kaaresoja.pdf). Ventiquattro persone, un prototipo costruito apposta. Misura il ritardo *prima* che qualcosa accada, non la durata dell'animazione.
+
+Per lo 0.97, i 180 millisecondi, il rimbalzo del cuore non ho trovato nessuno studio. Sono il mio occhio, dopo molte prove. Li difendo come si difende un gusto: con convinzione, e senza chiamarlo scienza.
+
+<Sources locale="it" items={[
+  { title: "Understanding SC 2.5.2: Pointer Cancellation", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html", note: "perché l’azione parte al rilascio, e le eccezioni" },
+  { title: "Button", by: "GOV.UK Design System", url: "https://design-system.service.gov.uk/components/button/", note: "doppi clic, bottoni disattivati, protezione lato server" },
+  { title: "Confirmation Dialogs Can Prevent User Errors", by: "Nielsen Norman Group", url: "https://www.nngroup.com/articles/confirmation-dialog/", note: "domande specifiche, e perché l’annulla è meglio" },
+  { title: "Understanding SC 2.2.1: Timing Adjustable", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html", note: "quando un tempo limite va reso regolabile" },
+  { title: "Developing a Keyboard Interface", by: "W3C, ARIA Authoring Practices Guide", url: "https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/", note: "quando un controllo spento deve restare raggiungibile" },
+  { title: "Understanding SC 4.1.3: Status Messages", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html", note: "dire attese ed esiti senza spostare il focus" },
+  { title: "Towards the Temporally Perfect Virtual Button", by: "Kaaresoja, Brewster, Lantz, 2014", url: "https://www.dcs.gla.ac.uk/~stephen/papers/TAP%20-%20kaaresoja.pdf", note: "quanto può tardare la risposta di un pulsante, misurato" },
+  { title: "Vibration API", by: "W3C", url: "https://www.w3.org/TR/vibration/", note: "lo stato della vibrazione sul web, e chi non la vuole" },
+]} />
 
 ---
 

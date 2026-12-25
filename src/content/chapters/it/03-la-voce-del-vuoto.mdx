@@ -17,6 +17,7 @@ import NoResults from '../../../components/emptiness/NoResults.astro';
 import KindError from '../../../components/emptiness/KindError.astro';
 import PermissionAsk from '../../../components/emptiness/PermissionAsk.astro';
 import ZeroDashboard from '../../../components/emptiness/ZeroDashboard.astro';
+import Sources from '../../../components/Sources.astro';
 
 La maggior parte delle interfacce è progettata per il caso felice: ci sono dati, l'utente li scorre, l'azione riesce. Ma fra una schermata piena e l'altra ci sono i momenti vuoti — quelli in cui la pagina non ha niente da mostrare. E proprio lì un'interfaccia parla di sé più che altrove: dice quanto rispetta chi la usa, quanto si fida del proprio futuro, quanto ha pensato al caso meno glorioso.
 
@@ -31,7 +32,7 @@ La 404 è il primo vuoto che chiunque incontra. Per molti siti è una scorciatoi
 <Demo title="404 onesto · una pagina che non scappa" tag="03.a">
   <Voice404 />
   <div slot="note">
-    <p>La versione "cordiale" tratta la 404 come una conversazione: una frase che riconosce la situazione ("Questa pagina è andata altrove. Resto io a tenerti compagnia."), un'azione primaria onesta, una secondaria utile (suggerimenti vicini: tre titoli esistenti). Il toggle <em>"mostrami come non si fa"</em> alterna alla versione sterile — stessa pagina, voce diversa, e si sente la differenza nel petto, non solo negli occhi.</p>
+    <p>La versione "cordiale" tratta la 404 come una conversazione: una frase che riconosce la situazione ("Questa pagina è andata altrove. Resto io a tenerti compagnia."), un'azione primaria onesta, una secondaria utile (qualche suggerimento: tre titoli esistenti da cui ripartire). Il toggle <em>"mostrami come non si fa"</em> alterna alla versione sterile — stessa pagina, voce diversa, e si sente la differenza nel petto, non solo negli occhi.</p>
     <p>Il dettaglio onesto è la URL finta nella barra del browser: replicare un piccolo frammento del contesto che l'utente ha lasciato — non per nostalgia, ma perché conferma <em>cosa</em> non ha trovato. È un atto di trasparenza: "abbiamo capito cosa cercavi". Niente magie, niente schermate generiche. Solo onestà sull'errore.</p>
   </div>
 </Demo>
@@ -44,7 +45,7 @@ Lo stato vuoto di prima volta è un momento delicato: non c'è ancora niente per
   <EmptyList />
   <div slot="note">
     <p>Un'illustrazione SVG minimale — una linea che traccia un segnalibro — si disegna solo alla prima apparizione in viewport, una volta, poi non rifà più la scena. È un piccolo segnale di vita: "questo stato è stato pensato, non dimenticato". Re-animarlo a ogni rilettura sarebbe nervosismo.</p>
-    <p>Il microcopy è il vero pezzo da bottega: <em>"Nessun segnalibro, per ora."</em> "Per ora" è la parolina che cambia tutto — promette un futuro, non lo impone. La CTA primaria usa lo stesso pattern dello stagger del capitolo precedente: l'item nuovo entra con un delay calibrato, gli esistenti restano fermi. La memoria visiva si costruisce, non si interrompe.</p>
+    <p>Il microcopy è il vero pezzo da bottega: <em>"Nessun segnalibro, per ora."</em> "Per ora" è la parolina che cambia tutto — promette un futuro, non lo impone. Quando aggiungi, l'item nuovo entra da solo, gli esistenti restano fermi. La memoria visiva si costruisce, non si interrompe.</p>
   </div>
 </Demo>
 
@@ -55,32 +56,32 @@ Una ricerca senza risultati è un fallimento dell'interfaccia, non dell'utente. 
 <Demo title="Forse intendevi… · un vuoto che propone" tag="03.c">
   <NoResults />
   <div slot="note">
-    <p>L'input è pre-popolato con <code>tipogrfia</code> — un errore di battitura plausibile. Sotto, lo stato vuoto è composto: titolo onesto ("Nessun risultato per <em>tipogrfia</em>"), un'unica proposta forte ("Forse intendevi: <strong>tipografia</strong>" — chip premibile che riscrive la query e mostra tre risultati), e tre vie laterali ("Prova senza accenti", "Sfoglia i tag", "Apri l'indice"). Tre azioni concrete, nessuna scusa.</p>
-    <p>Il "forse intendevi" non è magia — è una distanza di Levenshtein semplificata su un piccolo dizionario di parole probabili. Trenta righe di JavaScript. Il valore non sta nell'algoritmo, sta nell'<em>aspettativa di averne uno</em>. Un vuoto che propone fa risparmiare al lettore il passaggio "ricomincio da capo": è proprio quella frizione che la cura risparmia.</p>
+    <p>L'input è pre-popolato con <code>tipogrfia</code> — un errore di battitura plausibile. Sotto, lo stato vuoto è composto: titolo onesto ("Nessun risultato per <em>tipogrfia</em>"), un'unica proposta forte ("Forse intendevi: <strong>tipografia</strong>" — chip premibile che riscrive la query e mostra tre risultati), e due vie laterali ("Sfoglia i tag", "Apri l'indice"). Tre azioni concrete, nessuna scusa. Una quarta, "Prova senza accenti", compare solo se nella parola c'è un accento.</p>
+    <p>Il "forse intendevi" non è magia — è una distanza di Levenshtein su un piccolo dizionario di parole probabili. Meno di quaranta righe di JavaScript. Il valore non sta nell'algoritmo, sta nell'<em>aspettativa di averne uno</em>. Un vuoto che propone fa risparmiare al lettore il passaggio "ricomincio da capo": è proprio quella frizione che la cura risparmia.</p>
   </div>
 </Demo>
 
 ## L'errore che spiega invece di gridare
 
-Gli errori bloccanti sono il vuoto più sconfortante: la pagina c'era, l'azione non riesce, e di solito ci viene urlato addosso con un'icona rossa e una frase tecnica. L'errore *gentile* fa l'opposto: spiega cosa è successo in linguaggio umano, dice se è temporaneo o permanente, e propone l'azione successiva — senza colpevolizzare il prossimo click.
+Gli errori sono il vuoto più sconfortante: la pagina c'era, l'azione non riesce, e di solito ci viene urlato addosso con un'icona rossa e una frase tecnica. L'errore *gentile* fa l'opposto: spiega cosa è successo in linguaggio umano, dice se è temporaneo o permanente, e propone l'azione successiva — senza colpevolizzare il prossimo click.
 
 <Demo title="Errore senza panico · spiega, non urla" tag="03.d">
   <KindError />
   <div slot="note">
     <p>Il pattern è "errore dentro la card, non sopra l'utente": niente toast distruttivo, niente modal di emergenza. La card "Sincronizzazione note" cambia stato visivo — bordo ambra discreto, icona piccola, titolo che riconosce il problema in linguaggio umano ("Non riesco a parlare con il server"), un timestamp, e due CTA: <em>Riprova</em> (primaria) e <em>Dettagli tecnici</em> (un <code>&lt;details&gt;</code> nativo che apre lo stack-trace solo per chi lo cerca davvero).</p>
-    <p>Il titolo va in <code>{'role="alert"'}</code> con <code>{'aria-live="assertive"'}</code> — chi usa uno screen reader sente l'errore subito, ma in una sola frase, non in un fiume. I dettagli tecnici sono in <code>{'aria-live="polite"'}</code>: arrivano quando l'utente li chiede, non prima. È la stessa differenza di registro fra urlare e spiegare.</p>
+    <p>Il titolo va in <code>{'role="status"'}</code> — chi usa uno screen reader sente l'errore senza essere interrotto, e in una sola frase, non in un fiume. <code>{'role="alert"'}</code> lo tengo per gli errori che bloccano, e questo non blocca niente: le note locali restano lì. I dettagli tecnici non si annunciano: si leggono quando l'utente li apre, non prima. È la stessa differenza di registro fra urlare e spiegare.</p>
   </div>
 </Demo>
 
 ## Il permesso che si motiva prima di chiedere
 
-I prompt di sistema (posizione, notifiche, foto, microfono) sono dialog brutali per design: due bottoni, niente contesto, e una decisione che pesa. La differenza fra il 60% di "accetta" e il 90% non è nei pixel del dialog di sistema — è in quello che l'interfaccia dice *prima* di triggerare il prompt. Il *pre-prompt pattern*: spiegare il perché, poi chiedere.
+I prompt di sistema (posizione, notifiche, foto, microfono) sono dialog brutali per design: pochi bottoni, quasi niente contesto, e una decisione che pesa. I pixel del dialog di sistema non sono tuoi. Tuo è quello che l'interfaccia dice *prima* di triggerare il prompt. Il *pre-prompt pattern*: spiegare il perché, poi chiedere.
 
 <Demo title="Posizione · prima il perché, poi la richiesta" tag="03.e">
   <PermissionAsk />
   <div slot="note">
-    <p>La card "Negozi vicini" non parte chiedendo. Parte motivando: <em>"Per mostrarti i negozi entro 2 km, ci serve la tua posizione approssimativa. Niente tracking, niente storia."</em> Due CTA — <em>"Va bene, mostra"</em> (primaria) e <em>"Non ora"</em> (secondaria, <strong>priva</strong> di tono colpevolizzante). Premendo la primaria parte un finto handshake (skeleton mappa per 1200 ms) e la card transita nello stato "concesso"; "Non ora" porta allo stato "rifiutato". Ogni stato ha la sua voce, mai accusatoria.</p>
-    <p>Il "Non ora" è il vero segnale di rispetto: non è "Non voglio mai più sentirti", è "non in questo momento". L'utente sa che potrà tornare, e il rifiuto non gli costa nulla socialmente. La macchina che spiega prima di chiedere ottiene di più — non perché manipola, ma perché si dimostra collaborativa. È esattamente il rovescio del dark pattern.</p>
+    <p>La card "Negozi vicini" non parte chiedendo. Parte motivando: <em>"Per mostrarti i negozi entro 2 km, ci serve la tua posizione approssimativa. Niente tracking, niente storia."</em> Due CTA — <em>"Va bene, mostra"</em> (primaria) e <em>"Non ora"</em> (secondaria, <strong>priva</strong> di tono colpevolizzante). Premendo la primaria parte un finto handshake (skeleton mappa per 1200 ms) e la card transita nello stato "concesso"; "Non ora" porta allo stato "rifiutato". Dallo stato "concesso", <em>"E se il browser dice no?"</em> mostra l'altro finale. Tutti e due i no lasciano aperta la ricerca per città. Ogni stato ha la sua voce, mai accusatoria.</p>
+    <p>Il "Non ora" è il vero segnale di rispetto: non è "Non voglio mai più sentirti", è "non in questo momento". L'utente sa che potrà tornare, e il rifiuto non gli costa nulla socialmente. La mia scommessa è che la macchina che spiega prima di chiedere ottenga di più — non perché manipola, ma perché si dimostra collaborativa. Per me è il rovescio del dark pattern.</p>
   </div>
 </Demo>
 
@@ -91,10 +92,56 @@ La dashboard vuota è la più sottile delle prove. Quattro widget, tutti senza d
 <Demo title="Zero data · una dashboard che insegna se stessa" tag="03.f">
   <ZeroDashboard />
   <div slot="note">
-    <p>Quattro widget — un grafico, un contatore, una lista attività, anelli di progresso. Ognuno mostra un'<em>impronta fantasma</em> della propria forma finale (grafico tratteggiato, numeri "—", lista con righe placeholder, anelli al 0%), accompagnata da una micro-azione contestuale ("Connetti una sorgente", "Importa CSV", "Aggiungi manualmente"). Il toggle in alto, <em>"Anteprima con dati"</em>, popola tutti i widget con dati finti — count-up tipografico, anelli che si riempiono, lista che fa stagger.</p>
+    <p>Quattro widget — un grafico, un contatore, una lista attività, anelli di progresso. Ognuno mostra un'<em>impronta fantasma</em> della propria forma finale (grafico tratteggiato, numeri "—", lista con righe placeholder, anelli allo 0%), accompagnata da una micro-azione contestuale ("Connetti una sorgente", "Importa CSV", "Aggiungi manualmente"). Il toggle in alto, <em>"Anteprima con dati"</em>, popola tutti i widget con dati finti — count-up tipografico, anelli che si riempiono, lista che fa stagger.</p>
     <p>Il count-up dei numeri usa un ease-out cubico di 720 ms — parte deciso e si posa senza rimbalzi. Niente Apple Watch ring, però: nessun anello si chiude oltre il 100%. La regola: anche le animazioni d'esempio dicono la verità. Se l'esempio mostra 84% di completamento, è 84%, non 99 per "fare scena".</p>
   </div>
 </Demo>
+
+## Appunti sulle decisioni difficili
+
+I sei vuoti qui sopra sono andati quasi tutti a finire bene. Questi sono i punti in cui la voce si è incrinata.
+
+### Il no che non avevo previsto
+
+La prima versione di *Negozi vicini* conosceva un solo rifiuto: quello detto a me. Se premevi *Va bene, mostra*, la mappa arrivava sempre. Ma dopo quel sì prende la parola il browser, che ha i suoi modi di dire no. In Chrome chi chiude la richiesta con la x la blocca per un po', e il sito potrà riproporla [al massimo tre volte](https://developer.chrome.com/blog/one-time-permissions). Chi sceglie *Consenti questa volta* dà un permesso che scade: dopo sedici ore al più tardi, spesso molto prima.
+
+Poi c'è il silenzio. Nella geolocalizzazione il `timeout` [non conta](https://www.w3.org/TR/geolocation/) il tempo passato ad aspettare la risposta alla richiesta: se nessuno risponde, uno skeleton come il mio può girare per sempre. E c'è il no che nessuno ha detto: in un riquadro incorporato da un altro sito, senza delega, la chiamata [fallisce con lo stesso errore](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy/geolocation) di un rifiuto. "Hai negato la posizione" può rimproverare qualcuno a cui non è stato chiesto niente.
+
+Ora la demo ha un'uscita in più, *E se il browser dice no?*. Dice cosa manca senza dire di chi è la colpa, e spiega dove si riapre il permesso. La ricerca per città, che prima era una parola in un paragrafo, adesso è un campo in cui si scrive. Il silenzio invece non l'ho ancora risolto: servirebbe un secondo orologio, il mio.
+
+### Il bottone che Apple vieta
+
+"Non ora" è il pezzo di quella card di cui vado più fiero, e in un'app per iPhone sarebbe fuori posto. Le [linee guida di Apple](https://developer.apple.com/design/human-interface-guidelines/privacy) vogliono che la schermata prima della richiesta abbia un bottone solo, che porti al dialog di sistema e si chiami qualcosa come *Continua*. Una via laterale, dicono, distoglie dalla scelta e può far sentire manovrati.
+
+Sul web me lo tengo, ma con un'ammissione: conviene anche a me. Un "Non ora" detto alla mia card non consuma la domanda vera, che resta intatta per un'altra volta.
+
+E funziona? Una versione precedente di questo capitolo diceva che il perché sposta i "sì" dal 60 al 90%. Non ho trovato nessuna fonte per quei numeri e li ho tolti. Quelli che ho trovato sono più piccoli e parlano d'altro. In uno [studio del 2014](https://blues.cs.berkeley.edu/wp-content/uploads/2014/07/p91-tan.pdf) su 568 persone, una riga di spiegazione dentro il dialog di iOS portava i consensi dal 65,8 al 73,6%, e come fosse scritta non faceva differenza visibile. Erano schermate da giudicare in un sondaggio, non un telefono in mano. Su Chrome desktop le richieste arrivate dopo un gesto vengono accettate [il 30% delle volte](https://web.dev/articles/permissions-best-practices), le altre il 12%. Una card come la mia, a cui si può dire di no, l'ho trovata misurata solo da chi ne aveva fatta una: nel 2014 [Cluster](https://techcrunch.com/2014/04/04/the-right-way-to-ask-users-for-ios-permissions/), un'app per iPhone, raccontava che il 46% di chi rifiutava la sua domanda sulle foto dava poi l'accesso, richiesto in un momento migliore. Sul web non ho trovato niente.
+
+### Una pagina gentile che mente
+
+Una 404 ha due lettori. Uno legge la frase. L'altro legge il codice di stato, il numero che il server spedisce prima di tutto il resto, e della frase non si cura. Accontentare solo il primo è facilissimo: un'applicazione a pagina singola spesso risponde 200 a qualunque indirizzo e disegna il messaggio dopo.
+
+```http
+HTTP/1.1 200 OK
+
+Questa pagina è andata altrove
+```
+
+Google le chiama [soft 404](https://developers.google.com/search/docs/crawling-indexing/http-network-errors): pagine che dicono "tutto bene" e mostrano un errore. Un vero 404 fa uscire l'indirizzo dall'indice, un 200 lascia il dubbio. La mia demo qui non aiuta, perché è un riquadro dentro una pagina che esiste. La voce può scherzare quanto vuole, il numero no. Il prezzo è che la risposta va decisa sul server, prima di sapere quanto sarà bella la pagina.
+
+### Quante volte regge una battuta
+
+Il design system del governo britannico boccerebbe la mia 404 cordiale. [Chiede](https://design-system.service.gov.uk/patterns/page-not-found-pages/) un titolo che dica "pagina non trovata", senza il numero 404 e senza parole spiritose. Nielsen Norman Group aggiunge che l'umorismo [può stancare](https://www.nngroup.com/articles/error-message-guidelines/) se l'errore torna spesso, ma non cita studi a sostegno.
+
+Uno studio c'è, [coreano, del 2022](https://aodr.org/_common/do.php?a=full&b=12&bidx=3122&aidx=34758): 141 persone, età media 25 anni, un negozio simulato. La 404 spiritosa piaceva di più e faceva venire più voglia di continuare. Ma con molta interazione crescevano anche le emozioni negative, e ognuno l'ha vista una volta sola, senza niente da perdere. La quinta volta, che io sappia, non l'ha misurata nessuno.
+
+Così ho diviso per posta in gioco. "Questa pagina è andata altrove" resta, perché qui perdersi non costa niente. Su un sito di referti medici userei la frase britannica. E l'errore di sincronizzazione non scherza, perché torna a ogni galleria del treno.
+
+### Quanto può indovinare un "forse intendevi"
+
+La mia ricerca suggeriva troppo. Perdonava almeno due errori a qualunque parola, e due errori su quattro lettere sono mezza parola: a chi scriveva *moto* chiedeva se intendesse *vuoto*. Ho preso la scala di [Elasticsearch](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/common-options): nessun errore fino a due lettere, uno fino a cinque, due da lì in su.
+
+*Moto* adesso tace. *Voto* e *nuoto* no: distano una lettera sola da *vuoto*, e per la soglia sono refusi. In cambio ho perso *vouto*, un refuso vero, perché la distanza di Levenshtein conta due lettere scambiate come due errori. [Algolia](https://www.algolia.com/doc/guides/managing-results/optimize-search-results/typo-tolerance) le conta come uno, e così fa la mia ricerca nel capitolo 22. Questa, per ora, no. Il resto non lo aggiusta nessuna soglia: chi cerca il nuoto in un libro sulle interfacce ha scritto benissimo, e la risposta onesta è che qui non c'è. Come si comporta una ricerca mentre scrivi è materia del [capitolo 22](/chapters/22-la-ricerca-as-you-type/).
 
 ## Cosa portiamo via
 
@@ -108,3 +155,14 @@ Il vuoto non è un buco da nascondere: è una **forma** che l'interfaccia disegn
 6. **La dashboard zero** che insegna se stessa, invece di restare grigia.
 
 Sei vuoti, sei modi di dire qualcosa quando non c'è niente da mostrare. Il prossimo capitolo apre un dominio adiacente — *il dialogo silenzioso* — perché un'interfaccia, quando deve davvero parlare, deve farlo bene: con la tastiera in mano, il focus dove serve, e l'umiltà di sapere quando zittirsi.
+
+<Sources locale="it" items={[
+  { title: "One-time permissions in Chrome", by: "Chrome for Developers", url: "https://developer.chrome.com/blog/one-time-permissions", note: "quanto dura un permesso, e quante volte si può richiedere" },
+  { title: "Geolocation", by: "W3C", url: "https://www.w3.org/TR/geolocation/", note: "perché il timeout non copre l’attesa del permesso" },
+  { title: "Privacy", by: "Apple, Human Interface Guidelines", url: "https://developer.apple.com/design/human-interface-guidelines/privacy", note: "un solo bottone prima della richiesta di sistema" },
+  { title: "The Effect of Developer-Specified Explanations for Permission Requests on Smartphone User Behavior", by: "Tan e altri, 2014", url: "https://blues.cs.berkeley.edu/wp-content/uploads/2014/07/p91-tan.pdf", note: "quanto aiuta spiegare il perché, misurato in un sondaggio" },
+  { title: "How HTTP Status Codes Affect Google’s Crawlers", by: "Google for Developers", url: "https://developers.google.com/search/docs/crawling-indexing/http-network-errors", note: "cosa succede agli indirizzi che rispondono 404, o 200 per finta" },
+  { title: "Page not found pages", by: "GOV.UK Design System", url: "https://design-system.service.gov.uk/patterns/page-not-found-pages/", note: "la 404 senza numero e senza battute" },
+  { title: "Understanding the Effects of Message Context and Level of Interaction on 404 Error Page Design", by: "Kim, Yoo, Kim, 2022", url: "https://aodr.org/_common/do.php?a=full&b=12&bidx=3122&aidx=34758", note: "l’unica prova controllata che ho trovato su una 404 spiritosa" },
+  { title: "Elasticsearch API common options", by: "Elastic", url: "https://www.elastic.co/docs/reference/elasticsearch/rest-apis/common-options", note: "quanti errori perdonare in base alla lunghezza della parola" },
+]} />

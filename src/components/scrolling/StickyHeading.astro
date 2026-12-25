@@ -68,7 +68,8 @@ const c = COPY[locale];
 
 <style>
   .sth {
-    inline-size: min(32rem, 100%);
+    /* Stretta attorno alla riga di 38ch: di più sarebbe vuoto a destra */
+    inline-size: min(27rem, 100%);
     border-radius: var(--radius-lg);
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
@@ -79,6 +80,8 @@ const c = COPY[locale];
     block-size: 24rem;
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* L'altezza della testata: Pagina giù non deve lasciarci sotto una riga */
+    scroll-padding-block-start: 2.5rem;
     position: relative;
   }
   .sth__scroller:focus-visible { outline-offset: -2px; }
@@ -90,15 +93,19 @@ const c = COPY[locale];
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
-    display: grid;
-    grid-template-columns: auto 1fr auto;
+    display: flex;
     align-items: baseline;
     gap: var(--space-sm);
     padding: var(--space-2xs) var(--space-md);
     background-color: color-mix(in oklab, var(--surface-raised) 92%, transparent);
     backdrop-filter: saturate(140%) blur(6px);
     border-block-end: 1px solid var(--border);
+    /* backdrop-filter ignora gli angoli del contenitore: se li fa da sé */
+    border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
   }
+  /* Il titolo sta su una riga: a capo, la testata cambierebbe altezza */
+  @media (width < 30rem) { .sth__sticky { gap: var(--space-2xs); } }
+  @media (width < 23rem) { .sth__eyebrow { display: none; } }
 
   .sth__eyebrow {
     color: var(--ink-subtle);
@@ -116,6 +123,7 @@ const c = COPY[locale];
     font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-snug);
     min-block-size: 1.25em;
+    white-space: nowrap;
   }
 
   .sth__title-current,
@@ -155,6 +163,8 @@ const c = COPY[locale];
   }
 
   .sth__progress {
+    margin-inline-start: auto;
+    white-space: nowrap;
     color: var(--ink-subtle);
     font-size: var(--text-2xs);
     font-family: var(--font-mono);

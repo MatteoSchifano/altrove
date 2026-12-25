@@ -9,15 +9,19 @@
 
    Quando i token sono giusti, il password manager / il browser
    riempiono tutto con una sola pressione. Quando sono sbagliati
-   (o mancano), l'utente digita ogni campo. Differenza fra trenta
-   secondi e tre minuti, per la stessa identica UI.
+   (o mancano), l'utente digita ogni campo, per la stessa
+   identica UI.
 
    Token usati:
      • given-name, family-name → autofill nome/cognome
      • email
      • tel
-     • street-address, address-level2 (città), postal-code,
-       country-name → autofill indirizzo completo
+     • address-line1, address-level2 (città), postal-code
+       → autofill indirizzo. Non street-address: è un token per
+       campi a più righe, su un <input> non è conforme.
+
+   Il codice postale resta testo libero: fuori dall'Italia ha
+   anche lettere, e un tastierino numerico le rende impossibili.
 
    Il fieldset raggruppa semanticamente l'indirizzo con una
    <legend> visivamente sussidiaria ma presente per gli screen
@@ -79,8 +83,8 @@ const c = COPY[locale];
           id="af-street"
           class="af__input"
           type="text"
-          name="street-address"
-          autocomplete="street-address"
+          name="address-line1"
+          autocomplete="address-line1"
           required
         />
       </div>
@@ -105,8 +109,7 @@ const c = COPY[locale];
           type="text"
           name="postal-code"
           autocomplete="postal-code"
-          inputmode="numeric"
-          pattern="[0-9]*"
+          autocapitalize="characters"
           required
         />
       </div>
@@ -147,15 +150,19 @@ const c = COPY[locale];
   .af__set {
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    padding: var(--space-md) var(--space-md) var(--space-lg);
+    padding: var(--space-md);
     background-color: var(--surface-raised);
     margin: 0;
     /* i fieldset hanno min-inline-size: min-content di default */
     min-inline-size: 0;
   }
 
+  /* float: la legend smette di stare a cavallo del bordo, metà fuori e metà dentro */
   .af__legend {
-    padding-inline: 0.5rem;
+    float: inline-start;
+    inline-size: 100%;
+    padding: 0;
+    margin-block-end: var(--space-sm);
     font-size: var(--text-xs);
     color: var(--ink-subtle);
     letter-spacing: var(--tracking-wider);
@@ -164,10 +171,10 @@ const c = COPY[locale];
   }
 
   .af__grid {
+    clear: both;
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     gap: var(--space-sm);
-    margin-block-start: var(--space-xs);
   }
 
   .af__field { display: flex; flex-direction: column; gap: 0.3125rem; }
@@ -194,16 +201,16 @@ const c = COPY[locale];
     padding: 0.625rem 0.75rem;
     border-radius: var(--radius-sm);
     background-color: var(--bg);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     color: var(--ink-strong);
     font-family: inherit;
-    font-size: var(--text-sm);
+    font-size: var(--text-base); /* sotto i 16px iOS ingrandisce la pagina al focus */
     transition:
       border-color var(--dur-fast) var(--ease-out-soft),
       box-shadow var(--dur-fast) var(--ease-out-soft);
   }
 
-  .af__input:hover { border-color: var(--border-strong); }
+  .af__input:hover { border-color: var(--ink-muted); }
 
   .af__input:focus-visible {
     border-color: var(--accent);

@@ -7,7 +7,6 @@ excerpt: "Un menu offre una scelta, ma ogni scelta ruba un po’ di contesto: co
 seoDescription: "Un menu offre una scelta ma ruba contesto. Il mestiere non è aprire un elenco: è offrire le strade tenendo l’utente ancorato a dove si trova."
 date: "19 giugno 2026"
 releaseDate: "2026-06-19"
-readMinutes: 12
 tags: ["componenti", "accessibilità", "tastiera"]
 ---
 
@@ -17,22 +16,24 @@ import ContextMenu from '../../../components/menus/ContextMenu.astro';
 import AccessibleListbox from '../../../components/menus/AccessibleListbox.astro';
 import SplitButton from '../../../components/menus/SplitButton.astro';
 import CommandPalette from '../../../components/menus/CommandPalette.astro';
+import CascadeMenu from '../../../components/menus/CascadeMenu.astro';
+import Sources from '../../../components/Sources.astro';
 
-Il capitolo scorso parlava del singolo controllo; questo allarga lo sguardo a un gesto che sembra banale e invece è tra i più delicati dell'interfaccia: offrire una scelta. Un menu è esattamente questo — un elenco di strade fra cui prendere una. Ma ogni elenco che si apre paga un prezzo nascosto: copre qualcosa, sposta il fuoco, chiede all'utente di ricordare *dov'era* prima di aprirlo. La domanda del capitolo è tutta qui: come si offre una scelta senza nascondere il contesto?
+Il capitolo scorso parlava di un messaggio che arriva senza essere chiamato; questo passa a un gesto che sembra banale e invece è tra i più delicati dell'interfaccia: offrire una scelta. Un menu è esattamente questo — un elenco di strade fra cui prendere una. Ma ogni elenco che si apre paga un prezzo nascosto: copre qualcosa, sposta il fuoco, chiede all'utente di ricordare *dov'era* prima di aprirlo. La domanda del capitolo è tutta qui: come si offre una scelta senza nascondere il contesto?
 
-La risposta non è una sola, perché i menu non sono tutti lo stesso oggetto. C'è il dropdown che cresce attaccato al suo bottone, così l'occhio non perde il filo. C'è il menu del tasto destro, che nasce dove clicchi e non deve mai scappare fuori dallo schermo. C'è la listbox, la scelta che resta visibile mentre la navighi. C'è lo split button, che dà subito l'azione più probabile e nasconde le varianti dietro una freccina. E c'è la command palette, che rovescia tutto: invece di navigare gerarchie, scrivi cosa vuoi. Cinque modi di rispondere alla stessa domanda, ognuno con un compromesso diverso fra rapidità e contesto.
+La risposta non è una sola, perché i menu non sono tutti lo stesso oggetto. C'è il dropdown che cresce attaccato al suo bottone, così l'occhio non perde il filo. C'è il menu del tasto destro, che nasce dove clicchi e non deve mai scappare fuori dallo schermo. C'è la listbox, la scelta che resta visibile mentre la navighi. C'è lo split button, che dà subito l'azione più probabile e nasconde le varianti dietro una freccina. E c'è la command palette, che rovescia tutto: invece di navigare gerarchie, scrivi cosa vuoi. In fondo c'è il sottomenu, una scelta dentro la scelta, dove il difficile è arrivarci. Sei modi di rispondere alla stessa domanda, ognuno con un compromesso diverso fra rapidità e contesto.
 
-Cinque dimostrazioni, e come sempre niente librerie. Il web del 2026 ha finalmente gli attrezzi nativi: la Popover API che apre e chiude nel top layer, il CSS Anchor Positioning che àncora un pannello al suo trigger senza JS, il `<dialog>` che intrappola il focus da solo. Il nostro lavoro è cucirli insieme con l'ARIA giusta — `role="menu"`, `role="listbox"`, `aria-expanded`, `aria-activedescendant` — perché un menu inaccessibile è un menu che, per metà delle persone, semplicemente non si apre.
+Sei dimostrazioni, e come sempre niente librerie. Il web del 2026 ha finalmente gli attrezzi nativi: la Popover API che apre e chiude nel top layer, il CSS Anchor Positioning che àncora un pannello al suo trigger senza JS, il `<dialog>` che da solo rende inerte tutto il resto. Il nostro lavoro è cucirli insieme con l'ARIA giusta — `role="menu"`, `role="listbox"`, `aria-expanded`, `aria-activedescendant` — perché un menu inaccessibile è un menu che, per chi usa la tastiera o uno screen reader, semplicemente non si apre.
 
 ## Il menu che resta attaccato al bottone
 
-Il primo è il dropdown nella sua forma più onesta: cresce da sotto il trigger che l'ha aperto, non vola al centro e non copre la pagina. È la forma che meno disturba il contesto, perché l'occhio resta esattamente dove stava.
+Il primo è il dropdown nella sua forma più onesta: cresce da sotto il trigger che l'ha aperto, non vola al centro e copre solo ciò che ha subito sotto. È la forma che meno disturba il contesto, perché l'occhio resta esattamente dove stava.
 
 <Demo title="Dropdown ancorato · Popover API + CSS Anchor Positioning" tag="11.a">
   <AnchoredDropdown locale="it" />
   <div slot="note">
     <p>Sotto la pelle ci sono due API native, finalmente mature, che fanno quasi tutto da sole. La <strong>Popover API</strong> (<code>popover</code> + <code>popovertarget</code>) regala apertura, chiusura con <kbd>Esc</kbd>, light-dismiss al click fuori, e — gratis — il salire nel <em>top layer</em>, sopra ogni <code>overflow:hidden</code>: niente guerre di <code>z-index</code>, niente portal a mano. Il <strong>CSS Anchor Positioning</strong> (<code>anchor-name</code>/<code>position-anchor</code>) àncora il pannello al bottone via CSS puro, senza un solo <code>getBoundingClientRect</code> in un loop di scroll. È il capitolo «il nativo batte le librerie» portato al suo apice.</p>
-    <p>L'onestà sta nel <em>fallback dignitoso</em>: dove l'anchor positioning ancora non c'è, poche righe di JS misurano il bottone all'apertura e mettono il pannello lì sotto — stesso esito, senza la magia. L'accessibilità non è un ripensamento: il trigger porta <code>aria-haspopup</code> e <code>aria-expanded</code>, il pannello è un <code>{"role=\"menu\""}</code> con frecce <kbd>↑</kbd>/<kbd>↓</kbd> e <kbd>Home</kbd>/<kbd>End</kbd>, e alla chiusura il focus torna sul bottone. Con <code>prefers-reduced-motion</code> l'animazione d'entrata collassa a 1ms: il menu è semplicemente già lì, senza scivolare.</p>
+    <p>L'onestà sta nel <em>fallback dignitoso</em>: dove l'anchor positioning ancora non c'è, poche righe di JS misurano il bottone all'apertura e mettono il pannello lì sotto, o sopra se sotto non c'è posto — stesso esito, senza la magia. L'accessibilità non è un ripensamento: il trigger porta <code>aria-haspopup</code> e <code>aria-expanded</code>, il pannello è un <code>{"role=\"menu\""}</code> con frecce <kbd>↑</kbd>/<kbd>↓</kbd> e <kbd>Home</kbd>/<kbd>End</kbd>, e dopo una scelta, o con <kbd>Esc</kbd>, il focus torna sul bottone. Con <code>prefers-reduced-motion</code> l'animazione d'entrata collassa a 1ms: il menu è semplicemente già lì, senza scivolare.</p>
   </div>
 </Demo>
 
@@ -44,7 +45,7 @@ Secondo modo, opposto al primo: invece di un punto fisso, il menu appare al punt
   <ContextMenu locale="it" />
   <div slot="note">
     <p>La regola è netta: il menu <strong>non lascia mai</strong> la finestra. Parte dal punto del click, ma se non ci sta sotto-a-destra si ribalta a sinistra e/o verso l'alto, di nuovo verso il puntatore. Lo facciamo misurando il pannello reale dopo averlo reso e poi facendo <em>clamp</em> ai bordi del viewport: è il calcolo che ogni libreria di «floating» nasconde, ma in un menu contestuale serve a mano, perché il punto d'origine lo decide l'utente, non noi. Intercettiamo l'evento <code>contextmenu</code> e preveniamo il menu nativo del browser solo dentro la superficie marcata.</p>
-    <p>Il tasto destro è un gesto da mouse, e qui sta la trappola dell'accessibilità: chi usa la tastiera preme il tasto <em>menu</em> o <kbd>Shift</kbd>+<kbd>F10</kbd>, che emettono comunque un <code>contextmenu</code> — lo apriamo allora centrato sulla superficie, non a coordinate zero. Dentro, <kbd>↑</kbd>/<kbd>↓</kbd> scorrono, <kbd>Esc</kbd> chiude e il focus torna alla superficie. La voce «Elimina» è pericolosa, ma il rosso non è il <em>solo</em> segnale: il testo resta leggibile e l'hover la marca con uno sfondo, non con la sola tinta — perché chi non distingue il rosso deve poterla riconoscere lo stesso.</p>
+    <p>Il tasto destro è un gesto da mouse, e qui sta la trappola dell'accessibilità: chi usa la tastiera preme il tasto <em>menu</em> o <kbd>Shift</kbd>+<kbd>F10</kbd>, e lì un punto del click non c'è — li intercettiamo noi e apriamo il menu al centro della superficie. Chi usa il dito ha il bottone ⋯. Dentro, <kbd>↑</kbd>/<kbd>↓</kbd> scorrono, <kbd>Esc</kbd> chiude e il focus torna da dove eri partito. La voce «Elimina» è pericolosa, ma il rosso non porta l'informazione da solo: la porta la parola, che deve restare leggibile in tutti e due i temi — perché chi non distingue il rosso deve poterla riconoscere lo stesso.</p>
   </div>
 </Demo>
 
@@ -55,8 +56,8 @@ Terzo modo: a volte la scelta non va nascosta affatto. La listbox tiene l'elenco
 <Demo title="Listbox accessibile · aria-activedescendant + typeahead" tag="11.c">
   <AccessibleListbox locale="it" />
   <div slot="note">
-    <p>L'HTML nativo non ha un <code>&lt;listbox&gt;</code> generico e stilabile, quindi questo è il pattern più «ARIA puro» del capitolo, costruito a regola d'arte secondo le APG: <code>{"role=\"listbox\""}</code> sul contenitore, <code>{"role=\"option\""}</code> su ogni voce, <code>aria-selected</code> sulla scelta. Il fulcro è <code>aria-activedescendant</code>: il focus reale del DOM resta sul contenitore, e l'attributo <em>punta</em> all'opzione attiva. Lo screen reader la annuncia senza che il focus si sposti davvero — è la tecnica che permette di avere «l'opzione evidenziata» distinta da «l'elemento col focus», impossibile con un focus DOM solo.</p>
-    <p>La tastiera è quella vera, completa: <kbd>↑</kbd>/<kbd>↓</kbd> muovono l'opzione attiva, <kbd>Home</kbd>/<kbd>End</kbd> ai capi, <kbd>Invio</kbd>/<kbd>Spazio</kbd> selezionano. E il <em>typeahead</em> — digiti «mi» e salta a «Milano» — perché nelle liste lunghe è il gesto che la gente usa davvero, non lo scroll a freccette. La selezione non è solo colore: c'è la spunta che si disegna e il peso del testo che aumenta, doppio canale. Con <code>prefers-reduced-motion</code> lo scroll verso l'opzione attiva passa da fluido a istantaneo: stesso esito, nessuno scorrimento.</p>
+    <p>Un <code>&lt;select size&gt;</code> nativo esiste, ma lo stile completo non è ancora ovunque: per questo la lista qui è fatta a mano, ed è il pattern più «ARIA puro» del capitolo, costruito secondo le APG: <code>{"role=\"listbox\""}</code> sul contenitore, <code>{"role=\"option\""}</code> su ogni voce, <code>aria-selected</code> sulla scelta. Il fulcro è <code>aria-activedescendant</code>: il focus reale del DOM resta sul contenitore, e l'attributo <em>punta</em> all'opzione attiva. Lo screen reader la annuncia senza che il focus si sposti davvero — è una delle due tecniche che le APG ammettono. L'altra è il <em>roving tabindex</em>, dove il focus si sposta davvero, voce per voce.</p>
+    <p>La tastiera è quella vera, completa: <kbd>↑</kbd>/<kbd>↓</kbd> muovono l'opzione attiva, <kbd>Home</kbd>/<kbd>End</kbd> ai capi, <kbd>Invio</kbd>/<kbd>Spazio</kbd> selezionano. E il <em>typeahead</em> — digiti «mi» e salta a «Milano» — che le APG raccomandano soprattutto nelle liste lunghe, dove arrivarci a colpi di freccia è una penitenza. La stessa lettera ripetuta passa alla voce dopo: «c», Cagliari; ancora «c», Catania. La selezione non è solo colore: c'è la spunta che si disegna e il peso del testo che aumenta, doppio canale. Con <code>prefers-reduced-motion</code> lo scroll verso l'opzione attiva passa da fluido a istantaneo: stesso esito, nessuno scorrimento.</p>
   </div>
 </Demo>
 
@@ -68,24 +69,89 @@ Quarto modo, il più sottile: a volte non serve un menu *del tutto*. Lo split bu
   <SplitButton locale="it" />
   <div slot="note">
     <p>Sono due bottoni veri, affiancati, che <em>sembrano</em> un oggetto solo: a sinistra l'azione primaria, a destra la freccia che apre le varianti. Il valore UX è il dosaggio del contesto — l'utente non deve scegliere nulla per fare la cosa più comune («Salva»), e le alternative restano a portata senza ingombrare. È l'opposto del menu che costringe a decidere prima ancora di sapere cosa vuoi: qui il default <em>è</em> la decisione, finché non chiedi di più.</p>
-    <p>L'ARIA è il punto dove quasi tutti sbagliano. Lo stato di «menu aperto» appartiene <strong>solo alla freccia</strong>: è lei a portare <code>{"aria-haspopup=\"menu\""}</code> e <code>aria-expanded</code>. Mettere <code>aria-expanded</code> sull'intero gruppo, o peggio sull'azione primaria — che non apre niente — è l'errore classico che confonde lo screen reader. Dalla freccia, <kbd>↓</kbd> apre e va alla prima voce; nel menu <kbd>↑</kbd>/<kbd>↓</kbd> scorrono, <kbd>Esc</kbd> chiude e il focus torna alla freccia. L'entrata è di ~220ms, l'uscita più rapida; con reduced motion l'animazione collassa a 1ms.</p>
+    <p>L'ARIA è il punto dove è più facile sbagliare. Lo stato di «menu aperto» appartiene <strong>solo alla freccia</strong>: è lei a portare <code>{"aria-haspopup=\"menu\""}</code> e <code>aria-expanded</code>. Mettere <code>aria-expanded</code> sull'intero gruppo, o peggio sull'azione primaria — che non apre niente — è l'errore classico che confonde lo screen reader. Dalla freccia, <kbd>↓</kbd> apre e va alla prima voce; nel menu <kbd>↑</kbd>/<kbd>↓</kbd> scorrono, <kbd>Esc</kbd> chiude e il focus torna alla freccia. L'entrata è di ~220ms, l'uscita più rapida; con reduced motion l'animazione collassa a 1ms.</p>
   </div>
 </Demo>
 
 ## La scelta che parte da ciò che scrivi
 
-Quinto modo, e ribalta tutti gli altri: invece di navigare gerarchie, scrivi cosa vuoi e l'azione emerge. La command palette stile ⌘K è la risposta più radicale alla domanda del capitolo, perché non nasconde *nessun* contesto: parte dall'intenzione scritta dell'utente.
+Quinto modo, e ribalta tutti gli altri: invece di navigare gerarchie, scrivi cosa vuoi e l'azione emerge. La command palette stile ⌘K è la risposta più radicale alla domanda del capitolo, perché non ti chiede di ricordare dove sta un comando: parte dall'intenzione scritta dell'utente. In cambio, finché è aperta, copre tutto.
 
 <Demo title="Command palette · ⌘K dentro un <dialog>" tag="11.e">
   <CommandPalette locale="it" />
   <div slot="note">
-    <p>Il contenitore è un <code>&lt;dialog&gt;</code> nativo, ed è qui il guadagno-manifesto del capitolo: <code>showModal()</code> regala il <strong>focus trap gratis</strong> — il <kbd>Tab</kbd> resta intrappolato dentro senza un solo handler per ciclare gli elementi focalizzabili — più <kbd>Esc</kbd> che chiude (evento <code>cancel</code>) e il <code>::backdrop</code> che oscura tutto il resto. Sopra, una textbox con <code>{"role=\"combobox\""}</code> collegata a una <code>{"role=\"listbox\""}</code>: digiti, la lista filtra in tempo reale, le frecce muovono l'opzione attiva via <code>aria-activedescendant</code>, <kbd>Invio</kbd> esegue. <kbd>⌘K</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd> la aprono da qualsiasi punto.</p>
-    <p>Onesta anche nel vuoto: se nessun comando combacia, lo <em>diciamo</em> — «Nessun comando trovato» — invece di mostrare una lista finta o l'elenco completo come se niente fosse. È la stessa regola dei capitoli sugli stati vuoti: il nulla va nominato, non mascherato. La palette è potentissima per chi vive sulla tastiera, ma resta un <em>acceleratore</em>, non l'unica via: ogni comando che sta qui deve esistere anche in un menu visibile, perché non tutti sanno che <kbd>⌘K</kbd> esiste. Con <code>prefers-reduced-motion</code> l'entrata del pannello collassa a 1ms — appare risolto, senza viaggio.</p>
+    <p>Il contenitore è un <code>&lt;dialog&gt;</code> nativo, ed è qui il guadagno-manifesto del capitolo: <code>showModal()</code> regala la <strong>pagina inerte, gratis</strong> — il <kbd>Tab</kbd> non torna a quello che sta sotto, senza un solo handler per ciclare gli elementi focalizzabili — più <kbd>Esc</kbd> che chiude (evento <code>cancel</code>) e il <code>::backdrop</code> che oscura tutto il resto. Sopra, una textbox con <code>{"role=\"combobox\""}</code> collegata a una <code>{"role=\"listbox\""}</code>: digiti, la lista filtra in tempo reale, le frecce muovono l'opzione attiva via <code>aria-activedescendant</code>, <kbd>Invio</kbd> esegue. <kbd>⌘K</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd> la aprono da qualsiasi punto.</p>
+    <p>Onesta anche nel vuoto: se nessun comando combacia, lo <em>diciamo</em> — «Nessun comando trovato» — invece di mostrare una lista finta o l'elenco completo come se niente fosse. È la stessa regola del capitolo sugli stati vuoti: il nulla va nominato, non mascherato. La palette è potentissima per chi vive sulla tastiera, ma resta un <em>acceleratore</em>, non l'unica via: ogni comando che sta qui deve esistere anche in un menu visibile, perché non tutti sanno che <kbd>⌘K</kbd> esiste. Con <code>prefers-reduced-motion</code> l'entrata del pannello collassa a 1ms — appare risolto, senza viaggio.</p>
   </div>
 </Demo>
 
+## La scelta dentro la scelta
+
+Sesto modo, e il più scomodo: una voce che ne apre altre. Il sottomenu nasconde due volte, prima dietro un bottone e poi dietro una parola, e in più va raggiunto. La strada più corta per arrivarci è una diagonale, e la diagonale passa sopra le voci sorelle. Se ogni voce sfiorata apre il suo elenco, il bersaglio sparisce mentre ci stai andando.
+
+<Demo title="Sottomenu a cascata · triangolo di tolleranza" tag="11.f">
+  <CascadeMenu locale="it" />
+  <div slot="note">
+    <p>Dal punto in cui il puntatore lascia la voce madre partono due linee, verso i due angoli vicini del sottomenu. Finché resti in quel <strong>triangolo</strong> il sottomenu non cambia; appena ne esci, la risposta torna immediata. Se invece ti fermi lì dentro per 300ms, volevi proprio la voce su cui sei: si apre quella. La spunta «Disegna il triangolo» lo rende visibile, l'altra lo spegne: senza tolleranza, la stessa diagonale fa salire il contatore dei sottomenu persi per strada.</p>
+    <p>Dalla tastiera il problema non esiste, e nemmeno l'attesa: <kbd>→</kbd> entra, <kbd>←</kbd> ed <kbd>Esc</kbd> tornano alla voce madre, <kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>Home</kbd> e <kbd>End</kbd> scorrono, <kbd>Tab</kbd> chiude tutto. Col dito decide il tocco, e le due spunte non compaiono: non c'è niente da tollerare. Sotto i 30rem due colonne non ci stanno: il secondo elenco prende il posto del primo, con un «Indietro» in cima. Con <code>prefers-reduced-motion</code> sparisce la dissolvenza ma non i 300ms, perché sono tolleranza, non animazione.</p>
+  </div>
+</Demo>
+
+## Appunti sulle decisioni difficili
+
+Tre di questi menu, nella prima stesura, avevano un punto in cui non si potevano usare. Comincio da lì.
+
+### Ancorato, e fuori dallo schermo
+
+L'ancoraggio dice *dove*, non dice *se ci sta*. Il dropdown *Esporta* era attaccato al suo bottone così bene da seguirlo oltre il bordo: col bottone a filo del fondo, il menu si apriva sei pixel sotto lo schermo. Premevi, non vedevi niente, e il focus stava già su una voce invisibile. L'alternativa va [dichiarata](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Anchor_positioning/Try_options_hiding), ed è una riga:
+
+```css
+.menu {
+  position-anchor: --bottone;
+  inset-block-start: anchor(bottom);
+  position-try-fallbacks: flip-block;
+}
+```
+
+Il difetto opposto è il menu che resta prigioniero: in `position: absolute` può tagliarlo un contenitore con `overflow:hidden`. Tre demo prima dello split button avevo lodato il top layer, che ne esce da solo, e poi ci ero cascato lo stesso: su un telefono il riquadro della demo tagliava via l'ultima voce. Ora i due menu, se sotto non c'è posto, si aprono sopra.
+
+### Il tasto destro era già di qualcuno
+
+Safari su iPhone [non emette](https://bugs.webkit.org/show_bug.cgi?id=213953) l'evento `contextmenu`. Lì la demo 11.b era un rettangolo tratteggiato con un invito che nessuno poteva accettare. Le ho aggiunto un bottone ⋯, che apre lo stesso menu e serve anche a chi al tasto destro non avrebbe pensato: un menu contestuale è nascosto per natura, e [ha bisogno di un segno e di un'altra strada](https://www.nngroup.com/articles/contextual-menus/).
+
+Resta quello che porto via. Il menu del browser ha *copia*, *apri in un'altra scheda*, il correttore ortografico, e chi lo cerca lo cerca per quello. Firefox lascia una via di fuga, [Maiusc più tasto destro](https://developer.mozilla.org/en-US/docs/Web/API/Element/contextmenu_event), ma bisogna saperlo. La mia regola: intercetto il tasto destro su un oggetto che ha azioni sue, un file, una cella, un nodo. Mai sul testo, mai sui link.
+
+### Quante voci, e in che ordine
+
+«Massimo sette voci, lo dice la legge di Hick.» È l'argomento di sempre per accorciare un menu. Una rassegna del 2020, di cui ho potuto leggere solo l'abstract, sostiene quasi il contrario: che quella legge, semmai, [va contro il «meno è meglio»](https://doi.org/10.1145/3313831.3376878). Chi apre un menu per la prima volta legge e cerca, e lì, a occhio, contano parole chiare e gruppi sensati più del numero.
+
+Sull'ordine c'è di meglio. L'idea di un menu che si riordina da solo, con in cima le voci che usi, è seducente e fragile: in uno studio con ventisette persone quello [fermo è stato più veloce](https://www.cs.ubc.ca/labs/edapt/papers/findlater2004.pdf) di quello che si adattava. Dieci anni prima un altro lavoro aveva messo in cima le voci più frequenti, ma per poi lasciarle lì, e nei due studi sul campo i tempi erano [scesi fra il 17 e il 58%](https://www.cs.umd.edu/~ben/papers/Sears1994Split.pdf). Erano menu di font, col mouse, negli anni Novanta. Ne ricavo una cosa modesta: la frequenza serve a decidere l'ordine una volta, non a cambiarlo ogni mattina. Un menu si impara con la mano, e la mano non rilegge.
+
+### Un ruolo che promette dei tasti
+
+`role="menu"` suona come la parola giusta per il menu di un sito. Non lo è. Quel ruolo annuncia un menu da applicazione: frecce, `Home`, `End`, il `Tab` che esce. Se dietro ci sono solo dei link, hai promesso una tastiera che non esiste. Per la navigazione bastano `nav`, una lista e, se qualcosa si apre, un bottone con `aria-expanded`: il W3C ne pubblica [un esempio completo](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/), senza un solo `role="menu"`.
+
+La stessa domanda separa le demo di questo capitolo. *Esporta* fa qualcosa: è un menu. *Città di partenza* è un valore: è una listbox, e in un modulo vero partirei da un `<select>`, che sul telefono apre il selettore di sistema. Chrome, da quest'anno, lascia vestire anche [la sua forma a lista](https://developer.chrome.com/release-notes/145); per gli altri, a fine 2026, conviene controllare prima.
+
+### Trecento millisecondi di fiducia
+
+Il triangolo è un'idea vecchia: Nielsen Norman Group [la attribuisce](https://www.nngroup.com/articles/timing-exposing-content/) a Bruce Tognazzini, per i menu Apple del 1986. La spiegazione più chiara che ho trovato è di chi nel 2013 [smontò il menu di Amazon](https://bjk5.com/post/44698559168/breaking-down-amazons-mega-dropdown) per capire come facesse a essere svelto senza essere nervoso. Quanti errori eviti, però, non l'ho trovato misurato da nessuna parte. Lo spiegano tutti, me compreso, e nessuno porta un numero. I miei 300 millisecondi stanno nella fascia consigliata per aprire al passaggio del mouse, fra 0,3 e 0,5 secondi, ma è un consiglio, non un esperimento.
+
+E c'è un'obiezione che non so battere. Lo stesso Nielsen Norman Group suggerisce di [evitare i menu a cascata](https://www.nngroup.com/articles/menu-design/), e più di due livelli li sconsiglia del tutto. Il triangolo è un modo elegante di farsi perdonare una struttura che forse andava appiattita. Prima di disegnarlo, conviene provare a togliere il sottomenu.
+
+<Sources locale="it" items={[
+  { title: "Fallback options and conditional hiding for overflow", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Anchor_positioning/Try_options_hiding", note: "cosa succede quando l’elemento ancorato non ci sta" },
+  { title: "Contextual Menus: Delivering Relevant Tools for Tasks", by: "Nielsen Norman Group", url: "https://www.nngroup.com/articles/contextual-menus/", note: "perché servono un segno visibile e una seconda strada" },
+  { title: "A Comparison of Static, Adaptive, and Adaptable Menus", by: "Findlater, McGrenere, CHI 2004", url: "https://www.cs.ubc.ca/labs/edapt/papers/findlater2004.pdf", note: "ventisette persone, menu fermo contro menu che si adatta" },
+  { title: "Split Menus", by: "Sears, Shneiderman, TOCHI 1994", url: "https://www.cs.umd.edu/~ben/papers/Sears1994Split.pdf", note: "le voci frequenti in cima, ma ferme; due studi sul campo" },
+  { title: "How Relevant is Hick’s Law for HCI?", by: "Liu, Gori, Rioul, Beaudouin-Lafon, Guiard, CHI 2020", url: "https://doi.org/10.1145/3313831.3376878", note: "perché la legge di Hick si cita male nei menu" },
+  { title: "Example Disclosure Navigation Menu", by: "W3C, ARIA Authoring Practices Guide", url: "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/", note: "la navigazione di un sito senza il ruolo menu" },
+  { title: "Breaking down Amazon’s mega dropdown", by: "Ben Kamens, 2013", url: "https://bjk5.com/post/44698559168/breaking-down-amazons-mega-dropdown", note: "il triangolo verso il sottomenu, ricostruito osservandolo" },
+  { title: "Timing Guidelines for Exposing Hidden Content", by: "Nielsen Norman Group", url: "https://www.nngroup.com/articles/timing-exposing-content/", note: "quanto aspettare prima di aprire e di chiudere, e da dove viene l’idea" },
+]} />
+
 ---
 
-Cinque modi, una sola tensione: ogni menu è un compromesso fra darti le strade e tenerti ancorato a dove sei. Il dropdown ancorato sceglie di non muovere l'occhio; il menu contestuale di nascere sotto la mano ma restare nello schermo; la listbox di non nascondere affatto; lo split button di decidere per te finché non chiedi di più; la palette di partire da ciò che scrivi. Nessuno è «il» menu giusto: è giusto quello il cui compromesso combacia con quanto contesto l'utente può permettersi di perdere in quel momento. Offrire una scelta, alla fine, è soprattutto decidere quanto del resto sei disposto a coprire per mostrarla.
+Sei modi, una sola tensione: ogni menu è un compromesso fra darti le strade e tenerti ancorato a dove sei. Il dropdown ancorato sceglie di non muovere l'occhio; il menu contestuale di nascere sotto la mano ma restare nello schermo; la listbox di non nascondere affatto; lo split button di decidere per te finché non chiedi di più; la palette di partire da ciò che scrivi; il sottomenu di nascondere due volte, e di aspettarti per strada. Nessuno è «il» menu giusto: è giusto quello il cui compromesso combacia con quanto contesto l'utente può permettersi di perdere in quel momento. Offrire una scelta, alla fine, è soprattutto decidere quanto del resto sei disposto a coprire per mostrarla.
 
 Il prossimo capitolo resta tra i componenti ma cambia di nuovo registro: dal menu che offre strade alla *tab* che ne cambia una sotto i piedi. *Anatomia di una tab* — come si cambia contesto senza disorientare, quando è il pannello stesso, e non un overlay, a trasformarsi.

@@ -36,7 +36,7 @@ const COPY = {
     email: 'Send by email',
     more: 'More options…',
     subject: 'A chapter from Altrove',
-    js: { copied: 'Link copied', failed: 'I couldn’t copy the link.', unsupported: 'This browser has no system share.' },
+    js: { copied: 'Link copied', failed: 'I couldn’t copy the link.', unsupported: 'This browser has no system sharing.' },
   },
 } as const;
 const c = COPY[locale];
@@ -54,7 +54,7 @@ const c = COPY[locale];
   </button>
   <p class="bsh__hint">{c.hint}</p>
 
-  <dialog class="bsh__dialog" aria-labelledby="bsh-title">
+  <dialog class="bsh__dialog" closedby="any" aria-labelledby="bsh-title">
     <div class="bsh__panel">
       <button class="bsh__handle" type="button" aria-label={c.handle} data-action="close"></button>
       <h2 id="bsh-title" class="bsh__title">{c.title}</h2>
@@ -67,7 +67,7 @@ const c = COPY[locale];
         <li>
           <button class="bsh__opt" type="button" data-action="copy">
             <span class="bsh__opt-icon" aria-hidden="true">
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h6v6H6zM4 10H2.5A.5.5 0 0 1 2 9.5v-7A.5.5 0 0 1 2.5 2h7a.5.5 0 0 1 .5.5V4"/></svg>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h6v6H7zM5 11H3.5a.5.5 0 0 1-.5-.5v-7a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 .5.5V5"/></svg>
             </span>
             <span class="bsh__opt-text">{c.copy}</span>
           </button>
@@ -97,15 +97,16 @@ const c = COPY[locale];
 
 <style>
   .bsh {
+    position: relative;
     inline-size: min(28rem, 100%);
     display: flex;
     flex-direction: column;
-    align-items: stretch;
+    align-items: center;
+    text-align: center;
     gap: var(--space-2xs);
   }
 
   .bsh__trigger {
-    align-self: flex-start;
     display: inline-flex;
     align-items: center;
     gap: var(--space-2xs);
@@ -140,6 +141,7 @@ const c = COPY[locale];
 
   /* ─── Dialog · default (>= 640px = centrato) ─── */
   .bsh__dialog {
+    text-align: start;
     margin: auto;
     padding: 0;
     border: 0;
@@ -157,7 +159,8 @@ const c = COPY[locale];
   @keyframes bsh-in   { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
   @keyframes bsh-out  { from { opacity: 1; transform: scale(1);  } to { opacity: 0; transform: scale(0.98); } }
   @keyframes bsh-up   { from { opacity: 0; transform: translateY(100%); } to { opacity: 1; transform: translateY(0); } }
-  @keyframes bsh-down { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(100%); } }
+  /* Parte da dove il dito ha lasciato il foglio */
+  @keyframes bsh-down { from { opacity: 1; transform: translateY(var(--drag, 0px)); } to { opacity: 0; transform: translateY(100%); } }
 
   .bsh__dialog[open] .bsh__panel { animation: bsh-in 220ms var(--ease-out-soft); }
   .bsh__dialog[data-closing='true'] .bsh__panel { animation: bsh-out 160ms var(--ease-out-soft) forwards; }
@@ -211,8 +214,11 @@ const c = COPY[locale];
   .bsh__x:hover { background-color: var(--surface-sunken); color: var(--ink); }
   .bsh__x svg { inline-size: 0.85rem; block-size: 0.85rem; }
 
+  /* Fuori dal flusso: l'esito non sposta il bottone */
   .bsh__live {
-    margin: 0;
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-2xs));
+    inset-inline: 0;
     color: var(--ink-muted);
     font-size: var(--text-xs);
   }
@@ -282,7 +288,11 @@ const c = COPY[locale];
     .bsh__panel {
       border-radius: var(--radius-xl) var(--radius-xl) 0 0;
       padding-block-end: max(var(--space-md), env(safe-area-inset-bottom));
+      transform: translateY(var(--drag, 0px));
+      /* Lasciato prima della soglia torna su con una curva; sotto il dito, nessuna */
+      transition: transform var(--dur-normal) var(--ease-out-soft);
     }
+    .bsh__panel[data-dragging] { transition: none; }
     .bsh__dialog[open] .bsh__panel { animation: bsh-up 320ms var(--ease-out-soft); }
     .bsh__dialog[data-closing='true'] .bsh__panel { animation: bsh-down 200ms var(--ease-in) forwards; }
   }
@@ -290,6 +300,7 @@ const c = COPY[locale];
   @media (prefers-reduced-motion: reduce) {
     .bsh__dialog[open] .bsh__panel,
     .bsh__dialog[data-closing='true'] .bsh__panel { animation-duration: 1ms; }
+    .bsh__panel { transition: none; }
   }
 </style>
 
@@ -317,7 +328,7 @@ const c = COPY[locale];
           dialog.removeEventListener('animationend', onEnd);
           dialog.close();
           delete dialog.dataset.closing;
-          panel.style.transform = '';
+          panel.style.removeProperty('--drag');
           live.textContent = message;
         };
         dialog.addEventListener('animationend', onEnd);
@@ -337,10 +348,13 @@ const c = COPY[locale];
         close();
       });
 
-      // Backdrop dismiss (lo stato non è critico)
-      dialog.addEventListener('click', (e) => {
-        if (e.target === dialog) close();
-      });
+      // Clic fuori: ci pensa closedby="any". Dove non c'è, vale solo se
+      // anche la pressione è cominciata fuori: selezionare testo non chiude.
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        let downOutside = false;
+        dialog.addEventListener('pointerdown', (e) => { downOutside = e.target === dialog; });
+        dialog.addEventListener('click', (e) => { if (downOutside && e.target === dialog) close(); });
+      }
 
       // Opzioni
       el.querySelector('[data-action="copy"]')!.addEventListener('click', async () => {
@@ -374,32 +388,31 @@ const c = COPY[locale];
       handle.addEventListener('pointerdown', (e) => {
         startY = e.clientY;
         dragged = false;
+        panel.dataset.dragging = '';
         handle.setPointerCapture(e.pointerId);
       });
       handle.addEventListener('pointermove', (e) => {
         if (startY == null) return;
         const dy = e.clientY - startY;
         if (Math.abs(dy) > 5) dragged = true;
-        if (dy > 0) {
-          panel.style.transform = `translateY(${dy}px)`;
-          panel.style.transition = 'none';
-        }
+        panel.style.setProperty('--drag', `${Math.max(0, dy)}px`);
       });
       handle.addEventListener('pointerup', (e) => {
         if (startY == null) return;
         const dy = e.clientY - startY;
-        panel.style.transition = '';
         startY = null;
+        delete panel.dataset.dragging;
         if (dy > 60) {
           close();
         } else {
-          panel.style.transform = '';
+          panel.style.removeProperty('--drag');
         }
         handle.releasePointerCapture(e.pointerId);
       });
       handle.addEventListener('pointercancel', () => {
         startY = null;
-        panel.style.transform = '';
+        delete panel.dataset.dragging;
+        panel.style.removeProperty('--drag');
       });
     });
   }

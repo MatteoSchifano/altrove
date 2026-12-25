@@ -8,22 +8,23 @@
    sapere dov’è il tuo passo nel cammino.
 
    La differenza con un indice qualunque è tutta nella voce corrente.
-   Qui non è "evidenziata" e basta: è marcata aria-current="true",
+   Qui non è "evidenziata" e basta: è marcata aria-current="page",
    l’unica voce che NON è un link (non si naviga dove già si è), e
    porta un’etichetta "sei qui" leggibile, non solo un cambio di
    colore. Tre canali — testo, posizione, colore — per dire una cosa
    sola, perché chi non distingue il colore deve comunque capirlo.
 
    Le voci passate e future si distinguono anch’esse oltre il colore:
-   un piccolo segno di stato (✓ fatto, • corrente, ◦ ancora da
-   leggere) accanto al pallino. Il colore resta il secondo segnale.
+   una freccia e una parola (↑ prima, ↓ dopo) accanto al titolo. Il
+   colore resta il secondo segnale.
 
    I passi sono i capitoli veri intorno a questo, presi al build
    dalla content collection: ogni voce porta a una pagina che esiste.
-   «Letto» e «da leggere» sono rispetto a dove ti trovi nel libro.
+   Dicono l’ordine del libro e basta: il sito non sa cosa hai letto.
 
    Reduced motion: niente animazioni d’ingresso; lo stato corrente è
-   già lì. Il pallino corrente non pulsa sotto reduced motion.
+   già lì. Altrove il pallino pulsa due volte quando la mappa entra in
+   vista, meno di cinque secondi, poi sta fermo (WCAG 2.2.2).
    ───────────────────────────────────────────────────────────── */
 
 import { listChapters } from './chapterData';
@@ -38,15 +39,15 @@ const COPY = {
     aria: 'La tua posizione nel libro',
     title: 'Tu sei qui',
     here: 'sei qui',
-    done: 'letto',
-    todo: 'da leggere',
+    before: 'prima',
+    after: 'dopo',
   },
   en: {
     aria: 'Your position in the book',
     title: 'You are here',
     here: 'you are here',
-    done: 'read',
-    todo: 'to read',
+    before: 'before',
+    after: 'after',
   },
 } as const;
 const c = COPY[locale];
@@ -61,16 +62,16 @@ const cur = steps.findIndex((ch) => ch.number === '19');
   <ol class="yah__list">
     {steps.map((step, i) => {
       const isCurrent = i === cur;
-      const isDone = i < cur;
-      const stateLabel = isCurrent ? c.here : isDone ? c.done : c.todo;
-      const stateClass = isCurrent ? 'is-current' : isDone ? 'is-done' : 'is-todo';
+      const isBefore = i < cur;
+      const stateLabel = isCurrent ? c.here : isBefore ? c.before : c.after;
+      const stateClass = isCurrent ? 'is-current' : isBefore ? 'is-before' : 'is-after';
       return (
         <li class={`yah__item ${stateClass}`}>
           <span class="yah__node" aria-hidden="true">
             <span class="yah__dot"></span>
           </span>
           {isCurrent ? (
-            <span class="yah__label" aria-current="true">
+            <span class="yah__label" aria-current="page">
               <span class="yah__text">{step.title}</span>
               <span class="yah__badge">{c.here}</span>
             </span>
@@ -129,7 +130,7 @@ const cur = steps.findIndex((ch) => ch.number === '19');
   .yah__node::before {
     content: '';
     position: absolute;
-    inset-block: 0;
+    inset-block: -0.2rem; /* anche nel padding della voce, o la linea si spezza */
     inline-size: 1.5px;
     background-color: var(--border);
   }
@@ -162,22 +163,28 @@ const cur = steps.findIndex((ch) => ch.number === '19');
 
   .yah__text { font-size: var(--text-sm); }
   .yah__badge {
+    flex-shrink: 0; /* sul telefono va a capo il titolo, non l’etichetta */
+    white-space: nowrap;
     font-size: var(--text-2xs);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
   }
   .yah__badge--quiet { color: var(--ink-subtle); }
 
-  /* ── Già letti: spunta + nodo pieno tenue ── */
-  .yah__item.is-done .yah__dot {
+  /* ── Prima: freccia in su + nodo pieno tenue ── */
+  .yah__item.is-before .yah__dot {
     background-color: var(--ink-subtle);
     border-color: var(--ink-subtle);
   }
-  .yah__item.is-done .yah__node::before { background-color: var(--ink-subtle); }
-  .yah__item.is-done .yah__badge--quiet::before { content: '✓ '; }
+  .yah__item.is-before .yah__node::before { background-color: var(--ink-subtle); }
+  /* Il tratto già percorso arriva fino al punto, non al bordo della voce */
+  .yah__item.is-current .yah__node::before {
+    background: linear-gradient(var(--ink-subtle) 50%, var(--border) 50%);
+  }
+  .yah__item.is-before .yah__badge--quiet::before { content: '↑ '; content: '↑ ' / ''; }
 
-  /* ── Da leggere: nodo vuoto, cerchietto ◦ ── */
-  .yah__item.is-todo .yah__badge--quiet::before { content: '◦ '; }
+  /* ── Dopo: freccia in giù, nodo vuoto ── */
+  .yah__item.is-after .yah__badge--quiet::before { content: '↓ '; content: '↓ ' / ''; }
 
   /* ── Corrente: il "tu sei qui" — testo + posizione + colore ── */
   .yah__item.is-current .yah__dot {
@@ -196,10 +203,10 @@ const cur = steps.findIndex((ch) => ch.number === '19');
     border-radius: var(--radius-pill);
   }
 
-  /* Il pallino corrente respira appena — pulsa per attirare l’occhio,
-     ma è puro accento: si toglie del tutto sotto reduced motion. */
+  /* Il pallino corrente respira due volte per attirare l’occhio, poi si
+     ferma. È puro accento: si toglie del tutto sotto reduced motion. */
   @media (prefers-reduced-motion: no-preference) {
-    .yah__item.is-current .yah__dot { animation: yah-pulse 2.4s var(--ease-in-out) infinite; }
+    .yah[data-seen] .yah__item.is-current .yah__dot { animation: yah-pulse 2.4s var(--ease-in-out) 2; }
     @keyframes yah-pulse {
       0%, 100% { box-shadow: var(--halo-accent); }
       50% { box-shadow: 0 0 0 6px transparent; }
@@ -214,3 +221,24 @@ const cur = steps.findIndex((ch) => ch.number === '19');
   .yah .yah__list { margin-block-end: 0; padding-inline-start: 0; }
   .yah .yah__list li { margin-block-end: 0; }
 </style>
+
+<script>
+  /* La pulsazione parte quando la mappa si vede, non al caricamento:
+     dura due battiti, e nessuno li vedrebbe da in cima alla pagina. */
+  function bind() {
+    document.querySelectorAll<HTMLElement>('.yah').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const observer = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        root.dataset.seen = 'true';
+        observer.disconnect();
+      }, { threshold: 0.6 });
+      observer.observe(root);
+      document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

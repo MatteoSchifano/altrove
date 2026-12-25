@@ -1,0 +1,367 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   MoveList — spostare senza trascinare.
+
+   Il gemello da tastiera non è il gemello di tutti. Chi usa un
+   puntatore ma non riesce a tenerlo premuto lungo un percorso (un
+   tremore, un puntatore da testa, un telefono in una mano sola) ha
+   bisogno della stessa azione a colpi singoli: è la WCAG 2.5.7.
+
+   Ogni riga ha un pulsante "Sposta" che apre, dentro la riga, Su, Giù,
+   In cima, In fondo e una posizione precisa. Le scelte difficili:
+
+   - È un pannello che si apre (aria-expanded), non un role="menu":
+     dentro c’è un campo, e un menu non può contenerlo.
+   - Dopo ogni mossa si chiude. Restando aperto viaggerebbe con la
+     riga, e un secondo tocco nello stesso punto cadrebbe su altro.
+   - Il focus torna al "Sposta" della riga spostata, ovunque sia finita:
+     si muovono i vicini, mai lei, e la pagina la riporta in vista.
+   - La posizione è una <select> con il suo pulsante: non si può scrivere
+     un numero sbagliato, e scorrere le opzioni non sposta niente.
+   - Ai bordi Su e Giù sono aria-disabled, non disabled: restano
+     raggiungibili e, se premuti, dicono perché non fanno nulla.
+   - L’esito è una frase visibile, la stessa che sente lo screen reader.
+
+   Reduced motion: niente FLIP. La riga è già al suo posto, e il segno
+   "spostata" (bordo e barra) la fa ritrovare senza movimento.
+   ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    label: 'Giro delle consegne',
+    hint: 'Premi «Sposta» su una tappa e scegli dove metterla.',
+    move: 'Sposta',
+    up: 'Su',
+    down: 'Giù',
+    first: 'In cima',
+    last: 'In fondo',
+    position: 'Posizione',
+    go: 'Vai',
+    items: ['Panetteria', 'Farmacia', 'Libreria', 'Fioraio', 'Ferramenta', 'Edicola', 'Scuola', 'Mercato'],
+    js: {
+      // {0}=tappa {1}=posizione {2}=totale {3}=tappa precedente
+      moved: '{0}: {1} di {2}, dopo {3}.',
+      movedFirst: '{0}: {1} di {2}, prima tappa.',
+      top: '{0}: già in cima.',
+      bottom: '{0}: già in fondo.',
+      same: '{0}: già in posizione {1}.',
+    },
+  },
+  en: {
+    label: 'Delivery round',
+    hint: 'Press “Move” on a stop and choose where to put it.',
+    move: 'Move',
+    up: 'Up',
+    down: 'Down',
+    first: 'To top',
+    last: 'To bottom',
+    position: 'Position',
+    go: 'Go',
+    items: ['Bakery', 'Pharmacy', 'Bookshop', 'Florist', 'Hardware shop', 'Newsstand', 'School', 'Market'],
+    js: {
+      moved: '{0}: {1} of {2}, after {3}.',
+      movedFirst: '{0}: {1} of {2}, first stop.',
+      top: '{0}: already at the top.',
+      bottom: '{0}: already at the bottom.',
+      same: '{0}: already at position {1}.',
+    },
+  },
+} as const;
+const c = COPY[locale];
+---
+
+<div class="mvl" data-copy={JSON.stringify(c.js)}>
+  <div class="mvl__head">
+    <span class="mvl__label" id="mvl-label">{c.label}</span>
+    <span class="mvl__hint">{c.hint}</span>
+  </div>
+
+  <ol class="mvl__list" role="list" aria-labelledby="mvl-label">
+    {c.items.map((item, i) => (
+      <li class="mvl__item">
+        <div class="mvl__row">
+          <span class="mvl__title">{item}</span>
+          <button
+            type="button"
+            class="mvl__btn mvl__toggle"
+            aria-label={`${c.move} ${item}`}
+            aria-expanded="false"
+            aria-controls={`mvl-panel-${i}`}
+          >{c.move}</button>
+        </div>
+
+        <div class="mvl__panel" id={`mvl-panel-${i}`} role="group" aria-label={`${c.move} ${item}`} hidden>
+          <button type="button" class="mvl__btn" data-to="up">{c.up}</button>
+          <button type="button" class="mvl__btn" data-to="down">{c.down}</button>
+          <button type="button" class="mvl__btn" data-to="first">{c.first}</button>
+          <button type="button" class="mvl__btn" data-to="last">{c.last}</button>
+          <span class="mvl__jump">
+            <label for={`mvl-pos-${i}`}>{c.position}</label>
+            <select id={`mvl-pos-${i}`} class="mvl__select" autocomplete="off">
+              {c.items.map((_, n) => <option value={String(n)}>{n + 1}</option>)}
+            </select>
+            <button type="button" class="mvl__btn" data-to="position">{c.go}</button>
+          </span>
+        </div>
+      </li>
+    ))}
+  </ol>
+
+  <p class="mvl__status" role="status"></p>
+</div>
+
+<style>
+  .mvl {
+    inline-size: min(30rem, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+  }
+  .mvl__head { display: flex; flex-direction: column; gap: 0.15rem; }
+  .mvl__label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--ink-strong);
+    letter-spacing: var(--tracking-snug);
+  }
+  .mvl__hint { font-size: var(--text-xs); color: var(--ink-muted); }
+
+  .mvl__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+    counter-reset: stop;
+  }
+
+  .mvl__item {
+    counter-increment: stop;
+    scroll-margin-block-end: 4rem; /* sull’ultima riga si vede anche l’esito */
+    border-radius: var(--radius-md);
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    font-size: var(--text-sm);
+  }
+  /* L’ultima riga spostata: bordo e barra laterale, fermi. */
+  .mvl__item[data-moved] {
+    border-color: var(--accent);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+
+  .mvl__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-3xs) var(--space-3xs) var(--space-3xs) var(--space-xs);
+  }
+  .mvl__row::before {
+    content: counter(stop);
+    flex-shrink: 0;
+    inline-size: 1.2rem;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    font-size: var(--text-xs);
+    color: var(--ink-subtle);
+  }
+  .mvl__title { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+
+  .mvl__btn {
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-sm);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background-color: var(--surface-raised);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    touch-action: manipulation;
+    transition:
+      background-color var(--dur-fast) var(--ease-out-soft),
+      border-color var(--dur-fast) var(--ease-out-soft);
+  }
+  .mvl__btn:hover { border-color: var(--accent); color: var(--accent-ink); }
+  .mvl__btn[aria-disabled='true'] {
+    border-style: dashed;
+    border-color: var(--border-strong);
+    color: var(--ink-muted);
+    cursor: default;
+  }
+  .mvl__toggle[aria-expanded='true'] {
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+
+  .mvl__panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+    padding: var(--space-2xs) var(--space-2xs) var(--space-xs) var(--space-xs);
+    border-block-start: 1px solid var(--border);
+  }
+  .mvl__jump {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2xs);
+  }
+  .mvl__select {
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-2xs);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--control-border);
+    background-color: var(--surface-raised);
+    color: var(--ink-strong);
+    /* sotto i 16px iOS ingrandisce la pagina quando il campo prende il focus */
+    font-size: max(1rem, var(--text-sm));
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mvl__status {
+    margin: 0;
+    min-block-size: 1.5em; /* il posto c’è già: niente salti quando parla */
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--ink-strong);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mvl__btn { transition: none; }
+  }
+</style>
+
+<script>
+  const fmt = (t: string, ...a: string[]) =>
+    t.replace(/\{(\d+)\}/g, (_, n) => a[Number(n)] ?? '');
+
+  function bind() {
+    document.querySelectorAll<HTMLElement>('.mvl').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const list = root.querySelector<HTMLElement>('.mvl__list');
+      const status = root.querySelector<HTMLElement>('.mvl__status');
+      if (!list || !status) return;
+      const copy = JSON.parse(root.dataset.copy ?? '{}') as Record<string, string>;
+
+      const items = () => Array.from(list.querySelectorAll<HTMLElement>('.mvl__item'));
+      const titleOf = (el: Element | null) =>
+        el?.querySelector('.mvl__title')?.textContent?.trim() ?? '';
+      const toggleOf = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('.mvl__toggle')!;
+      const panelOf = (el: HTMLElement) => el.querySelector<HTMLElement>('.mvl__panel')!;
+
+      // Vuota e poi riscrive: così lo stesso messaggio, ripetuto, si sente
+      // di nuovo, e arriva dopo che il focus si è spostato.
+      let speak = 0;
+      const announce = (s: string) => {
+        window.clearTimeout(speak);
+        status.textContent = '';
+        speak = window.setTimeout(() => { status.textContent = s; }, 100);
+      };
+
+      const setOpen = (el: HTMLElement, open: boolean) => {
+        toggleOf(el).setAttribute('aria-expanded', String(open));
+        panelOf(el).hidden = !open;
+        if (!open) return;
+        const at = items().indexOf(el);
+        const last = items().length - 1;
+        panelOf(el).querySelectorAll<HTMLButtonElement>('[data-to]').forEach((b) => {
+          const to = b.dataset.to;
+          const off =
+            ((to === 'up' || to === 'first') && at === 0) ||
+            ((to === 'down' || to === 'last') && at === last);
+          if (off) b.setAttribute('aria-disabled', 'true');
+          else b.removeAttribute('aria-disabled');
+        });
+        panelOf(el).querySelector<HTMLSelectElement>('.mvl__select')!.value = String(at);
+      };
+
+      // Si muovono i vicini: la riga scelta non esce mai dal DOM.
+      const placeAt = (el: HTMLElement, to: number) => {
+        let at = items().indexOf(el);
+        for (; at < to; at++) el.before(el.nextElementSibling!);
+        for (; at > to; at--) el.after(el.previousElementSibling!);
+      };
+
+      const flip = (mutate: () => void) => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { mutate(); return; }
+        const first = new Map(items().map((el) => [el, el.getBoundingClientRect().top]));
+        mutate();
+        const last = new Map(items().map((el) => [el, el.getBoundingClientRect().top]));
+        items().forEach((el) => {
+          const dy = first.get(el)! - last.get(el)!;
+          if (dy) el.style.transform = `translateY(${dy}px)`;
+        });
+        void list.offsetHeight; // fissa il punto di partenza prima di animare
+        items().forEach((el) => {
+          el.style.transition = 'transform var(--dur-normal) var(--ease-out-soft)';
+          el.style.transform = '';
+        });
+      };
+
+      const move = (el: HTMLElement, to: number) => {
+        flip(() => {
+          setOpen(el, false);
+          placeAt(el, to);
+          // Qui, prima di animare: si riporta in vista la riga dove sta
+          // davvero, non dove il FLIP la fa sembrare.
+          items().forEach((it) => { it.style.transition = 'none'; it.style.transform = ''; });
+          toggleOf(el).focus({ preventScroll: true });
+          el.scrollIntoView({ block: 'nearest' });
+        });
+        items().forEach((other) => { delete other.dataset.moved; });
+        el.dataset.moved = '';
+        const msg = to === 0 ? copy.movedFirst : copy.moved;
+        announce(fmt(msg, titleOf(el), String(to + 1), String(items().length), titleOf(el.previousElementSibling)));
+      };
+
+      list.addEventListener('click', (e: MouseEvent) => {
+        const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.mvl__btn');
+        const el = btn?.closest<HTMLElement>('.mvl__item');
+        if (!btn || !el) return;
+
+        if (btn === toggleOf(el)) {
+          const open = btn.getAttribute('aria-expanded') !== 'true';
+          items().forEach((other) => setOpen(other, open && other === el));
+          return;
+        }
+
+        const at = items().indexOf(el);
+        const last = items().length - 1;
+        if (btn.getAttribute('aria-disabled') === 'true') {
+          announce(fmt(at === 0 ? copy.top : copy.bottom, titleOf(el)));
+          return;
+        }
+        const select = panelOf(el).querySelector<HTMLSelectElement>('.mvl__select')!;
+        const targets: Record<string, number | undefined> = {
+          up: at - 1, down: at + 1, first: 0, last, position: Number(select.value),
+        };
+        const to = targets[btn.dataset.to ?? ''];
+        if (to == null) return;
+        if (to === at) announce(fmt(copy.same, titleOf(el), String(at + 1)));
+        else move(el, to);
+      });
+
+      // Esc chiude il pannello e rende il focus al suo pulsante.
+      list.addEventListener('keydown', (e: KeyboardEvent) => {
+        if (e.key !== 'Escape') return;
+        const el = (e.target as HTMLElement).closest<HTMLElement>('.mvl__item');
+        if (!el || panelOf(el).hidden) return;
+        e.preventDefault();
+        setOpen(el, false);
+        toggleOf(el).focus();
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

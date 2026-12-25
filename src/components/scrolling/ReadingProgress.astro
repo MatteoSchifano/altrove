@@ -52,7 +52,7 @@ const c = COPY[locale];
         <p>Non lampeggia. Non si gonfia all’arrivo. Non celebra il 100% con un fuoco d’artificio. Arrivare in fondo a una lettura è un gesto privato: la barra si conclude e basta.</p>
         <p>Su <code>prefers-reduced-motion: reduce</code> non cambia nulla — non c’è motion qui, c’è solo mappatura. La differenza è importante: ridurre il movimento non significa togliere informazione.</p>
         <h3>Il fallback gentile</h3>
-        <p>Nei browser che non supportano <code>animation-timeline: scroll()</code> la barra non resta a zero. Un piccolo script di sicurezza la spinge col <code>scroll</code> event passivo, così il valore arriva comunque — ma la versione nativa, quando c’è, è di gran lunga preferita: gira sul compositor, mai sul main thread.</p>
+        <p>Nei browser che non supportano <code>animation-timeline: scroll()</code> la barra non resta a zero. Un piccolo script di sicurezza la spinge col <code>scroll</code> event passivo, così il valore arriva comunque — ma la versione nativa, quando c’è, è di gran lunga preferita: dove il browser lo permette gira sul compositor, senza passare dal main thread.</p>
         <p>Continua a scorrere. Quasi finito.</p>
         <p>L’ultimo paragrafo è il momento più delicato di una lettura lunga: chi è arrivato qui ha deciso di starci. Tutto quello che si guadagna in fondo, si guadagna con la pazienza dei primi due terzi.</p>
       </article>
@@ -66,7 +66,7 @@ const c = COPY[locale];
         <p>It doesn’t blink. It doesn’t swell on arrival. It doesn’t celebrate 100% with fireworks. Reaching the end of a read is a private gesture: the bar completes, and that’s it.</p>
         <p>With <code>prefers-reduced-motion: reduce</code> nothing changes — there’s no motion here, only a mapping. The difference matters: reducing movement doesn’t mean removing information.</p>
         <h3>The gentle fallback</h3>
-        <p>In browsers that don’t support <code>animation-timeline: scroll()</code> the bar doesn’t stay at zero. A small safety script pushes it with the passive <code>scroll</code> event, so the value arrives anyway — but the native version, when it’s there, is far preferable: it runs on the compositor, never on the main thread.</p>
+        <p>In browsers that don’t support <code>animation-timeline: scroll()</code> the bar doesn’t stay at zero. A small safety script pushes it with the passive <code>scroll</code> event, so the value arrives anyway — but the native version, when it’s there, is far preferable: where the browser allows it, it runs on the compositor, without going through the main thread.</p>
         <p>Keep scrolling. Almost done.</p>
         <p>The last paragraph is the most delicate moment of a long read: whoever got here has decided to stay. Everything earned at the end is earned with the patience of the first two thirds.</p>
       </article>
@@ -76,7 +76,8 @@ const c = COPY[locale];
 
 <style>
   .rp {
-    inline-size: min(32rem, 100%);
+    /* Stretta attorno alla riga di 38ch: di più sarebbe vuoto a destra */
+    inline-size: min(27rem, 100%);
     border-radius: var(--radius-lg);
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
@@ -132,7 +133,7 @@ const c = COPY[locale];
   .rp__scroller {
     block-size: 22rem;
     overflow-y: auto;
-    padding: var(--space-md) var(--space-lg);
+    padding: var(--space-md);
     overscroll-behavior: contain;
   }
   .rp__scroller:focus-visible { outline-offset: -2px; }
@@ -212,6 +213,11 @@ const c = COPY[locale];
 
       scroller.addEventListener('scroll', update, { passive: true });
       update();
+
+      // Zoom, font o larghezza cambiano la lunghezza senza uno scroll
+      const resize = new ResizeObserver(update);
+      resize.observe(scroller.querySelector('.rp__article')!);
+      document.addEventListener('astro:before-swap', () => resize.disconnect(), { once: true });
     });
   }
 

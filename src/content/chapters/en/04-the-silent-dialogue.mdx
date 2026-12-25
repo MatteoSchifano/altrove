@@ -17,22 +17,23 @@ import BottomSheet from '../../../components/dialog/BottomSheet.astro';
 import NestedDialog from '../../../components/dialog/NestedDialog.astro';
 import InlineConfirm from '../../../components/dialog/InlineConfirm.astro';
 import AnchoredPopover from '../../../components/dialog/AnchoredPopover.astro';
+import Sources from '../../../components/Sources.astro';
 
 There's a silent cruelty in badly made dialogs: they steal focus mid-thought, they make you hunt for the "Cancel" button with your mouse, they slam the door on the context underneath. The best dialog does the opposite — it knows it's an interruption and behaves like a guest: it knocks, it waits for you to be ready, and it leaves the room in the state it found it.
 
-Behind a dialog hide ten responsibilities. Where does focus go on open? Where does it return on close? Is the keyboard really trapped inside, or does a clumsy Tab leak out? Can you exit with Escape? Is the background really non-interactive, even to a screen reader? Does clicking the backdrop close it — always, never, or sometimes? The answer to each question is a small decision of respect.
+Behind a dialog hide six responsibilities. Where does focus go on open? Where does it return on close? Does the keyboard really stay inside, or does a clumsy Tab land in the page below? Can you exit with Escape? Is the background really non-interactive, even to a screen reader? Does clicking the backdrop close it — always, never, or sometimes? The answer to each question is a small decision of respect.
 
 We open six different dialogs — from the friendliest (an overlay that explains its own language) to the strictest (the confirmation of an irreversible action) — and we show how each one stays quiet in a different way.
 
 ## The overlay that explains its own language
 
-Keyboard shortcuts are a gift you make only to those who discover them. But discovery shouldn't be archaeology: a good interface always has a `?` that calls an overlay with every combination, grouped, legible, and that closes with Escape like a guide who's done speaking.
+Keyboard shortcuts are a gift you make only to those who discover them. But discovery shouldn't be archaeology: a good interface always has a `?` that calls up an overlay with every combination, grouped, legible, and that closes with Escape like a guide who's done speaking.
 
 <Demo title="Shortcuts overlay · ? opens, Esc closes" tag="04.a">
   <KeyboardOverlay locale="en" />
   <div slot="note">
-    <p>The overlay opens with <code>&lt;dialog&gt;.showModal()</code> — a native HTML element that gives you focus trap, Escape handling, and top-layer rendering. Closing on backdrop click takes three extra lines. No libraries, no manual focus traps. The global listener listens for `?` only when focus is *not* in an input — because someone typing "why" doesn't want to see the shortcuts.</p>
-    <p>Entry lasts 220 ms, exit 160 ms — golden rule of motion: things leave faster than they arrive. It matches how physical objects behave (they enter view slowly, get whisked away) and what users already expect. Reduced motion drops everything to 1 ms; the overlay still works.</p>
+    <p>The overlay opens with <code>&lt;dialog&gt;.showModal()</code> — a native HTML element that gives you an inert page, Escape handling, and top-layer rendering. Closing on backdrop click takes one attribute, <code>{'closedby="any"'}</code>. No libraries, no manual focus traps. The listener hears `?` only when focus is in the demo and *not* in an input — because someone typing "why?" doesn't want to see the shortcuts, and a single key, live across the whole page, [also fires by accident](/en/chapters/25-the-gesture/).</p>
+    <p>Entry lasts 220 ms, exit 160 ms — my rule: things leave faster than they arrive. It's a convention, not a law of physics: whoever opens still has to work out what's in front of them, whoever closes has already decided. Reduced motion drops everything to 1 ms; the overlay still works.</p>
   </div>
 </Demo>
 
@@ -43,7 +44,7 @@ A destructive-action confirmation has a strange job: it must allow the action, b
 <Demo title="Destructive confirm · safe default on Cancel" tag="04.b">
   <DestructiveConfirm locale="en" />
   <div slot="note">
-    <p>Three notes in a list. Click the trash can to open the dialog: honest title ("Delete this note?"), description that recalls the irreversibility ("This can't be undone."), two buttons — <em>Cancel</em> (visual primary, <code>autofocus</code>) and <em>Delete</em> (text only, desaturated red, secondary). Enter cancels, Esc cancels, clicking the backdrop <strong>doesn't</strong> close. Confirming the deletion takes a deliberate act: Tab + Enter or an explicit click.</p>
+    <p>Three notes in a list. Click the trash can to open the dialog: honest title ("Delete this note?"), a description that reminds you it's irreversible ("This can't be undone."), two buttons — <em>Cancel</em> (visual primary, <code>autofocus</code>) and <em>Delete</em> (text only, desaturated red, secondary). Enter cancels, Esc cancels, clicking the backdrop <strong>doesn't</strong> close. Confirming the deletion takes a deliberate act: Tab + Enter or an explicit click.</p>
     <p><code>aria-labelledby</code> points to the title, <code>aria-describedby</code> to the description — a screen reader knows immediately what the dialog is about and what's about to happen. When the user cancels, an <code>{'aria-live="polite"'}</code> whispers "Cancelled" — not to celebrate, but to close the sentence that started. It's a small invisible detail, but when it's missing you can tell.</p>
   </div>
 </Demo>
@@ -55,32 +56,32 @@ The same content on a phone and on a desktop demands two different shapes: at th
 <Demo title="Bottom sheet · up from the bottom on mobile, centred on desktop" tag="04.c">
   <BottomSheet locale="en" />
   <div slot="note">
-    <p>Click "Share" opens a native <code>&lt;dialog&gt;</code>. On `< 640px` the styling makes it come from the bottom edge with a 320 ms slide-up (soft ease-out, in CSS); on `≥ 640px` it becomes a standard centred dialog. The drag-handle at the top lets you close it with a swipe-down (PointerEvent, 60 px threshold) — a natural gesture for mobile users, invisible for everyone else.</p>
+    <p>Clicking "Share" opens a native <code>&lt;dialog&gt;</code>. On `< 640px` the styling makes it come from the bottom edge with a 320 ms slide-up (soft ease-out, in CSS); on `≥ 640px` it becomes a standard centred dialog. The drag-handle at the top lets you close it with a swipe-down (PointerEvent, 60 px threshold) — a natural gesture for mobile users, invisible for everyone else.</p>
     <p>Three options: copy link, email, other. No avatars, no superfluous icons — it's a sheet that does one thing, does it well, and gets out. Tap outside closes (state is recoverable, no work lost). Reduced motion replaces the slide with an instant fade: the sheet just appears, without moving through space.</p>
   </div>
 </Demo>
 
 ## A dialog inside a dialog, without stumbling
 
-The hardest case is also more common than you'd think: a dialog open that requires another. Account settings asking for confirmation to disable themselves. The wrong answer is to close the first and open the second — the user loses context. The right answer is to stack the dialogs, mark the previous as `inert`, and stitch focus back on close.
+The hardest case is also more common than you'd think: an open dialog that requires another. Account settings asking for confirmation to disable themselves. The wrong answer is to close the first and open the second — the user loses context. The right answer is to stack the dialogs, let the browser make the one underneath inert, and stitch focus back on close.
 
 <Demo title="Nested dialog · one inside the other, without trapping" tag="04.d">
   <NestedDialog locale="en" />
   <div slot="note">
-    <p>Click "Account settings" opens the first dialog. Inside, "Disable account" opens a second dialog *over* the first. The first stays visible underneath but receives the <code>inert</code> attribute: Tab, click, and screen readers skip its elements entirely. The second dialog's backdrop has a darker tone (perceptual sum): you can clearly see it's an extra layer.</p>
-    <p>Focus restoration is partly mine, partly the browser's. Closing the second, I lift <code>inert</code> from the first and return focus to the "Disable account" button that opened it, *inside* the first dialog (not to the original trigger). Closing the first, the native dialog takes care of it: focus returns to the trigger in the stage. It's a small choreography that, done well, feels natural. Done badly, it's the fastest way to lose trust.</p>
+    <p>Clicking "Account settings" opens the first dialog. Inside, "Disable account" opens a second dialog *over* the first. The first stays visible underneath but becomes inert without my writing anything, because <code>showModal()</code> switches off everything outside the topmost dialog: Tab, click, and screen readers skip its elements entirely. The second dialog's backdrop has a darker tone (perceptual sum): you can clearly see it's an extra layer.</p>
+    <p>Focus restoration is the browser's, with some help from me. Closing the second, focus returns to the "Disable account" button that opened it, *inside* the first dialog (not to the original trigger). I also put it there by hand, because Safari doesn't focus a clicked button and may not know where to go back to. Closing the first, focus returns to the trigger in the stage. It's a small choreography that, done well, feels natural. Done badly, it's the fastest way to lose trust.</p>
   </div>
 </Demo>
 
 ## When the dialog is too much: confirm in place
 
-The most common mistake with dialogs is... opening too many. A confirmation for every small action is a constant toll: the user stops reading and clicks through. The best confirmation, when the action is reversible or small, is *in place* — the message turns into its own "are you sure?" without moving context, without trapping focus, without disturbing the background.
+The most common mistake with dialogs is... opening too many. A confirmation for every small action is a constant toll: the user stops reading and clicks through. The best confirmation, when the action is small and its object is in plain view, is *in place* — the message turns into its own "are you sure?" without moving context, without trapping focus, without disturbing the background.
 
 <Demo title="Inline confirm · when the modal is too much" tag="04.e">
   <InlineConfirm locale="en" />
   <div slot="note">
-    <p>Three messages in a fake conversation. Every message has a trash can. Click <strong>doesn't</strong> open a dialog: the message turns into an inline panel — <em>"Delete this message?"</em> + two small CTAs, <em>Cancel</em> (default, focus) and <em>Yes</em>. A 5-second auto-timeout restores the original state. Esc cancels. It's the dialog without the dialog.</p>
-    <p>The voice in <code>{'aria-live="polite"'}</code> announces the confirmation question to screen readers — a micro-interruption that doesn't break the thread. It's the dialog anti-pattern: it shows that <em>you don't always need to open one</em>. When the action is small, when the context is already visible, when the error is reversible — a dialog is wasted attention. The inline confirm does the same work, in silence.</p>
+    <p>Three messages in a fake conversation. Every message has a trash can. Clicking it <strong>doesn't</strong> open a dialog: the message turns into an inline panel — <em>"Delete this message?"</em> + two small CTAs, <em>Cancel</em> (default, focus) and <em>Yes</em>. If you opened it with a pointer, after 5 seconds it goes back to how it was (in [chapter 01](/en/chapters/01-anatomy-of-a-button/) it was four, and I have no reason to pick one number over the other), and the count stops if you move over the panel; from the keyboard it waits for you. Esc cancels. It's the dialog without the dialog.</p>
+    <p>The voice in <code>{'aria-live="polite"'}</code> announces "Delete this message?" to screen readers, and then "Message deleted" — a micro-interruption that doesn't break the thread. It's the dialog anti-pattern: it shows that <em>you don't always need to open one</em>. When the action is small and the context is already visible, a dialog is wasted attention. The inline confirm does the same work, in silence. (Here the message really goes: if it could be recovered, there'd be no need to ask at all.)</p>
   </div>
 </Demo>
 
@@ -91,10 +92,53 @@ The last case is the *non-modal* dialog: a small contextual window that opens ne
 <Demo title="Anchored popover · non-modal, doesn’t interrupt" tag="04.f">
   <AnchoredPopover locale="en" />
   <div slot="note">
-    <p>A "Filters" button opens an anchored popover below. Five checkboxes and an "Apply" CTA. No backdrop, no blocking: the background stays clickable, and clicking outside closes the popover (committing the filters). Esc cancels (the filters revert to their previous state). Tab moves through the options in order — but it's a <em>soft</em> focus trap: after the last element, Tab leaves and closes the popover. The user isn't trapped.</p>
-    <p>Technically it's a <code>{'<div role="dialog">'}</code> opened and closed through <code>data-state</code>: light-dismiss and Escape are two listeners on <code>document</code>. The native Popover API would give them for free. Anchoring under the trigger uses CSS Anchor Positioning (<code>anchor-name</code> / <code>position-anchor</code>) where supported, with a JS-computed <code>position: absolute</code> fallback for older browsers. <code>aria-expanded</code> on the trigger always reflects the state.</p>
+    <p>A "Filters" button opens an anchored popover below. Five checkboxes and an "Apply" CTA. No backdrop, no blocking: the background stays clickable, and clicking outside closes the popover (committing the filters). Esc cancels (the filters revert to their previous state). Tab moves through the options in order, with no trap: after the last element it carries on into the page, Shift+Tab from the first goes back to the button, and in both cases the popover closes and applies. The user isn't trapped.</p>
+    <p>Technically it's a <code>{'<div role="dialog" popover="manual">'}</code>: the browser provides the top layer, while light-dismiss and Escape are two listeners of mine on <code>document</code>, because here the first applies and the second cancels. Anchoring under the trigger uses CSS Anchor Positioning (<code>anchor-name</code> / <code>position-anchor</code>) where supported, with a JS-computed <code>position: absolute</code> fallback for older browsers. <code>aria-expanded</code> on the trigger always reflects the state.</p>
   </div>
 </Demo>
+
+## Notes on the hard decisions
+
+On paper they were six well-mannered dialogs. Some of them I had to repair, and a couple of questions are still open.
+
+### The popover cut in half
+
+The filters popover was anchored properly, opened properly, and with a mouse only half worked. The demo's frame clips whatever goes past its edges: two options out of five were cut off, and *Apply* was entirely outside. From the keyboard it did work: when you reached it with `Tab`, the frame scrolled until it showed. Now the panel has the `popover` attribute and lives in the *top layer*, where the browser already puts modal dialogs: no container can clip it there.
+
+I chose `popover="manual"`, which doesn't close by itself. The automatic version closes both on an outside click and on Esc, and here the two gestures say opposite things: one applies, the other cancels. The price is that closing remains my job, and a job I haven't finished. The browser now thinks in [close requests](https://html.spec.whatwg.org/multipage/interaction.html), not in keys: Esc, but also Android's Back gesture and those of assistive technologies. A modal `<dialog>` receives them all. My panel only knows Esc, and Back on Android doesn't close it. There is [`CloseWatcher`](https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher), which brings the same signal to a `div` too: I haven't wired it up yet.
+
+### A click that starts inside and ends outside
+
+You select a line in the overlay to copy it, your hand slips, you let go over the background, and the overlay used to close. To the browser that click [belongs to the nearest common ancestor](https://w3c.github.io/pointerevents/) of the point where you pressed and the point where you let go: the dialog itself. My code took it for a click on the backdrop. The `closedby="any"` attribute is more careful: [it wants the press](https://html.spec.whatwg.org/multipage/interactive-elements.html) to have started outside too. The overlay, the sheet and the nested dialogs now use it, and where the browser doesn't know it, a script makes the same check.
+
+`closedby` has [three values](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog): `any`, `closerequest`, `none`. The first always tempts me, and it's right only when closing costs nothing. A legend, yes. A half-filled form, no: one stray tap throws the work away. Nor can you fix that by putting "Do you really want to close?" on the `cancel` event. The browser lets you stop the first request, but [not two in a row](https://html.spec.whatwg.org/multipage/interaction.html) without another interaction in between: it's a defence against pages that hijack the Back button, and I think it's fair. Save the draft, and let the door open.
+
+### Inert underneath, but it scrolls
+
+At the start I asked whether the background was really non-interactive. Almost. Nothing back there receives clicks or focus, but the wheel can still scroll the page, and when you close you're somewhere else. It happens in every modal demo in this chapter.
+
+The usual remedy, `overflow: hidden` on the `body`, stopped working in Safari 26 on iOS, according to [a report](https://bugs.webkit.org/show_bug.cgi?id=299084) that is still open: its author thought it fixed in iOS 26.1, a WebKit engineer replied that plenty of bugs remain. From Chrome 144 on, [two rules are enough](https://www.bram.us/2025/11/25/use-overscroll-behavior-contain-to-prevent-a-page-from-scrolling-while-a-dialog-is-open/):
+
+```css
+dialog, dialog::backdrop { overscroll-behavior: contain; }
+dialog::backdrop { overflow: hidden; }
+```
+
+They're short and clean, and the temptation to paste them in is strong. But I haven't seen them hold on a real phone, and at the end of 2026 they aren't enough in Safari, where [`overscroll-behavior`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overscroll-behavior) still ignores containers that don't scroll. Until I've tried them, I'd rather say the flaw is there.
+
+### Focus on Cancel, as long as the text is short
+
+In the two modal confirmations, focus starts on the button that does no harm. It works because there are two sentences above it. With ten paragraphs, focus on a button at the bottom drags the view down, and what you were meant to read stays off screen: the most cautious default becomes a way to skip the reading. The ARIA guide [covers the case](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) and puts focus on a static element at the top, with `tabindex="-1"`. Something is lost: Enter no longer cancels, it does nothing. For a text that asks to be read, it seems an honest trade.
+
+And if deciding takes the very information the dialog is covering, [the dialog was the wrong shape](https://www.nngroup.com/articles/modal-nonmodal-dialog/). Better a page.
+
+### Habit
+
+I wrote that, after enough confirmations, the user stops reading. Many people repeat it, but the only measurements I found are for a neighbouring case: security warnings. In [an fMRI study](https://scholarsarchive.byu.edu/facpub/9306), visual activity drops sharply by the second appearance of the same warning, and holds up better if the warning changes its look. In [another](https://scholarsarchive.byu.edu/facpub/9293), five days long, attention falls over the week and recovers only partly from one day to the next.
+
+It's tempting to move the buttons every time, to keep the reader awake. I don't. [An experiment](https://arxiv.org/abs/2005.06842) on interface habits, fewer than twenty people in the lab and as many in the field, says that habit makes us faster and more accurate, and that the gain vanishes when the habit is broken. It wasn't about confirmations, but the bill looks the same to me: those who have already decided would pay for those who are distracted.
+
+I haven't found anyone who measured whether a confirmation or an *Undo* after the fact prevents more errors. I choose undo, when it's possible, and [chapter 10](/en/chapters/10-anatomy-of-a-toast/) explains how. It's a preference, not a result.
 
 ## What we take away
 
@@ -108,3 +152,14 @@ A dialog is an interruption. When it's necessary, it must make itself small. The
 6. **The anchored popover**, non-modal, staying where the user is already looking.
 
 Six kinds of interruption, one philosophy: respect the thread of thought of whoever's using the interface. The next chapter changes scale — *the scroll that tells a story* — because after learning to interrupt well, it's time to learn how not to interrupt at all, letting the user's gesture carry the story forward.
+
+<Sources locale="en" items={[
+  { title: "HTML Standard", by: "WHATWG", url: "https://html.spec.whatwg.org/multipage/interaction.html", note: "inert pages, close requests, and why cancel can’t be blocked twice" },
+  { title: "<dialog> HTML dialog element", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog", note: "the three values of closedby" },
+  { title: "CloseWatcher", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher", note: "the closing signal for things that aren’t dialogs" },
+  { title: "Use overscroll-behavior: contain to prevent a page from scrolling while a <dialog> is open", by: "Bramus Van Damme, 2025", url: "https://www.bram.us/2025/11/25/use-overscroll-behavior-contain-to-prevent-a-page-from-scrolling-while-a-dialog-is-open/", note: "how to stop the page underneath, and from which Chrome" },
+  { title: "Dialog (Modal) Pattern", by: "W3C, ARIA Authoring Practices Guide", url: "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/", note: "where focus goes: the cautious action, or the start of the text" },
+  { title: "Modal & Nonmodal Dialogs: When (& When Not) to Use Them", by: "Nielsen Norman Group", url: "https://www.nngroup.com/articles/modal-nonmodal-dialog/", note: "when a modal is the wrong shape" },
+  { title: "How Polymorphic Warnings Reduce Habituation in the Brain—Insights from an fMRI Study", by: "Anderson et al., 2015", url: "https://scholarsarchive.byu.edu/facpub/9306", note: "habituation to warnings, seen in the brain" },
+  { title: "Quantifying the Impact of Making and Breaking Interface Habits", by: "Garaialde et al., 2020", url: "https://arxiv.org/abs/2005.06842", note: "what a habit is worth, and what breaking it costs" },
+]} />

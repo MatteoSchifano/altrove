@@ -4,19 +4,23 @@
 
    Pattern: l'azione distruttiva non apre una finestra che oscura
    la pagina; il bottone STESSO si trasforma in una piccola domanda
-   contenente le due opzioni. Annulla auto-cancella dopo 4 s.
+   contenente le due opzioni. Si richiude da sola 4 s dopo che te ne
+   sei andato: col cursore sopra, o il focus da tastiera dentro, aspetta.
 
    Tre stati: idle → confirming → (idle | done)
-   - idle:       pulsante "Elimina" rosso-soft
-   - confirming: il bottone si allarga, rivela "Sicuro?" + due
+   - idle:       pulsante "Elimina" rosso-soft, largo quanto la sua
+                 etichetta, al centro del posto tenuto per la domanda
+   - confirming: la pillola si allarga, rivela "Sicuro?" + due
                  azioni inline. Lo sfondo rimane silenzioso.
    - done:       breve flash di conferma, poi resetta.
+   Lo spazio della domanda c'è già: aprendosi non sposta niente.
 
    UX rationale
    - Tieni l'utente nel suo flusso (non interrompi).
-   - Il rosso è usato con parsimonia: solo nello stato idle, e
-     molto desaturo. La conferma usa un grigio neutro perché
-     l'attenzione deve andare all'azione, non al colore.
+   - Il rosso è usato con parsimonia: l'icona a riposo, il verbo
+     nella conferma. Il contenitore resta neutro.
+   - Il secondo clic di un doppio clic cade proprio su "Sì, elimina":
+     per i primi 500 ms la conferma non lo ascolta.
    - Auto-cancel evita "stati appiccicosi": se l'utente cambia
      idea, non deve fare nulla.
    ───────────────────────────────────────────────────────────── */
@@ -27,8 +31,8 @@ interface Props {
 const { locale = 'it' } = Astro.props;
 
 const COPY = {
-  it: { primary: 'Elimina la nota', question: 'Sicuro?', yes: 'Sì, elimina', cancel: 'Annulla', done: 'Fatto' },
-  en: { primary: 'Delete note', question: 'Are you sure?', yes: 'Yes, delete', cancel: 'Cancel', done: 'Done' },
+  it: { primary: 'Elimina la nota', question: 'Eliminare la nota?', yes: 'Sì, elimina', cancel: 'Annulla', done: 'Fatto' },
+  en: { primary: 'Delete note', question: 'Delete the note?', yes: 'Yes, delete', cancel: 'Cancel', done: 'Done' },
 } as const;
 const c = COPY[locale];
 ---
@@ -67,20 +71,9 @@ const c = COPY[locale];
     --pad-x: 1rem;
     position: relative;
     display: inline-grid;
+    place-items: center;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--border);
-    background-color: var(--surface-raised);
-    overflow: hidden;
-    transition:
-      background-color var(--dur-normal) var(--ease-out-soft),
-      border-color var(--dur-normal) var(--ease-out-soft),
-      box-shadow var(--dur-normal) var(--ease-out-soft);
-  }
-
-  .confirm[data-state='confirming'] {
-    background-color: var(--surface-sunken);
-    border-color: var(--border-strong);
-    box-shadow: var(--shadow-md);
+    --danger: light-dark(oklch(0.55 0.18 25), oklch(0.72 0.16 25));
   }
 
   /* Tutti e tre i layer occupano la stessa cella della grid:
@@ -93,12 +86,22 @@ const c = COPY[locale];
     align-items: center;
     gap: var(--space-2xs);
     padding: var(--pad-y) var(--pad-x);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
     transition:
       opacity var(--dur-fast) var(--ease-out-soft),
       transform var(--dur-normal) var(--ease-out-snug),
       visibility 0s;
+  }
+
+  /* La pelle sta sui layer, non sul contenitore: a riposo la pillola
+     abbraccia l'etichetta, e il posto intorno resta vuoto. */
+  .confirm__primary,
+  .confirm__done {
+    background-color: var(--surface-raised);
+    border-color: var(--border);
   }
 
   /* Stato idle: visibile primary, gli altri nascosti */
@@ -112,20 +115,31 @@ const c = COPY[locale];
     color: oklch(0.6 0.14 25);
   }
 
-  .confirm__primary:hover {
-    color: oklch(0.55 0.18 25);
-  }
-
+  .confirm__primary:hover,
   .confirm__primary:hover svg {
-    color: oklch(0.55 0.18 25);
+    color: var(--danger);
   }
 
   /* Pannello di conferma */
   .confirm__panel {
+    position: relative;
     opacity: 0;
-    transform: translateY(6px);
     pointer-events: none;
   }
+
+  /* La pillola della domanda: parte larga circa quanto il bottone e si apre */
+  .confirm__panel::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -1px 20%;
+    border: 1px solid var(--border-strong);
+    border-radius: inherit;
+    background-color: var(--surface-sunken);
+    box-shadow: var(--shadow-md);
+    transition: inset var(--dur-normal) var(--ease-out-soft);
+  }
+  .confirm[data-state='confirming'] .confirm__panel::before { inset: -1px; }
 
   .confirm__question {
     color: var(--ink-strong);
@@ -133,6 +147,8 @@ const c = COPY[locale];
   }
 
   .confirm__confirm {
+    flex: none;
+    white-space: nowrap;
     padding: 0.25rem 0.7rem;
     border-radius: var(--radius-pill);
     background-color: oklch(0.5 0.18 25);
@@ -147,6 +163,7 @@ const c = COPY[locale];
   }
 
   .confirm__cancel {
+    flex: none;
     inline-size: 1.6rem;
     block-size: 1.6rem;
     border-radius: var(--radius-pill);
@@ -163,7 +180,7 @@ const c = COPY[locale];
   .confirm__done {
     opacity: 0;
     transform: scale(0.94);
-    color: oklch(0.55 0.16 145);
+    color: light-dark(oklch(0.5 0.14 145), oklch(0.75 0.14 145));
     pointer-events: none;
   }
 
@@ -172,12 +189,11 @@ const c = COPY[locale];
   /* Switch tra stati */
   .confirm[data-state='confirming'] .confirm__primary {
     opacity: 0;
-    transform: translateY(-6px);
     pointer-events: none;
   }
   .confirm[data-state='confirming'] .confirm__panel {
+    isolation: isolate;
     opacity: 1;
-    transform: translateY(0);
     pointer-events: auto;
   }
 
@@ -212,13 +228,9 @@ const c = COPY[locale];
       visibility 0s linear var(--dur-fast);
   }
 
-  /* Il contenitore taglia ciò che esce: l'anello va dentro */
-  .confirm__primary:focus-visible { outline-offset: -4px; }
-
   @media (prefers-reduced-motion: reduce) {
-    .confirm__primary,
-    .confirm__panel,
     .confirm__done { transform: none !important; }
+    .confirm__panel::before { transition: none; }
   }
 </style>
 
@@ -234,6 +246,14 @@ const c = COPY[locale];
       const cancel = host.querySelector<HTMLButtonElement>('.confirm__cancel')!;
       const live = host.querySelector<HTMLElement>('.confirm__live')!;
       let timer: number | null = null;
+      let askedAt = 0;
+
+      // Il tempo corre solo se nessuno sta usando la domanda.
+      const inUse = () => host.matches(':hover') || host.querySelector(':focus-visible') !== null;
+      const expire = () => {
+        if (inUse()) timer = window.setTimeout(expire, 4000);
+        else setState('idle');
+      };
 
       const setState = (s: State) => {
         // Il focus segue lo stato solo se era già qui dentro
@@ -245,8 +265,8 @@ const c = COPY[locale];
           timer = null;
         }
         if (s === 'confirming') {
-          // auto-cancel dopo 4 s di inattività
-          timer = window.setTimeout(() => setState('idle'), 4000);
+          askedAt = performance.now();
+          timer = window.setTimeout(expire, 4000);
           cancel.focus();
         }
         if (s === 'done') {
@@ -263,7 +283,7 @@ const c = COPY[locale];
 
         if (action === 'ask') setState('confirming');
         else if (action === 'cancel') setState('idle');
-        else if (action === 'confirm') setState('done');
+        else if (action === 'confirm' && performance.now() - askedAt > 500) setState('done');
       });
 
       host.addEventListener('keydown', (e) => {

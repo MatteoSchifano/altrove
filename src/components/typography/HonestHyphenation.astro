@@ -9,10 +9,10 @@
      • Sillabazione → hyphens: auto. Spezza le parole a fine riga
        secondo le regole della lingua, e gli spazi tornano regolari.
 
-   Il punto onesto: hyphens: auto FUNZIONA solo se l'elemento ha un
-   attributo lang corretto. Senza lang, il browser non sa quale
-   dizionario usare e non sillaba — è il bug tipografico più comune
-   del web. Qui il paragrafo dichiara la sua lingua, sempre.
+   Il punto onesto: hyphens: auto FUNZIONA solo se l'elemento, o un
+   suo antenato, dichiara la lingua con lang, e se il browser ha il
+   dizionario di quella lingua. Altrimenti non sillaba, in silenzio.
+   Qui il paragrafo dichiara la sua lingua, sempre.
 
    E la posizione di default? Bandiera a destra (ragged right), non
    giustificato. Su misure strette il giustificato fa più danni che
@@ -67,7 +67,9 @@ const c = COPY[locale];
 
 <style>
   .hyph {
-    inline-size: min(30rem, 100%);
+    /* misura volutamente stretta: è dove il giustificato senza
+       sillabazione mostra i fiumi più larghi */
+    inline-size: min(24rem, 100%);
     display: flex;
     flex-direction: column;
     gap: var(--space-md);
@@ -83,6 +85,9 @@ const c = COPY[locale];
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
+    /* bersaglio più alto, stesso disegno */
+    padding-block: 0.6rem;
+    margin-block: -0.6rem;
     cursor: pointer;
     font-size: var(--text-sm);
     color: var(--ink-strong);
@@ -126,9 +131,7 @@ const c = COPY[locale];
 
   .hyph__sample {
     margin: 0;
-    /* misura volutamente stretta: è dove il giustificato senza
-       sillabazione mostra i fiumi più larghi */
-    max-inline-size: 24rem;
+    max-inline-size: none;
     padding: var(--space-md);
     border-radius: var(--radius-lg);
     background-color: var(--surface-raised);

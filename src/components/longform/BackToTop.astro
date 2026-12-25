@@ -4,7 +4,7 @@
 
    In cima alla pagina, un "torna su" è inutile: sei già su. Per
    questo il pulsante non c’è all’inizio — appare solo dopo che il
-   lettore ha sceso una certa percentuale (qui il 35%), cioè quando
+   lettore ha sceso una certa percentuale (qui il 35%, a occhio), quando
    tornare in cima è un viaggio abbastanza lungo da valere una
    scorciatoia. Comparire prima sarebbe rumore; comparire dopo è un
    servizio.
@@ -31,7 +31,7 @@ const COPY = {
     btnText: 'Su',
     paras: [
       'Scorri verso il basso. Per ora, in basso a destra, non c’è niente: sei ancora vicino alla cima, e un «torna su» sarebbe solo un pulsante che dice l’ovvio.',
-      'Continua. La soglia è il 35% della pagina: è lì che tornare in cima smette di essere un gesto da una scrollata e diventa un viaggio. Solo allora il pulsante ha senso di esistere.',
+      'Continua. La soglia è il 35% della pagina, scelta a occhio: più o meno lì tornare in cima smette di essere un gesto da una scrollata e comincia a somigliare a un viaggio. Solo allora il pulsante ha senso di esistere.',
       'Eccolo: ora che sei abbastanza in basso, è comparso con una breve entrata. Non lampeggia, non rimbalza — sale in posizione e si ferma, come si conviene a uno strumento, non a una notifica.',
       'Quando risali sopra la soglia se ne va, e più in fretta di quanto sia arrivato: le cose escono di scena più rapide di come entrano. È la stessa coerenza fisica di un oggetto che si toglie di mezzo.',
       'Premilo e la pagina risale con uno scorrimento fluido — un salto netto, invece, se hai chiesto meno movimento. In entrambi i casi finisci dove volevi: in cima.',
@@ -45,7 +45,7 @@ const COPY = {
     btnText: 'Top',
     paras: [
       'Scroll down. For now, bottom-right, there’s nothing: you’re still near the top, and a “back to top” would just be a button stating the obvious.',
-      'Keep going. The threshold is 35% of the page: that’s where returning to the top stops being a one-flick gesture and becomes a journey. Only then does the button earn its place.',
+      'Keep going. The threshold is 35% of the page, chosen by eye: around there, returning to the top stops being a one-flick gesture and starts to feel like a journey. Only then does the button earn its place.',
       'There it is: now that you’re far enough down, it has appeared with a brief entrance. It doesn’t flash, it doesn’t bounce — it rises into place and stops, as befits a tool, not a notification.',
       'When you climb back above the threshold it leaves, and faster than it arrived: things exit the stage quicker than they enter. It’s the same physical coherence as an object getting out of the way.',
       'Press it and the page rises with a smooth scroll — a clean jump, instead, if you asked for less motion. Either way you end up where you wanted: at the top.',
@@ -91,15 +91,19 @@ const c = COPY[locale];
     overscroll-behavior: contain;
   }
   .btt__scroller:focus-visible {
-    outline-offset: -2px;
-    box-shadow: var(--halo-focus);
+    outline-color: transparent;
+    box-shadow: none;
   }
+  /* L’anello sta sul riquadro: dentro, i bordi lo taglierebbero. */
+  .btt:has(.btt__scroller:focus-visible) { box-shadow: var(--halo-focus); }
 
   .btt__article {
     color: var(--ink);
     font-size: var(--text-sm);
     line-height: var(--leading-relaxed);
     max-inline-size: 42ch;
+    /* in fondo l’ultima riga resta sopra il pulsante, non sotto */
+    padding-block-end: var(--space-md);
   }
   .btt__article h4 {
     margin: 0 0 var(--space-2xs);
@@ -189,6 +193,8 @@ const c = COPY[locale];
           btn.hidden = false;
           requestAnimationFrame(() => btn.setAttribute('data-visible', ''));
         } else {
+          // Se ha il focus, non portarselo via: passa al contenuto.
+          if (document.activeElement === btn) scroller.focus({ preventScroll: true });
           btn.removeAttribute('data-visible');
           // Toglilo dal flusso/da Tab dopo l’uscita (più rapida dell’entrata).
           window.setTimeout(() => {

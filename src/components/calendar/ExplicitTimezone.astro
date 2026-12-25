@@ -10,7 +10,9 @@
 
    Intl.DateTimeFormat fa tutto: dato un istante (lo stesso per tutti)
    e una timeZone, lo proietta nell’ora locale di quel fuso e, con
-   timeZoneName, ci attacca l’etichetta ("CEST", "GMT+9", …). Lo
+   timeZoneName, ci attacca l’etichetta ("CEST", "GMT+9", …: quale,
+   dipende dalla lingua). GMT+9 è uno scarto, non un fuso: il fuso vero
+   è il luogo scritto accanto. Lo
    stesso identico momento, letto da città diverse, mostra numeri
    diversi ma indica lo *stesso* punto nel tempo — ed è questo che
    rende l’orario onesto.
@@ -95,13 +97,13 @@ const zones = [
   .tz .tz__head + .tz__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
   .tz__row {
     display: grid;
-    grid-template-columns: minmax(0, 8rem) 1fr;
+    grid-template-columns: minmax(0, 5rem) 1fr;
     align-items: baseline;
     gap: var(--space-md);
     padding-block: var(--space-2xs);
     border-block-end: 1px dashed var(--border);
   }
-  .tz__row:last-child { border-block-end: 0; }
+  .tz__row:last-child { border-block-end: 0; padding-block-end: 0; }
 
   .tz__city {
     font-size: var(--text-sm);
@@ -126,7 +128,8 @@ const zones = [
   }
   @media (max-width: 30rem) {
     .tz { padding-inline: var(--space-sm); }
-    .tz__row { grid-template-columns: minmax(0, 5.5rem) 1fr; gap: var(--space-2xs); }
+    .tz__row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .tz__time { justify-content: flex-start; }
   }
 </style>
 
@@ -149,6 +152,8 @@ const zones = [
           hour: '2-digit',
           minute: '2-digit',
           weekday: 'short',
+          day: 'numeric',
+          month: 'short',
           timeZoneName: 'short',
         });
 

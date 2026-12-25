@@ -1,4 +1,6 @@
 ---
+import { localeValues } from './localeValues';
+
 /* ─────────────────────────────────────────────────────────────
    LocaleNumbers — lo stesso numero, lingue diverse.
 
@@ -31,6 +33,7 @@ const COPY = {
 const c = COPY[locale];
 // Si parte dalla lingua della pagina
 const initial = locales.findIndex((l) => l.label === locale.toUpperCase());
+const values = localeValues(locales[initial].code, locales[initial].currency);
 ---
 
 <div class="ln">
@@ -57,7 +60,7 @@ const initial = locales.findIndex((l) => l.label === locale.toUpperCase());
       {(['int', 'cur', 'pct', 'dt'] as const).map((kind) => (
         <div class="ln__row">
           <dt class="ln__key">{c[kind]}</dt>
-          <dd class="ln__val tabular" data-kind={kind} lang={locales[initial].code}>—</dd>
+          <dd class="ln__val tabular" data-kind={kind} lang={locales[initial].code}>{values[kind]}</dd>
         </div>
       ))}
     </dl>
@@ -95,7 +98,8 @@ const initial = locales.findIndex((l) => l.label === locale.toUpperCase());
     font-size: var(--text-xs);
     font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-wider);
-    padding: 0.35rem 0.75rem;
+    /* il tracking lascia uno spazio dopo l'ultima lettera: lo si pareggia prima della prima */
+    padding: 0.35rem 0.75rem 0.35rem calc(0.75rem + var(--tracking-wider));
     border-radius: var(--radius-pill);
     cursor: pointer;
     transition:
@@ -115,7 +119,8 @@ const initial = locales.findIndex((l) => l.label === locale.toUpperCase());
   }
   .ln__row {
     display: grid;
-    grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
+    /* la data inglese è la più lunga: alla cifra va tutto lo spazio che resta */
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: baseline;
     gap: var(--space-md);
     padding-block: var(--space-2xs);
@@ -142,10 +147,14 @@ const initial = locales.findIndex((l) => l.label === locale.toUpperCase());
     .ln { padding: var(--space-md); }
     .ln__row { grid-template-columns: minmax(0, 1fr); gap: var(--space-3xs); }
     .ln__val { text-align: start; }
+    /* qui la data prende due righe in inglese e giapponese: il posto è già suo */
+    .ln__row:last-child .ln__val { min-block-size: 2lh; }
   }
 </style>
 
 <script>
+  import { localeValues } from './localeValues';
+
   function bind() {
     document.querySelectorAll<HTMLElement>('.ln').forEach((root) => {
       if (root.dataset.bound === 'true') return;
@@ -160,25 +169,12 @@ const initial = locales.findIndex((l) => l.label === locale.toUpperCase());
         dt:  root.querySelector<HTMLElement>('[data-kind="dt"]')!,
       };
 
-      // Valori "fonte" — stessi ovunque, cambia solo la formattazione
-      const bigInt = 1234567;
-      const money = 19999.5;
-      const percent = 0.7341;
-      const date = new Date('2026-05-13T09:24:00Z');
-
       const render = (locale: string, currency: string) => {
-        Object.values(cells).forEach((cell) => (cell.lang = locale));
-        cells.int.textContent = new Intl.NumberFormat(locale).format(bigInt);
-        cells.cur.textContent = new Intl.NumberFormat(locale, {
-          // i decimali sono quelli propri di ogni valuta (lo yen non ne ha)
-          style: 'currency', currency,
-        }).format(money);
-        cells.pct.textContent = new Intl.NumberFormat(locale, {
-          style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1,
-        }).format(percent);
-        cells.dt.textContent = new Intl.DateTimeFormat(locale, {
-          dateStyle: 'long', timeStyle: 'short',
-        }).format(date);
+        const values = localeValues(locale, currency);
+        for (const kind of ['int', 'cur', 'pct', 'dt'] as const) {
+          cells[kind].lang = locale;
+          cells[kind].textContent = values[kind];
+        }
       };
 
       const select = (idx: number) => {

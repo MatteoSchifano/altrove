@@ -1,0 +1,406 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   ClockChangeTime — l'ora che non esiste, e quella che passa due volte.
+
+   Un campo ora accetta tutte le ore dalle 00:00 alle 23:59, tutti i
+   giorni. L'orologio di Roma no: una notte all'anno salta dalle 02:00
+   alle 03:00, un'altra notte ripete la stessa ora due volte. Date non
+   avverte: sceglie da solo, in silenzio. Qui la scelta torna a chi la
+   data la sta scrivendo.
+
+   - I due cambi sono trovati nel client, confrontando con Intl lo
+     scarto da UTC giorno per giorno: nessuna data scritta a mano, e se
+     un anno il cambio sparisse sparirebbe anche il pulsante.
+   - Ora mancante o doppia: due radio, nessuna già scelta. Finché non
+     si sceglie, non c'è niente da salvare, e lo si dice.
+   - Si salva l'ora locale più il fuso. Lo scarto si aggiunge solo
+     quando serve a distinguere la prima dalla seconda.
+   - Campi e radio sono quelli del browser. Il focus non si sposta mai:
+     l'esito arriva da una regione status, dopo una breve pausa, perché
+     un campo ora cambia valore a ogni cifra.
+   - Reduced motion: non c'è movimento, solo un cambio di colore sui
+     pulsanti, che lì diventa istantaneo.
+   ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    title: 'Appuntamento, ora di Roma',
+    presets: 'I prossimi due cambi d’ora',
+    day: 'Giorno',
+    time: 'Ora',
+    stored: 'Da salvare',
+    js: {
+      bcp: 'it-IT',
+      forward: 'le lancette vanno avanti',
+      back: 'le lancette tornano indietro',
+      noChange: 'Nessun cambio d’ora nei prossimi mesi.',
+      idle: 'Scegli un giorno e un’ora.',
+      once: '{day}, {time}: quest’ora esiste, una volta sola.',
+      gap: '{day} le {time} non esistono: dalle {from} si passa alle {to}. Scegli un’ora vicina.',
+      twice: '{day} le {time} passano due volte. Scegli quale.',
+      chosen: 'Scelto: {day}, {label}.',
+      askGap: 'Le {time} non esistono. Quale ora vuoi?',
+      askTwice: 'Quali {time}?',
+      earlier: '{time}, prima del salto',
+      later: '{time}, dopo il salto',
+      first: '{time}, la prima volta: ora legale ({offset})',
+      second: '{time}, la seconda volta: ora solare ({offset})',
+      nothing: 'niente, finché non scegli',
+      empty: 'niente, per ora',
+    },
+  },
+  en: {
+    title: 'Appointment, Rome time',
+    presets: 'The next two clock changes',
+    day: 'Day',
+    time: 'Time',
+    stored: 'To be stored',
+    js: {
+      bcp: 'en-US',
+      forward: 'clocks go forward',
+      back: 'clocks go back',
+      noChange: 'No clock change in the coming months.',
+      idle: 'Pick a day and a time.',
+      once: '{day}, {time}: this time exists, exactly once.',
+      gap: 'On {day}, {time} doesn’t exist: {from} jumps to {to}. Pick a time nearby.',
+      twice: 'On {day}, {time} happens twice. Pick which one.',
+      chosen: 'Chosen: {day}, {label}.',
+      askGap: '{time} doesn’t exist. Which time do you want?',
+      askTwice: 'Which {time}?',
+      earlier: '{time}, before the jump',
+      later: '{time}, after the jump',
+      first: '{time}, the first time: summer time ({offset})',
+      second: '{time}, the second time: standard time ({offset})',
+      nothing: 'nothing, until you choose',
+      empty: 'nothing yet',
+    },
+  },
+} as const;
+const c = COPY[locale];
+const ZONE = 'Europe/Rome';
+---
+
+<div class="cct" role="group" aria-labelledby="cct-title" data-zone={ZONE} data-copy={JSON.stringify(c.js)}>
+  <h4 class="cct__title" id="cct-title">{c.title}</h4>
+
+  <div class="cct__presets" role="group" aria-label={c.presets}>
+    {[0, 1].map(() => (
+      <button type="button" class="cct__preset" data-preset hidden>
+        <span class="cct__preset-day tabular" data-preset-day></span>
+        <span class="cct__preset-what" data-preset-what></span>
+      </button>
+    ))}
+  </div>
+
+  <div class="cct__fields">
+    <label class="cct__field">
+      <span>{c.day}</span>
+      <input class="cct__input" type="date" data-day />
+    </label>
+    <label class="cct__field">
+      <span>{c.time}</span>
+      <input class="cct__input" type="time" data-time />
+    </label>
+  </div>
+
+  <div class="cct__verdict">
+    <p class="cct__message" id="cct-message" data-message>{c.js.idle}</p>
+    <p class="sr-only" role="status" data-status></p>
+
+    <fieldset class="cct__choice" data-choice hidden>
+      <legend class="cct__legend" data-legend></legend>
+      {[0, 1].map((i) => (
+        <label class="cct__option">
+          <input type="radio" name="cct-choice" value={i} />
+          <span class="tabular" data-option></span>
+        </label>
+      ))}
+    </fieldset>
+  </div>
+
+  <p class="cct__stored">
+    <span class="cct__stored-label">{c.stored}</span>
+    <code class="cct__value" data-stored>{c.js.empty}</code>
+  </p>
+</div>
+
+<style>
+  .cct {
+    inline-size: min(26rem, 100%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-sm);
+    padding: var(--space-md) var(--space-lg);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border);
+  }
+
+  .cct__title {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--ink-strong);
+    letter-spacing: var(--tracking-snug);
+  }
+
+  .cct__presets,
+  .cct__fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+    gap: var(--space-2xs);
+  }
+
+  .cct__preset {
+    appearance: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-sunken);
+    color: var(--ink-strong);
+    font-family: inherit;
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    text-align: start;
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-out-soft);
+  }
+  .cct__preset:hover { border-color: var(--border-strong); }
+  .cct__preset:focus-visible { box-shadow: var(--halo-focus); }
+  .cct__preset-what { font-size: var(--text-xs); color: var(--ink-muted); }
+
+  .cct__field {
+    display: grid;
+    gap: 0.25rem;
+    min-inline-size: 0;
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+  }
+  .cct__input {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-raised);
+    color: var(--ink-strong);
+    font-family: inherit;
+    font-size: var(--text-base);
+    font-variant-numeric: tabular-nums;
+  }
+  .cct__input:focus-visible { border-color: var(--accent); box-shadow: var(--halo-focus); }
+
+  /* Messaggio e domanda hanno il posto già tenuto: «Da salvare» non scende
+     quando un’ora ambigua chiede di scegliere. */
+  .cct__verdict {
+    display: grid;
+    align-content: start;
+    gap: var(--space-sm);
+    min-block-size: 11.75rem;
+  }
+  /* Due righe già pronte: la frase si allunga senza spingere giù il resto. */
+  .cct__message {
+    margin: 0;
+    min-block-size: 2lh;
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--ink-strong);
+  }
+
+  .cct__choice {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+    font-size: var(--text-sm);
+    color: var(--ink);
+  }
+  .cct__legend {
+    padding: 0;
+    margin-block-end: 0.25rem;
+    font-weight: var(--weight-medium);
+    color: var(--ink-strong);
+  }
+  .cct__option {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    line-height: var(--leading-snug);
+    cursor: pointer;
+    min-block-size: 2.25rem;
+    padding-block: 0.3rem;
+  }
+  .cct__option input {
+    flex: none;
+    margin: 0;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    accent-color: var(--accent);
+  }
+  .cct__option input:focus-visible { border-radius: 50%; }
+
+  .cct__stored {
+    margin: 0;
+    display: grid;
+    gap: 0.2rem;
+    padding-block-start: var(--space-xs);
+    border-block-start: 1px solid var(--border);
+    font-size: var(--text-xs);
+  }
+  .cct__stored-label { color: var(--ink-muted); }
+  .cct__value {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--ink-strong);
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 30rem) {
+    .cct { padding-inline: var(--space-sm); }
+    .cct__verdict { min-block-size: 13.25rem; }
+    .cct__value { min-block-size: calc(2lh + 0.35rem); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cct__preset { transition: none; }
+  }
+</style>
+
+<script>
+  import { offsetLabel, zoneClock } from './zoneClock';
+
+  const SPEAK_MS = 700; // il tempo di finire di scrivere l'ora
+
+  type Option = { time: string; label: string; offset: string };
+
+  function bind() {
+    document.querySelectorAll<HTMLElement>('.cct').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const zone = root.dataset.zone!;
+      const copy: Record<string, string> = JSON.parse(root.dataset.copy!);
+      const pick = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+      const dayInput = pick<HTMLInputElement>('[data-day]');
+      const timeInput = pick<HTMLInputElement>('[data-time]');
+      const message = pick<HTMLElement>('[data-message]');
+      const status = pick<HTMLElement>('[data-status]');
+      const choice = pick<HTMLFieldSetElement>('[data-choice]');
+      const legend = pick<HTMLElement>('[data-legend]');
+      const stored = pick<HTMLElement>('[data-stored]');
+      const radios = [...choice.querySelectorAll<HTMLInputElement>('input')];
+      const labels = [...choice.querySelectorAll<HTMLElement>('[data-option]')];
+
+      const clock = zoneClock(zone);
+      // Le ore locali viaggiano "vestite" da UTC: si formattano in UTC.
+      const longDay = new Intl.DateTimeFormat(copy.bcp, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      const shortDay = new Intl.DateTimeFormat(copy.bcp, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+      const hhmm = (local: number) => new Date(local).toISOString().slice(11, 16);
+      const ymd = (local: number) => new Date(local).toISOString().slice(0, 10);
+      const fill = (text: string, values: Record<string, string>) => {
+        const out = text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
+        return out.charAt(0).toUpperCase() + out.slice(1);
+      };
+
+      let options: Option[] = [];
+      let day = '';
+      let timer = 0;
+
+      const say = (text: string) => {
+        message.textContent = text;
+        status.textContent = '';
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => { status.textContent = text; }, SPEAK_MS);
+      };
+      const store = (time: string, offset = '') => {
+        stored.textContent = `${dayInput.value}T${time}${offset}[${zone}]`;
+      };
+
+      const evaluate = () => {
+        options = [];
+        choice.hidden = true;
+        radios.forEach((r) => { r.checked = false; });
+
+        const local = Date.parse(`${dayInput.value}T${timeInput.value}Z`);
+        // Campo a metà, o un anno ancora in scrittura ("0002"): si aspetta.
+        if (Number.isNaN(local) || local < 0) {
+          stored.textContent = copy.empty;
+          window.clearTimeout(timer);
+          status.textContent = '';
+          message.textContent = copy.idle;
+          return;
+        }
+
+        const time = hhmm(local);
+        day = longDay.format(local);
+        const { instants, change } = clock.resolve(local);
+
+        if (instants.length === 1) {
+          store(time);
+          say(fill(copy.once, { day, time }));
+          return;
+        }
+
+        if (instants.length === 0 && change) {
+          options = [local - change.shift, local + change.shift].map((t, i) => ({
+            time: hhmm(t), offset: '',
+            label: fill(i ? copy.later : copy.earlier, { time: hhmm(t) }),
+          }));
+          legend.textContent = fill(copy.askGap, { time });
+          say(fill(copy.gap, { day, time, from: hhmm(change.from), to: hhmm(change.to) }));
+        } else {
+          options = instants.map((c, i) => ({
+            time, offset: offsetLabel(c.offset),
+            label: fill(i ? copy.second : copy.first, { time, offset: offsetLabel(c.offset) }),
+          }));
+          legend.textContent = fill(copy.askTwice, { time });
+          say(fill(copy.twice, { day, time }));
+        }
+        options.forEach((o, i) => { labels[i].textContent = o.label; });
+        stored.textContent = copy.nothing;
+        choice.hidden = false;
+      };
+
+      dayInput.addEventListener('input', evaluate);
+      timeInput.addEventListener('input', evaluate);
+
+      radios.forEach((radio, i) => {
+        radio.addEventListener('change', () => {
+          const o = options[i];
+          // Il campo mostra l'ora vera; le due strade restano lì per ripensarci.
+          timeInput.value = o.time;
+          store(o.time, o.offset);
+          say(fill(copy.chosen, { day, label: o.label }));
+        });
+      });
+
+      const changes = clock.nextChanges(Date.now(), 2);
+      root.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((button, i) => {
+        const change = changes[i];
+        if (!change) return;
+        // Mezz'ora dentro il buco, o dentro l'ora doppia: a Roma le 02:30.
+        const local = Math.min(change.from, change.to) + 30 * 60_000;
+        button.querySelector('[data-preset-day]')!.textContent = `${shortDay.format(local)}, ${hhmm(local)}`;
+        button.querySelector('[data-preset-what]')!.textContent = change.shift > 0 ? copy.forward : copy.back;
+        button.hidden = false;
+        button.addEventListener('click', () => {
+          dayInput.value = ymd(local);
+          timeInput.value = hhmm(local);
+          evaluate();
+        });
+      });
+      if (!changes.length) message.textContent = copy.noChange;
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

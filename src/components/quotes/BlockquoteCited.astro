@@ -12,8 +12,13 @@
        persona. È l’errore più diffuso: <cite> è per il titolo
        della fonte (un libro, un film, un articolo), non per chi
        parla.
-     • cite="URL" sul <blockquote> dà la fonte machine-readable;
-       non è visibile, ma è onesto verso chi legge il markup.
+     • cite="URL" sul <blockquote> dà la fonte agli script, non a
+       chi legge: per questo lo stesso indirizzo è anche un link
+       visibile, e porta a una pagina che la frase la contiene.
+
+   Le parole sono quelle dell’edizione dichiarata, per intero, con
+   chi l’ha curata o tradotta: una citazione accorciata è falsa
+   anche se il markup è perfetto.
 
    Il pattern editoriale: l’attribuzione vive in un <figcaption>,
    col <blockquote> dentro una <figure>. Così la struttura dice
@@ -30,16 +35,20 @@ const { locale = 'it' } = Astro.props;
 
 const COPY = {
   it: {
-    quote: 'La perfezione si raggiunge non quando non c’è più niente da aggiungere, ma quando non c’è più niente da togliere.',
+    quote: 'Sembra che la perfezione non venga conquistata quando non c’è più niente da aggiungere, ma quando non c’è più niente da togliere.',
     person: 'Antoine de Saint-Exupéry',
     work: 'Terra degli uomini',
-    sourceUrl: 'https://it.wikipedia.org/wiki/Terra_degli_uomini',
+    edition: 'a cura di Leopoldo Carra, Mondadori, 2015',
+    sourceUrl: 'https://it.wikiquote.org/wiki/Antoine_de_Saint-Exup%C3%A9ry',
+    check: 'La frase su Wikiquote',
   },
   en: {
-    quote: 'Perfection is achieved not when there is nothing more to add, but when there is nothing left to take away.',
+    quote: 'In anything at all, perfection is finally attained not when there is no longer anything to add, but when there is no longer anything to take away, when a body has been stripped down to its nakedness.',
     person: 'Antoine de Saint-Exupéry',
     work: 'Wind, Sand and Stars',
-    sourceUrl: 'https://en.wikipedia.org/wiki/Wind,_Sand_and_Stars',
+    edition: 'translated by Lewis Galantière, 1939',
+    sourceUrl: 'https://en.wikiquote.org/wiki/Antoine_de_Saint_Exup%C3%A9ry',
+    check: 'The sentence on Wikiquote',
   },
 } as const;
 const c = COPY[locale];
@@ -50,9 +59,9 @@ const c = COPY[locale];
     <p>{c.quote}</p>
   </blockquote>
   <figcaption class="bq__attr">
-    <span class="bq__dash" aria-hidden="true">—&nbsp;</span>
-    <span class="bq__person">{c.person}</span>,
-    <cite class="bq__work">{c.work}</cite>
+    <span class="bq__dash" aria-hidden="true">—&nbsp;</span><span class="bq__person">{c.person}</span>,
+    <cite class="bq__work">{c.work}</cite>, {c.edition}.
+    <a class="bq__check" href={c.sourceUrl}>{c.check}</a>
   </figcaption>
 </figure>
 
@@ -111,6 +120,8 @@ const c = COPY[locale];
     font-style: italic;
     color: var(--ink);
   }
+
+  .bq__check { color: var(--ink); }
 
   .bq__quote ::selection { background-color: var(--accent-soft); }
 </style>

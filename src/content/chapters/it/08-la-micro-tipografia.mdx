@@ -7,7 +7,6 @@ excerpt: "Quasi tutto, in un’interfaccia, è testo. E il testo ha mille piccol
 seoDescription: "Quasi tutto, in un’interfaccia, è testo: la virgoletta che si curva, il titolo che non lascia parole sole, la riga che dura quanto basta."
 date: "29 maggio 2026"
 releaseDate: "2026-05-29"
-readMinutes: 12
 tags: ["tipografia", "editoriale", "accessibilità"]
 ---
 
@@ -18,10 +17,11 @@ import FontVoice from '../../../components/typography/FontVoice.astro';
 import WeightForSize from '../../../components/typography/WeightForSize.astro';
 import TheMeasure from '../../../components/typography/TheMeasure.astro';
 import HonestHyphenation from '../../../components/typography/HonestHyphenation.astro';
+import Sources from '../../../components/Sources.astro';
 
 Se guardi un prodotto qualsiasi e togli mentalmente le immagini, i bottoni, i bordi — resta il testo. È quasi tutto testo: i nomi dei campi, i messaggi di errore, i numeri, le etichette, i titoli, la riga di copyright in fondo. La tipografia non è il vestito buono che si mette la pagina nelle occasioni importanti: è il materiale di cui è fatta quasi ogni cosa che l'utente legge. E proprio perché è ovunque, i suoi difetti si distribuiscono ovunque — invisibili uno per uno, pesanti tutti insieme.
 
-La micro-tipografia è il livello più fine di questa cura: non la scelta del carattere o della scala, ma quei segni piccolissimi che separano un testo "battuto a macchina" da un testo *composto*. La virgoletta dritta che dovrebbe curvarsi. Il titolo che lascia una parola orfana sull'ultima riga. La riga di testo lunga il doppio di quanto l'occhio regga. Sono dettagli che nessuno saprebbe nominare, ma che tutti *sentono*: una pagina con la micro-tipografia curata sembra semplicemente più seria, senza che si capisca perché.
+La micro-tipografia è il livello più fine di questa cura: non la scelta del carattere o della scala, ma quei segni piccolissimi che separano un testo "battuto a macchina" da un testo *composto*. La virgoletta dritta che dovrebbe curvarsi. Il titolo che lascia una parola sola sull'ultima riga. La riga di testo lunga il doppio di quanto l'occhio regga. Sono dettagli che nessuno saprebbe nominare, ma che tutti *sentono*: una pagina con la micro-tipografia curata sembra semplicemente più seria, senza che si capisca perché.
 
 Sei dimostrazioni, ognuna su una decisione che da sola sembra trascurabile. E come sempre qui, niente librerie: il browser moderno ha imparato a fare quasi tutto da solo — `text-wrap: balance`, le feature OpenType, gli assi dei font variabili, l'unità `ch`, `hyphens: auto`. La piattaforma ha recuperato in pochi anni quello che per decenni è stato il mestiere esclusivo del tipografo.
 
@@ -32,31 +32,31 @@ La tastiera è bugiarda: ti dà un solo segno per fare cose diverse. La virgolet
 <Demo title="Punteggiatura tipografica · consapevole della lingua" tag="08.a">
   <SmartPunctuation locale="it" />
   <div slot="note">
-    <p>Scrivi a sinistra "alla buona" — con le virgolette dritte, i trattini doppi, i tre puntini — e a destra leggi la versione composta. Le regole sono poche e oneste: <code>{"..."}</code> diventa <code>…</code>, <code>{"--"}</code> diventa un trattino medio e <code>{"---"}</code> uno lungo, l'apostrofo fra due lettere si curva in <code>’</code>. Le virgolette doppie si alternano apertura/chiusura, e qui sta la parte bilingue: in italiano diventano caporali (<em>«»</em>), in inglese le double curly (<em>“​”</em>) — perché la convenzione cambia con la lingua, e fingere che sia universale è il primo errore.</p>
+    <p>Scrivi a sinistra "alla buona" — con le virgolette dritte, i trattini in fila, i tre puntini — e a destra leggi la versione composta. Le regole sono poche e oneste: <code>{"..."}</code> diventa <code>…</code>, <code>{"--"}</code> diventa un trattino medio e <code>{"---"}</code> uno lungo, l'apostrofo si curva in <code>’</code> dopo una lettera o davanti a una cifra. Le virgolette doppie si alternano apertura/chiusura, e qui sta la parte bilingue: nella demo l'italiano prende i caporali (<em>«»</em>), l'inglese le double curly (<em>“​”</em>) — perché ogni lingua ha i suoi segni, e un convertitore che ne conosce una coppia sola corregge una lingua e guasta l'altra.</p>
     <p>Sul campione composto c'è <code>hanging-punctuation: first last</code>: la virgoletta d'apertura "sporge" oltre il margine, così il bordo sinistro del testo resta otticamente dritto invece di sembrare rientrato. Ha supporto reale solo su Safari — e va benissimo così: dove non è supportata, il testo resta composto, semplicemente non sporge. È la differenza fra un miglioramento progressivo e una promessa che il browser non può mantenere.</p>
   </div>
 </Demo>
 
 ## Il titolo che non si spezza male
 
-Il modo in cui il browser manda a capo il testo è "ingordo": riempie ogni riga fino all'orlo e scarica gli avanzi sull'ultima. Per un paragrafo lungo va benissimo. Per un titolo di due righe è un disastro: l'ultima riga finisce con una parola sola, sospesa, e il titolo sembra rotto. La parola sola in fondo si chiama *orfana* (in un titolo) o *vedova* (in fondo a un paragrafo), e per anni la si combatteva a mano, infilando `<br>` o spazi unificatori dove servivano.
+Il modo in cui il browser manda a capo il testo è "ingordo": riempie ogni riga fino all'orlo e scarica gli avanzi sull'ultima. Per un paragrafo lungo va benissimo. Per un titolo di due righe è un disastro: l'ultima riga finisce con una parola sola, sospesa, e il titolo sembra rotto. La parola sola in fondo molti la chiamano *orfana*, prendendo il nome in prestito: in tipografia vedove e orfane sono righe intere, rimaste isolate a un cambio di pagina. Per anni la si combatteva a mano, infilando `<br>` o spazi unificatori dove servivano.
 
 <Demo title="text-wrap · balance per i titoli, pretty per il corpo" tag="08.b">
   <BalancedHeadings locale="it" />
   <div slot="note">
-    <p>Due proprietà, due mestieri. <code>text-wrap: balance</code> distribuisce le parole di un titolo su righe di lunghezza simile: niente più orfane. Il browser lo applica solo a blocchi corti (tipicamente fino a sei righe) perché è un calcolo costoso — ed è la scelta giusta, un titolo lo è quasi sempre. <code>text-wrap: pretty</code> invece lavora sul corpo: guarda le ultime righe del paragrafo ed evita la vedova, ricomponendo appena quel tanto che basta.</p>
+    <p>Due proprietà, due mestieri. <code>text-wrap: balance</code> distribuisce le parole di un titolo su righe di lunghezza simile, e di solito basta a non lasciarne una sola in fondo. Il browser lo applica solo a blocchi corti (tipicamente fino a sei righe) perché è un calcolo costoso — ed è la scelta giusta, un titolo lo è quasi sempre. <code>text-wrap: pretty</code> invece lavora sul corpo, e ogni browser lo intende a modo suo: Chrome cura le ultime righe, Safari tutto il paragrafo, Firefox (a fine 2026) va a capo come sempre.</p>
     <p>Spegni l'interruttore e torna il wrapping ingordo: guarda l'ultima riga del titolo accorciarsi a una parola. Il re-wrapping non si anima — un testo che scivola fra una disposizione e l'altra sembrerebbe uno scatto, non una transizione. Si commuta, e basta. È una delle conquiste recenti del CSS che fa risparmiare più markup manuale: zero `<br>` infilati a mano, zero spazi unificatori, zero correzioni che si rompono al primo cambio di copy.</p>
   </div>
 </Demo>
 
 ## Le cifre che il font sa comporre
 
-Un font non porta solo lettere: porta delle istruzioni su come comporre i *numeri*, e sono feature OpenType che restano spente finché non le si chiama per nome. Epilogue sa fare due cose che si vedono subito: trasformare `1/2` nel glifo unico ½ (una frazione vera, non tre caratteri impilati), e dare a ogni cifra la stessa larghezza perché una colonna di numeri si allinei in verticale. I due interruttori accendono esattamente queste due.
+Un font non porta solo lettere: porta delle istruzioni su come comporre i *numeri*, e sono feature OpenType che restano spente finché non le si chiama per nome. Epilogue sa fare due cose che si vedono subito: trasformare `1/2` in una frazione vera (cifre piccole e barra obliqua, non tre caratteri in fila), e dare a ogni cifra la stessa larghezza perché una colonna di numeri si allinei in verticale. I due interruttori accendono esattamente queste due.
 
 <Demo title="Feature OpenType · frazioni e cifre tabulari" tag="08.c">
   <FontVoice locale="it" />
   <div slot="note">
-    <p>Accendi <em>Frazioni</em> e guarda <code>1/2</code>, <code>3/4</code>, <code>1/3</code> ricomporsi nei glifi ½ ¾ ⅓ — è la feature <code>frac</code>, attivata via <code>font-variant-numeric: diagonal-fractions</code>. Accendi <em>Cifre incolonnate</em> e la colonna a destra si allinea: <code>tabular-nums</code> dà a ogni cifra la stessa cassa, così l'1 stretto non fa più ballare i bordi (è la lezione del capitolo 06, qui vista dal lato del font). Spente, restano frazioni "dattilografiche" e cifre a larghezza variabile.</p>
+    <p>Accendi <em>Frazioni</em> e guarda <code>1/2</code>, <code>3/4</code>, <code>1/3</code> ricomporsi in ½ ¾ ⅓ — è la feature <code>frac</code>, attivata via <code>font-variant-numeric: diagonal-fractions</code>. Accendi <em>Cifre incolonnate</em> e la colonna a destra si allinea: <code>tabular-nums</code> dà a ogni cifra la stessa cassa, così l'1 stretto non fa più ballare i bordi (è la lezione del capitolo 06, qui vista dal lato del font). Spente, restano frazioni "dattilografiche" e cifre a larghezza variabile.</p>
     <p>E qui c'è la lezione di onestà più affilata del capitolo, che mi ha morso mentre lo scrivevo. Non tutti i font compongono queste feature, e quando una manca impostarla <em>non dà errore</em>: semplicemente non fa nulla. La prima versione di questa demo chiedeva al font dei <em>set stilistici</em> (la 'a' a un piano, lo zero sbarrato) che quel font non aveva — e i pulsanti non cambiavano niente, in silenzio. Per questo ora la demo mostra solo <code>frac</code> e <code>tnum</code>, dopo aver <strong>verificato sul rendering reale</strong> che Epilogue le compone davvero. La regola di tutto il playground vale anche per chi lo costruisce: non promettere quello che il materiale sottostante non può dare — e controllare il materiale, invece di fidarsi della documentazione.</p>
   </div>
 </Demo>
@@ -68,20 +68,20 @@ Un font variabile ha un asse di peso continuo — Epilogue va da 100 a 900 — e
 <Demo title="Peso variabile compensato per taglia" tag="08.d">
   <WeightForSize locale="it" />
   <div slot="note">
-    <p>Con l'interruttore spento, titolo, corpo e didascalia usano tutti lo stesso peso (500): guarda il titolo sembrare pesante e un po' grezzo, e la didascalia sottile, quasi smunta. Accendilo e ogni taglia prende il suo peso compensato — titolo a 380, corpo a 460, didascalia a 540 — via <code>{"font-variation-settings: 'wght'"}</code>. Il "colore tipografico", cioè il grigio medio che il testo lascia sulla pagina, torna uniforme fra le tre taglie. È una cosa che si sente prima di vederla.</p>
-    <p>È il tipo di rifinitura che separa una tipografia "messa lì" da una tipografia *accordata*. Un tempo richiedeva tre tagli diversi dello stesso carattere (display, text, caption): pesi disegnati apposta per ogni dimensione. Oggi l'asse variabile lo dà gratis, a patto di ricordarsi che il peso non è un valore assoluto ma una funzione della taglia. La transizione fra i due stati usa le durate-token, quindi con <code>prefers-reduced-motion</code> commuta secca, senza morphing.</p>
+    <p>Con l'interruttore spento, titolo, corpo e didascalia usano tutti lo stesso peso (500): guarda il titolo sembrare pesante e un po' grezzo, e la didascalia sottile, quasi smunta. Accendilo e ogni taglia prende il suo peso compensato — titolo a 380, corpo a 460, didascalia a 540 — con un semplice <code>font-weight</code>, che su un font variabile accetta anche i valori intermedi. Il "colore tipografico", cioè il grigio medio che il testo lascia sulla pagina, torna uniforme fra le tre taglie. È una cosa che si sente prima di vederla.</p>
+    <p>È il tipo di rifinitura che separa una tipografia "messa lì" da una tipografia *accordata*. Un tempo richiedeva tre tagli diversi dello stesso carattere (display, text, caption), disegnati apposta per ogni dimensione: nel peso, ma anche nel contrasto e nelle proporzioni. L'asse del peso ne restituisce solo una parte; il resto sta in un altro asse, la taglia ottica, che Epilogue non ha. Quella parte però è a portata di mano, a patto di ricordarsi che il peso non è un valore assoluto ma una funzione della taglia. La transizione fra i due stati usa le durate-token, quindi con <code>prefers-reduced-motion</code> commuta secca, senza morphing.</p>
   </div>
 </Demo>
 
 ## La misura giusta
 
-La tipografia comincia molto prima della scelta del carattere: comincia da quanto è lunga una riga. La "misura" — il numero di caratteri per riga — è forse la decisione che più influenza la leggibilità di un testo lungo, e quasi nessuno la regola consapevolmente. Troppo lunga, e l'occhio fatica a ritrovare l'inizio della riga successiva. Troppo corta, e i continui ritorni a capo spezzano il ritmo. La zona comoda per la lettura continua sta fra circa 45 e 75 caratteri.
+La tipografia comincia molto prima della scelta del carattere: comincia da quanto è lunga una riga. La "misura" — il numero di caratteri per riga — è forse la decisione che più influenza la leggibilità di un testo lungo, e quasi nessuno la regola consapevolmente. Troppo lunga, e l'occhio fatica a ritrovare l'inizio della riga successiva. Troppo corta, e i continui ritorni a capo spezzano il ritmo. La zona comoda per la lettura continua, per convenzione, sta fra circa 45 e 75 caratteri.
 
 <Demo title="La misura in ch · 45–75 caratteri è la zona comoda" tag="08.e">
   <TheMeasure locale="it" />
   <div slot="note">
-    <p>Trascina lo slider e guarda dove il testo smette di essere comodo. La misura si conta in <code>ch</code>, l'unità che vale la larghezza dello "0" del font corrente: dire <code>max-inline-size: 64ch</code> significa "la larghezza di 64 zeri", che in prosa sono circa 70–75 caratteri, indipendentemente dal corpo. È molto più robusto di una larghezza in pixel, che cambia significato appena cambia la dimensione del testo. Il valore in ch è mostrato con <code>tabular-nums</code>, così non sussulta passando da 61 a 68 — la lezione del capitolo 06.</p>
-    <p>Due dettagli onesti. Primo: la leading si accorda alla misura — righe più lunghe ricevono un filo di interlinea in più, perché l'occhio ha bisogno di più aiuto a ritrovare la riga successiva quando il salto orizzontale è ampio. Secondo: il verdetto "comoda / troppo stretta / troppo larga" usa un grigio sobrio fuori zona, non un rosso d'allarme. La misura giusta è un <em>intervallo</em>, non una legge: 44 caratteri non sono un errore, sono solo un po' stretti. Il sistema consiglia, non sgrida.</p>
+    <p>Trascina lo slider e guarda dove il testo smette di essere comodo. La misura si conta in <code>ch</code>, l'unità che vale la larghezza dello "0" del font corrente: dire <code>max-inline-size: 64ch</code> significa "la larghezza di 64 zeri", che in prosa, con questo font, sono circa 70–75 caratteri, indipendentemente dal corpo. Il numero accanto è una stima a riga piena: andando a capo sulle parole, la riga vera ne tiene spesso qualcuno in meno. La misura in <code>ch</code> è molto più robusta di una larghezza in pixel, che cambia significato appena cambia la dimensione del testo. Il valore in ch è mostrato con <code>tabular-nums</code>, così non sussulta passando da 61 a 68 — la lezione del capitolo 06.</p>
+    <p>Due dettagli onesti. Primo: la leading si accorda alla misura — righe più lunghe ricevono un filo di interlinea in più, per aiutare l'occhio a ritrovare la riga successiva quando il salto orizzontale è ampio. È una regola di mestiere: le prove che serva sono poche. Secondo: il verdetto "comoda / troppo stretta / troppo larga" usa un grigio sobrio fuori zona, non un rosso d'allarme. La misura giusta è un <em>intervallo</em>, non una legge: 44 caratteri non sono un errore, sono solo un po' stretti. Il sistema consiglia, non sgrida.</p>
   </div>
 </Demo>
 
@@ -93,12 +93,65 @@ L'ultimo segno è il più frainteso: il testo giustificato. Allineare entrambi i
   <HonestHyphenation locale="it" />
   <div slot="note">
     <p>Due interruttori sullo stesso paragrafo. Attiva solo <em>Giustificato</em> e guarda gli spazi dilatarsi su misura stretta. Aggiungi <em>Sillabazione</em> (<code>hyphens: auto</code>) e le parole si spezzano dove la lingua lo consente: gli spazi tornano regolari, il grigio del testo si fa uniforme. Giustificato e sillabazione sono una coppia — il primo da solo, su colonne strette, fa più danni che eleganza.</p>
-    <p>Ed ecco il punto onesto, il bug tipografico più comune del web: <code>hyphens: auto</code> funziona <em>solo</em> se l'elemento dichiara la sua lingua con l'attributo <code>lang</code>. Senza, il browser non sa quale dizionario di sillabazione usare e semplicemente non sillaba — silenziosamente, senza errori. Qui il paragrafo porta <code>{'lang="it"'}</code>, sempre. E la posizione di default di tutto il playground resta la bandiera a destra (<em>ragged right</em>): un margine destro irregolare ma con spazi puliti è quasi sempre più leggibile di un giustificato forzato.</p>
+    <p>Ed ecco il punto onesto: <code>hyphens: auto</code> funziona <em>solo</em> se l'elemento, o uno che lo contiene, dichiara la lingua con l'attributo <code>lang</code>, e se il browser ha il dizionario di quella lingua. Se manca una delle due cose, semplicemente non sillaba — silenziosamente, senza errori. Qui il paragrafo porta <code>{'lang="it"'}</code>, sempre. E la posizione di default di tutto il playground resta la bandiera a destra (<em>ragged right</em>): un margine destro irregolare ma con spazi puliti è quasi sempre più leggibile di un giustificato forzato.</p>
   </div>
 </Demo>
 
+## Appunti sulle decisioni difficili
+
+La tipografia si fa correggere da chi la rilegge con calma. Stavolta ero io, e ho trovato più di quanto avrei voluto.
+
+### Una tazza e mezza
+
+La demo delle frazioni, quella che raccomanda di controllare il rendering vero, rendeva male. La ricetta chiede `1 1/2` tazza di farina, e io accendevo le frazioni su tutto il paragrafo: il font trasformava in numeratore anche il primo 1, quello intero. Ne usciva un uno minuscolo, sospeso in alto accanto al mezzo. Avevo controllato che il font sapesse comporre una frazione, non cosa facesse alle cifre lì intorno.
+
+La specifica OpenType lo prevede: `frac` è spenta di default e [si può applicare a sequenze scelte](https://learn.microsoft.com/en-us/typography/opentype/spec/features_fj). Adesso ogni frazione ha il suo `<span>`, e la proprietà sta lì:
+
+```css
+.recipe .fraction { font-variant-numeric: diagonal-fractions; }
+```
+
+Il costo è il markup. In una ricetta scritta da me lo span si mette a mano; in una che arriva da un database bisogna cercare le frazioni con uno script, che un giorno prenderà il primo febbraio per un mezzo. Lì preferisco lasciare `1/2` come l'ha scritto chi cucina.
+
+### La virgoletta che indovina
+
+La prima versione della demo 08.a curvava l'apostrofo solo fra due lettere. *L'ora* veniva bene, `po'` restava dritto, ed è proprio la parola in cui l'apostrofo, dice la Crusca, è [l'unica forma ammessa](https://accademiadellacrusca.it/it/consulenza/guida-alluso-di-accenti-e-apostrofi-nellitaliano/100). E bastava scrivere `15"`, uno schermo da quindici pollici, perché da lì in poi tutte le virgolette si rovesciassero. Questi due casi ora tengono, purché i pollici non siano dentro una citazione: la funzione continua a indovinare. Se scrivi `E'` al posto di `È`, ti restituisce `E’`: un errore composto con cura. Per correggerlo dovrebbe sapere l'italiano, e una manciata di espressioni regolari non lo sa.
+
+Poi c'è questa pagina. La demo ti mostra i caporali, e le virgolette del testo che stai leggendo sono quelle alte. Non le ho scelte: le curva da solo lo strumento che compone il sito. Non è un errore, perché in italiano alte e basse [si usano indifferentemente](https://accademiadellacrusca.it/it/consulenza/la-punteggiatura/143), e decide la casa editrice. Solo che una casa editrice decide, mentre io me ne sono accorto dopo.
+
+La sostituzione automatica la tengo per la prosa. Codice, misure e comandi devono uscire identici a come sono entrati.
+
+### Quarantacinque, settantacinque
+
+Il verdetto della demo 08.e si appoggia a due numeri di Robert Bringhurst, che mette l'ideale a [66 caratteri](http://webtypography.net/2.1.2). È una convenzione di mestiere. Una [rassegna del 2004](https://gwern.net/doc/design/typography/2004-dyson.pdf) sulla lettura a schermo racconta una storia meno ordinata: in gran parte degli studi si legge più in fretta con righe più lunghe, fino a un centinaio di caratteri, ma le persone preferiscono quelle medie. E in uno studio del 2001, citato lì, si capiva meglio a 55 caratteri che a 100. La velocità tira da una parte, comprensione e gusto dall'altra, e gli schermi erano quelli di oltre vent'anni fa. Tengo l'intervallo perché ci leggo bene. È una preferenza con una buona reputazione.
+
+Nemmeno il righello sta fermo. `ch` misura lo zero, non il testo. Se chi legge allarga lettere e parole, ai valori che le WCAG chiedono di [reggere senza perdere contenuto](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html), il blocco resta largo uguale e la riga si svuota: a `64ch`, in una prova con questo font in Chrome, da 72 caratteri a 54. La demo non se ne accorge e continua a dichiarare il numero di prima. L'ho lasciata così: chi allarga le lettere ha già scelto la sua misura, e conta più della mia.
+
+### Una promessa, tre browser
+
+Di `balance` avevo scritto: niente più orfane. Falso. Pareggia le righe, e di solito la parola sola sparisce per conseguenza; oltre un certo numero di righe, [sei in Chromium e dieci in Firefox](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/text-wrap-style), non fa più nulla.
+
+`pretty` è ancora più vago, e di proposito. Chrome ritocca solo la coda del paragrafo, Safari [lo ricompone tutto](https://webkit.org/blog/16547/better-typography-with-text-wrap-pretty/), Firefox ancora non lo conosce. Chi approva un'impaginazione guardando Safari consegna a qualcun altro un altro paragrafo. Per questo il titolo lo provo con l'interruttore spento, sulla colonna più stretta. Se regge lì, il resto è un regalo.
+
+### Tre pesi, nessuna misura
+
+380 per il titolo, 460 per il corpo, 540 per la didascalia. Di quanto alleggerire un testo quando cresce, nessuno studio me l'ha saputo dire. Quei numeri sono il mio occhio su questo carattere: con un altro vanno rifatti da capo.
+
+La demo mostra anche un difetto senza dirlo. Quando il peso cambia, cambiano le larghezze delle lettere, e su certi schermi una parola scivola sulla riga dopo. In un confronto si perdona, in un link che si ingrossa al passaggio del mouse no. Esiste un asse fatto per questo, il [grado](https://googlefonts.github.io/gf-docs/Grade/): scurisce o schiarisce il tratto e lascia ogni lettera al suo posto. Epilogue non ce l'ha. Quindi con questo font, al passaggio del mouse, il peso non lo tocco.
+
+<Sources locale="it" items={[
+  { title: "Registered features, f-j (OpenType 1.9.1)", by: "Microsoft Learn", url: "https://learn.microsoft.com/en-us/typography/opentype/spec/features_fj", note: "come funziona frac, e perché è spenta di default" },
+  { title: "Guida all’uso di accenti e apostrofi nell’italiano", by: "Accademia della Crusca", url: "https://accademiadellacrusca.it/it/consulenza/guida-alluso-di-accenti-e-apostrofi-nellitaliano/100", note: "accenti, elisioni, troncamenti, e il caso di po’" },
+  { title: "La punteggiatura", by: "Accademia della Crusca", url: "https://accademiadellacrusca.it/it/consulenza/la-punteggiatura/143", note: "virgolette alte e basse, trattini lunghi e brevi" },
+  { title: "Choose a comfortable measure", by: "The Elements of Typographic Style Applied to the Web", url: "http://webtypography.net/2.1.2", note: "la regola di Bringhurst portata sul web" },
+  { title: "How physical text layout affects reading from screen", by: "Mary C. Dyson, 2004", url: "https://gwern.net/doc/design/typography/2004-dyson.pdf", note: "che cosa si è misurato davvero sulla lunghezza della riga" },
+  { title: "Understanding SC 1.4.12: Text Spacing", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html", note: "la spaziatura che una pagina deve reggere senza perdere pezzi" },
+  { title: "Better typography with text-wrap pretty", by: "WebKit", url: "https://webkit.org/blog/16547/better-typography-with-text-wrap-pretty/", note: "che cosa fa Safari, e in che cosa Chrome è diverso" },
+  { title: "How to design Grade axis masters", by: "Google Fonts", url: "https://googlefonts.github.io/gf-docs/Grade/", note: "cambiare lo spessore senza spostare le lettere" },
+]} />
+
 ---
 
-Sei segni piccolissimi, ognuno invisibile da solo. La virgoletta che si curva nella lingua giusta, il titolo che non lascia parole orfane, le feature che danno voce al font, il peso che si accorda alla taglia, la riga lunga quanto l'occhio regge, la parola che si spezza solo se sa in che lingua è scritta. Nessuno di questi dettagli si nota quando è fatto bene — si nota solo che la pagina, complessivamente, *respira*. Ed è di nuovo il principio di Altrove: tutto quello che succede senza che l'utente se ne accorga è la vera potenza dell'interfaccia, mentre lui sta semplicemente leggendo.
+Sei segni piccolissimi, ognuno invisibile da solo. La virgoletta che si curva nella lingua giusta, il titolo che non lascia parole sole, le feature che danno voce al font, il peso che si accorda alla taglia, la riga lunga quanto l'occhio regge, la parola che si spezza solo se sa in che lingua è scritta. Nessuno di questi dettagli si nota quando è fatto bene — si nota solo che la pagina, complessivamente, *respira*. Ed è di nuovo il principio di Altrove: tutto quello che succede senza che l'utente se ne accorga è la vera potenza dell'interfaccia, mentre lui sta semplicemente leggendo.
 
 Il prossimo capitolo lascia la pagina e torna ai componenti, con una domanda apparentemente banale: *anatomia di un toggle*. Perché lo switch è l'unico controllo che si comporta come un oggetto fisico — ha due posizioni, non due stati — e quella differenza cambia tutto il modo in cui lo si disegna.

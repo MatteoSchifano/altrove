@@ -17,8 +17,9 @@ import SignedDelta from '../../../components/numbers/SignedDelta.astro';
 import LocaleNumbers from '../../../components/numbers/LocaleNumbers.astro';
 import CompactNotation from '../../../components/numbers/CompactNotation.astro';
 import LiveTicker from '../../../components/numbers/LiveTicker.astro';
+import Sources from '../../../components/Sources.astro';
 
-C'è un momento, in ogni interfaccia, in cui appare una cifra. Un contatore che sale, un prezzo, una percentuale che dice come stiamo andando. Quasi sempre la trattiamo come testo qualunque — la stessa font, lo stesso peso, la stessa cura distratta. Ed è proprio lì che inizia il problema: i numeri non sono testo. Le lettere si leggono in ordine, una dopo l'altra; le cifre si leggono *insieme*, e il loro allineamento, il loro segno, il loro raggruppamento parlano prima ancora che la mente li traduca in valore.
+C'è un momento, in ogni interfaccia, in cui appare una cifra. Un contatore che sale, un prezzo, una percentuale che dice come stiamo andando. Quasi sempre la trattiamo come testo qualunque — la stessa font, lo stesso peso, la stessa cura distratta. Ed è proprio lì che inizia il problema: i numeri non sono testo. Le lettere di una parola breve le cogli tutte insieme; un numero lungo no, lo *smonti a pezzi*, e il suo allineamento, il suo segno, il suo raggruppamento parlano prima ancora che la mente lo traduca in valore.
 
 Questo capitolo è un intermezzo tecnico, ma non è arido: tipografia, formattazione, percezione. Sei dimostrazioni piccole, ognuna su un'abitudine che fa la differenza fra un'interfaccia che mostra un numero e una che lo lascia leggere. Cifre che non sussultano, conteggi onesti, segni che dicono subito, convenzioni locali, notazione sintetica, dashboard che vivono senza ansia. Ognuna è un dettaglio invisibile finché non manca.
 
@@ -32,7 +33,7 @@ La prima cosa che si nota, quando si osserva un contatore in movimento, è il mo
   <TabularDigits />
   <div slot="note">
     <p>Stessa lista di cinque numeri in due colonne, allineati a destra. A sinistra <code>font-variant-numeric: proportional-nums</code>: ogni cifra ha la sua larghezza naturale — "1" è stretto, "8" è largo — e il bordo sinistro della colonna è visibilmente frastagliato. A destra <code>tabular-nums</code>: ogni cifra occupa una cella di uguale larghezza, e il bordo sinistro forma una verticale perfetta. È la versione "statica" del problema: la stessa proprietà, in un counter che cambia in place, evita il sussulto a ogni tick.</p>
-    <p>La regola pratica: <em>tabular ovunque ci sia un numero che cambia o che si confronta in colonna</em>. Tabella di prezzi, contatori live, dashboard, <code>tabular-nums</code> sempre. Nel testo discorsivo invece va bene la versione proporzionale, che si integra meglio col flusso delle parole. Epilogue, Inter, IBM Plex Sans, JetBrains Mono — tutti i font moderni hanno la feature, basta richiamarla.</p>
+    <p>La regola pratica: <em>tabular ovunque ci sia un numero che cambia o che si confronta in colonna</em>. Tabella di prezzi, contatori live, dashboard, <code>tabular-nums</code> sempre. Nel testo discorsivo invece va bene la versione proporzionale, che si integra meglio col flusso delle parole. Epilogue ha la feature, basta richiamarla; un monospazio non ne ha bisogno, le sue cifre sono già larghe uguali; per gli altri, controlla il file che spedisci.</p>
   </div>
 </Demo>
 
@@ -43,20 +44,20 @@ Quando una stat-card entra nel viewport, la tentazione è di animarne il valore:
 <Demo title="Count-up al primo ingresso · easing out, mai due volte" tag="06.b">
   <HonestCountUp />
   <div slot="note">
-    <p>Un <code>IntersectionObserver</code> con soglia al 35% scatta una volta sola; <code>unobserve</code> dopo il primo trigger. La durata è 900 ms, l'easing è <em>ease-out-quart</em> — la cifra arriva al valore finale rallentando, non oscillando. Le tre card sono separate da uno stagger di 80 ms, abbastanza per essere percepito come "sequenza", troppo poco per sembrare un'animazione di gruppo.</p>
-    <p>Sotto, il numero è formattato via <code>{"Intl.NumberFormat('it-IT')"}</code> — i raggruppamenti col punto, il separatore decimale con la virgola. Su <code>prefers-reduced-motion: reduce</code> la card appare già al valore finale, senza conteggio: l'informazione è la stessa, il tragitto no. È lo stesso patto delle altre demo del playground: il rispetto del setting è binario, non si "rallenta" un'animazione, la si toglie.</p>
+    <p>Un <code>IntersectionObserver</code> con soglia al 35% su ogni card scatta una volta sola; <code>unobserve</code> dopo il primo trigger. La durata è 900 ms, l'easing è <em>ease-out-quart</em> — la cifra arriva al valore finale rallentando, non oscillando. Le card che entrano insieme sono separate da uno stagger di 80 ms, abbastanza per essere percepito come "sequenza", troppo poco per sembrare un'animazione di gruppo.</p>
+    <p>Sotto, il numero è formattato via <code>{"Intl.NumberFormat('it-IT', { useGrouping: 'always' })"}</code> — i raggruppamenti col punto, il separatore decimale con la virgola. Su <code>prefers-reduced-motion: reduce</code> la card appare già al valore finale, senza conteggio: l'informazione è la stessa, il tragitto no. È lo stesso patto delle altre demo del playground: il rispetto del setting è binario, non si "rallenta" un'animazione, la si toglie.</p>
   </div>
 </Demo>
 
 ## Il segno che dice subito
 
-Una variazione percentuale è una cifra carica di significato direzionale: sta crescendo, sta calando, è ferma. Comunicarlo con il solo colore è un peccato di pigrizia (e una falla di accessibilità: chi non distingue rosso e verde resta fuori). Il segno, la freccia, e poi il colore come conferma: in quest'ordine si legge subito. La cifra usa cifre tabulari perché un "+12,4%" e un "−12,4%" devono allinearsi senza saltare.
+Una variazione percentuale è una cifra carica di significato direzionale: sta crescendo, sta calando, è ferma. Comunicarlo con il solo colore è un peccato di pigrizia (e una falla di accessibilità: chi non distingue rosso e verde resta fuori). La freccia, il segno, e poi il colore come conferma: in quest'ordine si legge subito. La cifra usa cifre tabulari perché un "+12,4%" e un "−12,4%" devono allinearsi senza saltare.
 
-<Demo title="Delta firmato · segno, freccia, colore — in quest'ordine" tag="06.c">
+<Demo title="Delta firmato · freccia, segno, colore — in quest’ordine" tag="06.c">
   <SignedDelta />
   <div slot="note">
-    <p>Tre pill: positiva, negativa, e zero. Il glifo è un piccolo SVG — triangolo su, triangolo giù, cerchio piccolo per "invariato" — e arriva <em>prima</em> della cifra in lettura naturale. Il segno è esplicito ovunque: anche il positivo ha il suo “+”, perché un'asimmetria fra "+12%" e "12%" è confusa più di quanto sembri. Lo zero è "±0,0%" — non un "0%" anonimo: dice che è stata misurata, e che è stabile.</p>
-    <p>I colori sono in OKLCH — verde percettivamente uniforme per il positivo, rosso percettivamente uniforme per il negativo, neutro per lo zero. Il <code>color-mix(in oklab, …)</code> con il colore primario tiene la palette coerente con il resto del playground in light e dark mode. <code>aria-label</code> sulla pill leggibile dallo screen reader — quel "Variazione +12,4%" è la versione vocale della stessa frase tipografica.</p>
+    <p>Tre pill: positiva, negativa, e zero. Il glifo è un piccolo SVG — triangolo su, triangolo giù, cerchio piccolo per "invariato" — e arriva <em>prima</em> della cifra in lettura naturale. Il segno è esplicito ovunque: anche il positivo ha il suo “+”, perché un'asimmetria fra "+12%" e "12%" è confusa più di quanto sembri. Lo zero è "0,0%" con accanto "invariato" — non un "0%" anonimo: dice che è stata misurata, e che è stabile. Niente “±”, che di solito annuncia una tolleranza.</p>
+    <p>I colori sono in OKLCH — verde per il positivo, rosso per il negativo, neutro per lo zero. Il <code>color-mix(in oklab, …)</code> con l'inchiostro del testo li scurisce in light mode e li schiarisce in dark, così restano leggibili in entrambi. L'<code>aria-label</code> sulla pill è per lo screen reader — quel "Variazione +12,4%" è la versione vocale della stessa frase tipografica.</p>
   </div>
 </Demo>
 
@@ -67,34 +68,79 @@ Una cifra non ha una rappresentazione canonica, ha una rappresentazione *locale*
 <Demo title="Intl · stessa cifra, locale diverse" tag="06.d">
   <LocaleNumbers />
   <div slot="note">
-    <p>Quattro tab — IT, EN, DE, JA — selezionabili anche da tastiera con le frecce. Sotto, quattro valori "fonte" (un grande intero, una valuta, una percentuale, una data) ri-formattati ogni volta che la locale cambia. Le differenze sono tipografiche, non di valore: 1.234.567 in IT diventa 1,234,567 in EN e 1,234,567 in JA — con lo stesso numero, ma una grammatica diversa.</p>
-    <p>La valuta è la più rivelatrice: in IT l'euro arriva dopo, in EN il dollaro prima, in DE l'euro dopo con il punto al posto della virgola, in JA lo yen senza decimali — perché lo yen è già la sua unità minima, le frazioni non hanno significato. <code>Intl.NumberFormat</code> sa tutte queste convenzioni. Riusare ciò che il browser conosce è quasi sempre meglio che inventarlo da zero.</p>
+    <p>Quattro tab — IT, EN, DE, JA — selezionabili anche da tastiera con le frecce. Sotto, quattro valori "fonte" (un grande intero, una valuta, una percentuale, una data) ri-formattati ogni volta che la locale cambia. Cambia la scrittura: 1.234.567 in IT diventa 1,234,567 in EN e 1,234,567 in JA — con lo stesso numero, ma una grammatica diversa. La data dichiara il suo fuso, altrimenti ogni lettore vedrebbe un'ora diversa.</p>
+    <p>La valuta è la più rivelatrice: in IT l'euro arriva dopo, in EN il dollaro prima, in DE l'euro dopo ma con il punto delle migliaia già a quattro cifre (1.999,50 dove l'italiano scrive 1999,50), in JA lo yen senza decimali — perché lo yen è già la sua unità minima, le frazioni non hanno significato. Qui la demo bara un po': cambia anche la valuta, e quindi la somma. In un prodotto vero la lingua decide come scrivere un importo, mai in che moneta. <code>Intl.NumberFormat</code> sa tutte queste convenzioni. Riusare ciò che il browser conosce è quasi sempre meglio che inventarlo da zero.</p>
   </div>
 </Demo>
 
 ## I grandi numeri di prossimità
 
-A un certo punto un numero diventa troppo grande per essere letto cifra per cifra. "2.483.917 lettori" è un'informazione precisa ma muta — la mente non la elabora, scivola. "2,5 Mln" è una versione approssimata che però *si capisce*: la quantità è quella di una città media, non quella di un quartiere. La notazione compatta non è una semplificazione povera, è una *traduzione* — perde precisione e guadagna percezione. Quando il valore esatto non è la domanda, la sintetica vince.
+A un certo punto un numero diventa troppo grande per essere letto cifra per cifra. "2.483.917 lettori" è un'informazione precisa ma muta — la mia mente, almeno, non la elabora, scivola. "2,5 Mln" è una versione approssimata che però *si capisce*: la quantità è quasi Roma, non un quartiere. La notazione compatta non è una semplificazione povera, è una *traduzione* — perde precisione e guadagna percezione. Quando il valore esatto non è la domanda, la sintetica vince.
 
 <Demo title="Notazione compatta · onesta vs leggibile" tag="06.e">
   <CompactNotation />
   <div slot="note">
-    <p>Toggle fra <em>preciso</em> (default) e <em>sintetico</em>: lo stesso valore ri-formattato con <code>{"Intl.NumberFormat('it-IT', { notation: 'compact', maximumFractionDigits: 1 })"}</code>. Un cross-fade molto breve (140 ms · 2) ammorbidisce il cambio per non sussultare; su <code>prefers-reduced-motion</code> il cross-fade sparisce e la cifra si scambia istantaneamente.</p>
+    <p>Toggle fra <em>preciso</em> (default) e <em>sintetico</em>: lo stesso valore ri-formattato con <code>{"Intl.NumberFormat('it-IT', { notation: 'compact', maximumFractionDigits: 1 })"}</code>. Una dissolvenza molto breve ammorbidisce il cambio per non sussultare: la cifra si attenua, cambia dopo 140 ms, torna piena in 180. Su <code>prefers-reduced-motion</code> la dissolvenza sparisce e la cifra si scambia istantaneamente.</p>
     <p>Quando usare la sintetica? Quando il valore esatto non è la domanda — un'intestazione di dashboard, un counter di follower, una statistica social. Quando <em>non</em> usarla? Quando la cifra deve essere confrontata con altre o quando una sola unità conta — un saldo bancario, un codice, un ID. La compact non è gratis: si sceglie. Il toggle qui è solo per mostrare il confronto; in un'interfaccia vera la decisione la prende il designer, non l'utente.</p>
   </div>
 </Demo>
 
 ## Il numero che vive senza ansia
 
-Una piccola dashboard "live" che si aggiorna ogni due secondi può essere una delle interazioni più rilassanti del web — o una delle più stressanti. La differenza è quasi tutta nel come cambiano le cifre. Se la colonna salta a ogni tick, l'occhio si ancora alla vibrazione, non al valore. Se la cifra "esplode" in colore quando cambia, ogni aggiornamento sembra un allarme. La versione gentile è l'opposto: cifre tabulari (la colonna sta ferma), un flash brevissimo di accent (un quarto di secondo, poi sparisce), un puntino verde che pulsa lento per dire "sono viva". E un bottone "pausa" — perché l'utente che vuole guardare un valore senza che cambi, ne ha diritto.
+Una piccola dashboard "live" che si aggiorna ogni due secondi può essere una delle interazioni più rilassanti del web — o una delle più stressanti. La differenza è quasi tutta nel come cambiano le cifre. Se la colonna salta a ogni tick, l'occhio si ancora alla vibrazione, non al valore. Se la cifra "esplode" in colore quando cambia, ogni aggiornamento sembra un allarme. La versione gentile è l'opposto: cifre tabulari (la colonna sta ferma), un flash brevissimo di accent (meno di mezzo secondo, poi sparisce), un puntino verde che pulsa lento per dire "sono viva". E un bottone "pausa" — perché l'utente che vuole guardare un valore senza che cambi, ne ha diritto.
 
 <Demo title="Live ticker · cifre tabulari, flash discreto, pausa esplicita" tag="06.f">
   <LiveTicker />
   <div slot="note">
-    <p>Quattro metriche aggiornate via <code>setInterval</code> ogni 2 s con un delta randomico ma vincolato (il valore non scende mai sotto zero, il passo non è mai esagerato). La cifra usa <code>tabular-nums</code> per restare nella stessa colonna; il flash è una transizione di colore di 280 ms, poi torna in calma. Niente bounce, niente scale-up: la dashboard non celebra, riferisce.</p>
-    <p>Il puntino verde in alto pulsa lentamente — 2 s, lo stesso periodo dell'aggiornamento — per creare un'aspettativa visiva del prossimo tick. Il bottone "pausa" è una concessione fondamentale: chi sta studiando un valore o documentandolo deve poter fermare il tempo. Su <code>prefers-reduced-motion: reduce</code> il puntino non pulsa, il flash non avviene, la cifra cambia e basta — l'informazione è la stessa, la decorazione no. La regione gemella <code>{'aria-live="polite"'}</code> non annuncia i tick: parla solo quando metti in pausa o riprendi, senza interrompere.</p>
+    <p>Quattro metriche aggiornate via <code>setInterval</code> ogni 2 s con un delta randomico ma vincolato (il valore non scende mai sotto zero, il passo non è mai esagerato, e un richiamo leggero lo riporta verso il punto di partenza). La cifra usa <code>tabular-nums</code> per restare nella stessa colonna; il flash tiene l'accent per 280 ms, sfuma in 180, poi torna in calma. Niente bounce, niente scale-up: la dashboard non celebra, riferisce.</p>
+    <p>Il puntino verde in alto pulsa lentamente — 2 s, lo stesso periodo dell'aggiornamento — e si spegne quando metti in pausa. Il bottone "pausa" è una concessione fondamentale: chi sta studiando un valore o documentandolo deve poter fermare il tempo. Su <code>prefers-reduced-motion: reduce</code> il puntino non pulsa, il flash non avviene, la cifra cambia e basta — l'informazione è la stessa, la decorazione no. La regione gemella <code>{'aria-live="polite"'}</code> non annuncia i tick: parla solo quando metti in pausa o riprendi, senza interrompere.</p>
   </div>
 </Demo>
+
+## Appunti sulle decisioni difficili
+
+Rileggendo le sei demo ho trovato più numeri falsi di quanti ne avessi previsti. Uno per uno.
+
+### La stringa non è mia
+
+Riusare quello che il browser sa già: lo ripeto, ma c'è un prezzo che avevo taciuto. Quello che il browser sa cambia. Il «2,5 Mln» della demo viene da una tabella, il CLDR, che ogni sistema si porta dentro nella sua versione. Nella [44](https://raw.githubusercontent.com/unicode-org/cldr-json/44.0.0/cldr-json/cldr-numbers-full/main/it/numbers.json) il milione italiano si abbrevia «Mio», nella [46](https://raw.githubusercontent.com/unicode-org/cldr-json/46.0.0/cldr-json/cldr-numbers-full/main/it/numbers.json) torna «Mln». E 1500 in forma compatta, che nella 46 restava «1500», nella [48](https://raw.githubusercontent.com/unicode-org/cldr-json/48.0.0/cldr-json/cldr-numbers-full/main/it/numbers.json) è «1,5K».
+
+Anche il punto delle migliaia ha una sua storia. Con i dati di fine 2026, in italiano 10.000 lo porta e 1000 no. Il mio conteggio ci cadeva dentro: da 9999 a 10.000 guadagnava una cifra e un punto nello stesso istante, un piccolo inciampo a metà corsa. Adesso lo chiede sempre:
+
+```js
+new Intl.NumberFormat('it-IT').format(1000);                            // "1000"
+new Intl.NumberFormat('it-IT', { useGrouping: 'always' }).format(1000); // "1.000"
+```
+
+Da allora tratto quella stringa come un prestito. Non la confronto parola per parola in un test, non la rileggo per ricavarne il numero, non le taglio una colonna su misura. Quando, nelle ore, uno spazio è stato sostituito da un altro che a occhio è uguale, gli script di homedepot.com e meetup.com [si sono rotti nelle versioni di prova di Firefox](https://bugzilla.mozilla.org/show_bug.cgi?id=1806042), e Mozilla ha rimesso quello di prima.
+
+### Novecento millisecondi di bugia
+
+«Conteggi onesti», ho scritto in apertura. Poi ho guardato l'HTML, e diceva 0. Zero visite, zero secondi, zero per cento, finché le card non entravano nello schermo. Senza JavaScript restava zero per sempre, e uno screen reader poteva leggerlo come un dato. Ora nell'HTML c'è il valore vero, una copia nascosta lo dice a chi ascolta, e lo zero nasce solo quando la card si affaccia.
+
+La bugia breve però resta: mentre sale, ogni cifra che mostra è sbagliata. In cambio di cosa? Ho cercato uno studio che misurasse se contare da zero aiuta a capire un numero, o a ricordarlo, e non l'ho trovato. Il limite che mi do è questo: va bene per una cifra da guardare, mai per una su cui si agisce. Un saldo, una giacenza, un prezzo stanno fermi dal primo istante.
+
+### Il verde che era marrone
+
+Il verde della terza demo era marrone. L'avevo mescolato con il corallo del sito per tenere insieme la palette, e il corallo aveva vinto. La nota diceva «verde», e per crederci bastava non guardare. Ora lo mescolo con l'inchiostro del testo.
+
+Resta la domanda che non ho chiuso: verde per dire cosa? La demo colora il segno, su è verde e giù è rosso. Con i lettori funziona. Con gli errori 5xx funziona solo perché oggi sono fermi: se salissero del 40%, la pill festeggerebbe. La direzione la dicono freccia e segno; il colore finisce per dare un giudizio, e il giudizio dipende dalla metrica. Potrei dichiararlo riga per riga. Ma allora il colore smette di confermare e dice una cosa nuova, che chi non distingue rosso e verde non riceve: servirebbe una parola, *peggiora*. Per ora l'ho lasciata così. Copiala solo dove crescere è una buona notizia.
+
+E il rosso non è neutro. In [otto esperimenti](https://econpapers.repec.org/RePEc:inm:ormnsc:v:67:y:2021:i:9:p:5616-5641) i dati finanziari in rosso hanno cambiato la propensione al rischio e le attese di rendimento. L'effetto non c'era nei partecipanti daltonici, ed era più debole in Cina, dove il rosso è prosperità.
+
+### Quanto ne so davvero
+
+Un tasso passa dal 10 al 12%. È salito del 2% o del 20%? Sono [due punti percentuali](https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Glossary:Percentage_point), oppure un quinto in più. `Intl` non ha un'unità per i punti, quindi la parola devo metterla io. Se accanto al 73% della seconda demo comparisse una variazione, dovrebbe dire «+2 punti».
+
+Anche l'arrotondamento prende posizione. In notazione compatta 999.950 diventa «1 Mln»: se il traguardo era un milione, la dashboard festeggia con cinquanta lettori di anticipo. I decimali fanno il contrario, danno autorità. Chi offre cifre precise [viene giudicato più sicuro di sé](https://www.psychologicalscience.org/news/were-only-human/precisely-right-no-doubt-trust-me.html), e il suo consiglio è preferito. Quella ricerca non parla di dashboard, ma mi basta per diffidare di un «73,3%» calcolato su trenta persone.
+
+### Riprendere
+
+Nella nota ho chiamato la pausa una concessione. Per le WCAG poter fermare, nascondere o rallentare è [un requisito](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html), e per ciò che si aggiorna da solo non vale nemmeno la tolleranza dei cinque secondi.
+
+Non avevo pensato al dopo. Alla ripresa il mio ticker ripartiva dal valore congelato, come un video. Ma un video ti aspetta, una coda di richieste no. Per i dati in tempo reale la stessa pagina del W3C indica di saltare al valore attuale. Adesso, mentre è ferma, la demo continua a contare in silenzio, e quando riprendi ti mostra il presente. Mentiva anche il puntino: pulsava accanto alla parola «live» con tutto fermo. In pausa ora si spegne.
+
+Manca ancora un pezzo. Se ti fermi cinque minuti, al ritorno il numero è un altro e niente ti dice quanto si è mosso. Non so ancora come dirlo senza trasformare la calma in un rapporto.
 
 ## Cosa portiamo via
 
@@ -102,9 +148,18 @@ I numeri non sono mai solo numeri: sono cifre con un peso tipografico, un segno 
 
 1. **Cifre tabulari** ovunque un numero cambi o si confronti in colonna — perché una colonna che salta è rumore.
 2. **Conteggio una volta sola**, all'ingresso, con curva *out*, mai *in-out* — perché ri-animare a ogni passaggio è nervosismo.
-3. **Segno, freccia, colore** — in quest'ordine, perché il segno comunica anche senza colore e l'utente daltonico ringrazia.
-4. **Convenzioni locali** via `Intl.NumberFormat` — perché "1.000" e "1,000" non sono la stessa quantità, sono la stessa cifra in due grammatiche.
-5. **Notazione compatta** quando il valore esatto non è la domanda — perché "2,5 Mln" si capisce e "2.483.917" si scivola.
+3. **Freccia, segno, colore** — in quest'ordine, perché freccia e segno comunicano anche senza colore e l'utente daltonico ringrazia.
+4. **Convenzioni locali** via `Intl.NumberFormat` — perché "12.483" e "12,483" sono la stessa quantità in due grammatiche, e chi legge con la grammatica sbagliata legge dodici virgola qualcosa.
+5. **Notazione compatta** quando il valore esatto non è la domanda — perché "2,5 Mln" si capisce e "2.483.917" scivola via.
 6. **Live discreto, pausa esplicita** — perché l'aggiornamento non deve diventare allarme, e perché l'utente che vuole guardare un valore fermo ne ha diritto.
 
 Sei abitudini, una sola regola: i numeri sono tipografia. Prima ancora di calcolarli bene, vanno *presentati* bene. Il prossimo capitolo torna agli ingredienti — *anatomia di un input* — perché gli input sono lo strumento con cui queste cifre arrivano nell'interfaccia. Ma se un'interfaccia non sa mostrare un numero, non saprà nemmeno chiederlo bene.
+
+<Sources locale="it" items={[
+  { title: "Verify Number Formats: Italian", by: "Unicode CLDR 48", url: "https://www.unicode.org/cldr/charts/48/verify/numbers/it.html", note: "le abbreviazioni italiane nella 48, da «K» a «Mln»; per esteso, qui, il punto c’è anche a quattro cifre" },
+  { title: "1806042 - Sites affected by the new date-time format change", by: "Mozilla Bugzilla", url: "https://bugzilla.mozilla.org/show_bug.cgi?id=1806042", note: "uno spazio cambiato nei dati, e i siti che si sono rotti" },
+  { title: "Visual Finance: The Pervasive Effects of Red on Investor Behavior", by: "Management Science 67(9), 2021", url: "https://econpapers.repec.org/RePEc:inm:ormnsc:v:67:y:2021:i:9:p:5616-5641", note: "otto esperimenti sul rosso nei dati finanziari (letto solo l’abstract)" },
+  { title: "Glossary: Percentage point", by: "Eurostat", url: "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Glossary:Percentage_point", note: "la differenza fra percentuale e punti, con l’esempio dal 10 al 12" },
+  { title: "“Precisely right. No doubt. Trust me.”", by: "Association for Psychological Science", url: "https://www.psychologicalscience.org/news/were-only-human/precisely-right-no-doubt-trust-me.html", note: "la precisione scambiata per sicurezza, in un riassunto della ricerca" },
+  { title: "Understanding Success Criterion 2.2.2: Pause, Stop, Hide", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html", note: "la pausa come requisito, e cosa mostrare alla ripresa" },
+]} />

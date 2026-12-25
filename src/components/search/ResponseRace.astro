@@ -1,0 +1,345 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   ResponseRace — la gara che di solito non si vede.
+
+   Due richieste partono in ordine e tornano al contrario: «ric» parte
+   per prima e ci mette 1200ms, «ricerca» parte 300ms dopo e ce ne mette
+   400. Le latenze sono fisse apposta: il difetto che in rete capita ogni
+   tanto, qui capita sempre, e si può guardare.
+
+   Una casella decide cosa fare della risposta che arriva tardi:
+     - spenta, ogni risposta scrive a schermo quando arriva, e vince
+       l’ultima arrivata: quella sbagliata;
+     - accesa, la risposta superata arriva lo stesso, ma si scarta.
+       Non è un annullamento: il viaggio lo fa comunque.
+
+   Accessibilità: un bottone e una checkbox nativi, il focus non si
+   muove mai. Durante la gara non si annuncia niente; alla fine una
+   frase sola, ricavata da ciò che è davvero a schermo. L’esito di ogni
+   corsia è scritto, non affidato al colore.
+
+   Reduced motion: le corsie non avanzano, si riempiono all’arrivo;
+   partenze e arrivi restano scritti con i loro tempi.
+   ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    drop: 'Scarta le risposte superate',
+    start: 'Fai partire la gara',
+    lanes: 'Le due richieste',
+    ready: 'ai blocchi',
+    left: 'partita a {t} ms',
+    landed: 'arrivata a {t} ms',
+    dropped: 'arrivata a {t} ms, scartata',
+    field: 'Nel campo',
+    screen: 'A schermo',
+    nothing: 'ancora niente',
+    resultsFor: 'risultati per {q}',
+    stale: 'A schermo ci sono i risultati di {shown}, ma nel campo c’è scritto {typed}: la risposta vecchia ha sovrascritto quella nuova.',
+    fresh: 'A schermo ci sono i risultati di {shown}, proprio quello che c’è scritto nel campo: la risposta di {late}, arrivata tardi, è stata scartata.',
+    quotes: ['«', '»'],
+    runs: [
+      { q: 'ric', results: ['Ricette di casa', 'Ricevute di marzo', 'Ricerca sul sonno'] },
+      { q: 'ricerca', results: ['Ricerca sul sonno'] },
+    ],
+  },
+  en: {
+    drop: 'Drop superseded responses',
+    start: 'Start the race',
+    lanes: 'The two requests',
+    ready: 'on the blocks',
+    left: 'left at {t} ms',
+    landed: 'arrived at {t} ms',
+    dropped: 'arrived at {t} ms, dropped',
+    field: 'In the field',
+    screen: 'On screen',
+    nothing: 'nothing yet',
+    resultsFor: 'results for {q}',
+    stale: 'The screen shows the results for {shown}, but the field says {typed}: the old response overwrote the new one.',
+    fresh: 'The screen shows the results for {shown}, exactly what the field says: the response for {late}, which came in late, was dropped.',
+    quotes: ['“', '”'],
+    runs: [
+      { q: 'sear', results: ['Seared tuna', 'Searing summers', 'Search for sleep'] },
+      { q: 'search', results: ['Search for sleep'] },
+    ],
+  },
+} as const;
+const c = COPY[locale];
+const quote = (q: string) => `${c.quotes[0]}${q}${c.quotes[1]}`;
+
+/* Partenza e latenza, in ms. La pista è lunga quanto la gara. */
+const TIMES = [
+  { at: 0, latency: 1200 },
+  { at: 300, latency: 400 },
+];
+const TOTAL = Math.max(...TIMES.map((t) => t.at + t.latency));
+const runs = c.runs.map((r, i) => ({ ...r, ...TIMES[i] }));
+---
+
+<div
+  class="rrace"
+  data-response-race
+  data-runs={JSON.stringify(runs)}
+  data-copy={JSON.stringify(c)}
+>
+  <div class="rrace__controls">
+    <button type="button" class="rrace__start">{c.start}</button>
+    <label class="rrace__opt">
+      <input type="checkbox" class="rrace__drop" autocomplete="off" />
+      <span>{c.drop}</span>
+    </label>
+  </div>
+
+  <ul class="rrace__lanes" role="list" aria-label={c.lanes}>
+    {runs.map((r) => (
+      <li class="rrace__lane" data-state="ready">
+        <span class="rrace__query">{quote(r.q)}</span>
+        <span class="rrace__state">{c.ready}</span>
+        <span class="rrace__track" aria-hidden="true">
+          <span
+            class="rrace__bar"
+            style={`inset-inline-start: ${(r.at / TOTAL) * 100}%; inline-size: ${(r.latency / TOTAL) * 100}%; --run: ${r.latency}ms`}
+          ></span>
+        </span>
+      </li>
+    ))}
+  </ul>
+
+  <div class="rrace__page">
+    <p class="rrace__line">{c.field}: <strong class="rrace__typed">{quote(runs[1].q)}</strong></p>
+    <p class="rrace__line">{c.screen}: <strong class="rrace__shown">{c.nothing}</strong></p>
+    <ul class="rrace__results" role="list"></ul>
+  </div>
+
+  <p class="rrace__status" role="status"></p>
+</div>
+
+<style is:global>
+  .rrace {
+    inline-size: min(30rem, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+  }
+
+  .rrace__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-sm);
+  }
+
+  .rrace__start {
+    padding: 0.55rem 1rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-raised);
+    border: 1px solid var(--control-border);
+    color: var(--ink-strong);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-out-soft);
+  }
+  .rrace__start:hover { background-color: var(--surface); }
+  .rrace__start:focus-visible { box-shadow: var(--halo-focus); }
+
+  .rrace__opt {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    min-block-size: 2.75rem;
+    font-size: var(--text-sm);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .rrace__drop {
+    flex: none;
+    accent-color: var(--accent);
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+  .rrace__drop:focus-visible { box-shadow: var(--halo-focus); border-radius: var(--radius-xs); }
+
+  .rrace__lanes {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+
+  .rrace__lane {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.3rem var(--space-2xs);
+    font-size: var(--text-xs);
+  }
+  .rrace__query { color: var(--ink-strong); font-weight: var(--weight-medium); }
+  .rrace__state { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+
+  .rrace__track {
+    position: relative;
+    flex: 0 0 100%;
+    block-size: 0.5rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-raised);
+    overflow: hidden;
+  }
+  .rrace__bar {
+    position: absolute;
+    inset-block: 0;
+    border-radius: inherit;
+    background-color: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .rrace__lane[data-state='running'] .rrace__bar { animation: rrace-run var(--run) linear forwards; }
+  .rrace__lane[data-state='landed'] .rrace__bar,
+  .rrace__lane[data-state='dropped'] .rrace__bar { transform: scaleX(1); }
+  /* Scartata: lo dice la parola accanto; la barra si spegne e si taglia. */
+  .rrace__lane[data-state='dropped'] .rrace__bar { background-color: var(--border-strong); }
+  .rrace__lane[data-state='dropped'] .rrace__query { text-decoration: line-through; }
+  @keyframes rrace-run { to { transform: scaleX(1); } }
+
+  .rrace__page {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    /* due righe e tre risultati: la pagina non salta quando arrivano */
+    min-block-size: 11.6rem; /* due righe e tre risultati */
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border);
+  }
+  .rrace__line { margin: 0; font-size: var(--text-xs); color: var(--ink-muted); }
+  .rrace__line strong { color: var(--ink-strong); font-weight: var(--weight-medium); }
+
+  .rrace__results {
+    list-style: none;
+    margin-block-start: var(--space-3xs);
+    font-size: var(--text-sm);
+    color: var(--ink);
+  }
+  .rrace__results li {
+    padding-block: 0.35rem;
+    border-block-start: 1px solid var(--border);
+  }
+
+  .rrace__status {
+    margin: 0;
+    min-block-size: 4.5em;
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--ink-strong);
+  }
+
+  /* I tempi della gara non sono token: qui si spegne a mano. La barra
+     si riempie quando la risposta arriva. */
+  @media (max-width: 30rem) {
+    .rrace__status { min-block-size: 6em; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rrace__lane[data-state='running'] .rrace__bar { animation: none; }
+  }
+
+  /* Le regole di lista del testo del capitolo non valgono per la demo */
+  .rrace .rrace__lanes[class],
+  .rrace .rrace__results[class] { margin-block-end: 0; padding-inline-start: 0; }
+  .rrace .rrace__lanes[class] li,
+  .rrace .rrace__results[class] li { margin-block-end: 0; }
+</style>
+
+<script>
+  type Run = { q: string; results: string[]; at: number; latency: number };
+  type Copy = Record<'ready' | 'left' | 'landed' | 'dropped' | 'nothing' | 'resultsFor' | 'stale' | 'fresh', string>
+    & { quotes: [string, string] };
+
+  function bind() {
+    document.querySelectorAll<HTMLElement>('[data-response-race]').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const start = root.querySelector<HTMLButtonElement>('.rrace__start')!;
+      const drop = root.querySelector<HTMLInputElement>('.rrace__drop')!;
+      const lanes = [...root.querySelectorAll<HTMLElement>('.rrace__lane')];
+      const typedEl = root.querySelector<HTMLElement>('.rrace__typed')!;
+      const shownEl = root.querySelector<HTMLElement>('.rrace__shown')!;
+      const list = root.querySelector<HTMLUListElement>('.rrace__results')!;
+      const status = root.querySelector<HTMLElement>('.rrace__status')!;
+      const runs: Run[] = JSON.parse(root.dataset.runs!);
+      const t: Copy = JSON.parse(root.dataset.copy!);
+
+      const quote = (q: string) => `${t.quotes[0]}${q}${t.quotes[1]}`;
+      const fill = (text: string, values: Record<string, string>) =>
+        text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
+
+      let timers: number[] = [];
+      const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
+      const stop = () => { timers.forEach((id) => clearTimeout(id)); timers = []; };
+
+      const setLane = (i: number, state: 'ready' | 'running' | 'landed' | 'dropped', ms = 0) => {
+        const key = state === 'running' ? 'left' : state;
+        lanes[i].dataset.state = state;
+        lanes[i].querySelector('.rrace__state')!.textContent = fill(t[key], { t: String(ms) });
+      };
+
+      const race = () => {
+        // Ripremere a gara in corso la fa ricominciare da capo.
+        stop();
+        let token = 0;             // l’ultima richiesta partita
+        let arrived = 0;
+        let shown: Run | null = null;
+        status.textContent = '';
+        list.replaceChildren();
+        shownEl.textContent = t.nothing;
+        runs.forEach((_, i) => setLane(i, 'ready'));
+
+        const arrive = (run: Run, i: number, myToken: number) => {
+          const ms = run.at + run.latency;
+          if (drop.checked && myToken !== token) {
+            setLane(i, 'dropped', ms);
+          } else {
+            setLane(i, 'landed', ms);
+            shown = run;
+            shownEl.textContent = fill(t.resultsFor, { q: quote(run.q) });
+            list.replaceChildren(...run.results.map((text) => {
+              const li = document.createElement('li');
+              li.textContent = text;
+              return li;
+            }));
+          }
+          if (++arrived < runs.length) return;
+          // Una frase sola, su ciò che è davvero a schermo.
+          const typed = runs[runs.length - 1].q;
+          status.textContent = fill(shown!.q === typed ? t.fresh : t.stale, {
+            shown: quote(shown!.q), typed: quote(typed), late: quote(run.q),
+          });
+        };
+
+        const leave = (run: Run, i: number) => {
+          const myToken = ++token;
+          typedEl.textContent = quote(run.q);
+          setLane(i, 'running', run.at);
+          later(run.latency, () => arrive(run, i, myToken));
+        };
+
+        // La prima parte subito; il reflow fa ripartire la barra da zero.
+        void root.offsetWidth;
+        runs.forEach((run, i) => (run.at === 0 ? leave(run, i) : later(run.at, () => leave(run, i))));
+      };
+
+      start.addEventListener('click', race);
+      // Navigando altrove non resta nessun timer in volo.
+      document.addEventListener('astro:before-swap', stop, { once: true });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

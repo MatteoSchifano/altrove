@@ -6,12 +6,13 @@
    per tipo, perché il *dove* è informazione quanto il *cosa*:
 
    - SUCCESS in alto a destra: una conferma è periferica. Vive
-     vicino all’azione che l’ha generata (di solito un pulsante in
-     alto), e non deve coprire ciò su cui l’utente sta lavorando.
+     vicino all’azione che l’ha generata (qui la barra in alto),
+     e non deve coprire ciò su cui l’utente sta lavorando.
    - OFFLINE/STATO DI SISTEMA in basso al centro: riguarda l’intera
      app, non un singolo gesto. Sta sul bordo inferiore, ben visibile
      ma fuori dal flusso di lettura, dove convenzionalmente vivono le
-     barre di stato.
+     barre di stato. È uno stato, non un evento: resta finché la
+     rete non torna, e il ritorno si annuncia.
 
    La logica sotto: posiziona vicino alla causa quando il toast
    risponde a un’azione locale; posiziona in un punto stabile e
@@ -32,10 +33,14 @@ const COPY = {
     chrome: 'altrove · app',
     successBtn: 'Pubblica',
     offlineBtn: 'Vai offline',
+    onlineBtn: 'Torna online',
     successTag: 'Fatto',
     successMsg: 'Articolo pubblicato',
+    queuedTag: 'In coda',
+    queuedMsg: 'Esce quando torna la rete',
     offlineTag: 'Sistema',
     offlineMsg: 'Sei offline — le modifiche si sincronizzano al ritorno della rete.',
+    onlineMsg: 'Di nuovo online — modifiche sincronizzate.',
     legendTop: 'Conferma · in alto a destra, vicino all’azione',
     legendBottom: 'Stato globale · in basso al centro, fuori dal flusso',
   },
@@ -43,12 +48,16 @@ const COPY = {
     chrome: 'altrove · app',
     successBtn: 'Publish',
     offlineBtn: 'Go offline',
+    onlineBtn: 'Go online',
     successTag: 'Done',
     successMsg: 'Article published',
+    queuedTag: 'Queued',
+    queuedMsg: 'Goes out when you’re back',
     offlineTag: 'System',
     offlineMsg: 'You’re offline — changes will sync when the network returns.',
+    onlineMsg: 'Back online — changes synced.',
     legendTop: 'Confirmation · top-right, near the action',
-    legendBottom: 'Global status · bottom-center, out of the flow',
+    legendBottom: 'Global status · bottom-centre, out of the flow',
   },
 } as const;
 const c = COPY[locale];
@@ -59,6 +68,11 @@ const c = COPY[locale];
     <div class="spos__chrome">
       <span class="spos__dots" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="spos__url">{c.chrome}</span>
+    </div>
+
+    <div class="spos__controls">
+      <button type="button" class="spos__btn spos__btn--ghost" data-fire="offline" data-online={c.onlineBtn} data-a={c.offlineBtn} data-b={c.onlineBtn}>{c.offlineBtn}</button>
+      <button type="button" class="spos__btn" data-fire="success">{c.successBtn}</button>
     </div>
 
     <div class="spos__canvas">
@@ -75,8 +89,8 @@ const c = COPY[locale];
           </svg>
         </span>
         <span class="spos__t-body">
-          <span class="spos__t-tag">{c.successTag}</span>
-          <span class="spos__t-text">{c.successMsg}</span>
+          <span class="spos__t-tag" data-queued={c.queuedTag}>{c.successTag}</span>
+          <span class="spos__t-text" data-queued={c.queuedMsg}>{c.successMsg}</span>
         </span>
       </div>
 
@@ -84,23 +98,18 @@ const c = COPY[locale];
       <div class="spos__toast spos__toast--offline" data-toast="offline" data-state="hidden" aria-hidden="true">
         <span class="spos__icon">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 3l14 14" /><path d="M5.5 8.3a9 9 0 0 1 3-1.8M2.5 6a13 13 0 0 1 4-2.3M10 13.6h.01M7.4 11a5 5 0 0 1 5.1-1.1M14.4 8.4a9 9 0 0 1 3 1.9" />
+            <path d="M2.5 8a10.6 10.6 0 0 1 15 0M5.8 11.6a6 6 0 0 1 8.4 0M10 15.4h.01" /><path class="spos__slash" d="M4 17.5 16 2.5" />
           </svg>
         </span>
         <span class="spos__t-body">
           <span class="spos__t-tag">{c.offlineTag}</span>
-          <span class="spos__t-text">{c.offlineMsg}</span>
+          <span class="spos__t-text" data-online={c.onlineMsg}>{c.offlineMsg}</span>
         </span>
       </div>
 
       {/* Regione viva per gli screen reader, fuori dal viewport visivo */}
-      <p class="spos__sr" role="status" aria-live="polite" data-live></p>
+      <p class="spos__sr" role="status" data-live></p>
     </div>
-  </div>
-
-  <div class="spos__controls">
-    <button type="button" class="spos__btn" data-fire="success">{c.successBtn}</button>
-    <button type="button" class="spos__btn spos__btn--ghost" data-fire="offline">{c.offlineBtn}</button>
   </div>
 
   <dl class="spos__legend">
@@ -147,12 +156,15 @@ const c = COPY[locale];
 
   .spos__canvas {
     position: relative;
-    min-block-size: 13rem;
-    padding: var(--space-md);
+    /* Sopra e sotto le righe c’è il posto per i due toast */
+    padding: 5rem var(--space-md) 7.25rem;
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
   }
+
+  /* Più stretto lo schermo, più righe nei due toast */
+  @media (max-width: 32rem) { .spos__canvas { padding-block: 6rem 8.5rem; } }
 
   .spos__line {
     block-size: 0.6rem;
@@ -201,13 +213,16 @@ const c = COPY[locale];
   .spos__icon { flex-shrink: 0; color: var(--tone); inline-size: 1rem; block-size: 1rem; margin-block-start: 0.05rem; }
   .spos__icon svg { inline-size: 100%; block-size: 100%; }
 
+  /* tornata la rete, il segno di «senza rete» se ne va */
+  .spos__toast[data-net='on'] .spos__slash { display: none; }
+
   .spos__t-body { display: flex; flex-direction: column; gap: 0.05rem; }
   .spos__t-tag {
     font-size: var(--text-2xs);
     font-weight: var(--weight-semibold);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
-    color: var(--tone);
+    color: color-mix(in oklab, var(--tone) 70%, var(--ink-strong)); /* il tono puro è sotto 4.5:1 */
   }
   .spos__t-text { font-size: var(--text-xs); color: var(--ink); line-height: var(--leading-snug); }
 
@@ -220,9 +235,15 @@ const c = COPY[locale];
     margin: 0;
   }
 
-  .spos__controls { display: flex; gap: var(--space-2xs); }
+  .spos__controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2xs);
+    padding: var(--space-xs) var(--space-sm) 0;
+  }
   .spos__btn {
-    padding: 0.5rem 1rem;
+    padding: 0.4rem 0.9rem;
     border-radius: var(--radius-pill);
     background-color: var(--ink-strong);
     color: var(--bg);
@@ -235,6 +256,16 @@ const c = COPY[locale];
   .spos__btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
   .spos__btn:active { transform: translateY(0); }
   .spos__btn:focus-visible { box-shadow: var(--halo-focus); }
+  [data-fire='offline'] { display: inline-grid; justify-items: center; }
+  /* Le due parole occupano sempre il posto della più lunga: cambiando, non spostano niente */
+  [data-fire='offline']::before,
+  [data-fire='offline']::after {
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  [data-fire='offline']::before { content: attr(data-a); }
+  [data-fire='offline']::after { content: attr(data-b); }
   .spos__btn--ghost { background: transparent; color: var(--ink-muted); border-color: var(--border); }
   .spos__btn--ghost:hover { color: var(--ink-strong); box-shadow: none; }
 
@@ -263,31 +294,41 @@ const c = COPY[locale];
       root.dataset.bound = 'true';
 
       const live = root.querySelector<HTMLElement>('[data-live]')!;
+      const net = root.querySelector<HTMLButtonElement>('[data-fire="offline"]')!;
+      const netText = root.querySelector<HTMLElement>('[data-toast="offline"] .spos__t-text')!;
+      const words = { offline: netText.textContent!, online: netText.dataset.online!, go: net.textContent!, back: net.dataset.online! };
+      // Senza rete «pubblicato» sarebbe una bugia: l'articolo resta in coda.
+      const pub = [...root.querySelectorAll<HTMLElement>('[data-toast="success"] [data-queued]')]
+        .map((el) => ({ el, done: el.textContent!, queued: el.dataset.queued! }));
       const timers = new Map<string, number>();
+      let offline = false;
 
-      const fire = (kind: string) => {
-        const toast = root.querySelector<HTMLElement>(`[data-toast="${kind}"]`);
-        if (!toast) return;
-
-        const prev = timers.get(kind);
-        if (prev) clearTimeout(prev);
-
-        toast.dataset.state = 'hidden';
-        void toast.offsetWidth;
+      // `life` assente: il toast descrive uno stato e resta finché dura.
+      const show = (kind: string, life?: number) => {
+        const toast = root.querySelector<HTMLElement>(`[data-toast="${kind}"]`)!;
+        clearTimeout(timers.get(kind));
         toast.dataset.state = 'shown';
         // Annuncio testuale per gli screen reader (i toast visivi sono aria-hidden).
-        const text = toast.querySelector<HTMLElement>('.spos__t-text')?.textContent ?? '';
-        live.textContent = text;
-
-        const t = window.setTimeout(() => {
+        const text = toast.querySelector<HTMLElement>('.spos__t-text')!.textContent!;
+        live.textContent = '';
+        requestAnimationFrame(() => { live.textContent = text; });
+        if (!life) return;
+        timers.set(kind, window.setTimeout(() => {
           toast.dataset.state = 'hidden';
           if (live.textContent === text) live.textContent = '';
-        }, kind === 'success' ? 3000 : 4500);
-        timers.set(kind, t);
+        }, life));
       };
 
-      root.querySelectorAll<HTMLButtonElement>('[data-fire]').forEach((btn) => {
-        btn.addEventListener('click', () => fire(btn.dataset.fire!));
+      root.querySelector('[data-fire="success"]')!.addEventListener('click', () => {
+        pub.forEach(({ el, done, queued }) => { el.textContent = offline ? queued : done; });
+        show('success', 3000);
+      });
+      net.addEventListener('click', () => {
+        offline = !offline;
+        net.textContent = offline ? words.back : words.go;
+        netText.closest<HTMLElement>('.spos__toast')!.dataset.net = offline ? 'off' : 'on';
+        netText.textContent = offline ? words.offline : words.online;
+        show('offline', offline ? undefined : 3000);
       });
 
       document.addEventListener('astro:before-swap', () => timers.forEach((id) => clearTimeout(id)), { once: true });

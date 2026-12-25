@@ -9,8 +9,9 @@
    nella distinzione: nascondiamo la didascalia *visivamente*
    (opacity/transform), MAI dal flusso dell’accessibilità. Resta
    nel DOM, leggibile dallo screen reader, e riappare anche quando
-   arrivi sul pulsante con la tastiera e su touch (tap che apre). Lo
-   stato del pulsante dice sempre quello che si vede.
+   arrivi sul pulsante con la tastiera e su touch (tap che apre).
+   L’etichetta del pulsante dice che cosa succede a premerlo. Niente
+   aria-expanded: per chi ascolta la trama non è mai chiusa.
 
    Niente file: l’immagine è un gradient SVG con aspect-ratio.
    ───────────────────────────────────────────────────────────── */
@@ -26,6 +27,7 @@ const COPY = {
     title: 'Controluce, interno',
     caption: 'La figura è di spalle apposta — l’anonimato lascia spazio a chi guarda di mettersi nei suoi panni.',
     reveal: 'Mostra la trama',
+    keep: 'Tieni aperta la trama',
     hide: 'Nascondi la trama',
   },
   en: {
@@ -33,6 +35,7 @@ const COPY = {
     title: 'Backlight, interior',
     caption: 'The figure faces away on purpose — anonymity leaves room for the viewer to step into their shoes.',
     reveal: 'Show the story',
+    keep: 'Keep the story open',
     hide: 'Hide the story',
   },
 } as const;
@@ -48,32 +51,32 @@ const scene = `data:image/svg+xml;utf8,${encodeURIComponent(`
     </radialGradient>
   </defs>
   <rect width='280' height='200' fill='url(#win)'/>
-  <rect x='168' y='30' width='70' height='110' rx='4' fill='#fbedc8' opacity='0.55'/>
+  <rect x='168' y='52' width='70' height='92' rx='4' fill='#fbedc8' opacity='0.55'/>
   <ellipse cx='108' cy='150' rx='44' ry='58' fill='#241726'/>
   <ellipse cx='108' cy='86' rx='24' ry='26' fill='#241726'/>
 </svg>`)}`;
-const uid = `fch-${locale}`;
 ---
 
-<div class="fch" data-reveal={c.reveal} data-hide={c.hide}>
+<div class="fch" data-reveal={c.reveal} data-keep={c.keep} data-hide={c.hide}>
   <figure class="fch__figure" data-open="false">
     <div class="fch__media">
       <img src={scene} alt={c.alt} />
     </div>
-    <figcaption class="fch__caption" id={`${uid}-cap`}>
-      <span class="fch__title">{c.title}</span>
-      <span class="fch__text">{c.caption}</span>
-    </figcaption>
     <button
       type="button"
       class="fch__toggle"
-      aria-expanded="false"
-      aria-controls={`${uid}-cap`}
       data-toggle
     >
-      <span class="fch__toggle-label">{c.reveal}</span>
+      <span class="fch__toggle-box">
+        <span class="fch__toggle-label">{c.reveal}</span>
+        {[c.reveal, c.keep, c.hide].map((t) => <span class="fch__toggle-ghost" data-text={t} aria-hidden="true"></span>)}
+      </span>
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
     </button>
+    <figcaption class="fch__caption">
+      <span class="fch__title">{c.title}</span>
+      <span class="fch__text">{c.caption}</span>
+    </figcaption>
   </figure>
 </div>
 
@@ -114,7 +117,8 @@ const uid = `fch-${locale}`;
     flex-direction: column;
     gap: 0.2rem;
     color: oklch(0.98 0.01 var(--hue-warm));
-    background: linear-gradient(to top, oklch(0 0 0 / 0.82), oklch(0 0 0 / 0.3) 60%, transparent);
+    /* Pieno dietro le parole, sfumato solo nel padding sopra */
+    background: linear-gradient(to top, oklch(0 0 0 / 0.68) calc(100% - var(--space-lg)), transparent);
     opacity: 0;
     transform: translateY(0.6rem);
     transition:
@@ -134,8 +138,7 @@ const uid = `fch-${locale}`;
   }
 
   /* Tre vie alla stessa trama: hover, focus da tastiera e pulsante.
-     Passano tutte dallo stesso stato, data-open: così l’etichetta del
-     pulsante dice sempre quello che si vede. */
+     Passano tutte dallo stesso stato, data-open. */
   .fch__figure[data-open='true'] .fch__caption {
     opacity: 1;
     transform: translateY(0);
@@ -143,6 +146,7 @@ const uid = `fch-${locale}`;
 
   .fch__toggle {
     position: absolute;
+    z-index: 1; /* sopra la didascalia, che viene dopo nel DOM */
     inset-block-start: var(--space-sm);
     inset-inline-end: var(--space-sm);
     display: inline-flex;
@@ -160,6 +164,12 @@ const uid = `fch-${locale}`;
     backdrop-filter: blur(4px);
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
+  /* Le tre etichette occupano la stessa cella, invisibili: la pillola è larga
+     quanto la più lunga e non cambia misura sotto il puntatore. */
+  .fch__toggle-box { display: inline-grid; justify-items: center; }
+  .fch__toggle-box > * { grid-area: 1 / 1; }
+  .fch__toggle-ghost { visibility: hidden; }
+  .fch__toggle-ghost::before { content: attr(data-text); }
   .fch__toggle:hover { background-color: var(--surface-raised); }
   .fch__toggle:focus-visible { box-shadow: var(--halo-focus); }
   .fch__toggle svg {
@@ -185,40 +195,52 @@ const uid = `fch-${locale}`;
       const toggle = root.querySelector<HTMLButtonElement>('[data-toggle]')!;
       const label = toggle.querySelector<HTMLElement>('.fch__toggle-label')!;
       const revealText = root.dataset.reveal ?? label.textContent ?? '';
+      const keepText = root.dataset.keep ?? revealText;
       const hideText = root.dataset.hide ?? revealText;
 
-      const set = (open: boolean) => {
-        figure.dataset.open = String(open);
-        toggle.setAttribute('aria-expanded', String(open));
-        label.textContent = open ? hideText : revealText;
-      };
-      let byFocus = false; // aperta dal solo focus: si richiude al blur
-      let byHover = false; // aperta dal solo mouse: si richiude all’uscita
+      let pinned = false; // fissata dal pulsante: resta finché non la richiudi
+      let byFocus = false; // aperta dal focus: si richiude al blur
+      let byHover = false; // aperta dal mouse: si richiude all’uscita
 
+      const render = () => {
+        figure.dataset.open = String(pinned || byFocus || byHover);
+        label.textContent = pinned ? hideText : byFocus || byHover ? keepText : revealText;
+      };
+      const closeAll = () => {
+        pinned = byFocus = byHover = false;
+        render();
+      };
+
+      // Se hover o focus l’hanno già aperta, il clic la fissa: non la chiude.
       toggle.addEventListener('click', () => {
-        const next = figure.dataset.open !== 'true';
-        set(next);
-        byFocus = false;
-        byHover = false;
+        if (pinned) return closeAll();
+        pinned = true;
+        render();
       });
       toggle.addEventListener('focus', () => {
-        if (!toggle.matches(':focus-visible') || figure.dataset.open === 'true') return;
-        set(true);
-        byFocus = true;
+        byFocus = toggle.matches(':focus-visible');
+        render();
       });
       toggle.addEventListener('blur', () => {
-        if (byFocus) set(false);
         byFocus = false;
+        render();
       });
       figure.addEventListener('pointerenter', (e) => {
-        if (e.pointerType !== 'mouse' || figure.dataset.open === 'true') return;
-        set(true);
-        byHover = true;
+        byHover = e.pointerType === 'mouse';
+        render();
       });
       figure.addEventListener('pointerleave', () => {
-        if (byHover) set(false);
         byHover = false;
+        render();
       });
+
+      // Esc libera l’immagine senza spostare il mouse. Sul documento,
+      // perché con l’hover il focus è altrove: si smonta alla navigazione.
+      const ac = new AbortController();
+      document.addEventListener('astro:before-swap', () => ac.abort(), { once: true });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && (byHover || figure.contains(document.activeElement))) closeAll();
+      }, { signal: ac.signal });
     });
   }
 

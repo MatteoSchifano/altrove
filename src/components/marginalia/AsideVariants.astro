@@ -11,14 +11,14 @@
    La tentazione è affidare tutto al colore: giallo = attenzione,
    azzurro = info. Ma il colore è un canale fragile (daltonismo,
    dark mode, stampa b/n). La regola del playground è ferma: il
-   colore è il *secondo* segnale, mai l’unico. Quindi ogni variante
+   colore è il *terzo* segnale, mai l’unico. Quindi ogni variante
    porta un’icona + un’etichetta testuale + un segno di bordo. Tre
    canali ridondanti: chi non vede il colore legge comunque "Avviso"
    e vede il triangolo.
 
    Semantica: ognuno è un vero <aside>, con role coerente — le note
-   info/avviso usano role="note", la citazione è un <blockquote>, il
-   codice un <pre>. Niente motion qui: una nota a margine sta ferma,
+   info/avviso usano role="note", la citazione è un <blockquote> con
+   il <cite> fuori, il codice un <pre>. Niente motion qui: una nota a margine sta ferma,
    non saltella; appare già al suo posto.
    ───────────────────────────────────────────────────────────── */
 
@@ -31,7 +31,7 @@ const COPY = {
   it: {
     info: {
       label: 'Nota',
-      text: 'Le note a margine esistono dai manoscritti medievali: i monaci le chiamavano glosse.',
+      text: 'Nei manoscritti medievali si chiamavano glosse: stavano a margine, o tra una riga e l’altra.',
     },
     warning: {
       label: 'Attenzione',
@@ -50,7 +50,7 @@ const COPY = {
   en: {
     info: {
       label: 'Note',
-      text: 'Side notes go back to medieval manuscripts: monks called them glosses.',
+      text: 'In medieval manuscripts they were called glosses: they sat in the margin, or between one line and the next.',
     },
     warning: {
       label: 'Warning',
@@ -108,8 +108,8 @@ const c = COPY[locale];
     </span>
     <blockquote class="av__quote">
       <p class="av__text">{c.quote.text}</p>
-      <cite class="av__cite">— {c.quote.cite}</cite>
     </blockquote>
+    <cite class="av__cite">— {c.quote.cite}</cite>
   </aside>
 
   <!-- CODE -->

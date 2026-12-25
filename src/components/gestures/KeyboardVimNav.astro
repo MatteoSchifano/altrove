@@ -5,8 +5,8 @@
    Navigazione stile Vim: j/k per scendere e salire fra gli item,
    h/l per restringere/espandere (qui: collassa/apri il dettaglio).
    È un *acceleratore* per chi quelle dita le ha già allenate —
-   non sostituisce nulla. Le frecce, il Tab e il click continuano a
-   funzionare come sempre; j/k sono in più, non al posto.
+   non sostituisce nulla. Le frecce e il click fanno le stesse cose, il
+   Tab entra ed esce dalla lista; j/k sono in più, non al posto.
 
    Il punto cruciale è lo scope. I tasti agiscono SOLO quando il
    componente ha il focus dentro di sé: niente listener globale su
@@ -31,7 +31,7 @@ const { locale = 'it' } = Astro.props;
 const COPY = {
   it: {
     legend: 'Lista navigabile',
-    hint: 'j / k per muoverti, h / l per chiudere o aprire — le frecce e il Tab funzionano comunque.',
+    hint: 'j / k per muoverti, h / l per chiudere o aprire — le frecce fanno lo stesso, il Tab entra ed esce dalla lista.',
     active: 'Navigazione da tastiera attiva',
     items: [
       { t: 'Capitolo 23 · Il calendario', d: 'Chiedere una data senza far odiare il browser.' },
@@ -42,7 +42,7 @@ const COPY = {
   },
   en: {
     legend: 'Navigable list',
-    hint: 'j / k to move, h / l to close or open — arrows and Tab work anyway.',
+    hint: 'j / k to move, h / l to close or open — the arrows do the same, Tab enters and leaves the list.',
     active: 'Keyboard navigation active',
     items: [
       { t: 'Chapter 23 · The calendar', d: 'Asking for a date without making someone hate the browser.' },
@@ -88,23 +88,28 @@ const c = COPY[locale];
     display: flex;
     flex-direction: column;
     gap: var(--space-2xs);
+    position: relative;
   }
 
+  /* Fuori dal flusso, sopra l’elenco: appare senza spingere niente. */
   .vim__active {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
     margin: 0;
-    align-self: flex-start;
     padding: 0.2rem 0.6rem;
     border-radius: var(--radius-pill);
     background-color: var(--surface-sunken);
     color: var(--ink-subtle);
     font-size: var(--text-2xs);
     opacity: 0;
-    transition: opacity var(--dur-fast) var(--ease-out-soft);
+    visibility: hidden; /* spenta anche per lo screen reader */
+    transition: opacity var(--dur-fast) var(--ease-out-soft), visibility var(--dur-fast);
+    position: absolute;
+    inset-block-end: calc(100% + var(--space-2xs));
+    inset-inline-start: 0;
   }
-  .vim__active[data-on='true'] { opacity: 1; color: var(--accent-ink); }
+  .vim__active[data-on='true'] { opacity: 1; visibility: visible; color: var(--accent-ink); }
   .vim__dot {
     inline-size: 0.45rem;
     block-size: 0.45rem;
@@ -227,7 +232,8 @@ const c = COPY[locale];
       list.addEventListener('keydown', (e) => {
         if (e.metaKey || e.ctrlKey || e.altKey) return; // le scorciatoie del browser restano sue
         const i = indexOfFocused();
-        switch (e.key) {
+        // con Blocco maiuscole attivo e.key è "J": per chi scorre è lo stesso tasto
+        switch (e.key.length === 1 ? e.key.toLowerCase() : e.key) {
           // Vim (acceleratore) + frecce standard (sempre)
           case 'j':
           case 'ArrowDown':

@@ -30,7 +30,7 @@ const { locale = 'it' } = Astro.props;
 const COPY = {
   it: {
     label: 'Pannello con scorciatoie locali',
-    hint: 'Dai il focus qui sotto e premi',
+    hint: 'Dai il focus al primo riquadro e premi',
     open: 'Scorciatoie',
     title: 'Scorciatoie di questo pannello',
     close: 'Chiudi',
@@ -44,7 +44,7 @@ const COPY = {
   },
   en: {
     label: 'Panel with local shortcuts',
-    hint: 'Focus below and press',
+    hint: 'Focus the first box and press',
     open: 'Shortcuts',
     title: 'Shortcuts for this panel',
     close: 'Close',
@@ -160,7 +160,9 @@ const c = COPY[locale];
     color: var(--ink);
     font-family: inherit;
     font-size: var(--text-xs);
+    text-overflow: ellipsis;
   }
+  .sh__field::placeholder { padding-block-end: 0.2em; } /* le gambe di g e p, intere */
   .sh__field:focus { border-color: var(--border-strong); box-shadow: var(--halo-focus); }
 
   .sh__hint { margin: 0; font-size: var(--text-2xs); color: var(--ink-subtle); }
@@ -222,6 +224,7 @@ const c = COPY[locale];
     font-weight: var(--weight-medium);
     color: var(--ink-strong);
     letter-spacing: var(--tracking-snug);
+    font-family: var(--font-sans); /* centrato con la × */
   }
 
   .sh__close {
@@ -300,7 +303,7 @@ const c = COPY[locale];
       // `?` SCOPED: ascolta sul componente, non su document.
       // Agisce solo se il focus è dentro il pannello e non in un campo di testo.
       root.addEventListener('keydown', (e) => {
-        if (e.key !== '?') return;
+        if (e.key !== '?' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
         if (isEditable(e.target)) return; // chi scrive "perché?" vuole il ?
         e.preventDefault();
         if (dialog.open) close(); else open();

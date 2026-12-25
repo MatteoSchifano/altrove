@@ -1,0 +1,583 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   CascadeMenu — il sottomenu che aspetta chi arriva in diagonale.
+
+   Aperto un sottomenu, la strada più corta verso le sue voci è una
+   diagonale, e la diagonale passa sopra le voci sorelle. Un menu
+   ingenuo a ogni voce toccata cambia sottomenu: il bersaglio
+   sparisce mentre ci stai andando.
+
+   Il rimedio è geometrico. Dal punto in cui il puntatore lascia la
+   voce madre tiriamo due linee ai due angoli vicini del sottomenu:
+   finché resta in quel triangolo, il sottomenu non cambia. Fuori,
+   la risposta è immediata. Se il puntatore si ferma lì dentro per
+   300ms, voleva davvero la voce su cui si è fermato.
+
+   - Due popover annidati: top layer, quindi nessuno stage con
+     overflow:hidden può tagliarli, e chiudere il primo chiude anche
+     il secondo. Se di lato non c’è posto, il sottomenu si ribalta.
+   - Sotto i 30rem due colonne non ci stanno: il sottomenu prende il
+     posto del menu, con una voce per tornare indietro. Lì, e sul
+     tocco, l’hover non apre niente: decide solo il click.
+   - Tastiera (APG): → Invio Spazio entrano, ← ed Esc tornano alla
+     voce madre, ↑ ↓ Home End scorrono, Tab chiude tutto. Il ritardo
+     d’intenzione vale solo per il puntatore.
+   - L’evidenza segue il focus, che il puntatore si porta dietro: così
+     la voce illuminata è sempre quella che Invio eseguirebbe.
+   - Reduced motion: sparisce la dissolvenza. I 300ms restano: sono
+     tolleranza, non animazione.
+   ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+interface Item { label: string; sub?: readonly string[] }
+
+const COPY = {
+  it: {
+    trigger: 'Azioni sulla nota',
+    back: 'Indietro',
+    items: [
+      { label: 'Sposta in', sub: ['Lavoro', 'Casa', 'Ricette', 'Viaggi', 'Archivio'] },
+      { label: 'Copia come', sub: ['Testo semplice', 'Markdown', 'HTML', 'Citazione'] },
+      { label: 'Condividi', sub: ['Copia il link', 'Invia per email', 'Stampa'] },
+      { label: 'Duplica' },
+      { label: 'Rinomina' },
+    ] as Item[],
+    tolerant: 'Tollera la diagonale',
+    draw: 'Disegna il triangolo',
+    lost: 'Sottomenu persi per strada:',
+    hintHover: 'Apri «Sposta in», poi vai dritto verso «Archivio».',
+    hintTap: 'Le voci con la freccia aprono un secondo elenco.',
+    done: (l: string, parent?: string) => `Azione: ${parent ? `${parent} → ` : ''}${l}`,
+  },
+  en: {
+    trigger: 'Note actions',
+    back: 'Back',
+    items: [
+      { label: 'Move to', sub: ['Work', 'Home', 'Recipes', 'Travel', 'Archive'] },
+      { label: 'Copy as', sub: ['Plain text', 'Markdown', 'HTML', 'Quotation'] },
+      { label: 'Share', sub: ['Copy the link', 'Send by email', 'Print'] },
+      { label: 'Duplicate' },
+      { label: 'Rename' },
+    ] as Item[],
+    tolerant: 'Forgive the diagonal',
+    draw: 'Draw the triangle',
+    lost: 'Submenus lost on the way:',
+    hintHover: 'Open “Move to”, then head straight for “Archive”.',
+    hintTap: 'Items with an arrow open a second list.',
+    done: (l: string, parent?: string) => `Action: ${parent ? `${parent} → ` : ''}${l}`,
+  },
+} as const;
+const c = COPY[locale];
+const rootId = `casc-menu-${locale}`;
+const itemId = (i: number) => `${rootId}-item-${i}`;
+const subId = (i: number) => `${rootId}-sub-${i}`;
+---
+
+<div class="casc">
+  {/* Sopra il bottone: il menu si apre verso il basso e coprirebbe il
+      contatore proprio mentre sale */}
+  <div class="casc__lab">
+    <label class="casc__check"><input type="checkbox" data-tolerant checked /> {c.tolerant}</label>
+    <label class="casc__check"><input type="checkbox" data-draw checked /> {c.draw}</label>
+    <p class="casc__hint">{c.lost} <output class="casc__lost" aria-live="off">0</output></p>
+    <p class="casc__hint">{c.hintHover}</p>
+  </div>
+
+  <button
+    class="casc__trigger"
+    type="button"
+    popovertarget={rootId}
+    aria-haspopup="menu"
+    aria-expanded="false"
+  >
+    <span>{c.trigger}</span>
+    <svg class="casc__chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+  </button>
+
+  <div class="casc__menu casc__root" id={rootId} popover="auto" role="menu" aria-label={c.trigger}>
+    {c.items.map((it, i) => it.sub ? (
+      <div class="casc__branch" role="none">
+        <button
+          class="casc__item"
+          id={itemId(i)}
+          type="button"
+          role="menuitem"
+          tabindex="-1"
+          popovertarget={subId(i)}
+          popovertargetaction="show"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          style={`anchor-name: --casc-item-${i}`}
+        >
+          <span>{it.label}</span>
+          <svg class="casc__arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>
+        </button>
+        <div
+          class="casc__menu casc__sub"
+          id={subId(i)}
+          popover="auto"
+          role="menu"
+          aria-labelledby={itemId(i)}
+          style={`--casc-owner: --casc-item-${i}`}
+        >
+          <button class="casc__item casc__back" type="button" role="menuitem" tabindex="-1" data-back>
+            <svg class="casc__arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4L6 8l4 4"/></svg>
+            <span>{c.back}</span>
+          </button>
+          {it.sub.map((label) => (
+            <button class="casc__item" type="button" role="menuitem" tabindex="-1" data-done={c.done(label, it.label)}>{label}</button>
+          ))}
+        </div>
+      </div>
+    ) : (
+      <button class="casc__item" type="button" role="menuitem" tabindex="-1" data-done={c.done(it.label)}>{it.label}</button>
+    ))}
+    {/* Dentro il menu perché il top layer copre tutto il resto */}
+    <svg class="casc__safe" aria-hidden="true" focusable="false"><polygon /></svg>
+  </div>
+
+  <p class="casc__hint casc__hint--tap">{c.hintTap}</p>
+  <p class="casc__live" role="status"></p>
+</div>
+
+<style>
+  .casc {
+    inline-size: min(24rem, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+  }
+
+  .casc__trigger {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    padding: 0.55rem 1rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease-out-soft),
+      border-color var(--dur-fast) var(--ease-out-soft);
+    anchor-name: --casc-trigger;
+  }
+  .casc__trigger:hover,
+  .casc__trigger[aria-expanded='true'] { background-color: var(--surface); border-color: var(--border-strong); }
+  .casc__trigger:focus-visible { box-shadow: var(--halo-focus); }
+  .casc__chev,
+  .casc__arrow {
+    inline-size: 0.8rem;
+    block-size: 0.8rem;
+    flex-shrink: 0;
+    color: var(--ink-muted);
+  }
+  .casc__chev { transition: transform var(--dur-fast) var(--ease-out-soft); }
+  .casc__trigger[aria-expanded='true'] .casc__chev { transform: rotate(180deg); }
+
+  .casc__menu {
+    display: none;
+    margin: 0;
+    inline-size: 11rem;
+    padding: var(--space-3xs);
+    background-color: var(--surface-raised);
+    color: var(--ink);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-lg);
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+  .casc__menu:popover-open {
+    display: flex;
+    animation: casc-in var(--dur-fast) var(--ease-out-soft);
+  }
+  /* Solo opacità: uno spostamento falserebbe le misure del triangolo. */
+  @keyframes casc-in { from { opacity: 0; } }
+
+  @supports (position-anchor: --x) {
+    .casc__root {
+      position-anchor: --casc-trigger;
+      inset: auto;
+      inset-block-start: anchor(end);
+      /* a destra deve starci anche il sottomenu: due pannelli da 11rem */
+      inset-inline-start: min(anchor(start), 100vw - 23rem);
+      margin-block-start: 0.4rem;
+      position-try-fallbacks: flip-block;
+    }
+    .casc__sub {
+      position-anchor: var(--casc-owner);
+      inset: auto;
+      /* allineato alla prima voce, e senza fessure fra i due pannelli */
+      inset-block-start: anchor(start);
+      inset-inline-start: anchor(end);
+      margin-block-start: calc(-1 * var(--space-3xs) - 1px);
+      position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+    }
+  }
+
+  .casc__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2xs);
+    inline-size: 100%;
+    padding: 0.5rem 0.65rem;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--text-sm);
+    text-align: start;
+    cursor: pointer;
+  }
+  .casc__item:focus,
+  .casc__item[aria-expanded='true'] { background-color: var(--surface-sunken); }
+  /* in forced colors lo sfondo sparisce: resta il contorno */
+  .casc__item:focus:not(:focus-visible) { outline: 2px solid transparent; outline-offset: -2px; }
+  .casc__item:focus-visible { box-shadow: var(--halo-focus); }
+  .casc__back { display: none; justify-content: flex-start; color: var(--ink-muted); }
+  @media (pointer: coarse) {
+    .casc__item { min-block-size: 2.75rem; }
+  }
+
+  /* Due colonne non ci stanno: il secondo livello copre il primo. */
+  @media (max-width: 30rem) {
+    .casc__menu { inline-size: 13rem; }
+    .casc__root:has(.casc__sub:popover-open) { visibility: hidden; }
+    .casc__sub:popover-open { visibility: visible; }
+    .casc__back { display: flex; }
+    @supports (position-anchor: --x) {
+      .casc__root { inset-inline-start: min(anchor(start), 100vw - 13.5rem); }
+      .casc__sub {
+        position-anchor: --casc-trigger;
+        inset-block-start: anchor(end);
+        inset-inline-start: min(anchor(start), 100vw - 13.5rem);
+        margin-block-start: 0.4rem;
+        position-try-fallbacks: flip-block;
+      }
+    }
+  }
+
+  .casc__safe {
+    position: fixed;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+  }
+  .casc__safe polygon {
+    fill: color-mix(in oklab, var(--accent) 22%, transparent);
+    stroke: var(--accent);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+  }
+
+  .casc__live {
+    margin: 0;
+    min-block-size: 1lh;
+    text-align: center;
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+  }
+
+  .casc__lab {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 var(--space-md);
+    margin-block-end: var(--space-2xs);
+  }
+  .casc__check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    min-block-size: 2.25rem;
+    font-size: var(--text-sm);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .casc__check input { accent-color: var(--accent); inline-size: 1rem; block-size: 1rem; margin: 0; }
+  .casc__hint {
+    flex-basis: 100%;
+    margin: 0;
+    text-align: center;
+    color: var(--ink-subtle);
+    font-size: var(--text-xs);
+  }
+  .casc__lost { display: inline-block; min-inline-size: 2ch; text-align: start; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+  /* Il triangolo esiste solo dove esistono un puntatore e due colonne. */
+  .casc__hint--tap { display: none; }
+  @media not (any-hover: hover) {
+    .casc__lab { display: none; }
+    .casc__hint--tap { display: block; }
+  }
+  @media (max-width: 30rem) {
+    .casc__lab { display: none; }
+    .casc__hint--tap { display: block; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .casc__menu:popover-open { animation: none; }
+    .casc__trigger,
+    .casc__chev { transition-duration: 1ms; }
+  }
+</style>
+
+<script>
+  type Point = { x: number; y: number };
+
+  /** Sosta prima di aprire, o prima di cambiare idea dentro il triangolo. */
+  const DWELL = 300;
+  /** Margine per una mano che non tira linee perfette, in px. */
+  const SLACK = 8;
+
+  // Un punto è nel triangolo se sta dalla stessa parte dei tre lati.
+  const side = (p: Point, a: Point, b: Point) =>
+    (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
+  const inside = (p: Point, [a, b, c]: Point[]) => {
+    const s = [side(p, a!, b!), side(p, b!, c!), side(p, c!, a!)];
+    return s.every((v) => v >= 0) || s.every((v) => v <= 0);
+  };
+
+  function bind() {
+    document.querySelectorAll<HTMLElement>('.casc').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const trigger = root.querySelector<HTMLButtonElement>('.casc__trigger')!;
+      const menu = root.querySelector<HTMLElement>('.casc__root')!;
+      const live = root.querySelector<HTMLElement>('.casc__live')!;
+      const shape = root.querySelector<SVGPolygonElement>('.casc__safe polygon')!;
+      const tolerant = root.querySelector<HTMLInputElement>('[data-tolerant]')!;
+      const draw = root.querySelector<HTMLInputElement>('[data-draw]')!;
+      const lostOut = root.querySelector<HTMLElement>('.casc__lost')!;
+      const narrow = window.matchMedia('(max-width: 30rem)');
+      const anchored = CSS.supports('position-anchor: --x');
+
+      const subOf = (item: Element | null) =>
+        (item?.parentElement?.querySelector<HTMLElement>(':scope > .casc__sub') ?? null);
+      const itemsOf = (panel: HTMLElement) =>
+        Array.from(panel.querySelectorAll<HTMLButtonElement>('.casc__item'))
+          .filter((it) => it.closest('.casc__menu') === panel && getComputedStyle(it).display !== 'none');
+
+      let owner: HTMLButtonElement | null = null; // voce col sottomenu aperto
+      let apex: Point | null = null;              // ultimo punto sulla voce madre
+      let last: Point | null = null;
+      let waiting: HTMLButtonElement | null = null;
+      let timer: number | undefined;
+      let lost = 0;
+
+      const stopWaiting = () => { clearTimeout(timer); waiting = null; };
+
+      const triangle = (): Point[] | null => {
+        if (!owner || !apex) return null;
+        const r = subOf(owner)!.getBoundingClientRect();
+        const toRight = r.left + r.width / 2 > owner.getBoundingClientRect().right;
+        const x = toRight ? r.left : r.right;
+        return [
+          { x: apex.x + (toRight ? -SLACK : SLACK), y: apex.y },
+          { x, y: r.top - SLACK },
+          { x, y: r.bottom + SLACK },
+        ];
+      };
+      const paint = (on = true) => {
+        const t = on && draw.checked ? triangle() : null;
+        shape.setAttribute('points', t ? t.map((p) => `${p.x},${p.y}`).join(' ') : '');
+      };
+
+      // Senza anchor positioning si misura a ogni apertura.
+      const place = (panel: HTMLElement, ref: HTMLElement, beside: boolean) => {
+        const r = ref.getBoundingClientRect();
+        const { offsetWidth: w, offsetHeight: h } = panel;
+        const { clientWidth: vw, clientHeight: vh } = document.documentElement;
+        // sotto il bottone si lascia posto anche al sottomenu, se c’è
+        const room = narrow.matches ? w : 2 * w;
+        let x = beside ? r.right : Math.min(r.left, vw - room - 8);
+        let y = beside ? r.top - 5 : r.bottom + 6;
+        if (beside && x + w > vw) x = r.left - w;
+        if (y + h > vh) y = beside ? vh - h - 8 : r.top - h - 6;
+        Object.assign(panel.style, {
+          position: 'fixed', inset: 'auto', left: `${Math.max(8, x)}px`, top: `${Math.max(8, y)}px`,
+        });
+      };
+
+      const openSub = (item: HTMLButtonElement, enter: boolean) => {
+        const sub = subOf(item);
+        if (!sub) return;
+        stopWaiting();
+        if (!sub.matches(':popover-open')) sub.showPopover();
+        if (enter) itemsOf(sub).find((it) => !('back' in it.dataset))?.focus({ preventScroll: true });
+      };
+      /** Chiude il sottomenu e riporta il focus alla voce madre. */
+      const closeSub = () => {
+        const item = owner;
+        stopWaiting();
+        subOf(item)?.hidePopover();
+        item?.focus({ preventScroll: true });
+      };
+      const closeAll = () => { menu.hidePopover(); trigger.focus({ preventScroll: true }); };
+
+      // Il puntatore ha scelto questa voce: via il vecchio sottomenu,
+      // dentro il nuovo, se c’è.
+      const settle = (item: HTMLButtonElement) => {
+        stopWaiting();
+        if (owner) subOf(owner)?.hidePopover();
+        item.focus({ preventScroll: true });
+        apex = last;
+        openSub(item, false);
+        paint();
+      };
+      const settleLater = (item: HTMLButtonElement) => {
+        stopWaiting();
+        waiting = item;
+        timer = window.setTimeout(() => settle(item), DWELL);
+      };
+
+      menu.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch' || narrow.matches) return;
+        // Il menu nato sotto un puntatore fermo non è un gesto.
+        if (last && last.x === e.clientX && last.y === e.clientY) return;
+        last = { x: e.clientX, y: e.clientY };
+        const target = e.target as Element;
+        const item = target.closest<HTMLButtonElement>('.casc__item');
+
+        if (target.closest('.casc__sub')) {
+          stopWaiting();
+          paint(false);
+          item?.focus({ preventScroll: true });
+          return;
+        }
+        if (!item) return;
+        if (item === owner) {
+          stopWaiting();
+          apex = last;
+          item.focus({ preventScroll: true });
+          paint();
+          return;
+        }
+        if (!owner) {
+          item.focus({ preventScroll: true });
+          if (waiting !== item) settleLater(item);
+          return;
+        }
+        const t = triangle();
+        const onTheWay = t !== null && inside(last, t);
+        // Ogni movimento riavvia l’attesa: scade solo per chi si ferma.
+        if (onTheWay && tolerant.checked) { settleLater(item); return; }
+        if (onTheWay) lostOut.textContent = String(++lost);
+        settle(item);
+      });
+      // Uscire dai pannelli non chiude: si annulla solo ciò che era in attesa.
+      menu.addEventListener('pointerleave', stopWaiting);
+
+      menu.addEventListener('keydown', (e) => {
+        const here = document.activeElement as HTMLButtonElement;
+        const panel = here.closest<HTMLElement>('.casc__menu');
+        if (!panel) return;
+        const inSub = panel !== menu;
+        const items = itemsOf(panel);
+        const at = items.indexOf(here);
+        let next = -1;
+        stopWaiting();
+        switch (e.key) {
+          case 'ArrowDown': next = (at + 1) % items.length; break;
+          case 'ArrowUp': next = (at - 1 + items.length) % items.length; break;
+          case 'Home': next = 0; break;
+          case 'End': next = items.length - 1; break;
+          case 'ArrowRight': if (!inSub) openSub(here, true); break;
+          case 'ArrowLeft': if (inSub) closeSub(); break;
+          // Un livello per volta.
+          case 'Escape': if (owner) closeSub(); else closeAll(); break;
+          // Tab: si riparte dal bottone e il browser va oltre.
+          case 'Tab': closeAll(); return;
+          default: return;
+        }
+        e.preventDefault();
+        paint(false);
+        if (next < 0) return;
+        if (!inSub && owner) subOf(owner)?.hidePopover();
+        items[next]?.focus({ preventScroll: true });
+      });
+
+      menu.addEventListener('click', (e) => {
+        const item = (e.target as Element).closest<HTMLButtonElement>('.casc__item');
+        if (!item) return;
+        if ('back' in item.dataset) { closeSub(); return; }
+        // detail 0: tastiera o tecnologia assistiva, quindi si entra.
+        if (subOf(item)) {
+          if (e.detail > 0) apex = last;
+          openSub(item, e.detail === 0 || narrow.matches);
+          return;
+        }
+        live.textContent = item.dataset.done ?? '';
+        closeAll();
+      });
+
+      trigger.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowDown') return;
+        e.preventDefault();
+        if (!menu.matches(':popover-open')) menu.showPopover();
+      });
+
+      let listeners: AbortController | null = null;
+      menu.addEventListener('toggle', (e) => {
+        if (e.target !== menu) return;
+        const open = (e as ToggleEvent).newState === 'open';
+        trigger.setAttribute('aria-expanded', String(open));
+        listeners?.abort();
+        stopWaiting();
+        paint(false);
+        last = null;
+        if (!open) return;
+        live.textContent = '';
+        if (!anchored) {
+          place(menu, trigger, false);
+          listeners = new AbortController();
+          const { signal } = listeners;
+          const close = () => menu.hidePopover();
+          window.addEventListener('scroll', close, { signal, passive: true, capture: true });
+          window.addEventListener('resize', close, { signal });
+        }
+        itemsOf(menu)[0]?.focus({ preventScroll: true });
+      });
+
+      menu.querySelectorAll<HTMLElement>('.casc__sub').forEach((sub) => {
+        const item = sub.parentElement!.querySelector<HTMLButtonElement>('.casc__item')!;
+        // `beforetoggle` è sincrono: chi apre e chi chiude passa da qui,
+        // anche quando a chiudere è il browser.
+        sub.addEventListener('beforetoggle', (e) => {
+          const open = (e as ToggleEvent).newState === 'open';
+          item.setAttribute('aria-expanded', String(open));
+          if (open) owner = item;
+          else if (owner === item) { owner = null; apex = null; paint(false); }
+        });
+        sub.addEventListener('toggle', (e) => {
+          if ((e as ToggleEvent).newState === 'open') {
+            if (!anchored) place(sub, narrow.matches ? trigger : item, !narrow.matches);
+            paint(!sub.contains(document.activeElement));
+          } else if (menu.matches(':popover-open') && document.activeElement === document.body) {
+            // chiuso dal browser col focus dentro: non lo si lascia cadere
+            item.focus({ preventScroll: true });
+          }
+        });
+      });
+
+      document.addEventListener('astro:before-swap', () => {
+        listeners?.abort();
+        stopWaiting();
+      }, { once: true });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

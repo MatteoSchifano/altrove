@@ -36,6 +36,7 @@ const COPY = {
         'Note di colore', 'Riferimenti di Linear', 'Spunti dal blog di Vercel',
       ],
       metas: ['nuova', '2 voci', '5 voci', '8 voci', '11 voci'],
+      added: '3 elementi aggiunti, {n} in tutto',
     },
   },
   en: {
@@ -52,6 +53,7 @@ const COPY = {
         'Notes on colour', 'References from Linear', 'Sparks from the Vercel blog',
       ],
       metas: ['new', '2 items', '5 items', '8 items', '11 items'],
+      added: '3 items added, {n} in total',
     },
   },
 } as const;
@@ -74,6 +76,7 @@ const c = COPY[locale];
     </svg>
     <span>{c.add}</span>
   </button>
+  <p class="stag__live sr-only" role="status"></p>
 </div>
 
 <style>
@@ -97,6 +100,7 @@ const c = COPY[locale];
     display: flex;
     align-items: baseline;
     justify-content: space-between;
+    gap: var(--space-sm);
     padding: var(--space-sm) var(--space-md);
     border-radius: var(--radius-md);
     background-color: var(--surface-raised);
@@ -112,6 +116,7 @@ const c = COPY[locale];
   }
 
   .stag :global(.stag__meta) {
+    flex: none;
     color: var(--ink-subtle);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
@@ -167,6 +172,7 @@ const c = COPY[locale];
 </style>
 
 <script>
+  /* I titoli in fila e non a caso: due righe uguali sembrerebbero un errore */
   const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
 
   function bind() {
@@ -176,7 +182,9 @@ const c = COPY[locale];
 
       const list = el.querySelector<HTMLElement>('.stag__list')!;
       const addBtn = el.querySelector<HTMLButtonElement>('.stag__add')!;
+      const live = el.querySelector<HTMLElement>('.stag__live')!;
       const copy = JSON.parse(el.dataset.copy!);
+      let nextTitle = 0;
 
       addBtn.addEventListener('click', () => {
         for (let i = 0; i < 3; i++) {
@@ -185,7 +193,7 @@ const c = COPY[locale];
           li.setAttribute('data-enter', 'true');
           li.style.setProperty('--stagger-i', String(i));
           li.innerHTML = `
-            <h5 class="stag__title">${pick<string>(copy.titles)}</h5>
+            <h5 class="stag__title">${copy.titles[nextTitle++ % copy.titles.length]}</h5>
             <p class="stag__meta tabular">${pick<string>(copy.metas)}</p>
           `;
 
@@ -205,6 +213,8 @@ const c = COPY[locale];
 
           list.appendChild(li);
         }
+        // Il focus resta sul bottone: chi non vede la lista lo sa da qui
+        live.textContent = copy.added.replace('{n}', String(list.children.length));
       });
     });
   }

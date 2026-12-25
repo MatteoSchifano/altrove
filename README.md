@@ -110,6 +110,7 @@ src/
 │   ├── Specimen.astro            # i 26 segni, uno per capitolo
 │   ├── SiteHeader · SiteFooter   # testata e piè di pagina condivisi
 │   ├── Demo.astro                # wrapper editoriale per le esplorazioni
+│   ├── Sources.astro             # le fonti in fondo agli appunti
 │   ├── seo/JsonLd.astro          # JSON-LD generico Schema.org
 │   └── …/                        # demo dei capitoli, una cartella per tema:
 │                                 #   buttons · waiting · emptiness · dialog · scrolling
@@ -133,7 +134,8 @@ public/
 scripts/
 ├── generate-og.mjs               # satori + resvg → immagini OG
 ├── favicon-png.mjs               # favicon.svg → PNG
-└── chapter-frontmatter.mjs       # frontmatter dei capitoli (sitemap, OG)
+├── chapter-frontmatter.mjs       # frontmatter dei capitoli (sitemap, OG)
+└── check-chapters.mjs            # parità IT/EN, demo, link interni, fonti
 ```
 
 ---

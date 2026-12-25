@@ -3,11 +3,10 @@ lang: "en"
 translationKey: "chapter-16"
 number: "16"
 title: "The editorial grid"
-excerpt: "A page looks elegant before it’s beautiful, and almost always for one reason: every block rests on the same line. Five ways to build and break the grid with CSS — named lines, subgrid, full-bleed, container queries — without a single image file."
-seoDescription: "A page looks elegant before it’s beautiful: five ways to build and break the grid with CSS, without a single image file."
+excerpt: "A page looks elegant before it’s beautiful, and almost always for one reason: every block rests on the same line. Six ways to build and break the grid with CSS — named lines, subgrid, full-bleed, container queries, baselines — without a single image file."
+seoDescription: "A page looks elegant before it’s beautiful: six ways to build and break the grid with CSS, without a single image file."
 date: "July 24, 2026"
 releaseDate: "2026-07-24"
-readMinutes: 12
 tags: ["editorial", "layout", "css-grid"]
 ---
 
@@ -17,40 +16,42 @@ import SidenotePattern from '../../../components/grids/SidenotePattern.astro';
 import PullQuoteGrid from '../../../components/grids/PullQuoteGrid.astro';
 import FullBleedFigure from '../../../components/grids/FullBleedFigure.astro';
 import ContainerRecompose from '../../../components/grids/ContainerRecompose.astro';
+import BaselineGrid from '../../../components/grids/BaselineGrid.astro';
+import Sources from '../../../components/Sources.astro';
 
-There's a question that comes before all the others when you look at a page: what makes it elegant *before* it's beautiful? Not the font, not the colour — those come later, and on their own they're not enough. What the eye registers first, without knowing how to name it, is alignment: the fact that the margins line up, that the blocks begin on the same line, that nothing wobbles. A page with a single typeface and an honest grid always beats a page rich in fonts but built by eye. The grid is the silence on which, afterwards, beauty can speak.
+There's a question that comes before all the others when you look at a page: what makes it elegant *before* it's beautiful? Not the font, not the colour — those come later, and on their own they're not enough. What the eye registers first, without knowing how to name it, is, I believe, alignment: the fact that the margins line up, that the blocks begin on the same line, that nothing wobbles. A page with a single typeface and an honest grid, to me, beats a page rich in fonts but built by eye. The grid is the silence on which, afterwards, beauty can speak.
 
-The editorial grid is an inheritance from print: a cage that held text, images and captions together across pages without anything shifting by a millimetre. On the web we inherited the cage but not always the discipline, and two misaligned margins are enough to make a layout look improvised. The good news is that CSS Grid today already knows everything you need — named lines, subgrid, container queries — and almost always the work is just to *name* the right lines and let the blocks rest on them.
+The editorial grid is an inheritance from print: a cage that held text, images and captions together across pages without anything shifting by a millimetre. On the web we inherited the cage but not always the discipline, and two misaligned margins are enough to make a layout look improvised. The good news is that CSS today already knows almost everything you need — named lines, subgrid, container queries — and almost always the work is just to *name* the right lines and let the blocks rest on them.
 
-Five demos, one per gesture: build the grid, align the notes to it, break it with a quote, let it breathe at full width, and make it listen to its container instead of the window. And as always no libraries and — here it's a precise promise — no image files: every "media" is a CSS gradient with a shape already of its own.
+Six demos, one per gesture: build the grid, align the notes to it, break it with a quote, let it breathe at full width, make it listen to its container instead of the window, and rest the words on the lines. And as always no libraries and — here it's a precise promise — no image files: every "media" is a CSS gradient that already has a shape of its own.
 
 ## The twelve-column grid
 
-The first gesture is building the cage. Twelve fluid columns are the editorial standard because they divide well — into 2, 3, 4, 6 — and because they give lines dense enough for any block to rest on without inventing measures.
+The first gesture is building the cage. Twelve fluid columns have become the web's convention because they divide well — into 2, 3, 4, 6 — and give lines dense enough for any block to rest on without inventing measures.
 
 <Demo title="Twelve fluid columns · named lines + overlay" tag="16.a">
   <TwelveColumnGrid locale="en" />
   <div slot="note">
-    <p>The blocks don't count the columns, they <em>name</em> them: the title runs from <code>[col-1]</code> to <code>[col-9]</code>, the meta from <code>[col-9]</code> to <code>[col-13]</code>. That's the difference between “from the fourth to the seventh” (fragile: add a column and it all jumps) and a line that has a name. The layout becomes a readable language, and when you reread it in six months you immediately understand what each thing rests on.</p>
-    <p>The overlay that reveals the columns is pure scaffolding: it's for whoever <em>designs</em>, not whoever reads. That's why it's <code>aria-hidden</code> — diagnostic decoration — and the real blocks stay in the flow, legible even with the overlay off. A native switch turns it on (<code>{'button role="switch"'}</code>): keyboard and announced state come for free. And on a narrow screen, where twelve tiny columns would be illegible, the blocks collapse to full width in reading order — the grid serves the reading, not the other way round.</p>
+    <p>The blocks don't count the columns, they <em>name</em> them: the title runs from <code>[title-start]</code> to <code>[title-end]</code>, the meta from <code>[meta-start]</code> to <code>[meta-end]</code>. That's the difference between “from the fourth to the seventh” (fragile: add a column and it all jumps) and a line that says what it's for. The name has to be a role: <code>[col-9]</code> is still a number, just in disguise. The layout becomes a readable language, and when you reread it in six months you immediately understand what each thing rests on.</p>
+    <p>The overlay that reveals the columns is pure scaffolding: it's for whoever <em>designs</em>, not whoever reads. That's why it's <code>aria-hidden</code> — diagnostic decoration — and the real blocks stay in the flow, legible even with the overlay off. A button with the switch role turns it on (<code>{'button role="switch"'}</code>): the keyboard comes for free, the announced state is updated by the script. And in a narrow container, where twelve tiny columns would be illegible, the blocks collapse to full width in reading order — the grid serves the reading, not the other way round.</p>
   </div>
 </Demo>
 
 ## The sidenote
 
-With the cage built, two columns rest on it that must stay aligned row by row: the text and its notes. It's the case where manual alignment always breaks, and it's exactly what `subgrid` was made for.
+With the cage built, two columns rest on it that must stay aligned row by row: the text and its notes. It's the case where manual alignment breaks soonest, and a good place to meet `subgrid`.
 
 <Demo title="Sidenote · aligned with subgrid" tag="16.b">
   <SidenotePattern locale="en" />
   <div slot="note">
-    <p>The note must begin <em>exactly</em> at the height of the paragraph it comments on, not float at random. With <code>subgrid</code> the main column and the subsidiary one share the parent grid's columns: each row sets paragraph and note side by side, top-aligned, and every note falls on the same vertical line, with no hand-calculated margins that break at the first change in text length. It's the oldest pattern in publishing — the comment <em>beside</em> the text, never at the foot of the page — finally easy to do well.</p>
-    <p>The note is an <code>&lt;aside&gt;</code> and stays <em>after</em> its paragraph in DOM order, so a screen reader reads it at the right point in the argument: the two-column layout is purely visual. On a narrow container the columns collapse and the note slides <em>under</em> the paragraph, indented and with an accent rule — it stays recognisable as a note, not confused with the body. Colour isn't the only signal: there's the indent and the little number too. No animation: it's a change of structure, not an effect to sell.</p>
+    <p>The note must begin <em>exactly</em> on the first line of the paragraph it comments on, not float at random. With <code>subgrid</code> each row inherits the parent grid's columns: paragraph and note sit side by side, every note falls on the same vertical line, and the measure is written in one place only. What starts them on the same baseline is <code>align-items: first baseline</code>: aligning the edges of the boxes would leave body and note 4 pixels apart. It's a gesture from books — the comment <em>beside</em> the text, not at the foot of the page — finally easy to do well.</p>
+    <p>The note is an <code>&lt;aside&gt;</code> and stays <em>after</em> its paragraph in DOM order, so a screen reader reads it at the right point in the argument, preceded by a “Note 1” that is heard and not seen: the two-column layout is purely visual. On a narrow container the columns collapse and the note slides <em>under</em> the paragraph, indented and with an accent rule — it stays recognisable as a note, not confused with the body. Colour isn't the only signal: there's the indent and the little number too. No animation: it's a change of structure, not an effect to sell.</p>
   </div>
 </Demo>
 
 ## The quote that breaks the grid
 
-A clear grid is also needed in order to break it well. The pull quote exists to break the rhythm — but a break is elegant only if the rule it violates is sharp.
+You also need a clear grid in order to break it well. The pull quote exists to break the rhythm — but a break is elegant only if the rule it violates is sharp.
 
 <Demo title="Pull quote · breaks out into the full-bleed column" tag="16.c">
   <PullQuoteGrid locale="en" />
@@ -67,25 +68,102 @@ Full-bleed is the gesture of breathing: an image that touches both edges and giv
 <Demo title="Full-bleed figure · gradient, then the text returns" tag="16.d">
   <FullBleedFigure locale="en" />
   <div slot="note">
-    <p>The figure rests on the <code>[full]</code> line and overrides the margins; right after, the text returns to its reading measure. That “out and then in” is the editorial rhythm that makes a page feel composed: the prose never stretches to full width, because a line that's too long is tiring — the eye struggles to find the start of the next one. The figure widens, the text comes back in, and the page breathes without losing legibility.</p>
-    <p>No image file: the “media” is a CSS gradient with a fixed <code>aspect-ratio</code>, so the figure already has a shape and there's no reflow when an asset arrives — it's the <em>honest</em> placeholder, occupying exactly the space the real photo would. The block is a <code>&lt;figure&gt;</code> with a real <code>&lt;figcaption&gt;</code>, text in the flow; the gradient panel is decoration (<code>aria-hidden</code>). The caption returns to the reading width, aligned with the text: even when the image shouts, the words come back composed.</p>
+    <p>The figure rests on the <code>[full]</code> line and overrides the margins (here the page is the card, and the edges are its own); right after, the text returns to its reading measure. That “out and then in” is the editorial rhythm that makes a page feel composed: the prose never stretches to full width, because a line that's too long is tiring — the eye struggles to find the start of the next one. The figure widens, the text comes back in, and the page breathes without losing legibility.</p>
+    <p>No image file: the “media” is a CSS gradient with a fixed <code>aspect-ratio</code>, so the figure already has a shape and there's no reflow when an asset arrives — it's the <em>honest</em> placeholder, occupying exactly the space the real photo would. The block is a <code>&lt;figure&gt;</code> with a real <code>&lt;figcaption&gt;</code>, text in the flow; the gradient panel is decoration (<code>aria-hidden</code>). The caption returns to the reading width, aligned with the text, because the figure inherits the page's lines through <code>subgrid</code>: even when the image shouts, the words come back composed.</p>
   </div>
 </Demo>
 
 ## The card that listens to its container
 
-The last demo overturns the opening question. For years we decided the layout by watching the *window*. But a component doesn't live in the window: it lives in a slot, and the same component can be wide in one spot and narrow in another on the same page.
+The fifth demo overturns the opening question. For years we decided the layout by watching the *window*. But a component doesn't live in the window: it lives in a slot, and the same component can be wide in one spot and narrow in another on the same page.
 
 <Demo title="Container query · recomposes on the container’s width" tag="16.e">
   <ContainerRecompose locale="en" />
   <div slot="note">
     <p>The media query asks “how wide is the page?”. The container query overturns it and asks “how much room do <em>I</em> have?”. The card recomposes based on the width of its container — from horizontal (media on the left, text on the right) to vertical (media on top, text below) — <strong>independently of the window</strong>. It's the end of an era of components that guessed their space: now they measure it.</p>
-    <p>To demonstrate it without resizing the browser, a native <code>{'<input type="range">'}</code> narrows the container: keyboard, dragging and value come for free, and <code>aria-valuetext</code> states the value in words (“wide”/“narrow”), not just as an abstract number — two channels, not one. The card inside knows nothing of the slider: it reacts only to the width left to it, and that's exactly the point. The reflow is a change of <em>structure</em>, not an animation: the width transitions while you drag, but under <code>prefers-reduced-motion</code> it collapses to the final state without the slide.</p>
+    <p>To demonstrate it without resizing the browser, a native <code>{'<input type="range">'}</code> narrows the container: keyboard, dragging and value come for free, and <code>aria-valuetext</code> states number and word together (“72%, wide”). Together, because that text <em>replaces</em> the number: with the word alone, almost every arrow press would repeat “wide”. The card inside knows nothing of the slider: it reacts only to the width left to it, and that's exactly the point. The reflow is a change of <em>structure</em>, not an animation: the width transitions while you drag, but under <code>prefers-reduced-motion</code> it collapses to the final state without the slide.</p>
   </div>
 </Demo>
 
+## The line under the words
+
+The grids so far decide where a block begins. They say nothing about where the text rests. CSS Grid aligns boxes, and the words live inside them, each on its own baseline: for them to walk in step, every height on the page has to be a whole number of lines. As long as there's only text it's easy. Then a figure arrives.
+
+The browser is little help here. A [CSSWG draft](https://drafts.csswg.org/css-rhythm-1/) defines `line-height-step`, which would do part of this work, but as of December 2026 it doesn't appear in MDN's compatibility data. You count by hand.
+
+<Demo title="Baseline grid · the figure that breaks the step" tag="16.f">
+  <BaselineGrid locale="en" />
+  <div slot="note">
+    <p>Text and note have different sizes and the same line height, and every space is <code>1lh</code> tall, that is, one line. The figure isn't: it's <code>8.3rem</code> tall, an arbitrary measure, like a real photo's, and everything after it falls out of step. <code>round(up, 8.3rem, 1lh)</code> takes it to the next line. The note already sits within a pixel of the text's line, because the line height is the same: <code>first baseline</code> removes that one too. On a whole page the line is declared on the root and the unit becomes <code>1rlh</code>; here the demo keeps its own. The price is a few extra pixels of figure: with a real photo, a slightly different crop.</p>
+    <p>The lines are scaffolding, like the columns in the first demo: <code>aria-hidden</code>, and drawn with borders, so they survive in high-contrast themes too. The offset written below is measured on the page, not copied from the CSS, and a <code>role="status"</code> region states it at every change. The two controls are native checkboxes. The figure snaps at once: animating those pixels would mean sliding the text under the reader's eyes.</p>
+  </div>
+</Demo>
+
+## Notes on the hard decisions
+
+You check a grid with a ruler, and I picked up the ruler after publishing. Some of the cages were crooked, and some questions are still open.
+
+### Written right, rendered crooked
+
+A declared grid isn't yet a grid on the screen. The quote that breaks the grid was meant to stretch from one margin to the other, and that's exactly what the code said: `grid-column: full`. On a wide screen it came out as wide as the text and shifted 67 pixels to the left. It stuck out on one side and fell short on the other. The culprit was in another file: a site-wide rule caps every `blockquote` at `62ch`. It's a good rule, and it beat the grid without a warning, because as far as CSS was concerned there was nothing to report.
+
+The figure's caption had the same trouble. I had given it the text's measure, `62ch`, but `ch` is measured in the type size of whatever uses it, and the caption's is smaller: it was indented 70 pixels on each side, in the chapter about alignment. And the twelve-column overlay, whose job is to reveal mistakes like these, was hidden behind the blocks. Now all three are where they belong.
+
+No tool warned me: you have to turn the columns on and look.
+
+### The subgrid I didn't need
+
+The sidenotes would line up even without `subgrid`. I had written the opposite. Then I removed `subgrid`, repeating the same measures in every row, and nothing moved. My columns have widths the content can't change, and two grids with the same recipe come out identical without ever talking to each other. I left it in, because that way the measure is written only once. It's a convenience.
+
+It becomes necessary when a measure is decided by somebody else's content. Three cards side by side, one title that wraps and two that don't: for the texts below to start at the same height, each card has to know how tall its neighbours' titles are.
+
+```css
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); }
+.card {
+  grid-row: span 3;
+  display: grid;
+  grid-template-rows: subgrid;
+}
+```
+
+The price is that the `3` becomes a contract. A subgrid [doesn't create extra rows](https://www.w3.org/TR/css-grid-2/) when the ones it spans in the parent run out: the card that one day has four parts will still find three rows, and the last part will land on top of the one before.
+
+### The eye follows the grid, Tab doesn't
+
+With a grid, moving a block costs one line of CSS. I can send the note to the top of the page, and at the top it appears; in the document it's still last. A screen reader's voice and the `Tab` key [follow the document](https://www.w3.org/TR/css-grid-2/), not the drawing.
+
+It isn't always a mistake. WCAG asks for an order that preserves meaning, and when two columns are independent, starting from the right-hand one [isn't a failure](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html). It can become one in a form, or in a sequence of steps, where the order is half the meaning.
+
+The problem will grow. The new *grid lanes*, for now only in Safari among stable releases, put each item wherever there's room, and already have a property, [`fit-tolerance`](https://webkit.org/blog/17660/introducing-css-grid-lanes/), to make items jump around less. Chrome has [`reading-flow`](https://developer.chrome.com/blog/reading-flow), which brings focus back to the visual order; Firefox and Safari don't yet. Meanwhile I write the document in the order I'd read it aloud, and only then lay it out. A few layouts I liked were left out because of this.
+
+### Twelve columns in 166 pixels
+
+On a 320-pixel screen, the first demo has 166 usable pixels left. Eleven gutters take 132 of them, and each column gets fewer than three: a grid made of gaps. And it doesn't only happen on phones. Anyone with a 1280-pixel window who zooms it [to 400%](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) to be able to read ends up with the same width.
+
+There I don't shrink the columns, I let them go: the blocks stack, and what remains is the order of the document. I had forgotten this in the very card that listens to its container. The threshold was 320 pixels, on a common phone the container measured 236, and the slider changed nothing. I lowered it. On the narrowest screens that still isn't enough, and a line of text says so.
+
+### One thin piece of evidence
+
+The chapter opens with a conviction of mine, and I went looking for someone who had measured it. A study on first impressions finds that sites that are simple, and close to what we expect them to look like, [are liked more](https://research.google/pubs/the-role-of-visual-complexity-and-prototypicality-regarding-first-impression-of-websites-working-towards-understanding-aesthetic-judgments/) within the first 50 milliseconds. The abstract, the only part I could read, doesn't mention alignment.
+
+The classic on beauty and ease is from 1995: 252 students [look, on paper](https://chi1995.chistatic.hosting.acm.org/proceedings/shortppr/mk_bdy.htm), at 26 layouts of a cash machine, and the more beautiful ones, as a rule, also seem easier. *Seem*: nobody pressed a key. When, in another experiment, 80 people had to find and buy clothes in an online shop, beauty [didn't change](https://www.research.google/blog/is-beautiful-usable-what-is-the-influence-of-beauty-and-usability-on-reactions-to-a-product/) how easy they judged it to be; an awkward shop, on the other hand, looked uglier after use.
+
+On alignment I found [a single page](https://escholarship.org/uc/item/34b1n9zv), from 2021: an exploratory study in which 65 people rate structures drawn from real sites. The way things line up, the authors write, shifts the ratings for beauty and for perceived ease. By how much, and in which direction, it doesn't say, and it doesn't mention margins that are off. I keep aligning, because when a margin is off I can't see anything else. I know that's just me.
+
+<Sources locale="en" items={[
+  { title: "CSS Grid Layout Module Level 2", by: "W3C", url: "https://www.w3.org/TR/css-grid-2/", note: "what a subgrid inherits, and why layout doesn’t change order" },
+  { title: "Understanding SC 2.4.3: Focus Order", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html", note: "when an order that differs from the visual one isn’t a failure" },
+  { title: "Introducing CSS Grid Lanes", by: "WebKit", url: "https://webkit.org/blog/17660/introducing-css-grid-lanes/", note: "the lane-based grid, and the tolerance that limits jumps" },
+  { title: "Use CSS reading-flow for logical sequential focus navigation", by: "Chrome for Developers", url: "https://developer.chrome.com/blog/reading-flow", note: "bringing focus back to the order you see" },
+  { title: "Understanding SC 1.4.10: Reflow", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html", note: "why 320 pixels is also a monitor zoomed to 400%" },
+  { title: "The role of visual complexity and prototypicality regarding first impression of websites: Working towards understanding aesthetic judgments", by: "Tuch et al., 2012", url: "https://research.google/pubs/the-role-of-visual-complexity-and-prototypicality-regarding-first-impression-of-websites-working-towards-understanding-aesthetic-judgments/", note: "complexity and familiarity in the first instants; alignment isn’t in the abstract" },
+  { title: "Apparent Usability vs. Inherent Usability: Experimental analysis on the determinants of the apparent usability", by: "Kurosu, Kashimura, CHI ’95", url: "https://chi1995.chistatic.hosting.acm.org/proceedings/shortppr/mk_bdy.htm", note: "252 students judge layouts they looked at, not used" },
+  { title: "Is beautiful usable? What is the influence of beauty and usability on reactions to a product?", by: "Google Research, 2012", url: "https://www.research.google/blog/is-beautiful-usable-what-is-the-influence-of-beauty-and-usability-on-reactions-to-a-product/", note: "awkwardness makes things uglier, beauty doesn’t make them easier" },
+  { title: "The impact of interface alignment structure on aesthetic appreciation and usability rating", by: "Tüchler, Zarina, Skilters, CogSci 2021", url: "https://escholarship.org/uc/item/34b1n9zv", note: "65 people rate different structures; an abstract, without the figures" },
+]} />
+
 ---
 
-Five gestures, one shared insight: a page's elegance isn't what you add, it's the fact that everything rests on the same line. Building the twelve-column cage, aligning the notes to it with subgrid, breaking it with a quote that knows where it spills, letting it breathe at full width and then return, making it listen to the container instead of the window — each move is the same grid read a different way. And none of them needs a library or an image: just lines with a name, and the discipline to honour them. Beauty comes after. First comes alignment, which is the quietest form of respect for the reader.
+Six gestures, one shared insight: a page's elegance isn't what you add, it's the fact that everything rests on the same line. Building the twelve-column cage, aligning the notes to it with subgrid, breaking it with a quote that knows where it spills, letting it breathe at full width and then return, making it listen to the container instead of the window, resting the words on the lines — each move is the same grid read a different way. And none of them needs a library or an image: just lines with a name, and the discipline to honour them. Beauty comes after. First comes alignment, which is the quietest form of respect for the reader.
 
-The next chapter stays in editorial territory but tightens the focus onto a single element: the quote. *The quotation* — when you give the floor to someone else, how do you present it? Where does our text end and theirs begin, and how do you make that threshold visible without making it loud.
+The next chapter stays in editorial territory but tightens the focus onto a single element: the quote. *The quotation* — when you give the floor to someone else, how do you present it? Where does our text end and theirs begin, and how do you make that threshold visible without making it loud?

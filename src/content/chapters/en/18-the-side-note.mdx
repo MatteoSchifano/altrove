@@ -7,7 +7,6 @@ excerpt: "A note doesn’t have to interrupt to be read. It lives in the margin,
 seoDescription: "A note doesn’t have to interrupt to be read: it lives in the margin, folds away when it should, and lets the reader decide."
 date: "August 7, 2026"
 releaseDate: "2026-08-07"
-readMinutes: 11
 tags: ["editorial", "layout", "accessibility"]
 ---
 
@@ -17,12 +16,14 @@ import AsideVariants from '../../../components/marginalia/AsideVariants.astro';
 import HighlightToNote from '../../../components/marginalia/HighlightToNote.astro';
 import FootnoteVsSidenote from '../../../components/marginalia/FootnoteVsSidenote.astro';
 import DetailsMargin from '../../../components/marginalia/DetailsMargin.astro';
+import ReanchoredNotes from '../../../components/marginalia/ReanchoredNotes.astro';
+import Sources from '../../../components/Sources.astro';
 
 Every text, sooner or later, has something to add to itself: a clarification, a source, a second voice commenting on the first. The question isn’t *whether* to say it, but *where* — because the wrong spot does more harm than silence. Slotting the addition into the middle of the sentence weighs it down; putting it in a box that explodes in the centre of the screen interrupts the reading like a phone call at night. Publishing tradition solved the problem centuries ago, and it solved it with white space: the side note, which lives *beside* the text without ever getting in the way.
 
 It’s an act of respect disguised as layout. The side note doesn’t demand attention: it offers it, and lets the reader take it or leave it. Those in a hurry stay on the main thread; those who want more turn their eye a few degrees to the right. No one is stopped, no one is forced. It’s the opposite of the “Did you know…?” modal that plants itself in front of the content: there the addition is a toll, here it’s a gift.
 
-Five demos for five ways of speaking to the reader without interrupting them. Where the note goes when space changes, how to tell a warning voice from a quoting one without trusting colour alone, how to let the reader write their own notes, when a footnote is right and when a side note, and how to fold away an expansion because not everyone wants it now. And as always, no libraries: the margin, `<details>`, the Selection API — the browser already does almost everything.
+Six demos for six ways of speaking to the reader without interrupting them. Where the note goes when space changes, how to tell a warning voice from a quoting one without trusting colour alone, how to let the reader write their own notes, when a footnote is right and when a side note, how to fold away extra detail because not everyone wants it now, and how a note finds its passage again when the text changes. And as always, no libraries: the margin, `<details>`, the Selection API — the browser already does almost everything.
 
 ## The note that knows where to live
 
@@ -31,8 +32,8 @@ The first decision is geometric: a side note needs a margin. And the margin does
 <Demo title="SideNote · @container, not window width" tag="18.a">
   <SideNote locale="en" />
   <div slot="note">
-    <p>The panel above is deliberately narrow: it simulates a note inside a reduced column — a sidebar, a box — where there’s no margin, even on a huge screen. In that case the note gathers inline, like a small popover that opens only on request. Widen the container past the threshold and the same note slides into the right margin, always visible. The difference isn’t decided by the glass, it’s decided by the text: and it’s the only honest way to do it, because a `@media (min-width)` would look at the screen and get it wrong every time the component lives inside something narrow.</p>
-    <p>The in-text reference is a real `<button>` with `aria-expanded`, not just a coloured word: a keyboard user reaches and opens it, a screen reader announces the state. And in the wide layout the note is never hidden behind a gesture — the button becomes a focus anchor, but the information stays in the margin, readable by anyone. Hiding content behind a click when there’s room to show it would be manufactured disclosure: we reserve it for the narrow case, where it genuinely earns its keep.</p>
+    <p>The panel above is deliberately narrow: it simulates a note inside a reduced column — a sidebar, a box — where there’s no margin, even on a huge screen. In that case the note gathers inline, and opens only on request. Widen the container past the threshold and the same note slides into the right margin, always visible. The difference isn’t decided by the screen, it’s decided by the text: and it’s the only honest way to do it, because a `@media (min-width)` would look at the screen and get it wrong every time the component lives inside something narrow.</p>
+    <p>The in-text reference is a real `<button>` with `aria-expanded`, not just a coloured word: a keyboard user reaches and opens it, a screen reader announces the state. And in the wide layout the note is never hidden behind a gesture — the button no longer opens anything, it moves focus to the note, and the information stays in the margin, readable by anyone. Hiding content behind a click when there’s room to show it would be manufactured disclosure: we reserve it for the narrow case, where it genuinely earns its keep.</p>
   </div>
 </Demo>
 
@@ -44,19 +45,19 @@ A margin hosts different tones: a piece of information, a warning, a quote, a co
   <AsideVariants locale="en" />
   <div slot="note">
     <p>Four real `<aside>` elements, four tones, and each carries three redundant signals: an icon (the circle for info, the triangle for warning, the quotes for the quote, the angle brackets for code), a plain text label, and a coloured border. Colour is the *third* channel, never the first: strip the colour — black-and-white print, colour blindness, extreme dark mode — and the note stays perfectly legible, because the triangle and the word “Warning” already say it all. It’s the playground’s accessibility rule applied to the letter: sign, then label, then colour, in that order.</p>
-    <p>The semantics follow the tone: info and warning notes are `aside[role="note"]`, the quote is a `<blockquote>` with its `<cite>`, the code a `<pre>`. It isn’t pedantry: it’s what lets a screen reader announce “quote” instead of reading out an undifferentiated wall of text. And no animation here: a side note holds still. It appears already in place, because bouncing on entry would turn it from a note into a notification — the opposite of what it should be.</p>
+    <p>The semantics follow the tone: info and warning notes are `aside[role="note"]`, the quote is a `<blockquote>` with its `<cite>` just outside, the code a `<pre>`. It isn’t pedantry: it’s what lets a screen reader, when it does, announce “quote” instead of reading out an undifferentiated wall of text. And no animation here: a side note holds still. It appears already in place, because bouncing on entry would turn it from a note into a notification — the opposite of what it should be.</p>
   </div>
 </Demo>
 
 ## The pen handed to the reader
 
-So far the author places the notes. But the truest dialogue begins when the reader chooses what to annotate: highlight a sentence, and a note attached to that passage is born. It’s marginalia reversed — not you speaking to them, but them replying to the text.
+So far the author places the notes. But the truest dialogue begins when the reader chooses what to annotate: point to a sentence, and a note attached to that passage is born, with room to write in it. It’s marginalia reversed — not you speaking to them, but them replying to the text.
 
 <Demo title="HighlightToNote · Selection API, but honest and accessible" tag="18.c">
   <HighlightToNote locale="en" />
   <div slot="note">
-    <p>Select a sentence with the mouse and its side note appears: the Selection API reads what you highlighted and attaches the anchor to the sentence. Convenient — but the trap would be stopping there. The selection gesture is awkward by keyboard, impossible without a pointer, and invisible until you stumble on it by chance. That’s why selection is a *shortcut*, not the only path: every sentence also has an always-present “Annotate” button reachable with Tab, and everything that pops up — the anchor, the “Remove” — is made of real `<button>` elements. The gesture is the bonus for those who can; the baseline works for everyone.</p>
-    <p>Honesty lives in the details you don’t see: an `aria-live` announces “note added” to anyone who can’t see the anchor appear, the annotated sentence gets background *plus* number *plus* border sign (never colour alone), and the action is idempotent — one note per sentence, no duplicates if you select twice. We anchor the note to the sentence element, not to a fragile character range, so it stays valid even if the page re-renders. Handing the reader the pen is easy; handing it so it works without a mouse too is the real work.</p>
+    <p>Press “Annotate” and a note appears beside the text, with the sentence quoted and a field to write in. If you select a few words first, the Selection API reads which ones and the note quotes only those. The trap would be trusting everything to selection: it’s an awkward gesture by keyboard, and invisible until you stumble on it by chance. That’s why it’s an *extra*, not the only path: every sentence has an “Annotate” button, always visible and reachable with Tab (once the sentence is annotated, the number takes its place and leads to the note), and “Remove” is a real `<button>` too. The gesture is the bonus for those who can; the baseline works for everyone.</p>
+    <p>Honesty lives in the details you don’t see: an `aria-live` announces “note added” to anyone who can’t see it appear, the annotated sentence gets background *plus* number *plus* border sign (never colour alone), and the action is idempotent — one note per sentence, no duplicates. The numbers follow the order of the text, not the order you annotated in. And one limit has to be stated: here the notes live as long as the page stays open, then they’re lost. Handing the reader the pen is easy; handing it so it works without a mouse too is the real work.</p>
   </div>
 </Demo>
 
@@ -67,25 +68,93 @@ Footnote and side note aren’t the same thing under two names: they’re two an
 <Demo title="FootnoteVsSidenote · when one, when the other" tag="18.d">
   <FootnoteVsSidenote locale="en" />
   <div slot="note">
-    <p>The exact same text, two modes switchable with a `<fieldset>` of real radios. In *footnote* mode, the little number is a real link: it jumps down to the note at the foot, separated by the typographic “foot” rule, with a back-link that returns you. It wins when the note is long, dense, bibliographic — things that wouldn’t fit in a margin. The cost is the jump: the eye leaves the line, descends, climbs back. In *sidenote* mode, the same note appears alongside, at the same height, without losing your place. It wins when it’s short and you want it read in the flow.</p>
-    <p>The choice, then, isn’t taste but content: length of the note and space available. A long sidenote bursts the margin and becomes illegible; a footnote for a three-word aside forces a jump worth more than the note itself. The reference number stays in both modes — it’s the thread tying text and note, and it doesn’t rely on colour to be understood. The rule of thumb: short note and there’s a margin → sidenote; long note or no margin → footnote.</p>
+    <p>The exact same text, two modes switchable with a `<fieldset>` of real radios. In *footnote* mode, the little number is a real link: it jumps down to the note at the foot, separated by the typographic “foot” rule, with a back-link that returns you. It wins when the note is long, dense, bibliographic — things that wouldn’t fit in a margin. The cost is the jump: the eye leaves the line, descends, climbs back. In *sidenote* mode, the same note appears beside the paragraph, without losing your place, and the number stops being a link: there’s nowhere to go. It wins when it’s short and you want it read in the flow.</p>
+    <p>The choice, then, isn’t taste but content: length of the note and space available. A long sidenote bursts the margin and becomes illegible; a footnote for a three-word aside forces a jump that costs more than the note is worth. The reference number stays in both modes — it’s the thread tying text and note, and it doesn’t rely on colour to be understood. My rule of thumb: short note and there’s a margin → sidenote; long note or no margin → footnote.</p>
   </div>
 </Demo>
 
-## The expansion offered folded away
+## The detail offered folded away
 
-The last note is the one not everyone wants now. Honest progressive disclosure doesn’t *hide* to deceive: it *offers folded*, leaving the thread clean for those who carry on and the expansion within reach for those who seek it. And HTML already has the right element.
+Then there’s the note not everyone wants now. Honest progressive disclosure doesn’t *hide* to deceive: it *offers folded*, leaving the thread clean for those who carry on and the detail within reach for those who seek it. And HTML already has the right element.
 
 <Demo title="DetailsMargin · native <details>, honest disclosure" tag="18.e">
   <DetailsMargin locale="en" />
   <div slot="note">
-    <p>The side notes here are native `<details>/<summary>`, and the choice isn’t laziness but respect. The open/closed state is *real*: a screen reader announces “expand/collapse”, the keyboard works on its own with Enter or Space on the summary, the browser handles focus. They’re also searchable — “Find in page” can open a `<details>` containing the searched text, something a fake disclosure made of a `<div>` and a little JS would lose along the way. It’s HTML that does what it promises, even without JavaScript.</p>
-    <p>The marker rotates in pure CSS; our only touch of script is the label that switches from “Read more” to “Close”: we don’t reinvent the state, we listen to the native `toggle` event and *reflect* it. And the little triangle is never the only signal — there’s always the word beside it, because an icon alone isn’t enough. Under `prefers-reduced-motion` the marker doesn’t rotate by animation and the text doesn’t slide in: they’re already in position, same final state, no journey. The most honest disclosure is the one that works identically with or without animation.</p>
+    <p>The side notes here are native `<details>/<summary>`, and the choice isn’t laziness but respect. The open/closed state is *real*, the keyboard works on its own with Enter or Space on the summary, the browser handles focus. A screen reader usually announces the state, but not everywhere: [in tests from 2022](https://www.scottohara.me/blog/2022/09/12/details-summary.html), removing the native triangle, as I do here, made the announcement unreliable. The notes are also searchable — “Find in page” can open a `<details>` containing the searched text ([not yet in every browser](/en/chapters/13-anatomy-of-a-card/) in the same way), something a fake disclosure made of a `<div>` and a little JS would lose along the way. It’s HTML that does what it promises, even without JavaScript.</p>
+    <p>The marker rotates in pure CSS, and there’s no script at all. The label stays the same when open: if it turned into “Close”, two open notes would give you two identical “Close” labels, and neither would say what it closes. And the little triangle is never the only signal — the note’s topic is always beside it, because an icon alone isn’t enough. Under `prefers-reduced-motion` the marker’s turn isn’t animated and the text doesn’t slide in: they’re already in position, same final state, no journey. The most honest disclosure is the one that works identically with or without animation.</p>
   </div>
 </Demo>
 
+## The note that finds its passage again
+
+A note attached to a passage is a promise, and the text underneath can change. The author adds a sentence, rewrites another, and the note has to decide where to go. It all depends on what it saved the day it was born.
+
+<Demo title="ReanchoredNotes · finding the passage, or admitting it’s lost" tag="18.f">
+  <ReanchoredNotes locale="en" />
+  <div slot="note">
+    <p>Edit the text while the notes are anchored *by position*: each one remembers which character it ran from and to, a new sentence at the top shifts everything, and the highlight falls on random words. The status line says all is well, and that’s the trouble. The W3C annotation spec calls this way of pointing [very brittle](https://www.w3.org/TR/annotation-model/), and offers the other one too: save the exact words, with a scrap of text before and after. *By quotation*, the first two notes find their place again, even though “the light” now appears twice: the sixteen characters before and the sixteen after decide. The third doesn’t find it, says so, and keeps the old words.</p>
+    <p>The link runs both ways: the number takes you to the note, “Go to the passage” brings you back to the text, and focus lands where the eye lands. If two candidates match equally well, the note declares itself lost rather than guess. That has a price: fix one typo inside the quoted words and the passage counts as gone, even though a person would recognise it at once. I prefer a note that admits it’s lost to one that points confidently at the wrong line.</p>
+  </div>
+</Demo>
+
+## Notes on the hard decisions
+
+The notes in this chapter are few, short and well spaced. Real ones aren’t. Below is what I had to redo, and what I haven’t closed.
+
+### The pen without ink
+
+Someone who selects text isn’t asking for anything yet. They do it to copy, to keep their place, sometimes out of habit. The first version of 18.c took it as an order: double-clicking a word created a note on the whole sentence and wiped the selection. A second Enter, pressed in haste after “Annotate”, deleted the note just born, because focus had landed on the “×”. And the note was only the sentence copied out, with a number in front: in a section called “The pen handed to the reader”, the pen didn’t write.
+
+Now there’s a field to write in, focus lands there, and the selection belongs to whoever made it. It costs one more gesture: first you select, then you press. I pay it gladly.
+
+What the demo still can’t do is remember. Close the page and your words are gone. Saving them would be the easy part; finding the right spot again in a month is the sixth demo’s problem.
+
+### Two long notes, close together
+
+Demos 18.a and 18.d hold a single note, and a short one. It’s a shop-window trick. When it goes to the margin it’s absolutely positioned: it sits outside the flow and takes up no height. Put two six-line notes on two neighbouring lines, and the second prints over the first.
+
+[Tufte CSS](https://github.com/edwardtufte/tufte-css/blob/gh-pages/tufte.css), the stylesheet that imitates Edward Tufte’s books, gets by with a very old property. The idea, stripped to the bone:
+
+```css
+.sidenote {
+  float: right;
+  clear: right;
+  width: 11rem;
+  margin-right: -13rem;
+}
+```
+
+With `clear`, notes stack instead of covering each other. Alignment foots the bill: every long note pushes the next one down, and after three dense notes the fourth is commenting on a line you’ve already passed. You can compute the positions with a script, but someone who has [compared the various solutions](https://gwern.net/sidenote) counts the cost as a heavier load, text that resettles before your eyes and a few bugs that remain. I choose the drift: a note that sits a little low can be read, a covered one can’t. And when the drift gets too big, CSS usually isn’t to blame. I’ve written too many notes.
+
+### Beside, but only for those who look
+
+A note placed beside a line is connected only for those who can see it. In 18.a I had forgotten that: in the wide layout the reference declared itself “expanded”, and pressing it did nothing. Anyone looking already had the note there on the right; anyone listening had a broken button. Now pressing it moves focus to the note.
+
+Anchor positioning will make this mistake more common. Since 2026 `position-anchor` has been [in every major engine](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/position-anchor#browser_compatibility), and hanging a note from any word takes a few lines. But the spec [warns](https://www.w3.org/TR/css-anchor-position-1/) that anchoring two elements creates no accessibility relationship: that has to be written in the markup. And the fallback positions only check that the note doesn’t leave its container, not that it doesn’t land on another one.
+
+### When the margin disappears
+
+On a narrow screen every side note becomes something else. Below 760 pixels Tufte CSS hides it behind a label to tap, tied to a checkbox, without a line of script. It’s ingenious, and it has a hole: the checkbox is `display: none`, so it can’t take focus, and a label on its own can’t either. If I read that code right, the note can’t be opened from the keyboard. I haven’t tried it with a screen reader.
+
+My demo had a different hole: in the narrow layout the note opened only with JavaScript, and without it all that remained was a mute button. Now, with JavaScript turned off, the note is already open; if the script gets lost to a network error instead, the button stays mute. If I rebuilt the demo from scratch I’d start from `<details>`, as in 18.e, knowing that even the native element isn’t the same everywhere: in [tests from 2022](https://www.scottohara.me/blog/2022/09/12/details-summary.html) VoiceOver on iOS didn’t announce whether it was open or closed.
+
+### Does it really win when it’s short?
+
+“It wins when it’s short”, I wrote about sidenotes, in the tone of a rule. It’s my judgement. I looked for an on-screen comparison of footnotes and side notes for people reading in their own language, and none turned up.
+
+The closest thing is [a 2013 study](https://files.eric.ed.gov/fulltext/EJ1176159.pdf): fifty students, one text with footnotes and one with links that led off the page. With footnotes they remembered more: 35.6% against 20.6% among native English speakers. But the two texts were different articles, the sample was small, and there was no margin. Perhaps it says something about what leaving costs. It says nothing about what it costs to turn your eye a few degrees to the right, which is the idea I opened the chapter with.
+
+<Sources locale="en" items={[
+  { title: "Web Annotation Data Model", by: "W3C", url: "https://www.w3.org/TR/annotation-model/", note: "anchoring a note by position or by quotation" },
+  { title: "tufte.css", by: "Tufte CSS", url: "https://github.com/edwardtufte/tufte-css/blob/gh-pages/tufte.css", note: "notes that stack with clear and, below 760 pixels, hide behind a checkbox" },
+  { title: "Sidenotes In Web Design", by: "Gwern Branwen", url: "https://gwern.net/sidenote", note: "a survey of the solutions, with their flaws" },
+  { title: "CSS Anchor Positioning Module Level 1", by: "W3C", url: "https://www.w3.org/TR/css-anchor-position-1/", note: "anchoring doesn’t link, and doesn’t avoid other notes" },
+  { title: "The details and summary elements, again", by: "Scott O’Hara, 2022", url: "https://www.scottohara.me/blog/2022/09/12/details-summary.html", note: "how browsers and screen readers announce native disclosure" },
+  { title: "Native and Emergent Bilingual University-level English Speakers Reading Online: The Influence of Hypertext on Comprehension", by: "Ebsworth, McDonell, 2013", url: "https://files.eric.ed.gov/fulltext/EJ1176159.pdf", note: "footnotes against links, with fifty students" },
+]} />
+
 ---
 
-Five notes, one discipline: adding without interrupting. The note that knows where to live according to real space, the voice you recognise without trusting colour, the pen handed to the reader so it works without a mouse too, the two roads — alongside or at the foot — chosen by content, and the expansion offered folded to whoever wants it. Underneath is always the same respect: the addition is a gift, not a toll. The white margin isn’t wasted space — it’s the room where the reader, if they wish, replies to you.
+Six notes, one discipline: adding without interrupting. The note that knows where to live according to real space, the voice you recognise without trusting colour, the pen handed to the reader so it works without a mouse too, the two roads — alongside or at the foot — chosen by content, the detail offered folded to whoever wants it, and the passage found again, or declared lost, when the text changes. Underneath is always the same respect: the addition is a gift, not a toll. The white margin isn’t wasted space — it’s the room where the reader, if they wish, replies to you.
 
-The next chapter widens the view from the single note to the whole work. *The book’s index* — a site that speaks about itself, how does it orient within itself? How do you give the reader a map that helps them move without turning into a menu that shouts.
+The next chapter widens the view from the single note to the whole work. *The book’s index* — a site that speaks about itself, how does it orient within itself? How do you give the reader a map that helps them move without turning into a menu that shouts?

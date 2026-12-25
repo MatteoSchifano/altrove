@@ -20,7 +20,7 @@
      3. La soglia di pudore (~400ms). Lo spinner appare solo se
         l’attesa supera i 400ms. Per una risposta lampo non si mostra
         nulla: un loader che vive 120ms è solo sfarfallio, “cattiveria
-        gratuita”.
+        gratuita”. E se appare, resta almeno mezzo secondo.
 
    Qui i dati sono statici e la latenza è simulata con setTimeout:
    nessuna rete vera. Ma la regia — debounce, token, soglia — è
@@ -155,8 +155,15 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
     transition:
       border-color var(--dur-fast) var(--ease-out-soft),
       box-shadow var(--dur-fast) var(--ease-out-soft);
+    text-overflow: ellipsis;
   }
-  .dsearch__input::placeholder { color: var(--ink-subtle); opacity: 1; }
+  /* Il segnaposto ritaglia ciò che esce dalla sua riga: l’imbottitura
+     lascia intere le gambe di g e p. */
+  .dsearch__input::placeholder {
+    color: var(--ink-subtle);
+    opacity: 1;
+    padding-block-end: 0.2em;
+  }
   .dsearch__input:hover { border-color: var(--border-strong); }
   .dsearch__input:focus-visible {
     border-color: var(--accent);
@@ -199,6 +206,8 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
     letter-spacing: var(--tracking-snug);
   }
 
+  /* Altezza fissa: i risultati arrivano in un posto già tenuto, la pagina
+     non salta. La mezza riga in fondo dice che si scorre. */
   .dsearch__list {
     list-style: none;
     margin: var(--space-2xs) 0 0;
@@ -206,8 +215,8 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    max-block-size: 16rem;
     overflow-y: auto;
+    block-size: 13.25rem;
   }
 
   .dsearch__item {
@@ -240,11 +249,13 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
 
   const DEBOUNCE_MS = 250; // si aspetta che le dita si fermino
   const SHAME_MS = 400;    // soglia di pudore: niente loader sotto questa
+  const MIN_SHOW_MS = 500; // una volta apparso, il loader resta abbastanza da vedersi
   const MIN_LAT = 90;      // latenza simulata minima (a volte sotto soglia)
   const MAX_LAT = 700;     // latenza simulata massima (sopra soglia → spinner)
 
+  // Accenti fuori dal *confronto*: «menù» trova «menu».
   const fold = (s: string) =>
-    s.replace(/’/g, '\'').toLowerCase();
+    s.normalize('NFD').replace(/\p{M}/gu, '').replace(/’/g, '\'').toLowerCase();
 
   function bind() {
     document.querySelectorAll<HTMLElement>('.dsearch').forEach((root) => {
@@ -268,20 +279,18 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
 
       let debounce: number | null = null;
       let shameTimer: number | null = null;
-      let latencyTimer: number | null = null;
-      // Token monotono: ogni query nuova lo incrementa; le risposte
-      // vecchie (token inferiore) vengono ignorate. È l’AbortController
-      // dei poveri — e l’unica difesa contro le risposte fuori ordine.
+      let spinnerSince = 0; // 0 = spinner spento
+      // Token monotono: ogni tasto lo incrementa; le risposte vecchie
+      // (token inferiore) tornano lo stesso, ma vengono ignorate.
       let token = 0;
 
       const showSpinner = (on: boolean) => {
-        if (!spinner) return;
-        spinner.hidden = !on;
+        if (spinner) spinner.hidden = !on;
+        spinnerSince = on ? performance.now() : 0;
       };
 
-      const clearTimers = () => {
+      const clearShame = () => {
         if (shameTimer != null) { clearTimeout(shameTimer); shameTimer = null; }
-        if (latencyTimer != null) { clearTimeout(latencyTimer); latencyTimer = null; }
       };
 
       const render = (q: string, results: Pool) => {
@@ -306,31 +315,42 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
       const runQuery = (q: string, myToken: number) => {
         const latency = Math.round(MIN_LAT + Math.random() * (MAX_LAT - MIN_LAT));
 
-        // Lo spinner appare solo se superiamo la soglia di pudore.
+        // Spinner e «Sto cercando…» appaiono insieme, e solo se
+        // superiamo la soglia di pudore. Se lo spinner è ancora acceso
+        // dalla query precedente, resta acceso: niente lampi.
         shameTimer = window.setTimeout(() => {
-          if (myToken === token) showSpinner(true);
+          if (myToken !== token || spinnerSince) return;
+          showSpinner(true);
+          status.textContent = tOn;
         }, SHAME_MS);
 
-        latencyTimer = window.setTimeout(() => {
-          // Stale-result guard: se è arrivata una query più nuova,
+        const settle = () => {
+          // Stale-result guard: se nel frattempo si è scritto ancora,
           // questa risposta non ha diritto di scrivere a schermo.
           if (myToken !== token) return;
-          clearTimers();
+          clearShame();
+          const left = spinnerSince ? spinnerSince + MIN_SHOW_MS - performance.now() : 0;
+          if (left > 0) { window.setTimeout(settle, left); return; }
           showSpinner(false);
           const needle = fold(q);
           const results = pool.filter((x) => fold(x).includes(needle));
           render(q, results);
-        }, latency);
+        };
+        // Questo timer non si cancella mai: come una rete vera, la
+        // risposta vecchia torna comunque. È il token a fermarla.
+        window.setTimeout(settle, latency);
       };
 
       input.addEventListener('input', () => {
         const q = input.value.trim();
         if (debounce != null) clearTimeout(debounce);
+        // Il campo è cambiato: ogni risposta in volo è già vecchia,
+        // anche nei 250ms in cui la query nuova deve ancora partire.
+        token++;
+        clearShame();
 
         // Query vuota: nessuna richiesta, si torna allo stato di riposo.
         if (q === '') {
-          token++;          // invalida ogni risposta in volo
-          clearTimers();
           showSpinner(false);
           list.replaceChildren();
           list.tabIndex = -1;
@@ -339,10 +359,6 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
         }
 
         debounce = window.setTimeout(() => {
-          // Nuova query → nuovo token → le vecchie risposte muoiono.
-          token++;
-          clearTimers();
-          status.textContent = tOn;
           runQuery(q, token);
         }, DEBOUNCE_MS);
       });
@@ -351,7 +367,7 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
       document.addEventListener('astro:before-swap', () => {
         if (debounce != null) clearTimeout(debounce);
         token++;
-        clearTimers();
+        clearShame();
       }, { once: true });
     });
   }

@@ -1,0 +1,345 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   ServerSwitch — lo switch che aspetta il permesso.
+
+   Uno switch promette "adesso", ma se a decidere è un server l'adesso
+   arriva dopo, e può non arrivare. Due strade oneste: spostare subito
+   il thumb e riportarlo indietro se va male (ottimista), o tenerlo
+   fermo finché non c'è una conferma (prudente).
+
+   Qui la seconda, perché si tratta di un backup: crederlo acceso
+   quando è spento è il danno. Il thumb e aria-checked dicono sempre e
+   solo l'ultima cosa che il server ha confermato. La richiesta in
+   corso si vede altrove: un posto vuoto all'altro capo del binario, e
+   una parola.
+
+   - Il bottone non diventa mai `disabled`: perderebbe il focus. Usa
+     aria-disabled, e una seconda pressione non fa nulla.
+   - Gli annunci stanno fuori dal bottone, in due regioni già presenti
+     al caricamento: status per attesa e conferma, alert per il rifiuto.
+     Il rifiuto dice il motivo e in che posizione si è rimasti.
+   - Verso il server andrebbe il valore voluto ("acceso"), mai "inverti":
+     una richiesta ripetuta non deve poter spegnere.
+   - Reduced motion: il posto vuoto non pulsa, il thumb non viaggia.
+   ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    label: 'Backup notturno',
+    hint: 'Si sposta quando il server conferma.',
+    legend: 'Quando premi, il server',
+    accept: 'accetta',
+    refuse: 'rifiuta',
+    js: {
+      on: 'Acceso',
+      off: 'Spento',
+      turningOn: 'Accendo…',
+      turningOff: 'Spengo…',
+      askOn: 'Chiedo al server di accendere il backup.',
+      askOff: 'Chiedo al server di spegnere il backup.',
+      doneOn: 'Backup acceso, confermato dal server.',
+      doneOff: 'Backup spento, confermato dal server.',
+      failOn: 'Non acceso: lo spazio per le copie è finito. Il backup è ancora spento.',
+      failOff: 'Non spento: c’è una copia in corso. Il backup è ancora acceso.',
+    },
+  },
+  en: {
+    label: 'Nightly backup',
+    hint: 'It moves when the server confirms.',
+    legend: 'When you press, the server',
+    accept: 'accepts',
+    refuse: 'refuses',
+    js: {
+      on: 'On',
+      off: 'Off',
+      turningOn: 'Turning on…',
+      turningOff: 'Turning off…',
+      askOn: 'Asking the server to turn the backup on.',
+      askOff: 'Asking the server to turn the backup off.',
+      doneOn: 'Backup on, confirmed by the server.',
+      doneOff: 'Backup off, confirmed by the server.',
+      failOn: 'Not turned on: there is no space left for copies. The backup is still off.',
+      failOff: 'Not turned off: a copy is in progress. The backup is still on.',
+    },
+  },
+} as const;
+const c = COPY[locale];
+---
+
+<div class="srv" data-copy={JSON.stringify(c.js)}>
+  <div class="srv__card">
+    <span class="srv__text">
+      <span class="srv__label" id="srv-label">{c.label}</span>
+      <span class="srv__hint" id="srv-hint">{c.hint}</span>
+    </span>
+
+    <button
+      type="button"
+      class="srv__switch"
+      role="switch"
+      aria-checked="false"
+      aria-labelledby="srv-label"
+      aria-describedby="srv-hint"
+    >
+      <span class="srv__track" aria-hidden="true">
+        <span class="srv__ghost"></span>
+        <span class="srv__thumb"></span>
+      </span>
+      <span class="srv__state" aria-hidden="true" data-a={c.js.turningOn} data-b={c.js.turningOff}>{c.js.off}</span>
+    </button>
+  </div>
+
+  <div class="srv__messages">
+    <p class="srv__message" data-role="status" role="status"></p>
+    <p class="srv__message srv__message--fail" data-role="alert" role="alert"></p>
+  </div>
+
+  <fieldset class="srv__choice">
+    <legend class="srv__legend">{c.legend}</legend>
+    <label class="srv__option">
+      <input type="radio" name="srv-outcome" value="accept" checked />
+      <span>{c.accept}</span>
+    </label>
+    <label class="srv__option">
+      <input type="radio" name="srv-outcome" value="refuse" />
+      <span>{c.refuse}</span>
+    </label>
+  </fieldset>
+</div>
+
+<style>
+  .srv {
+    inline-size: min(28rem, 100%); /* domanda e risposte in una riga, in tutte e due le lingue */
+    display: grid;
+    gap: var(--space-xs);
+  }
+
+  .srv__card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border);
+  }
+
+  .srv__text {
+    flex: 1 1 10rem;
+    min-inline-size: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .srv__label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--ink-strong);
+    letter-spacing: var(--tracking-snug);
+  }
+  .srv__hint { font-size: var(--text-xs); color: var(--ink-muted); }
+
+  .srv__switch {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    position: relative;
+    border-radius: var(--radius-pill);
+  }
+  /* bersaglio alto 44px, stesso disegno */
+  .srv__switch::after { content: ''; position: absolute; inset: -0.55rem 0; }
+  /* Un anello solo, sul binario. Il contorno trasparente torna visibile in forced-colors */
+  .srv__switch:focus-visible { outline-color: transparent; box-shadow: none; border-radius: var(--radius-pill); }
+  .srv__switch:focus-visible .srv__track { box-shadow: var(--halo-focus); }
+  .srv__switch[data-pending] { cursor: progress; }
+
+  .srv__track {
+    position: relative;
+    inline-size: 3rem;
+    block-size: 1.7rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--control-border);
+    transition: background-color var(--dur-normal) var(--ease-out-soft);
+  }
+
+  .srv__thumb,
+  .srv__ghost {
+    position: absolute;
+    inset-block: 0.2rem;
+    inset-inline-start: 0.2rem;
+    inline-size: 1.3rem;
+    border-radius: 50%;
+  }
+  .srv__thumb {
+    background-color: var(--surface-raised);
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--dur-normal) var(--ease-out-snug);
+  }
+
+  /* Il posto vuoto: dove il thumb andrà, se il server dice sì. */
+  .srv__ghost {
+    border: 2px dashed var(--surface-raised);
+    transform: translateX(1.3rem);
+    opacity: 0;
+  }
+  .srv__switch[data-pending] .srv__ghost {
+    opacity: 1;
+    animation: srv-wait 1200ms var(--ease-in-out) infinite alternate;
+  }
+  @keyframes srv-wait {
+    from { opacity: 1; }
+    to   { opacity: 0.4; }
+  }
+
+  .srv__state {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    color: var(--ink-muted);
+    display: inline-grid;
+    text-align: start;
+  }
+  /* Le due parole occupano sempre il posto della più lunga: cambiando, non spostano niente */
+  .srv__state::before,
+  .srv__state::after {
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  .srv__state::before { content: attr(data-a); }
+  .srv__state::after { content: attr(data-b); }
+
+  /* ── Acceso, cioè confermato ── */
+  .srv__switch[aria-checked='true'] .srv__track { background-color: var(--accent); }
+  .srv__switch[aria-checked='true'] .srv__thumb { transform: translateX(1.3rem); }
+  .srv__switch[aria-checked='true'] .srv__ghost { transform: none; border-color: var(--accent-on); }
+  .srv__switch[aria-checked='true'] .srv__state { color: var(--accent-ink); }
+
+  /* Le due regioni condividono la cella, e la cella ha già la sua altezza:
+     il messaggio arriva senza spingere giù niente. */
+  .srv__messages {
+    display: grid;
+    min-block-size: 2lh; /* il rifiuto, il più lungo, ne prende due */
+    padding-inline: var(--space-md);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+  }
+  .srv__message {
+    grid-area: 1 / 1;
+    margin: 0;
+    line-height: inherit; /* o i lh riservati qui sopra non tornano */
+    color: var(--ink-muted);
+  }
+  .srv__message--fail { color: var(--ink-strong); font-weight: var(--weight-medium); }
+
+  @media (max-width: 30rem) {
+    .srv__messages { min-block-size: 3lh; }
+  }
+
+  .srv__choice {
+    margin: 0;
+    padding: var(--space-xs) var(--space-md) 0;
+    border: 0;
+    border-block-start: 1px solid var(--border);
+    min-inline-size: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-sm);
+    font-size: var(--text-sm);
+    color: var(--ink);
+  }
+  .srv__legend {
+    float: inline-start; /* esce dal bordo e sta in riga con le scelte */
+    padding: 0;
+    padding-block: 0.3rem;
+    color: var(--ink-muted);
+  }
+  .srv__option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding-block: 0.3rem;
+    cursor: pointer;
+  }
+  .srv__option input {
+    margin: 0;
+    inline-size: 1rem;
+    block-size: 1rem;
+    accent-color: var(--accent);
+  }
+  .srv__option input:focus-visible { border-radius: 50%; }
+
+  /* Forced colors: i fondi e le ombre spariscono, e con loro binario e
+     thumb. Si ridisegnano con i colori di sistema. */
+  @media (forced-colors: active) {
+    .srv__track { outline: 1px solid ButtonText; outline-offset: -1px; }
+    .srv__thumb { background-color: ButtonText; }
+    .srv__ghost { border-color: ButtonText; }
+    .srv__switch[aria-checked='true'] .srv__track { background-color: Highlight; }
+    .srv__switch[aria-checked='true'] .srv__thumb { background-color: HighlightText; }
+    .srv__switch[aria-checked='true'] .srv__ghost { border-color: HighlightText; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .srv__switch[data-pending] .srv__ghost { animation: none; }
+    .srv__thumb, .srv__track { transition: none; }
+  }
+</style>
+
+<script>
+  const REPLY_MS = 1600; // un server lento, ma non rotto
+
+  function bind() {
+    document.querySelectorAll<HTMLElement>('.srv').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const sw = root.querySelector<HTMLButtonElement>('.srv__switch')!;
+      const state = root.querySelector<HTMLElement>('.srv__state')!;
+      const status = root.querySelector<HTMLElement>('[data-role="status"]')!;
+      const alert = root.querySelector<HTMLElement>('[data-role="alert"]')!;
+      const copy = JSON.parse(root.dataset.copy!);
+
+      // Il server finto: riceve il valore voluto, non "inverti".
+      const ask = (_wanted: boolean, accepts: boolean) =>
+        new Promise<boolean>((reply) => setTimeout(() => reply(accepts), REPLY_MS));
+
+      sw.addEventListener('click', async () => {
+        if ('pending' in sw.dataset) return;
+        const wanted = sw.getAttribute('aria-checked') !== 'true';
+        const accepts =
+          root.querySelector<HTMLInputElement>('input[name="srv-outcome"]:checked')?.value !== 'refuse';
+
+        sw.dataset.pending = '';
+        sw.setAttribute('aria-disabled', 'true');
+        state.textContent = wanted ? copy.turningOn : copy.turningOff;
+        alert.textContent = '';
+        status.textContent = wanted ? copy.askOn : copy.askOff;
+
+        const ok = await ask(wanted, accepts);
+
+        delete sw.dataset.pending;
+        sw.removeAttribute('aria-disabled');
+        const now = ok ? wanted : !wanted;
+        sw.setAttribute('aria-checked', String(now));
+        state.textContent = now ? copy.on : copy.off;
+        status.textContent = ok ? (wanted ? copy.doneOn : copy.doneOff) : '';
+        alert.textContent = ok ? '' : (wanted ? copy.failOn : copy.failOff);
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

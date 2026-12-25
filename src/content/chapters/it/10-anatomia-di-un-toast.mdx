@@ -7,7 +7,6 @@ excerpt: "Un toast è la cosa più difficile da fare bene: dare un’informazion
 seoDescription: "Un toast informa senza rubare l’attenzione, resta il giusto e se ne va. Con il tono, la durata o la voce sbagliati diventa interruzione."
 date: "12 giugno 2026"
 releaseDate: "2026-06-12"
-readMinutes: 11
 tags: ["componenti", "accessibilità", "feedback"]
 ---
 
@@ -17,12 +16,14 @@ import UndoToast from '../../../components/toasts/UndoToast.astro';
 import PersistVsAuto from '../../../components/toasts/PersistVsAuto.astro';
 import SmartPosition from '../../../components/toasts/SmartPosition.astro';
 import StatusVsAlert from '../../../components/toasts/StatusVsAlert.astro';
+import ToastOverDialog from '../../../components/toasts/ToastOverDialog.astro';
+import Sources from '../../../components/Sources.astro';
 
-Il capitolo scorso parlava di un oggetto che si tocca; questo parla di un messaggio che arriva. Il toast è la notifica più piccola dell'interfaccia — una striscia che compare in un angolo, dice una cosa, e se ne va — e proprio perché è piccola viene quasi sempre sottovalutata. Ma sotto quella semplicità si nasconde la domanda più difficile del feedback: *come si dà un'informazione senza interrompere?* Perché un toast vive su una lama: troppo discreto e nessuno lo legge, troppo invadente e diventa l'ennesima cosa da chiudere. La differenza fra una cortesia e un fastidio sta tutta in quattro decisioni — il tono, la durata, la posizione e la voce — che quasi nessuno prende di proposito.
+Il capitolo scorso parlava di un oggetto che si tocca; questo parla di un messaggio che arriva. Il toast è la notifica più piccola dell'interfaccia — una striscia che compare in un angolo, dice una cosa, e se ne va — e proprio perché è piccola viene quasi sempre sottovalutata. Ma sotto quella semplicità si nasconde la domanda più difficile del feedback: *come si dà un'informazione senza interrompere?* Perché un toast vive su una lama: troppo discreto e nessuno lo legge, troppo invadente e diventa l'ennesima cosa da chiudere. La differenza fra una cortesia e un fastidio sta tutta in cinque decisioni — il tono, la via di ritorno, la durata, la posizione e la voce — che quasi nessuno prende di proposito.
 
 La tentazione, col toast, è trattarlo come un canale unico: una scatola grigia che mostra qualsiasi cosa, sempre uguale, sempre per tre secondi, sempre nello stesso angolo. Ma un toast non è un contenitore neutro: è una scelta su *quanto* quel messaggio merita l'attenzione dell'utente. Una conferma e un errore non sono la stessa informazione, e fingere che lo siano è il primo modo per renderli entrambi inutili. Un «salvato» che resta finché non lo chiudi è attrito gratuito; un «pagamento rifiutato» che svanisce dopo due secondi è una piccola crudeltà. Il peso del messaggio decide tutto il resto.
 
-Cinque dimostrazioni, una per ciascuna decisione: la priorità che convive in uno stack, l'annulla che sostituisce il «sei sicuro?», la persistenza contro l'auto-dismiss, la posizione che è informazione, e la voce che spiega contro quella che urla. E come sempre niente librerie: una live region nativa, un countdown onesto, un po' di CSS. Il difficile non è il codice — è la disciplina di chiedersi, ogni volta, quanto pesa davvero ciò che stai per dire.
+Sei dimostrazioni. Una per ciascuna decisione: la priorità che convive in uno stack, l'annulla che sostituisce il «sei sicuro?», la persistenza contro l'auto-dismiss, la posizione che è informazione, e la voce che spiega contro quella che urla. L'ultima è per il posto in cui un toast, semplicemente, non funziona. E come sempre niente librerie: una live region nativa, un countdown onesto, un po' di CSS. Il difficile non è il codice — è la disciplina di chiedersi, ogni volta, quanto pesa davvero ciò che stai per dire.
 
 ## La priorità che convive
 
@@ -32,7 +33,7 @@ Il primo problema è la convivenza. I toast non arrivano mai uno alla volta in f
   <PriorityStack locale="it" />
   <div slot="note">
     <p>Premi <em>«Lancia un toast»</em> più volte: ne compare uno a caso fra i quattro livelli, e si accatastano in uno stack che si ricompone quando uno scade. Ogni livello ha un <strong>segno</strong> oltre al colore — la spunta per <em>success</em>, il triangolo per <em>warning</em>, l'ottagono per <em>error</em>, la «i» per <em>info</em> — perché chi non distingue i colori deve poter leggere il tipo dall'icona e dall'etichetta. Il colore è il terzo canale, mai l'unico: è la regola di accessibilità che torna in ogni capitolo. I toast più gravi restano in vita più a lungo (l'avviso cinque secondi e mezzo, la conferma tre e mezzo; l'errore resta finché non lo chiudi): la durata stessa è un segnale di priorità.</p>
-    <p>L'onestà qui sta nel non confondere i livelli per fare scena: un'informazione di sistema non si traveste da errore per farsi notare, e una conferma non urla. Lo stack annuncia via <code>{"aria-live=\"polite\""}</code>, la voce giusta per ciò che non è un'emergenza: lo screen reader li legge quando può, senza strappare il focus. E con <code>prefers-reduced-motion</code> i toast non scivolano né dissolvono — compaiono e spariscono già in posizione, stesso stato finale, nessun viaggio. Il riflusso dello stack, quando uno se ne va, resta lieve: i superstiti colmano il vuoto, non sobbalzano.</p>
+    <p>L'onestà qui sta nel non confondere i livelli per fare scena: un'informazione di sistema non si traveste da errore per farsi notare, e una conferma non urla. Lo stack annuncia via <code>{"aria-live=\"polite\""}</code>, la voce giusta per ciò che non è un'emergenza: lo screen reader li legge quando può, senza strappare il focus. Vale anche per l'errore: qui non blocca niente e non scade, può aspettare una pausa. E con <code>prefers-reduced-motion</code> i toast non scivolano né dissolvono — compaiono e spariscono già in posizione, stesso stato finale, nessun viaggio. Il riflusso dello stack, quando uno se ne va, resta lieve: i superstiti colmano il vuoto, non sobbalzano.</p>
   </div>
 </Demo>
 
@@ -43,7 +44,7 @@ Il secondo è il toast più sottovalutato di tutti: quello che ti permette di to
 <Demo title="Annulla con countdown · agire prima, pentirsi dopo" tag="10.b">
   <UndoToast locale="it" />
   <div slot="note">
-    <p>Archivia la conversazione: l'azione si compie <em>subito</em>, e compare un toast con una barra che si svuota in circa cinque secondi. Finché la barra non è vuota, un clic su <em>«Annulla»</em> (o <kbd>Esc</kbd>) riporta tutto com'era. È il pattern più rispettoso per le azioni reversibili: non chiedere conferma prima — un dialog che blocca il flusso per qualcosa che forse l'utente voleva davvero — ma agire e offrire una via di ritorno. La finestra di cinque secondi non è casuale: meno di tre e chi legge piano non fa in tempo, più di otto e il toast diventa rumore che non se ne va.</p>
+    <p>Archivia la conversazione: l'azione si compie <em>subito</em>, e compare un toast con una barra che si svuota in circa cinque secondi. Finché la barra non è vuota, un clic su <em>«Annulla»</em> (o <kbd>Esc</kbd>, se il focus è lì) riporta tutto com'era. È il pattern più rispettoso per le azioni reversibili: non chiedere conferma prima — un dialog che blocca il flusso per qualcosa che forse l'utente voleva davvero — ma agire e offrire una via di ritorno. I cinque secondi sono una scelta a occhio, e reggono a una condizione: che la conversazione si ritrovi anche altrove, in un archivio. Se il toast è l'unica strada, allungare il tempo non basta: ne serve un'altra. E il conto si ferma finché il cursore è sul toast, o il focus da tastiera è su <em>«Annulla»</em>.</p>
     <p>Qui l'onestà è doppia. La prima: il countdown mostra <em>esattamente</em> quanto tempo resta — la barra non finge urgenza per spingerti a non annullare, dice la verità sulla finestra. La seconda: l'azione dev'essere davvero reversibile, altrimenti l'annulla è una bugia. Promettere «puoi tornare indietro» e poi non poterlo mantenere è un dark pattern. La barra è progresso funzionale, non decorazione: per questo con <code>prefers-reduced-motion</code> non sparisce, ma salta a step di un secondo invece di scorrere — continua a dire «quanto manca», senza il movimento continuo.</p>
   </div>
 </Demo>
@@ -56,7 +57,7 @@ Terza decisione, e la più frequente da sbagliare: quanto deve durare un toast? 
   <PersistVsAuto locale="it" />
   <div slot="note">
     <p>A sinistra un toast <strong>persistente</strong>: simula un errore di pagamento e resta lì, immobile, finché non lo chiudi con la sua X. A destra uno <strong>auto-dismiss</strong>: simula un salvataggio e sparisce da solo dopo tre secondi e mezzo. La regola che li separa è una sola: la persistenza è per ciò che l'utente non può permettersi di perdere — un errore che blocca, una decisione da prendere; l'auto-dismiss è per ciò che può tranquillamente ignorare — una conferma che rassicura e basta. Costringere a chiudere un «salvato» è attrito inutile; far svanire un errore prima che venga letto lascia l'utente col problema ma senza il messaggio.</p>
-    <p>Il dettaglio che li distingue anche sotto la pelle è l'ARIA: il persistente è un <code>{"role=\"alert\""}</code> con una X reale e il suo <code>aria-label</code>, perché chiede un'azione; l'auto è un <code>{"role=\"status\""}</code> che annuncia e basta, perché non la chiede. Sbagliare l'abbinamento — un errore che svanisce, una conferma che intrappola — è il modo più comune di tradire la fiducia su un canale che dovrebbe essere il più innocuo dell'interfaccia. Con <code>prefers-reduced-motion</code> entrambi appaiono e scompaiono senza scorrimento: lo stato finale è identico, cambia solo il fatto che non viaggiano.</p>
+    <p>Il dettaglio che li distingue anche sotto la pelle è l'ARIA: il persistente parla da un <code>{"role=\"alert\""}</code> e ha una X reale con il suo <code>aria-label</code>, perché chiede un'azione; l'auto parla da un <code>{"role=\"status\""}</code> e basta, perché non la chiede. Sbagliare l'abbinamento — un errore che svanisce, una conferma che intrappola — è il modo più comune di tradire la fiducia su un canale che dovrebbe essere il più innocuo dell'interfaccia. Con <code>prefers-reduced-motion</code> entrambi appaiono e scompaiono senza scorrimento: lo stato finale è identico, cambia solo il fatto che non viaggiano.</p>
   </div>
 </Demo>
 
@@ -67,7 +68,7 @@ Quarta decisione, quasi sempre presa per inerzia: *dove* compare il toast. Non �
 <Demo title="Posizione per tipo · vicino alla causa, o stabile e condivisa" tag="10.d">
   <SmartPosition locale="it" />
   <div slot="note">
-    <p>Dentro un finto viewport, <em>«Pubblica»</em> fa comparire la conferma in alto a destra, vicino all'azione che l'ha generata e lontano dal contenuto su cui si lavora; <em>«Vai offline»</em> mostra lo stato di sistema in basso al centro, dove convenzionalmente vivono le barre di stato. La logica è questa: posiziona vicino alla causa quando il toast risponde a un gesto locale e periferico, e in un punto stabile e condiviso quando riguarda l'intera app. Mai sopra il contenuto attivo, mai dove copre il prossimo gesto dell'utente. Le linee grigie nel viewport servono proprio a mostrare che i toast non le coprono.</p>
+    <p>Dentro un finto viewport, <em>«Pubblica»</em> fa comparire la conferma in alto a destra, vicino all'azione che l'ha generata e lontano dal contenuto su cui si lavora; <em>«Vai offline»</em> mostra lo stato di sistema in basso al centro, dove convenzionalmente vivono le barre di stato, e lo lascia lì finché non torni online: è uno stato, non un evento. La logica è questa: posiziona vicino alla causa quando il toast risponde a un gesto locale e periferico, e in un punto stabile e condiviso quando riguarda l'intera app. Mai sopra il contenuto attivo, mai dove copre il prossimo gesto dell'utente. Le linee grigie nel viewport servono proprio a mostrare che i toast non le coprono.</p>
     <p>L'onestà del posizionamento è discreta ma reale: un toast che salta ogni volta in un punto diverso costringe l'occhio a cercarlo, e cercare è attrito. La coerenza — questo tipo sempre lì, quell'altro sempre là — è ciò che rende un toast leggibile senza pensarci. Visivamente i due toast sono <code>aria-hidden</code> e l'annuncio per gli screen reader passa da una live region separata, così la posizione resta un fatto puramente visivo che non si traduce in due letture diverse. Con <code>prefers-reduced-motion</code> compaiono già al loro posto, senza scivolare da fuori campo.</p>
   </div>
 </Demo>
@@ -79,13 +80,82 @@ L'ultima decisione vive interamente nell'invisibile: che voce dà il toast a chi
 <Demo title="status/polite vs alert/assertive · spiegare o interrompere" tag="10.e">
   <StatusVsAlert locale="it" />
   <div slot="note">
-    <p>I due bottoni mostrano lo stesso toast con due voci diverse. <em>«Annuncia con calma»</em> usa <code>{"role=\"status\""}</code> e <code>{"aria-live=\"polite\""}</code>: lo screen reader aspetta una pausa nell'attività dell'utente e poi legge, senza interrompere. <em>«Annuncia con urgenza»</em> usa <code>{"role=\"alert\""}</code> e <code>{"aria-live=\"assertive\""}</code>: interrompe immediatamente e annuncia subito. È la differenza fra spiegare e urlare. <em>Polite</em> è per le conferme e le informazioni; <em>assertive</em> è per ciò che richiede attenzione adesso — una sessione scaduta, un errore che blocca.</p>
+    <p>I due bottoni mostrano due toast con due voci diverse. <em>«Annuncia con calma»</em> usa <code>{"role=\"status\""}</code>, che è già <em>polite</em>: chiede allo screen reader di aspettare una pausa nell'attività dell'utente e poi leggere, senza interrompere. <em>«Annuncia con urgenza»</em> usa <code>{"role=\"alert\""}</code>, che è già <em>assertive</em>: chiede di interrompere e annunciare subito, e se succeda davvero dipende dal lettore di schermo. Scrivere anche <code>aria-live</code> sull'alert non rinforza niente, e VoiceOver su iOS può [leggerlo due volte](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions). È la differenza fra spiegare e urlare. <em>Polite</em> è per le conferme e le informazioni; <em>assertive</em> è per ciò che richiede attenzione adesso — una sessione scaduta, un errore che blocca. Per questo l'avviso urgente resta finché non lo chiudi.</p>
     <p>La regola di onestà è la stessa del capitolo sul vuoto: <em>assertive</em> è un'interruzione, e interrompere è un costo che si paga ogni volta. Usarlo per un «salvato» è gridare al nulla e abituare l'utente a ignorare anche gli avvisi veri; non usarlo per un errore che blocca è lasciare al buio chi naviga col solo audio. Si alza la voce solo quando ne vale la pena. E la differenza non vive <em>solo</em> nell'ARIA: i due toast restano distinti anche all'occhio, per colore, icona ed etichetta — il canale sonoro è per chi non vede, ma il segno resta per tutti.</p>
   </div>
 </Demo>
 
+## Il toast che non si può toccare
+
+C'è un caso in cui tutte e cinque le decisioni possono essere giuste e il toast non funziona lo stesso: quando arriva mentre è aperto un dialog. Si vede benissimo, sta sopra a tutto. Ed è morto.
+
+<Demo title="Toast e dialog · si vede, ma non risponde" tag="10.f">
+  <ToastOverDialog locale="it" />
+  <div slot="note">
+    <p>Lascia lo switch spento e apri i dettagli della nota: dopo un secondo e mezzo il toast compare sopra il dialog. Prova a chiuderlo con la sua X, o a raggiungerlo con <kbd>Tab</kbd>. Un dialog modale rende <code>inert</code> tutto il resto della pagina, e il toast è resto della pagina anche quando è dipinto davanti: nessuno <code>z-index</code> lo sveglia. Lo dice la specifica di HTML, e a fine 2026 la proposta di [cambiarla](https://github.com/whatwg/html/issues/9936) è ancora aperta. Per lo stesso motivo il toast qui non può annunciarsi: a parlare è una riga <em>dentro</em> il dialog.</p>
+    <p>Accendi lo switch e il toast aspetta: compare quando chiudi, si annuncia, e il <kbd>Tab</kbd> successivo arriva alla sua X. È anche il consiglio della [guida di Chrome](https://developer.chrome.com/docs/modern-web-guidance/guides/ui-components/persistent-toast-notifications). Il prezzo è un ritardo, che per un backup non pesa. Se invece il messaggio riguarda ciò che stai facendo nel dialog, non è un toast da trattenere: è una frase da scrivere lì dentro. Con <code>prefers-reduced-motion</code> dialog e toast compaiono già al loro posto.</p>
+  </div>
+</Demo>
+
+## Appunti sulle decisioni difficili
+
+Le demo di questo capitolo danno per scontato che il toast ci voglia, che duri il giusto, che si senta e che «Annulla» annulli. Sono quattro cose su cui dormo meno tranquillo.
+
+### Il toast che non serviva
+
+Parlo del «Modifiche salvate» della terza demo. Fuori da una demo comparirebbe in un angolo, lontano dal bottone che hai appena premuto. Dice una cosa che potevo scrivere accanto a quel bottone, e dopo tre secondi e mezzo la porta via. L'ho tenuto perché serviva a spiegare la durata. In un'app vera oggi lo toglierei.
+
+C'è chi toglie tutto il resto. Primer, il design system di GitHub, [sconsiglia i toast](https://primer.style/accessibility/patterns/accessible-notifications-and-messages/) e basta: si perdono, coprono altro, e chi usa una lente d'ingrandimento può non averli mai nell'inquadratura. L'angolo stabile che difendo nella quarta demo aiuta solo chi vede tutto lo schermo. Adrian Roselli chiede di accettare che qualcuno [li perderà](https://adrianroselli.com/2020/01/defining-toast-messages.html), e propone di costruire prima un messaggio fermo nella pagina.
+
+Io mi fermo un passo prima. Se la causa è ancora sullo schermo, il messaggio va accanto alla causa. Il toast mi resta per ciò che non ha più un posto: una riga appena sparita dalla lista, un lavoro finito in sottofondo.
+
+### Cinque secondi, e poi dove
+
+Un conto alla rovescia non può correre mentre qualcuno è fermo sul bottone. Nella demo dell'annulla correva: con la tastiera il focus arrivava su «Annulla», e cinque secondi dopo il bottone spariva sotto le dita. Adesso aspetta finché sei lì. Manca ancora l'altra strada: finito il tempo, la demo sa solo ricominciare. Nello stack della prima demo il problema c'è ancora: un avviso si ferma sotto il cursore, ma da tastiera lo trattieni solo se per caso c'è un errore, con la sua X su cui fermarti.
+
+Perché proprio cinque? Ho cercato uno studio su quanto debba durare un toast, o su quanti se ne perdano: non l'ho trovato. Ho trovato solo valori predefiniti. Avevo perfino scritto che il numero non era casuale. È un'abitudine.
+
+La domanda migliore non riguarda i secondi. La guida alle WCAG fa proprio l'esempio di un avviso di nuova posta che dura cinque secondi, e lo [accetta](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html) perché il messaggio resta nella posta in arrivo. Un avviso può scadere se ciò che dice abita anche altrove. «Annulla» è il caso peggiore, perché spesso abita solo lì. Gmail almeno lascia [scegliere](https://support.google.com/mail/answer/2819488) fra 5, 10, 20 e 30 secondi. Android sa dire a un'app [quanto tempo è consigliato](https://developer.android.com/reference/android/view/accessibility/AccessibilityManager) per quella persona. Sul web non ho trovato niente di simile, quindi la via di ritorno tocca a te: un archivio, un cestino, una cronologia.
+
+### La voce che chiedi e la voce che si sente
+
+Una regione viva nascosta insieme al toast, e mostrata nell'istante in cui deve parlare, spesso [resta muta](https://tetralogical.com/blog/2024/05/01/why-are-my-live-regions-not-working/); di solito fa eccezione `role="alert"`. Due demo di questo capitolo erano fatte così. L'ho scoperto rileggendo il codice, non ascoltando, e questo dice qualcosa su come le provavo. Ora chi parla e chi si vede sono due elementi diversi, e il primo c'è da sempre:
+
+```html
+<!-- già nella pagina, vuota -->
+<p role="status" class="sr-only"></p>
+
+<!-- compare dopo: si vede, non parla -->
+<div class="toast">Bozza salvata</div>
+```
+
+Resta la parte che non controllo. Scrivi `assertive` e stai facendo una richiesta. Nelle [prove di gennaio 2026](https://adrianroselli.com/2026/01/live-region-support.html), a voce, NVDA con Firefox, JAWS con Chrome e Narrator con Edge la trattano come `polite`; VoiceOver invece interrompe. Con `role="alert"` interrompe anche NVDA. Il testo deve quindi reggere anche se arriva tardi: «Sessione scaduta» sì, «Attenzione, guarda qui» no.
+
+C'è una strada nuova, [`ariaNotify`](https://developer.mozilla.org/en-US/docs/Web/API/Element/ariaNotify), che passa una frase al lettore di schermo senza bisogno di una regione. Ormai è in Chrome, Firefox e Safari. Anche quella ha una priorità, e anche quella è una richiesta. Per ora terrei la regione come riserva, per i browser più vecchi.
+
+### «Annulla» è due macchine
+
+Una mail e una conversazione archiviata mostrano lo stesso toast, ma sotto possono esserci due macchine opposte.
+
+La prima rimanda. Lo schermo dice «Inviata» e non è ancora partito niente: annullare è facile, basta non fare. Il rischio, che deduco e non ho visto misurato, sta nella scheda chiusa al terzo secondo. O il messaggio parte senza di te, o non parte mai, e lo schermo aveva già detto di sì.
+
+La seconda fa subito e poi, se lo chiedi, fa il contrario. Quella seconda operazione [può fallire](https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction), può scontrarsi con ciò che altri hanno cambiato nel frattempo, può non riportarti esattamente al punto di partenza.
+
+La mia demo non ha nessuna delle due: nasconde un riquadro, e sa solo riuscire. Per ciò che esce da casa mia, una mail, un pagamento, sceglierei di rimandare e di scriverlo: «Parte fra dieci secondi». Per ciò che resta nei miei dati farei subito. E terrei pronta la frase che qui manca, *Non sono riuscito ad annullare*, in un toast che non se ne va da solo.
+
+<Sources locale="it" items={[
+  { title: "Accessible notifications and messages", by: "GitHub Primer", url: "https://primer.style/accessibility/patterns/accessible-notifications-and-messages/", note: "perché i toast sono sconsigliati, e cosa usare al loro posto" },
+  { title: "Defining ‘Toast’ Messages", by: "Adrian Roselli, 2020", url: "https://adrianroselli.com/2020/01/defining-toast-messages.html", note: "partire dall’idea che qualcuno li perderà" },
+  { title: "Understanding SC 2.2.1: Timing Adjustable", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html", note: "quando un tempo limite è accettabile, con l’esempio dei cinque secondi" },
+  { title: "Why are my live regions not working?", by: "TetraLogical, 2024", url: "https://tetralogical.com/blog/2024/05/01/why-are-my-live-regions-not-working/", note: "perché una regione viva resta muta" },
+  { title: "Live Region Support", by: "Adrian Roselli, 2026", url: "https://adrianroselli.com/2026/01/live-region-support.html", note: "come polite e assertive arrivano davvero, lettore per lettore" },
+  { title: "Element: ariaNotify() method", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/API/Element/ariaNotify", note: "annunciare una frase senza una regione viva" },
+  { title: "Compensating Transaction Pattern", by: "Microsoft, Azure Architecture Center", url: "https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction", note: "disfare un’operazione già compiuta, e quando non riesce" },
+  { title: "A popover on top of a modal dialog should be interactable", by: "WHATWG", url: "https://github.com/whatwg/html/issues/9936", note: "perché un toast sopra un dialog modale non risponde" },
+]} />
+
 ---
 
-Cinque decisioni, un'unica disciplina: un toast non è una scatola neutra in cui versare qualsiasi messaggio, ma una serie di scelte sul peso di ciò che si dice. La priorità che convive senza confondersi, l'annulla che rende reversibile invece di chiedere conferma, la persistenza riservata a ciò che blocca, la posizione coerente che non costringe a cercare, la voce che si alza solo quando serve — ognuna risponde alla stessa domanda di fondo, *quanto merita davvero l'attenzione dell'utente?* Dare un'informazione senza interrompere non è una questione di grafica gentile: è il rispetto per un'attenzione che non è nostra, e che possiamo chiedere in prestito solo per il tempo e col tono che il messaggio merita.
+Cinque decisioni e un'eccezione, un'unica disciplina: un toast non è una scatola neutra in cui versare qualsiasi messaggio, ma una serie di scelte sul peso di ciò che si dice. La priorità che convive senza confondersi, l'annulla che rende reversibile invece di chiedere conferma, la persistenza riservata a ciò che blocca, la posizione coerente che non costringe a cercare, la voce che si alza solo quando serve — ognuna risponde alla stessa domanda di fondo, *quanto merita davvero l'attenzione dell'utente?* L'eccezione è il dialog aperto: lì il toast aspetta il suo turno. Dare un'informazione senza interrompere non è una questione di grafica gentile: è il rispetto per un'attenzione che non è nostra, e che possiamo chiedere in prestito solo per il tempo e col tono che il messaggio merita.
 
 Il prossimo capitolo resta tra i componenti ma cambia gesto ancora: dal messaggio che arriva alla scelta che si offre. *Anatomia di un menu* — come si offre una scelta senza nascondere il contesto, e come si tiene leggibile un elenco di azioni senza trasformarlo in un labirinto.

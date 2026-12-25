@@ -7,7 +7,6 @@ excerpt: "A card looks like the most innocent component on the web: a rectangle 
 seoDescription: "A card looks innocent, but it has to say what order to read in, where you click and how much is underneath. Five crafts in one shape."
 date: "July 3, 2026"
 releaseDate: "2026-07-03"
-readMinutes: 11
 tags: ["components", "layout", "motion"]
 ---
 
@@ -17,8 +16,9 @@ import StatCard from '../../../components/cards/StatCard.astro';
 import QuickActionCard from '../../../components/cards/QuickActionCard.astro';
 import ExpandableCard from '../../../components/cards/ExpandableCard.astro';
 import CardStack from '../../../components/cards/CardStack.astro';
+import Sources from '../../../components/Sources.astro';
 
-The card is the component everyone thinks they know how to build. A rectangle, a border, a soft shadow, something inside. It looks like the most innocent brick on the web — and that's exactly why it's the one most often gotten wrong, because the shape is so familiar it hides how many decisions it holds. A card isn't a container: it's an *object that declares a hierarchy*. It says what order to read what it holds, where the clickable target ends, how much lies beneath the surface, and — when it reports a number — whether that number is telling the truth.
+The card is the component everyone thinks they know how to build. A rectangle, a border, a soft shadow, something inside. It looks like the most innocent brick on the web — and that's exactly why it's the one people most often get wrong, because the shape is so familiar it hides how many decisions it holds. A card isn't a container: it's an *object that declares a hierarchy*. It says what order to read what it holds, where the clickable target ends, how much lies beneath the surface, and — when it reports a number — whether that number is telling the truth.
 
 The question that opens the chapter is deliberately naïve: “is a card just a rectangle with a border?” No. Under the same profile hide different crafts. The editorial card orders a reading. The stat card reports a figure without inflating it. The action card wants to be fully clickable without breaking text selection. The expanding card has to grow where it stands, not tear the page open with a modal. The stack of cards promises there's more underneath, and must keep that promise for someone navigating by keyboard.
 
@@ -32,7 +32,7 @@ The first is the most classic: image, eyebrow, title, lede. It looks like mere l
   <EditorialCard locale="en" />
   <div slot="note">
     <p>The image isn't a file: it's a gradient placeholder with a fixed <code>aspect-ratio</code>. The difference isn't aesthetic, it's honesty toward the layout: the image's <em>shape</em> exists before its content, so when the real photo arrives it won't shove the title down mid-read — none of that sudden jump (the infamous <em>layout shift</em>) that makes you lose your place. Above it, the hierarchy is explicit: a monospaced uppercase eyebrow, a title that carries weight, a lede that explains. The eye knows at once where to start.</p>
-    <p>The hover state is <em>derived</em>, not glued on. Instead of tying the effect to “<code>:hover</code> on the title” or “<code>:hover</code> on the image” — which would light up in pieces — the card uses <code>:has(.link:hover)</code>: “if you contain the link the pointer is on, light up as a whole.” Title, arrow and border react together, because the card is the target, not its disconnected parts. And with <code>prefers-reduced-motion</code> the transitions collapse: the lighting stays, the journey doesn't.</p>
+    <p>The hover state is <em>derived</em>, not glued on. The card uses <code>:has(.link:hover)</code>: “if you contain the link the pointer is on, light up as a whole.” Title, arrow and border react together, because the card is the target, not its disconnected parts. For the pointer a <code>:hover</code> on the card would do, since the link covers all of it; <code>:has()</code> earns its place with focus: <code>:has(.link:focus-visible)</code> draws the ring on the card when the keyboard needs it, while <code>:focus-within</code> would light it on a click too. The price of a link stretched over everything is that here the lede can't be selected. And with <code>prefers-reduced-motion</code> the transitions collapse: the lighting stays, the journey doesn't.</p>
   </div>
 </Demo>
 
@@ -43,7 +43,7 @@ A card can also just state a figure. When it does, the number is the protagonist
 <Demo title="Stat card · honest count-up, data that doesn’t inflate" tag="13.b">
   <StatCard locale="en" />
   <div slot="note">
-    <p>The number climbs from zero to the real value when the card enters the viewport: once only, with <em>out</em> easing — fast at the start, calm at the arrival — in about 900ms. Never <em>in-out</em>, which reads as hesitant; never re-animate if the user scrolls away and back. The digits use <code>tabular-nums</code>: they all share the same width, so as they rise they don't flinch and a column of numbers doesn't dance. The count-up gives the figure a moment on stage, it doesn't turn it into a show.</p>
+    <p>The number climbs from zero to the real value when the card enters the viewport: once only, with <em>out</em> easing — fast at the start, calm at the arrival — in about 900ms. Never <em>in-out</em>, which reads as hesitant; never re-animate if the user scrolls away and back. The digits use <code>tabular-nums</code>: they all share the same width, so with the same number of digits the figure doesn't flinch as it rises and a column doesn't dance. The count-up gives the figure a moment on stage, it doesn't turn it into a show.</p>
     <p>And the data tells the truth. 84% is 84%, not “99 to look good”; the review average <em>drops</em> by a tenth, and that decline is reported — with the <code>▼</code> sign before the colour — instead of vanishing. Colour is always the second signal, never the only one. Under <code>prefers-reduced-motion</code> the number appears already final: an explicit <code>matchMedia</code> guard in JS decides it, because a counting loop doesn't stop on its own just by lowering a duration. Same value, no journey.</p>
   </div>
 </Demo>
@@ -55,7 +55,7 @@ Third: the action card, the kind in a list of documents or files. We want the wh
 <Demo title="Quick action card · stretched-link and reachable sub-actions" tag="13.c">
   <QuickActionCard locale="en" />
   <div slot="note">
-    <p>The temptation is to wrap the whole card in an <code>&lt;a&gt;</code>. It breaks two things: the text no longer selects, and every sub-action ends up nested inside a link — invalid and inaccessible. The honest technique is the <em>stretched-link</em>: a normal <code>&lt;a&gt;</code> on the title, with an <code>::after</code> that stretches to cover the card. A click on the empty space lands on the link; the overlay would cover the text too, though, so the detail lines are raised above it and stay selectable (in exchange, a click there doesn't open the card). A clickable card that doesn't stop you from copying its details.</p>
+    <p>The temptation is to wrap the whole card in an <code>&lt;a&gt;</code>. It breaks two things: the text can no longer be selected, and every sub-action ends up nested inside a link — invalid and inaccessible. The honest technique is the <em>stretched-link</em>: a normal <code>&lt;a&gt;</code> on the title, with an <code>::after</code> that stretches to cover the card. A click on the empty space lands on the link; the overlay would cover the text too, though, so the detail lines are raised above it and stay selectable (in exchange, a click there doesn't open the card). A clickable card that doesn't stop you from copying its details.</p>
     <p>The sub-actions — share, more options — rise above the overlay with <code>position: relative</code> and <code>z-index</code>: they sit <em>in front of</em> the link that covers everything, so they stay clickable and tabbable. Each is a real <code>&lt;button&gt;</code> with its own <code>aria-label</code>, not a fake button. The rule: one big target for the main action, small independent targets for the secondary ones, and neither eating the other. The technique needs no JS: it's all browser state.</p>
   </div>
 </Demo>
@@ -68,21 +68,74 @@ Fourth: the card that hides a detail and reveals it on request. The lazy answer 
   <ExpandableCard locale="en" />
   <div slot="note">
     <p>The trigger is a real <code>&lt;button aria-expanded&gt;</code>, not a hidden <code>:checked</code> nor a <code>&lt;div&gt;</code> with a listener. The state is real: a screen reader announces “expanded / collapsed”, the keyboard works for free, the panel is wired up via <code>aria-controls</code>. The card grows <em>where it stands</em>, pushing down what's below: the eye never loses the thread, no dark surface drops over the page, nothing to close. The detail joins the flow, it doesn't interrupt it.</p>
-    <p>The height transition is honest: <code>grid-template-rows</code> going from <code>0fr</code> to <code>1fr</code>. The grid measures the <em>real</em> content and animates exactly to it. That's the difference from the old <code>max-height</code> “big enough” shortcut: that one guesses and, if the content is shorter, the animation snaps halfway and lands badly. Under <code>prefers-reduced-motion</code> the panel opens without growing: the duration token collapses, the final state is the same, only the movement disappears.</p>
+    <p>The height transition is honest: <code>grid-template-rows</code> going from <code>0fr</code> to <code>1fr</code>. The grid measures the <em>real</em> content and animates exactly to it. That's the difference from the old <code>max-height</code> “big enough” shortcut: that one guesses and, if the content is shorter, the animation arrives early and, on closing, starts late. Under <code>prefers-reduced-motion</code> the panel opens without growing: the duration token collapses, the final state is the same, only the movement disappears.</p>
   </div>
 </Demo>
 
 ## The card that promises depth
 
-The last isn't one card: it's three, in a stack. A stack says “there's more underneath” — and it has to say it to the eye with shadow and to the finger (or the tab key) by keeping every card genuinely reachable.
+The last isn't one card: it's three, in a stack. A stack says “there's more underneath” — and it has to say it to the eye with an offset and to the finger (or the tab key) by keeping every card genuinely reachable.
 
-<Demo title="Card stack · OKLCH depth and an accessible fan" tag="13.e">
+<Demo title="Card stack · depth and an accessible fan" tag="13.e">
   <CardStack locale="en" />
   <div slot="note">
-    <p>Depth comes from shadow, and here the shadow is built in OKLCH with <code>color-mix</code> on the accent: a warm, perceptually uniform tint, not a flat black that muddies. The cards behind are slightly smaller and lower — the perspective says “they're back there” without hiding them. At rest it's a compact stack; on hover or focus it <em>fans out</em>, the cards opening like a lectern just enough to say “there are three, distinct.” Not a deck exploding: a measured opening.</p>
+    <p>Depth comes from scale, offset and order. The shadow is the same for all of them, and it's the accent at 30% and 18% opacity, via <code>color-mix</code>: a warm tint, not a grey that muddies. The cards behind are slightly smaller and lower — the perspective says “they're back there” without making them disappear. At rest it's a compact stack; on hover or focus it <em>fans out</em>, the cards opening like the pages of a book on a stand, just enough to say “there are three, distinct.” Not a deck exploding: a measured opening.</p>
     <p>The delicate point of any stack is accessibility. Each card is a real <code>&lt;a&gt;</code>, in the flow, in reading order: the fan is only a <code>transform</code>, it doesn't touch the tab order, so no card stays buried and unreachable. And when a card receives focus the stack opens on its own — <code>:focus-within</code> — because the focused card shouldn't stay hidden under the others. With <code>prefers-reduced-motion</code> the fan opens without the journey: the cards are simply in place, and focus shows in the border, not in the movement. Reachable either way.</p>
   </div>
 </Demo>
+
+## Notes on the hard decisions
+
+A finished card hides its compromises well. These I found by reopening my own.
+
+### The zero written in the HTML
+
+On the stat card, the number written in the HTML was zero: “0%” above “84 of 100 reach the end”. It's the same stumble as in [chapter 6](/en/chapters/06-numbers-that-weigh/), and anyone who printed the page without having got that far read it too. Now the true value sits there, and the zero lasts from the moment the card peeks into view to the moment the count ends.
+
+The price of those 900 milliseconds remains: while the numbers were climbing I read 1,649 sign-ups, 40% completion, an average of 1.0. In a demo I keep it. In a dashboard opened every morning I would take it out.
+
+### A big target has a price
+
+On the document card, move the pointer over the date: the highlight goes out. There the text sits above the link, you can copy it, and a click opens nothing. Further up I called the stretched link “the honest technique”. It is the least bad one.
+
+The others cost you somewhere else. An `<a>` around the whole card turns it into one endless name: Adrian Roselli timed one, and NVDA with Firefox 72 took [about 25 seconds](https://adrianroselli.com/2020/02/block-links-cards-clickable-regions-etc.html) before saying it was a link. Those are old versions. In the comments, for cards with several links inside, he advises keeping the main one to the title. Or a script picks up the click on the card and hands it to the link. To keep text selectable, Heydon Pickering [ignores presses longer than 200 milliseconds](https://inclusive-components.design/cards/): a threshold he chose, and anyone who presses slowly, he writes, can try again. Those who always press slowly, I fear, are left with the title alone. Open UI has [a proposal](https://open-ui.org/components/link-area-delegation.explainer) for declaring in HTML an area that gives its click to its link. For now it stops there.
+
+The small actions have a price too, and it's paid by whoever is listening. In a list of ten documents, ten *Share* buttons sound the same; and if they come before the title, as they did on my card, you don't even know what they refer to. Now the title comes first in the code and the button is called *Share March report*, as [the British government's design system](https://design-system.service.gov.uk/components/summary-list/) does with the actions on its cards.
+
+### The title that wraps
+
+A layout measured on today's copy holds as long as the copy stays the same. The fan opened in steps of 80 pixels, with cards 99 tall: each card covered 19 of the 24 pixels of padding on the one below. With two-word titles all was well; at the first title on two lines, the one on the card behind would have vanished. Now the tallest card decides the step.
+
+It's the mistake of every fixed-height grid, and sooner or later translation finds it. It's [the short strings](https://www.w3.org/International/articles/article-text-size) that grow most: up to ten characters, an English text, once translated, can reach double or triple the length, while past seventy it grows by 30% on average. Those are labels and titles, the parts a card gives the least room to.
+
+The fashionable remedy is to cut at the third line. But if text gets clipped when the reader widens the spacing, for WCAG [that's a failure](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html), and an ellipsis passes only if the full text can be reached. I keep the heights equal and let the longest text decide them. I cut the summary of something that opens. A title or a price, never.
+
+### Grid or list
+
+Cards end up in a grid almost by reflex. For finding one specific thing it's often the wrong choice: according to the Nielsen Norman Group they are [harder to scan than a list](https://www.nngroup.com/articles/cards-component/), take more space and play down the order of importance.
+
+A 2010 study tells the other side. Eighty students, one medical topic, search results in a list or in a three-by-three grid. When the least trustworthy results came first, those with the grid [picked the good sources more often](https://www.slideshare.net/slideshow/kammerer-how-the-interface-design-influences-users-spontaneous-trustworthiness-evaluations-of-web-search-results-comparing-a-list-and-a-grid-interface/3566421). With the good ones first, no difference. My reading is that a list says “the first is the best” even when it isn't true.
+
+It was a lab, and they weren't product cards: I wouldn't build a rule on it. But before choosing the grid I now ask myself how much I trust my own order.
+
+### A button, or `details`
+
+The expandable card redoes by hand something HTML already has. `<details>` opens without a script, and if you search the page for a word it can open by itself where it finds it: at the end of 2026 [Chrome, Firefox and, in part, Safari](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/details#browser_compatibility) do so. My closed panel is `visibility: hidden`. Search for “regional hub” without opening it: the browser finds this sentence and nothing else.
+
+I kept the button for one reason only, the movement, and that reason is expiring. CSS can now reach the hidden part of `<details>`, with [`::details-content`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::details-content), and it accepts the same move from `0fr` to `1fr`. I tried it: in Chrome it opens and closes calmly, in Safari's engine it opens calmly and snaps shut. No great harm.
+
+For the stops of a parcel I can still afford the button. For a page of questions and answers, where people arrive looking for a word, I would choose `<details>`. And if almost everyone ends up opening it, [better to show everything](https://www.nngroup.com/articles/accordions-on-desktop/) and not ask for the click.
+
+<Sources locale="en" items={[
+  { title: "Block Links, Cards, Clickable Regions, Rows, Etc.", by: "Adrian Roselli", url: "https://adrianroselli.com/2020/02/block-links-cards-clickable-regions-etc.html", note: "what wrapping a card in a link costs, timed" },
+  { title: "Cards", by: "Heydon Pickering, Inclusive Components", url: "https://inclusive-components.design/cards/", note: "the title first, and text that stays selectable" },
+  { title: "Link Area Delegation (Explainer)", by: "Open UI", url: "https://open-ui.org/components/link-area-delegation.explainer", note: "the proposal to do it in HTML, with the overlay’s flaws" },
+  { title: "Text size in translation", by: "W3C", url: "https://www.w3.org/International/articles/article-text-size", note: "how much a translated text grows, by length" },
+  { title: "Understanding SC 1.4.12: Text Spacing", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html", note: "when clipped text becomes a failure" },
+  { title: "Cards: UI-Component Definition", by: "Nielsen Norman Group", url: "https://www.nngroup.com/articles/cards-component/", note: "where cards do worse than a list" },
+  { title: "How the interface design influences users’ spontaneous trustworthiness evaluations of web search results: comparing a list and a grid interface", by: "Kammerer, Gerjets, 2010", url: "https://www.slideshare.net/slideshow/kammerer-how-the-interface-design-influences-users-spontaneous-trustworthiness-evaluations-of-web-search-results-comparing-a-list-and-a-grid-interface/3566421", note: "list and grid compared, the authors’ slides" },
+  { title: "::details-content CSS pseudo-element", by: "MDN", url: "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::details-content", note: "how CSS reaches, and animates, the hidden part of details" },
+]} />
 
 ---
 

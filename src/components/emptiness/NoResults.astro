@@ -4,13 +4,15 @@
 
    Pattern: zero match non è un fallimento dell'utente, è un
    fallimento dell'interfaccia. Un vuoto onesto offre:
-   1. il "forse intendevi" (typo-tolerance via Levenshtein
-      semplificato su un mini-dizionario)
+   1. il "forse intendevi" (distanza di Levenshtein su un
+      mini-dizionario, con una soglia che cresce con la parola)
    2. una proposta forte ma non urlata
-   3. tre vie laterali (senza accenti, sfoglia tag, indice)
+   3. due vie laterali (sfoglia tag, indice), più "senza
+      accenti" quando nella parola c'è un accento
 
    Premendo il chip "forse intendevi", l'input si riscrive e
-   compaiono tre risultati finti per chiudere il loop.
+   compaiono i risultati di quella parola. Anche un inizio di
+   parola trova: "tipo" non è un errore, è una parola a metà.
    ───────────────────────────────────────────────────────────── */
 
 import { localizedPath } from '../../lib/i18n';
@@ -33,17 +35,23 @@ const COPY = {
     tags: 'Sfoglia i tag',
     index: 'Apri l’indice',
     tagsLabel: 'Tag',
+    /* titolo, dove sta, parole che lo trovano */
     results: [
-      ['La micro-tipografia', 'cap. 08'],
-      ['Anatomia di un bottone', 'cap. 01 · tipografia inclusa'],
-      ['Le pause del lede', 'appunto · tipografia editoriale'],
+      ['La micro-tipografia', 'cap. 08', 'tipografia micro-tipografia'],
+      ['Anatomia di un bottone', 'cap. 01', 'tipografia bottone'],
+      ['Le pause del lede', 'appunto · tipografia editoriale', 'tipografia'],
+      ['L’arte dell’attesa', 'cap. 02', 'attesa'],
+      ['La voce del vuoto', 'cap. 03', 'vuoto'],
+      ['Il dialogo silenzioso', 'cap. 04', 'dialogo'],
+      ['Lo scroll che racconta', 'cap. 05', 'scroll'],
+      ['Anatomia di un input', 'cap. 07', 'input'],
     ],
     js: {
       dictionary: ['tipografia', 'bottone', 'attesa', 'vuoto', 'dialogo', 'scroll', 'input', 'micro-tipografia'],
       none: 'Nessun risultato.',
       maybe: 'Forse intendevi',
-      hits: '3 risultati',
-      noAccents: 'Nessun accento da togliere.',
+      hit: '1 risultato',
+      hits: 'risultati',
     },
   },
   en: {
@@ -59,16 +67,21 @@ const COPY = {
     index: 'Open the index',
     tagsLabel: 'Tags',
     results: [
-      ['Micro-typography', 'ch. 08'],
-      ['Anatomy of a button', 'ch. 01 · typography included'],
-      ['The pauses of the lede', 'note · editorial typography'],
+      ['Micro-typography', 'ch. 08', 'typography micro-typography'],
+      ['Anatomy of a button', 'ch. 01', 'typography button'],
+      ['The pauses of the lede', 'note · editorial typography', 'typography'],
+      ['The art of waiting', 'ch. 02', 'waiting'],
+      ['The voice of emptiness', 'ch. 03', 'emptiness'],
+      ['The silent dialogue', 'ch. 04', 'dialog'],
+      ['The scroll that tells a story', 'ch. 05', 'scroll'],
+      ['Anatomy of an input', 'ch. 07', 'input'],
     ],
     js: {
       dictionary: ['typography', 'button', 'waiting', 'emptiness', 'dialog', 'scroll', 'input', 'micro-typography'],
       none: 'No results.',
       maybe: 'Did you mean',
-      hits: '3 results',
-      noAccents: 'No accents to remove.',
+      hit: '1 result',
+      hits: 'results',
     },
   },
 } as const;
@@ -88,6 +101,7 @@ const c = COPY[locale];
         id="nores-q"
         type="search"
         value={c.query}
+        placeholder=" "
         spellcheck="false"
         autocomplete="off"
       />
@@ -112,7 +126,7 @@ const c = COPY[locale];
         <button class="nores__chip" type="button" data-suggestion></button>
       </p>
       <ul class="nores__lateral" role="list">
-        <li><button type="button" class="nores__lat-btn" data-action="accents">{c.accents}</button></li>
+        <li hidden><button type="button" class="nores__lat-btn" data-action="accents">{c.accents}</button></li>
         <li><button type="button" class="nores__lat-btn" data-action="tags" aria-expanded="false" aria-controls="nores-tags">{c.tags}</button></li>
         <li><a class="nores__lat-btn" href={`${localizedPath('/', locale)}#capitoli`}>{c.index}</a></li>
       </ul>
@@ -121,13 +135,12 @@ const c = COPY[locale];
           <li><button type="button" class="nores__chip" data-tag>{word}</button></li>
         ))}
       </ul>
-      <p class="nores__note" data-note hidden></p>
     </div>
 
-    {/* Risultati (dopo aver accettato il suggerimento) */}
+    {/* Risultati: lo script mostra solo quelli della parola cercata */}
     <ul class="nores__results" role="list">
-      {c.results.map(([title, meta]) => (
-        <li class="nores__result">
+      {c.results.map(([title, meta, words]) => (
+        <li class="nores__result" data-words={words} hidden>
           <h5 class="nores__r-title">{title}</h5>
           <p class="nores__r-meta tabular">{meta}</p>
         </li>
@@ -222,6 +235,8 @@ const c = COPY[locale];
     cursor: pointer;
     transition: background-color var(--dur-fast) var(--ease-out-soft);
   }
+  /* Campo vuoto: niente da togliere. Il posto resta, il testo non si allarga */
+  .nores__field:has(.nores__input:placeholder-shown) .nores__clear { visibility: hidden; }
   .nores__clear:hover { background-color: var(--surface-sunken); color: var(--ink); }
   .nores__clear:focus-visible { box-shadow: var(--halo-focus); }
   .nores__clear svg { inline-size: 0.75rem; block-size: 0.75rem; }
@@ -272,11 +287,6 @@ const c = COPY[locale];
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-2xs);
-  }
-  .nores__note {
-    margin: 0;
-    color: var(--ink-muted);
-    font-size: var(--text-xs);
   }
   .nores__suggest-label {
     color: var(--ink-muted);
@@ -380,6 +390,10 @@ const c = COPY[locale];
     return prev[bl]!;
   }
 
+  /* Quanti errori perdonare: nessuno fino a 2 lettere, uno fino a 5,
+     poi due. Con due errori su quattro lettere "moto" diventa "vuoto". */
+  const allowed = (length: number) => (length <= 2 ? 0 : length <= 5 ? 1 : 2);
+
   function bestMatch(q: string, dict: string[]): string | null {
     const norm = q.toLowerCase().trim();
     if (!norm) return null;
@@ -387,7 +401,7 @@ const c = COPY[locale];
     for (const word of dict) {
       const d = levenshtein(norm, word);
       if (d === 0) return null;             // c'è match esatto
-      if (d > Math.max(2, Math.floor(word.length / 3))) continue;
+      if (d > allowed(norm.length)) continue;
       if (!best || d < best.d) best = { word, d };
     }
     return best?.word ?? null;
@@ -409,7 +423,7 @@ const c = COPY[locale];
       const tagsBtn = el.querySelector<HTMLButtonElement>('[data-action="tags"]')!;
       const tagList = el.querySelector<HTMLElement>('#nores-tags')!;
       const accentsBtn = el.querySelector<HTMLButtonElement>('[data-action="accents"]')!;
-      const note = el.querySelector<HTMLElement>('[data-note]')!;
+      const results = [...el.querySelectorAll<HTMLElement>('.nores__result')];
       const live = el.querySelector<HTMLElement>('.nores__live')!;
       const copy = JSON.parse(el.dataset.copy!);
       const dict: string[] = copy.dictionary;
@@ -417,26 +431,39 @@ const c = COPY[locale];
       // Ritorna il messaggio breve per lo screen reader
       const recompute = (): string => {
         const q = input.value.trim();
-        const match = bestMatch(q, dict);
-        const hit = dict.includes(q.toLowerCase());
+        const norm = q.toLowerCase();
+        let found = 0;
+        results.forEach((r) => {
+          const hit = !!norm && r.dataset.words!.split(' ').some((w) => w.startsWith(norm));
+          r.hidden = !hit;
+          if (hit) found++;
+        });
+        const match = found ? null : bestMatch(q, dict);
         qOut.textContent = q;
         zeroTitle.hidden = !q;
         emptyTitle.hidden = !!q;
         suggestRow.hidden = !match;
         chip.textContent = match ?? '';
-        note.hidden = true;
-        panel.dataset.state = hit ? 'hits' : 'zero';
+        accentsBtn.parentElement!.hidden = !/\p{Diacritic}/u.test(q.normalize('NFD'));
+        panel.dataset.state = found ? 'hits' : 'zero';
         if (!q) return '';
-        if (hit) return copy.hits;
+        if (found) return found === 1 ? copy.hit : `${found} ${copy.hits}`;
         return match ? `${copy.none} ${copy.maybe} ${match}` : copy.none;
       };
 
+      let typing: ReturnType<typeof setTimeout> | undefined;
       const search = (value?: string) => {
+        clearTimeout(typing);
         if (value !== undefined) input.value = value;
         live.textContent = recompute();
       };
 
-      input.addEventListener('input', () => search());
+      // Una parola a metà non si giudica: si aspetta che le dita si fermino
+      input.addEventListener('input', () => {
+        clearTimeout(typing);
+        typing = setTimeout(search, 250);
+      });
+      input.form!.addEventListener('submit', () => search());
 
       // chip "forse intendevi" e tag: riscrivono la query
       el.querySelectorAll<HTMLButtonElement>('.nores__chip').forEach((b) => {
@@ -447,16 +474,9 @@ const c = COPY[locale];
       });
 
       accentsBtn.addEventListener('click', () => {
-        const plain = input.value.normalize('NFD').replace(/\p{Diacritic}/gu, '');
-        if (plain !== input.value.normalize('NFD')) {
-          search(plain);
-          // il pulsante sparisce insieme al blocco: il focus torna al campo
-          if (panel.dataset.state === 'hits') input.focus();
-        } else {
-          note.textContent = copy.noAccents;
-          note.hidden = false;
-          live.textContent = copy.noAccents;
-        }
+        search(input.value.normalize('NFD').replace(/\p{Diacritic}/gu, ''));
+        // tolti gli accenti il pulsante sparisce: il focus torna al campo
+        input.focus();
       });
 
       tagsBtn.addEventListener('click', () => {

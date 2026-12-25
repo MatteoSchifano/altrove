@@ -1,0 +1,282 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   TwoScales — la stessa settimana, due righelli.
+
+   Una timeline verticale può distanziare gli eventi in due modi:
+     • per ordine → ogni passo è alto uguale: si vede chi viene prima;
+     • per tempo  → ogni ORA è alta uguale: si vede quanto prima.
+   Sono due scale legittime, e nessuna delle due si dichiara da sola.
+
+   Gli eventi sono gli stessi di EventTimeline. Primo e ultimo restano
+   fermi (l’altezza totale è la stessa), si spostano solo quelli in
+   mezzo: così cambia una cosa sola, e sotto la demo non salta niente.
+
+   La scala la decide l’intervallo più corto: in 5 ore e 28 minuti
+   devono starci un evento e la sua riga. Da qui REM_PER_HOUR.
+   L’altezza è un minimo: se il testo va a capo la riga cresce, e
+   niente si sovrappone.
+
+   Accessibilità: l’intervallo è testo vero dentro ogni <li>, uguale
+   nelle due viste. Due radio nativi in un <fieldset> (frecce gratis),
+   la vista la cambia il CSS con :has(); lo script aggiorna soltanto la
+   frase in role="status".
+
+   Reduced motion: gli eventi cambiano posto senza viaggio.
+   ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const REM_PER_HOUR = 0.44;
+
+const COPY = {
+  it: {
+    heading: 'Dalla bozza al rilascio',
+    legend: 'Distanzia per',
+    order: 'Ordine',
+    time: 'Tempo',
+    then: 'poi',
+    say: {
+      order: 'Ogni passo è alto uguale: si vede solo chi viene prima.',
+      time: 'Ogni ora è alta uguale: il passo più lungo vale più di cinque volte il più corto.',
+    },
+    events: [
+      { iso: '2026-09-15T09:12:00+02:00', label: '15 set, 09:12', title: 'Prima bozza' },
+      { iso: '2026-09-15T14:40:00+02:00', label: '15 set, 14:40', title: 'Revisione' },
+      { iso: '2026-09-16T10:05:00+02:00', label: '16 set, 10:05', title: 'Stati finali' },
+      { iso: '2026-09-17T16:30:00+02:00', label: '17 set, 16:30', title: 'Merge' },
+      { iso: '2026-09-18T08:00:00+02:00', label: '18 set, 08:00', title: 'Rilascio' },
+    ],
+    duration: (h: number, m: number) => `${h} ore${m ? ` e ${m} minuti` : ''}`,
+  },
+  en: {
+    heading: 'From draft to release',
+    legend: 'Space by',
+    order: 'Order',
+    time: 'Time',
+    then: 'then',
+    say: {
+      order: 'Every step is the same height: you only see who comes first.',
+      time: 'Every hour is the same height: the longest step is more than five times the shortest.',
+    },
+    events: [
+      { iso: '2026-09-15T09:12:00+02:00', label: 'Sep 15, 09:12', title: 'First draft' },
+      { iso: '2026-09-15T14:40:00+02:00', label: 'Sep 15, 14:40', title: 'Review' },
+      { iso: '2026-09-16T10:05:00+02:00', label: 'Sep 16, 10:05', title: 'Final states' },
+      { iso: '2026-09-17T16:30:00+02:00', label: 'Sep 17, 16:30', title: 'Merge' },
+      { iso: '2026-09-18T08:00:00+02:00', label: 'Sep 18, 08:00', title: 'Release' },
+    ],
+    duration: (h: number, m: number) => `${h} hours${m ? ` ${m} minutes` : ''}`,
+  },
+} as const;
+const c = COPY[locale];
+
+/* Gli intervalli si calcolano dalle date: la frase e l’altezza vengono
+   dallo stesso numero, quindi non possono contraddirsi. */
+const minutes = c.events.map((e, i) => {
+  const next = c.events[i + 1];
+  return next ? (Date.parse(next.iso) - Date.parse(e.iso)) / 60000 : 0;
+});
+const total = minutes.reduce((sum, m) => sum + m, 0);
+const rem = (min: number) => `${((min / 60) * REM_PER_HOUR).toFixed(3)}rem`;
+const evenStep = rem(total / (c.events.length - 1));
+---
+
+<section class="tsc" aria-label={c.heading} data-say={JSON.stringify(c.say)}>
+  <h4 class="tsc__heading">{c.heading}</h4>
+
+  <fieldset class="tsc__choice">
+    <legend class="tsc__legend">{c.legend}</legend>
+    <label class="tsc__option">
+      <input type="radio" name="tsc-scale" value="order" checked />
+      <span>{c.order}</span>
+    </label>
+    <label class="tsc__option">
+      <input type="radio" name="tsc-scale" value="time" />
+      <span>{c.time}</span>
+    </label>
+  </fieldset>
+
+  <p class="tsc__say" role="status">{c.say.order}</p>
+
+  <ol class="tsc__list" role="list" style={`--even:${evenStep}`}>
+    {c.events.map((e, i) => (
+      <li class="tsc__item" style={`--true:${rem(minutes[i])}`}>
+        <span class="tsc__node" aria-hidden="true"></span>
+        <p class="tsc__event">
+          <time class="tsc__time tabular" datetime={e.iso}>{e.label}</time>
+          <span class="tsc__title">{e.title}</span>
+        </p>
+        {minutes[i] > 0 && (
+          <p class="tsc__gap tabular">
+            {c.then} {c.duration(Math.floor(minutes[i] / 60), minutes[i] % 60)}
+          </p>
+        )}
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .tsc {
+    inline-size: min(26rem, 100%);
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-md) clamp(var(--space-sm), 6vw, var(--space-lg));
+  }
+
+  .tsc__heading {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--ink-strong);
+    letter-spacing: var(--tracking-snug);
+  }
+
+  .tsc__choice {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-md);
+    font-size: var(--text-sm);
+    color: var(--ink);
+  }
+  .tsc__legend {
+    float: inline-start; /* in riga con le scelte */
+    color: var(--ink-muted);
+    line-height: 2.75rem;
+  }
+  .tsc__option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+    min-block-size: 2.75rem;
+  }
+  .tsc__option input {
+    margin: 0;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    accent-color: var(--accent);
+  }
+  .tsc__option input:focus-visible { border-radius: 50%; }
+
+  /* Lo spazio per la frase più lunga è già lì: la lista non si muove. */
+  .tsc__say {
+    margin: 0 0 var(--space-md);
+    min-block-size: 2lh;
+    font-size: var(--text-xs);
+    line-height: var(--leading-normal);
+    color: var(--ink-muted);
+  }
+
+  .tsc__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .tsc__item {
+    --step: var(--even);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    padding-inline-start: 1.5rem;
+    min-block-size: calc(var(--step) * var(--zoom, 1));
+    transition: min-block-size var(--dur-slow) var(--ease-out-soft);
+  }
+  .tsc:has(input[value='time']:checked) .tsc__item { --step: var(--true); }
+  .tsc__item:last-child { min-block-size: 0; }
+
+  /* La spina: dal centro di un nodo al centro del successivo. */
+  .tsc__item::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0.65rem;
+    inset-inline-start: 0.3rem;
+    block-size: 100%;
+    border-inline-start: 2px solid var(--border-strong);
+  }
+  .tsc__item:last-child::before { display: none; }
+
+  .tsc__node {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 0.3rem;
+    inset-inline-start: 0;
+    box-sizing: border-box;
+    inline-size: 0.7rem;
+    block-size: 0.7rem;
+    border-radius: 50%;
+    background-color: var(--surface-raised);
+    border: 2px solid var(--accent);
+  }
+
+  .tsc__event {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2xs);
+    line-height: 1.3;
+  }
+  .tsc__time { font-size: var(--text-2xs); color: var(--ink-subtle); }
+  .tsc__title {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--ink-strong);
+    letter-spacing: var(--tracking-snug);
+  }
+
+  /* L’intervallo sta a metà del suo spazio, qualunque sia la scala. */
+  .tsc__gap {
+    margin: auto 0;
+    font-size: var(--text-2xs);
+    line-height: 1.3;
+    color: var(--ink-muted);
+  }
+
+  /* Stretto: evento e intervallo possono prendere tre righe, quindi tutto
+     il righello si allunga. Le proporzioni restano vere. */
+  @media (max-width: 26rem) {
+    .tsc__legend { flex: 1 0 100%; padding: 0; line-height: 1.5rem; } /* le due scelte restano affiancate */
+    .tsc { --zoom: 1.35; }
+    .tsc__choice { column-gap: var(--space-sm); }
+    .tsc__say { min-block-size: 4lh; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tsc__item { transition: none; }
+  }
+</style>
+
+<script>
+  function bind() {
+    document.querySelectorAll<HTMLElement>('.tsc').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const say = root.querySelector<HTMLElement>('.tsc__say');
+      if (!say) return;
+      const copy = JSON.parse(root.dataset.say ?? '{}') as Record<string, string>;
+
+      const sync = () => {
+        const scale = root.querySelector<HTMLInputElement>('input[name="tsc-scale"]:checked')?.value;
+        const text = scale && copy[scale];
+        if (text && say.textContent !== text) say.textContent = text;
+      };
+
+      root.addEventListener('change', sync);
+      sync(); // il browser può ripristinare la scelta dopo un ricaricamento
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

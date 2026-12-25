@@ -12,6 +12,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
+    "check": "node scripts/check-chapters.mjs",
     "og": "node scripts/generate-og.mjs"
   },
   "dependencies": {

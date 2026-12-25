@@ -3,11 +3,10 @@ lang: "it"
 translationKey: "chapter-24"
 number: "24"
 title: "La timeline"
-excerpt: "Una tabella di date si legge una riga alla volta; una timeline si legge con l’occhio. Trasformare il tempo in un oggetto visuale — una linea, un percorso, una barra, un nastro da riavvolgere — non è decorazione: è dare allo scorrere una forma che il cervello capisce prima di leggere."
+excerpt: "Una tabella di date si legge una riga alla volta; una timeline si legge con l’occhio. Trasformare il tempo in un oggetto visuale — una linea, un percorso, una barra, un nastro da riavvolgere — non è decorazione: è dare allo scorrere una forma che, quando riesce, si capisce prima di leggere."
 seoDescription: "Una tabella di date si legge una riga alla volta; una timeline si legge con l’occhio. Trasformare il tempo in oggetto visuale non è decorazione."
 date: "18 settembre 2026"
 releaseDate: "2026-09-18"
-readMinutes: 11
 tags: ["componenti", "dataviz", "motion"]
 ---
 
@@ -17,12 +16,14 @@ import ProgressTimeline from '../../../components/timeline/ProgressTimeline.astr
 import MiniGantt from '../../../components/timeline/MiniGantt.astro';
 import BreathingTimeline from '../../../components/timeline/BreathingTimeline.astro';
 import ReplayScrubber from '../../../components/timeline/ReplayScrubber.astro';
+import TwoScales from '../../../components/timeline/TwoScales.astro';
+import Sources from '../../../components/Sources.astro';
 
-Il capitolo scorso parlava di un singolo controllo; questo allarga lo sguardo a un'intera struttura di dati — il tempo — e alla domanda che la governa: come si mostra una sequenza di eventi? La risposta pigra è una tabella: una colonna "data", una colonna "cosa", una riga per evento. Funziona, e si legge una riga alla volta, con la fatica di tenere a mente l'ordine. Ma il tempo non è una colonna di celle: è un *flusso*, una direzione, una distanza fra prima e dopo. Una timeline è il tentativo di restituire quella forma — di rendere il tempo un oggetto visuale, non un campo da incrociare a mente.
+Il capitolo scorso parlava di un singolo controllo; questo allarga lo sguardo a un'intera struttura di dati — il tempo — e alla domanda che la governa: come si mostra una sequenza di eventi? La risposta pigra è una tabella: una colonna "data", una colonna "cosa", una riga per evento. Funziona, e si legge una riga alla volta, con la fatica di tenere a mente l'ordine. Ma il tempo non è una colonna di celle: è un *flusso*, una direzione, una distanza fra prima e dopo. Una timeline è il tentativo di restituire almeno una parte di quella forma — di rendere il tempo un oggetto visuale, non un campo da incrociare a mente.
 
-«Visuale» non vuol dire «decorato». Vuol dire che la forma fa una parte del lavoro che altrimenti tocca alla lettura. Una linea verticale dice «sequenza» prima che tu legga le date. Una barra lunga il doppio dice «dura il doppio» senza che tu sottragga due numeri. Un nodo che pulsa dice «questo è ancora caldo» senza un badge che urli «NUOVO». Quando funziona, leggi *meno* e capisci *prima*: è la UX invisibile applicata al tempo.
+«Visuale» non vuol dire «decorato». Vuol dire che la forma fa una parte del lavoro che altrimenti tocca alla lettura. Una linea verticale dice «sequenza» prima che tu legga le date. Una barra lunga il doppio dice «dura il doppio» senza che tu sottragga due numeri. Un nodo che pulsa, accanto a una parola piccola, dice «questo è ancora caldo» senza un badge che urli «NUOVO». Quando funziona, leggi *meno* e capisci *prima*: è la UX invisibile applicata al tempo.
 
-Cinque dimostrazioni, cinque modi di dare forma allo scorrere — la linea che scende, il percorso a tappe, la barra sull'asse, il respiro del recente, il nastro da riavvolgere. E come sempre niente librerie: `<ol>` per dire «c'è un ordine», `<time datetime>` per le date leggibili dalla macchina, CSS Grid come griglia temporale già pronta. Il tempo è già semantico nell'HTML; il nostro lavoro è solo dargli una forma onesta.
+Sei dimostrazioni: cinque modi di dare forma allo scorrere — la linea che scende, il percorso a tappe, la barra sull'asse, il respiro del recente, il nastro da riavvolgere — e, in fondo, la stessa settimana misurata con due righelli. E come sempre niente librerie: `<ol>` per dire «c'è un ordine», `<time datetime>` per le date leggibili dalla macchina, CSS Grid come griglia temporale già pronta. Il tempo è già semantico nell'HTML; il nostro lavoro è solo dargli una forma onesta.
 
 ## La linea che scende
 
@@ -31,8 +32,8 @@ Il primo è la timeline nella sua forma più pura: un registro di eventi che sce
 <Demo title="Storico eventi · nodo, linea, <time>, descrizione" tag="24.a">
   <EventTimeline locale="it" />
   <div slot="note">
-    <p>La linea verticale fa un lavoro che nessuna colonna «data» farebbe: dice, prima ancora che tu legga, che gli eventi sono in sequenza e che il sopra viene prima del sotto. È un <code>&lt;ol&gt;</code>, non una pila di <code>&lt;div&gt;</code> — così lo screen reader conta «elemento 1 di 5» e l'ordine diventa semantica, non solo grafica. Le date sono <code>&lt;time datetime&gt;</code>: leggibili dalla macchina, senza ambiguità di fuso o di lingua. Il deploy ha il nodo pieno d'accento, gli altri sono cerchi vuoti: forma più colore, mai colore da solo.</p>
-    <p>L'etichetta relativa — «2 giorni fa» — non è scritta nel markup: la calcola un piccolo script dopo il mount. È una scelta di onestà tecnica: niente <code>new Date()</code> nel build, perché un tempo «adesso» fissato a compilazione invecchierebbe in silenzio e mentirebbe domani. Lo script àncora il «relativo» a un istante coerente col capitolo, così i campioni restano veri. E l'entrata dei nodi sale una volta sola, in cascata corta da 60ms: sotto <code>prefers-reduced-motion</code> sono già al loro posto, identico stato finale, nessun viaggio.</p>
+    <p>La linea verticale fa un lavoro che nessuna colonna «data» farebbe: dice, prima ancora che tu legga, che gli eventi stanno in una sola sequenza. In che verso scorra lo dicono le date. È un <code>&lt;ol&gt;</code>, non una pila di <code>&lt;div&gt;</code> — così lo screen reader conta «elemento 1 di 5» e l'ordine diventa semantica, non solo grafica. Le date sono <code>&lt;time datetime&gt;</code>: leggibili dalla macchina, fuso compreso. Chi legge vede solo «15 set, 09:12», e il fuso lo deve immaginare. Il deploy ha il nodo pieno d'accento, gli altri sono cerchi vuoti: forma più colore, mai colore da solo.</p>
+    <p>L'etichetta relativa — «3 mesi fa», e un giorno «1 anno fa» — non è scritta nel markup: la calcola un piccolo script dopo il mount. È una scelta di onestà tecnica: niente <code>new Date()</code> nel build, perché un tempo «adesso» fissato a compilazione invecchierebbe in silenzio e mentirebbe domani. Lo script guarda l'orologio di chi legge, e se quell'orologio è indietro tace e lascia la data. E l'entrata dei nodi sale una volta sola, in cascata corta da 60ms: sotto <code>prefers-reduced-motion</code> sono già al loro posto, identico stato finale, nessun viaggio.</p>
   </div>
 </Demo>
 
@@ -43,8 +44,8 @@ Spostiamo il registro su un asse orizzontale e cambiamo il significato: non più
 <Demo title="Timeline di progresso · completato / corrente / pendente" tag="24.b">
   <ProgressTimeline locale="it" />
   <div slot="note">
-    <p>«Sei al 60%» non dice nulla; «spedito, in transito, in consegna» dice tutto. Una percentuale è un numero astratto, una tappa è un *luogo* — e il cervello orienta meglio nei luoghi che nei numeri. Per questo lo stato corrente non è una barra che si riempie, è un nodo con un anello: il «tu sei qui» di una mappa. I tre stati si leggono senza colore: completato porta una spunta <code>✓</code> dentro il nodo, corrente ha l'anello e l'etichetta in grassetto marcata «· in corso», pendente è un cerchio vuoto e attenuato. Il colore è il terzo segnale, mai il primo.</p>
-    <p>La tappa corrente ha <code>{'aria-current="step"'}</code> — l'attributo esiste esattamente per questo: «lo step corrente in un insieme di step». Senza, uno screen reader leggerebbe cinque voci tutte uguali e l'utente dovrebbe indovinare dove si trova; con, sente «passo corrente» e l'ambiguità sparisce. Su schermo stretto la fila orizzontale ruota in colonna leggibile invece di stringersi fino all'illeggibile: la forma si adatta, la semantica resta identica.</p>
+    <p>«Sei al 60%» dice poco; «spedito, in transito, in consegna» dice dove. Una percentuale è un numero astratto, una tappa è un *luogo* — e io mi oriento meglio nei luoghi che nei numeri. Per questo lo stato corrente non è una barra che si riempie, è un nodo con un anello: il «tu sei qui» di una mappa. I tre stati si leggono senza colore: completato porta una spunta <code>✓</code> dentro il nodo, corrente ha l'anello e l'etichetta in grassetto marcata «in corso», pendente è un cerchio vuoto e attenuato. Spunta e cerchio però sono solo disegno: per chi ascolta c'è una parola nascosta alla vista, «completata» o «ancora da venire». Il colore è il terzo segnale, mai il primo.</p>
+    <p>La tappa corrente ha <code>{'aria-current="step"'}</code> — l'attributo esiste esattamente per questo: «lo step corrente in un insieme di step». Senza, a dire dove ti trovi resterebbe solo la scritta «in corso»; con, la posizione è dichiarata anche alla macchina, e uno screen reader può annunciare «passo corrente». Su schermo stretto la fila orizzontale ruota in colonna leggibile invece di stringersi fino all'illeggibile: la forma si adatta, la semantica resta identica.</p>
   </div>
 </Demo>
 
@@ -56,7 +57,7 @@ Terza forma, la più letterale: il Gantt. Qui l'asse orizzontale *è* il calenda
   <MiniGantt locale="it" />
   <div slot="note">
     <p>Il trucco è che non serve una libreria: CSS Grid <em>è già</em> una griglia temporale. Una colonna per giorno, una riga per task, e ogni barra dichiara la sua campata con <code>grid-column: inizio / fine</code>. Lo spazio fa da matematica — la lunghezza della barra è letteralmente la durata, e la sovrapposizione fra task si vede perché due barre stanno sulle stesse colonne. Niente SVG da calcolare, niente <code>new Date()</code>: la griglia di date è un array fisso di campioni, e le barre dicono la durata vera, non una lunghezza «che sta bene».</p>
-    <p>La barra colorata da sola è muta per chi non la vede: per questo ogni task porta uno <code>&lt;span&gt;</code> visivamente nascosto che descrive la campata a parole — «Design: dal 14 al 16 set». La barra dipinta è il canale visivo, la frase è il canale per lo screen reader, e nomina entrambi gli estremi. I task si distinguono per tinta e per tratto (pieno, scuro, tratteggiato), non per colore soltanto. Sotto reduced motion le barre non crescono da zero: sono già alla loro lunghezza, perché la lunghezza <em>è</em> il dato, non un effetto.</p>
+    <p>La barra colorata da sola è muta per chi non la vede: per questo ogni task porta uno <code>&lt;span&gt;</code> visivamente nascosto che, dopo il nome, descrive la campata a parole — «dal 14 al 16 set». La barra dipinta è il canale visivo, la frase è il canale per lo screen reader, e nomina entrambi gli estremi. I task si distinguono dal nome a inizio riga; tinta e tratto (pieno, scuro, tratteggiato) aiutano e basta. Sotto reduced motion le barre non crescono da zero: sono già alla loro lunghezza, perché la lunghezza <em>è</em> il dato, non un effetto.</p>
   </div>
 </Demo>
 
@@ -67,7 +68,7 @@ Quarta forma, e cambia registro: dal mostrare il passato al segnalare il present
 <Demo title="Timeline che respira · il pulse del recente, tolto sotto reduced motion" tag="24.d">
   <BreathingTimeline locale="it" />
   <div slot="note">
-    <p>Un pulse delicatissimo sul nodo più nuovo è il modo più onesto di dire «questo è ancora caldo»: non un badge che urla «NUOVO», ma un battito lento, come qualcosa che non si è ancora raffreddato. La soglia è tutta nel dosaggio. L'alone cresce e svanisce su un ciclo di ≈ 2,4s — un <em>respiro</em>, non un lampeggio — e si applica solo ai pochissimi eventi marcati «recenti», mai a tutta la lista. Lampeggiare sarebbe rumore; respirare è presenza. Un feed che pulsa intero è un feed che grida, e ha già perso.</p>
+    <p>Un pulse lento sui nodi più nuovi è il modo più onesto di dire «questo è ancora caldo»: non un badge che urla «NUOVO», ma un battito lento, come qualcosa che non si è ancora raffreddato. La soglia è tutta nel dosaggio. L'alone cresce e svanisce su un ciclo di ≈ 2,4s — un <em>respiro</em>, non un lampeggio. Lo fa due volte, quando la lista entra nello schermo, poi si ferma. E si applica solo ai pochissimi eventi marcati «recenti», mai a tutta la lista. Lampeggiare sarebbe rumore; respirare è presenza. Un feed che pulsa intero è un feed che grida, e ha già perso. I tempi, «2 min fa» compreso, sono quelli delle 09:01 del 18 settembre: è una fotografia, e lo dice la riga sotto il titolo.</p>
     <p>Qui sta la prova del nove dell'onestà del movimento. Sotto <code>prefers-reduced-motion</code> il respiro sparisce <em>del tutto</em>: non rallentato, tolto. Ma l'informazione «questo è recente» non può svanire con l'animazione — sarebbe nascondere uno stato. Per questo sotto il pulse vive sempre un segno statico: un puntino <code>•</code> e la parola «recente», leggibile da chi non vede né colore né movimento. Il battito è una rifinitura per chi può riceverla; il segno è la verità per tutti. Mai affidare un'informazione al solo movimento.</p>
   </div>
 </Demo>
@@ -80,12 +81,73 @@ L'ultima forma rovescia il verbo: la timeline non si guarda, si *manovra*. Uno s
   <ReplayScrubber locale="it" />
   <div slot="note">
     <p>È la differenza fra leggere un log e riavvolgere un nastro. Il cuore è un <code>{'<input type="range">'}</code> vero, non un <code>&lt;div&gt;</code> con dei listener: così le frecce <kbd>←</kbd>/<kbd>→</kbd> scrubbano di uno step, <kbd>Home</kbd>/<kbd>End</kbd> saltano agli estremi, e trascinamento, touch e focus arrivano gratis dal browser. Basta dichiarare <code>min</code>, <code>max</code>, <code>step</code> e la semantica c'è. Trascinando, il fotogramma in alto cambia: data, esito, una riga di cosa stava succedendo — uno stato di campione vero per ogni istante, non un riempitivo.</p>
-    <p>Ma uno slider che racconta il tempo ha un problema di accessibilità sottile: senza aiuto, lo screen reader legge «3 di 5», un numero muto. La cura è <code>aria-valuetext</code>, aggiornato a ogni passo: legge «16 set, build verde» — il <em>significato</em> di quel momento, non il suo indice. L'esito non è affidato al colore: ogni fotogramma porta un glifo (<code>✓</code> / <code>✕</code> / <code>◔</code>) accanto alla parola. E poiché lo scrubbing è guidato dall'utente, non è un'auto-animazione: non c'è nulla da «togliere» sotto reduced motion, solo la breve evidenziazione del frame che collassa a 1ms. Il movimento qui lo fa il dito, e il dito ha sempre ragione.</p>
+    <p>Ma uno slider che racconta il tempo ha un problema di accessibilità sottile: senza aiuto, lo screen reader legge il valore grezzo, qui «2» per la tappa di mezzo: un numero muto. La cura è <code>aria-valuetext</code>, aggiornato a ogni passo: legge «16 set, build verde» e la riga che lo spiega — il <em>significato</em> di quel momento, non il suo indice. L'esito non è affidato al colore: ogni fotogramma porta un glifo (<code>✓</code> / <code>✕</code> / <code>◔</code>) accanto alla parola. E poiché lo scrubbing è guidato dall'utente, non è un'auto-animazione: non c'è nulla da «togliere» sotto reduced motion, solo il puntino attivo, che si ingrandisce in 1ms. Il movimento qui lo fa il dito, e il dito ha sempre ragione.</p>
   </div>
 </Demo>
 
+## Due righelli per la stessa settimana
+
+Finora ho detto «il tempo» come se fosse una cosa sola. Ma nella prima demo fra un evento e il successivo c'è più o meno lo stesso spazio, che siano passate cinque ore o trenta. Non è un errore, è una scala: dice chi viene prima, e tace su quanto prima. Ecco gli stessi cinque eventi, misurati con due righelli.
+
+<Demo title="La stessa settimana, due scale · per ordine o per tempo" tag="24.f">
+  <TwoScales locale="it" />
+  <div slot="note">
+    <p>Con <em>Ordine</em> ogni passo è alto uguale. Con <em>Tempo</em> è alta uguale ogni ora: il primo e l'ultimo evento restano fermi, i tre in mezzo si spostano, e la revisione si scopre addosso alla bozza. La scala l'ha decisa l'intervallo più corto, perché in cinque ore e mezza devono starci un evento e la sua riga. Se fra due eventi passassero dieci minuti, per tenerli leggibili la settimana diventerebbe alta più di quattro metri.</p>
+    <p>Gli intervalli sono anche scritti, uguali nelle due viste. Lo spazio li fa vedere, la frase li misura, e chi ascolta la pagina non perde niente. La scelta è fatta di due radio nativi in un <code>&lt;fieldset&gt;</code>: le frecce passano dall'uno all'altro, e una riga <code>{'role="status"'}</code> dice che cosa si sta guardando. Con <code>prefers-reduced-motion</code> gli eventi cambiano posto senza viaggio.</p>
+  </div>
+</Demo>
+
+## Appunti sulle decisioni difficili
+
+Disegnare il tempo vuol dire tacerne una parte. Qualche volta ho taciuto quella sbagliata.
+
+### Il filo non ha una freccia
+
+Nella prima demo in cima c'è l'evento più vecchio. Tre demo più in là c'è lo stesso filo, e in cima sta il più recente. Il filo è identico, il tempo va al contrario. Eppure nella prima nota avevo scritto che la linea, da sola, dice che il sopra viene prima del sotto, e non me n'ero accorto.
+
+I due versi servono entrambi. Un registro si consulta, e di solito si cerca l'ultima cosa successa: il design system del ministero della giustizia britannico mette [il più recente in cima](https://design-patterns.service.justice.gov.uk/components/timeline/), salvo che la ricerca con gli utenti dica altro. Una storia si segue, e comincia dall'inizio. Quale dei due si legga meglio, a parità di contenuto, non lo so: ho cercato un confronto, senza fortuna.
+
+Nemmeno in orizzontale il verso è dato. In uno studio del 1991, con circa milleduecento fra bambini e adulti, chi scriveva in inglese tendeva a disporre i momenti da sinistra a destra, chi scriveva in arabo [da destra a sinistra](https://www.tc.columbia.edu/faculty/bt2158/faculty-profile/files/uralanddevelopmentaltrendsingraphicproductions.pdf). Ne ho letto il riassunto e poco più, e si trattava di adesivi su un foglio, non di interfacce. Mi basta per non fidarmi della parola «naturale». Il percorso a tappe, in una pagina araba, si specchierebbe da solo, perché nel CSS le posizioni sono scritte come inizio e fine. Destra e sinistra non compaiono.
+
+### Il silenzio fra due righe
+
+Un registro con tre righe di martedì e una di venti giorni dopo. A passo uguale sembrano quattro cose della stessa mattina. In scala, tre si ammucchiano in alto e poi si scorre nel vuoto, chiedendosi se la pagina si è rotta.
+
+Chi ha provato a catalogare le timeline distingue, fra le altre, proprio queste due scale, [quella dell'ordine e quella cronologica](https://timelinesrevisited.github.io/preprint.pdf), e ne descrive una ibrida: passo uguale, con la durata dell'intervallo indicata. La consiglia quando gli eventi sono sparsi male su un arco lungo, che è il caso qui sopra. È il parere di chi ha guardato 263 timeline, non una prova con dei lettori.
+
+Per un registro vero la prenderei anch'io, con una riga che dica «venti giorni senza attività». Costa poco spazio e una decisione: da quanto silenzio in poi vale la pena dirlo? Un'ora no. Un giorno dipende da che cosa stai sorvegliando, e quel numero nessun componente può averlo già dentro.
+
+### Una barra che non può essere in ritardo
+
+Il mio Gantt mostra un piano. Il design finisce il 16, e finirà il 16 qualunque cosa succeda. L'originale faceva di più: nel manuale del 1922 che lo spiega, lo stesso spazio sulla riga vale insieme [il tempo, il lavoro previsto e il lavoro fatto](https://archive.org/stream/cu31924004570853/cu31924004570853_djvu.txt). Io ho tenuto la parte facile. E l'avevo tenuta male: le righe verticali dei giorni stavano nel codice, ma erano alte zero. Un righello senza tacche. Adesso si vedono.
+
+Anche il piano da solo è troppo sicuro di sé. In uno studio del 1994, trentasette studenti dissero quando avrebbero finito la tesi. Per i trentatré che la consegnarono la media prevista era 34 giorni, quella vera più di 55. Neanche immaginare che tutto andasse storto bastò: quella previsione la rispettò [meno della metà di loro](https://bear.warrington.ufl.edu/brenner/mar7588/Papers/buehler-et-al-1994.pdf). Erano tesi, non rilasci, e un gruppo piccolo. Però una barra dal bordo netto fa la stessa promessa di quegli studenti. Potrei sfumarne la fine. Non l'ho fatto, perché una sfumatura senza una stima dietro è un altro modo di sembrare precisi.
+
+### «Adesso» scade
+
+Un tempo relativo serve finché è fresco. Dopo serve la data. Io mi fidavo delle etichette della prima demo perché le calcola uno script, ma lo script partiva dalle nove del 18 settembre, scritte a mano da me, e tre mesi dopo diceva ancora «1 ora fa». Con l'orologio di chi legge il risultato è vero e quasi inutile: passato qualche mese, i cinque eventi portano quasi sempre la stessa etichetta. Per fortuna la data era rimasta lì accanto.
+
+Il respiro del recente aveva lo stesso vizio: non finiva mai. Le WCAG chiedono [un modo per fermare](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html) ciò che si muove da solo, accanto ad altro contenuto, per più di cinque secondi. Potevo aggiungere un bottone di pausa. Ma il significato era già la soluzione: quello che è caldo si raffredda. Adesso i respiri sono due, meno di cinque secondi in tutto, e poi resta la parola. Fino a quando «recente» sia vero, invece, non lo so. Ci vuole una soglia, e la mia sarebbe inventata.
+
+### Cinque tappe, forse troppe
+
+Al percorso a tappe sono affezionato, e le prove non mi aiutano. Un servizio pubblico britannico ha tolto dal suo modulo un indicatore a dodici passi, e [non è cambiato niente](https://design-system.service.gov.uk/patterns/question-pages/): né quanti lo completavano, né in quanto tempo. Una meta-analisi di trentadue esperimenti sui questionari online trova che un indicatore a velocità costante non riduce in modo significativo gli abbandoni. Li riduce quello che [corre all'inizio e rallenta alla fine](https://research.google/pubs/where-am-i-a-meta-analysis-of-experiments-on-the-effects-of-progress-indicators-for-web-surveys/), cioè quello che deforma la strada (ne ho letto il riassunto, non l'articolo intero). È il contrario delle barre del [capitolo 02](/chapters/02-l-arte-dell-attesa/), che accelerano verso la fine: là si misurava quanto sembra lunga un'attesa, qui quanti si arrendono.
+
+Sono moduli, però: lì la persona sta lavorando. Chi segue un pacco aspetta, e quei numeri non parlano di lui. Tengo le tappe, perché «in transito» risponde a una domanda che chi compila un modulo non si fa. In un modulo, oggi, scriverei «Domanda 3 di 9» e nient'altro.
+
+<Sources locale="it" items={[
+  { title: "Timeline", by: "Ministry of Justice, UK", url: "https://design-patterns.service.justice.gov.uk/components/timeline/", note: "il più recente in cima, salvo prove contrarie" },
+  { title: "Cross-Cultural and Developmental Trends in Graphic Productions", by: "Tversky, Kugelmass, Winter, 1991", url: "https://www.tc.columbia.edu/faculty/bt2158/faculty-profile/files/uralanddevelopmentaltrendsingraphicproductions.pdf", note: "il verso del tempo segue il verso della scrittura" },
+  { title: "Timelines Revisited: A Design Space and Considerations for Expressive Storytelling", by: "Brehmer, Lee, Bach, Henry Riche, Munzner", url: "https://timelinesrevisited.github.io/preprint.pdf", note: "le scale possibili di una timeline, e che cosa tace ciascuna" },
+  { title: "The Gantt chart, a working tool of management", by: "Wallace Clark, 1922", url: "https://archive.org/stream/cu31924004570853/cu31924004570853_djvu.txt", note: "previsto e fatto sulla stessa riga" },
+  { title: "Exploring the “Planning Fallacy”: Why People Underestimate Their Task Completion Times", by: "Buehler, Griffin, Ross, 1994", url: "https://bear.warrington.ufl.edu/brenner/mar7588/Papers/buehler-et-al-1994.pdf", note: "trentatré tesi: i giorni previsti per finirle e quelli veri" },
+  { title: "Understanding SC 2.2.2: Pause, Stop, Hide", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html", note: "perché il respiro si ferma prima di cinque secondi" },
+  { title: "Question pages", by: "GOV.UK Design System", url: "https://design-system.service.gov.uk/patterns/question-pages/", note: "un indicatore a dodici passi tolto senza conseguenze" },
+  { title: "Where Am I? A Meta-Analysis of Experiments on the Effects of Progress Indicators for Web Surveys", by: "Villar, Callegaro, Yang, 2013", url: "https://research.google/pubs/where-am-i-a-meta-analysis-of-experiments-on-the-effects-of-progress-indicators-for-web-surveys/", note: "trentadue esperimenti sugli abbandoni nei questionari" },
+]} />
+
 ---
 
-Cinque forme, un'unica intuizione: il tempo merita meglio di una colonna di celle. La linea che scende dà alla sequenza una direzione; il percorso a tappe trasforma una percentuale astratta in un luogo; la barra sull'asse fa misurare la durata all'occhio; il respiro segnala il vivo senza gridare; il nastro mette il passato sotto il polpastrello. Ognuna sceglie *quale* proprietà del tempo rendere visibile — l'ordine, la posizione, la durata, la freschezza, la reversibilità — e la rende con la forma giusta, non con un grafico in più. Mostrare il tempo, alla fine, è soprattutto decidere cosa di esso conta in quel momento, e lasciare che la forma lo dica prima delle parole.
+Cinque forme e due righelli, un'unica intuizione: il tempo merita meglio di una colonna di celle. La linea che scende tiene insieme una sequenza; il percorso a tappe trasforma una percentuale astratta in un luogo; la barra sull'asse fa misurare la durata all'occhio; il respiro segnala il vivo senza gridare; il nastro mette il passato sotto il polpastrello. Ognuna sceglie *quale* proprietà del tempo rendere visibile — l'ordine, la posizione, la durata, la freschezza, la reversibilità — e la rende con la forma giusta, non con un grafico in più. Il righello decide il resto: solo chi viene prima, o anche quanto prima. Mostrare il tempo, alla fine, è soprattutto decidere cosa di esso conta in quel momento, e lasciare che la forma lo dica prima delle parole.
 
 Il prossimo capitolo lascia l'occhio e passa al dito. Dopo aver dato forma a ciò che si guarda, ci chiediamo cosa cambia quando l'interfaccia si *tocca*, invece di cliccarla: *Il gesto* — la grammatica dello swipe, del long-press, del trascinamento, e perché un'azione fatta col pollice non è la stessa fatta col mouse.

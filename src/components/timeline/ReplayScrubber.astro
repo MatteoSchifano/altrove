@@ -15,8 +15,10 @@
      • il browser gestisce trascinamento, touch, focus;
      • basta dichiarare min/max/step e la semantica c’è.
    L’unica cosa che aggiungiamo è aria-valuetext: senza, lo screen
-   reader leggerebbe "3 di 5" (un numero muto); con, legge "Sep 16,
-   build verde" — il *significato* di quel momento, non il suo indice.
+   reader leggerebbe "2" (un numero muto); con, legge "16 set, build
+   verde" e la nota — il *significato* di quel momento, non il suo
+   indice. Il riquadro in alto non è una regione viva: ripeterebbe
+   ad alta voce, a ogni freccia, ciò che lo slider ha appena detto.
 
    Onestà dei dati: ogni fotogramma è uno stato di campione vero e
    fisso (data + esito). Niente new Date() nel build; lo stato attivo
@@ -24,7 +26,7 @@
 
    Reduced motion: lo scrubbing è guidato dall’utente, non è un’auto-
    animazione — non c’è nulla da "togliere". L’unica transizione
-   (l’evidenziazione del frame) collassa a 1ms via i token.
+   (il puntino attivo che si ingrandisce) collassa a 1ms via i token.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -53,7 +55,6 @@ const COPY = {
       { iso: '2026-09-17', label: '17 set', outcome: 'pass', note: 'Merge nel ramo principale.' },
       { iso: '2026-09-18', label: '18 set', outcome: 'pass', note: 'Rilascio in produzione.' },
     ] as Frame[],
-    valuetext: (label: string, outcome: string) => `${label}, build ${outcome}`,
   },
   en: {
     heading: 'Replay the pipeline',
@@ -66,7 +67,6 @@ const COPY = {
       { iso: '2026-09-17', label: 'Sep 17', outcome: 'pass', note: 'Merged into the main branch.' },
       { iso: '2026-09-18', label: 'Sep 18', outcome: 'pass', note: 'Shipped to production.' },
     ] as Frame[],
-    valuetext: (label: string, outcome: string) => `${label}, build ${outcome}`,
   },
 } as const;
 const c = COPY[locale];
@@ -87,9 +87,9 @@ const init = c.frames[initial];
 <section class="sc" aria-label={c.heading}>
   <h4 class="sc__heading">{c.heading}</h4>
 
-  {/* Il fotogramma corrente: data + esito + nota. role=status così i
-      cambi di stato durante lo scrub vengono annunciati con garbo. */}
-  <div class="sc__frame" role="status" aria-live="polite">
+  {/* Il fotogramma corrente: data + esito + nota. A voce lo dice
+      aria-valuetext, sullo slider. */}
+  <div class="sc__frame">
     <div class="sc__frame-head">
       <time class="sc__date tabular" datetime={init.iso} data-frame-date>{init.label}</time>
       <span class="sc__outcome" data-outcome={init.outcome} data-frame-outcome>
@@ -100,10 +100,10 @@ const init = c.frames[initial];
   </div>
 
   {/* I segni-tappa sotto allo slider: una pista visiva del nastro. */}
-  <ol class="sc__ticks" role="list">
+  <ol class="sc__ticks" aria-hidden="true">
     {c.frames.map((f, i) => (
       <li class="sc__tick" data-outcome={f.outcome} data-active={i === initial ? 'true' : undefined}>
-        <span class="sc__tick-dot" aria-hidden="true"></span>
+        <span class="sc__tick-dot"></span>
       </li>
     ))}
   </ol>
@@ -117,7 +117,8 @@ const init = c.frames[initial];
     step="1"
     value={String(initial)}
     aria-label={c.heading}
-    aria-valuetext={c.valuetext(init.label, c.outcomes[init.outcome])}
+    aria-describedby={`${sliderId}-hint`}
+    aria-valuetext={`${init.label}, build ${c.outcomes[init.outcome]}. ${init.note}`}
     data-frames={JSON.stringify(framesData)}
   />
 
@@ -170,6 +171,7 @@ const init = c.frames[initial];
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
     color: var(--ink-muted);
+    white-space: nowrap;
   }
   /* I tre esiti si distinguono per GLIFO, non solo per tinta. */
   .sc__outcome::before { margin-inline-end: 0.3rem; }
@@ -189,12 +191,21 @@ const init = c.frames[initial];
 
   /* La pista di segni: un puntino per fotogramma, allineato allo slider. */
   /* due classi: i segni devono restare allineati allo slider */
+  /* Ogni segno sta in una casella larga quanto il cursore nativo (16px): i
+     centri cadono dove si ferma il cursore, tappa per tappa. */
   .sc .sc__ticks {
     list-style: none;
-    margin: 0 0 0.3rem;
-    padding: 0 0.6rem;
+    margin: 0 0 0.25rem;
+    padding: 0;
     display: flex;
     justify-content: space-between;
+  }
+  .sc .sc__tick {
+    display: grid;
+    place-items: center;
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin: 0;
   }
   .sc__tick-dot {
     display: block;
@@ -221,6 +232,8 @@ const init = c.frames[initial];
     margin: 0;
     accent-color: var(--accent);
     cursor: pointer;
+    display: block;
+    block-size: 1.5rem;
   }
   .sc__range:focus-visible {
     border-radius: var(--radius-pill);
@@ -233,10 +246,9 @@ const init = c.frames[initial];
     color: var(--ink-subtle);
   }
 
-  .sc__date,
-  .sc__outcome,
-  .sc__note {
-    transition: opacity var(--dur-fast) var(--ease-out-soft);
+  @media (max-width: 30rem) {
+    .sc__frame { padding-inline: var(--space-sm); }
+    .sc__note { min-block-size: 2lh; } /* una nota corta non accorcia il riquadro */
   }
 </style>
 
@@ -285,8 +297,8 @@ const init = c.frames[initial];
         if (noteEl) noteEl.textContent = f.note;
 
         // aria-valuetext leggibile: il SIGNIFICATO del momento, non
-        // l’indice grezzo. Lo screen reader legge "Sep 16, build green".
-        range.setAttribute('aria-valuetext', `${f.label}, build ${f.outcomeText}`);
+        // l’indice grezzo. Lo screen reader legge "Sep 16, build green…".
+        range.setAttribute('aria-valuetext', `${f.label}, build ${f.outcomeText}. ${f.note}`);
 
         ticks.forEach((tick, i) => {
           if (i === index) tick.dataset.active = 'true';
@@ -297,6 +309,7 @@ const init = c.frames[initial];
       range.addEventListener('input', () => {
         render(range.valueAsNumber);
       });
+      render(range.valueAsNumber); // il browser può ripristinare il valore dopo un ricaricamento
     });
   }
 

@@ -12,8 +12,8 @@
    tab non viene mai trovata.
 
    Due meccaniche:
-     • scroll-snap-type: x proximity, così ogni tab si "incastra"
-       gentilmente al bordo invece di fermarsi a metà;
+     • scroll-snap-type: x proximity, così una tab si "incastra"
+       intera appena fuori dalla sfumatura (le vicine restano tagliate);
      • una sfumatura su ciascun lato, accesa solo quando da quel
        lato c’è davvero altro da scorrere. È un segnale di
        affordance, non decorazione: appare e sparisce in base allo
@@ -43,7 +43,7 @@ const COPY = {
       { id: 'novita', tab: 'Novità', body: 'Gli arrivi più recenti. Un reparto che cambia spesso, ed è il motivo per cui sta vicino all’inizio: ciò che si guarda di più, vicino al pollice.' },
       { id: 'cucina', tab: 'Cucina', body: 'Pentole, utensili, piccoli elettrodomestici. Molte tab significano molti contesti: lo scroll orizzontale li tiene tutti raggiungibili senza affollare la riga.' },
       { id: 'casa', tab: 'Casa e arredo', body: 'Tessili, illuminazione, complementi. Le sfumature ai lati dicono che a destra continua: senza, metà di questi reparti non verrebbe mai trovata.' },
-      { id: 'giardino', tab: 'Giardino', body: 'Piante, vasi, attrezzi da esterno. Lo scroll-snap fa incastrare ogni tab al bordo, così di rado resti con un’etichetta tagliata a metà.' },
+      { id: 'giardino', tab: 'Giardino', body: 'Piante, vasi, attrezzi da esterno. Lo scroll-snap ferma una tab appena fuori dalla sfumatura, intera: a restare tagliate sono le vicine.' },
       { id: 'sport', tab: 'Sport', body: 'Attrezzatura e abbigliamento tecnico. Navigando con le frecce, la tab attiva viene riportata in vista da sola: non scompare mai fuori campo.' },
       { id: 'libri', tab: 'Libri', body: 'Narrativa, saggi, illustrati. Un reparto in coda non è meno importante — è solo meno frequente, e lo scroll lo tiene a portata senza rubargli spazio agli altri.' },
       { id: 'offerte', tab: 'Offerte', body: 'Sconti del momento, a tempo. Sta in fondo apposta: è una scorciatoia, non la porta principale, e la sfumatura a destra invita a scoprirla.' },
@@ -56,7 +56,7 @@ const COPY = {
       { id: 'new', tab: 'New in', body: 'The most recent arrivals. A department that changes often, which is why it sits near the start: what’s looked at most, near the thumb.' },
       { id: 'kitchen', tab: 'Kitchen', body: 'Pots, utensils, small appliances. Many tabs mean many contexts: horizontal scroll keeps them all reachable without crowding the row.' },
       { id: 'home', tab: 'Home & living', body: 'Textiles, lighting, accents. The edge fades say there’s more to the right: without them, half of these departments would never be found.' },
-      { id: 'garden', tab: 'Garden', body: 'Plants, pots, outdoor tools. Scroll-snap clicks each tab to the edge, so you’re rarely left with a label cut in half.' },
+      { id: 'garden', tab: 'Garden', body: 'Plants, pots, outdoor tools. Scroll-snap settles one tab just clear of the fade, whole: it’s the neighbours that end up cut.' },
       { id: 'sport', tab: 'Sport', body: 'Gear and technical clothing. Navigating with the arrows, the active tab is brought back into view on its own: it never slips off-screen.' },
       { id: 'books', tab: 'Books', body: 'Fiction, essays, illustrated. A department at the tail isn’t less important — just less frequent, and scroll keeps it within reach without stealing space from the rest.' },
       { id: 'deals', tab: 'Deals', body: 'Current, time-limited discounts. It sits at the end on purpose: it’s a shortcut, not the main door, and the right-hand fade invites you to find it.' },
@@ -95,7 +95,7 @@ const uid = `sst-${locale}`;
       id={`${uid}-panel-${t.id}`}
       aria-labelledby={`${uid}-tab-${t.id}`}
       tabindex="0"
-      hidden={i !== initial}
+      data-active={i === initial ? 'true' : 'false'}
     >
       <p>{t.body}</p>
     </div>
@@ -105,8 +105,8 @@ const uid = `sst-${locale}`;
 <style>
   .sst {
     inline-size: min(32rem, 100%);
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-sm);
   }
   .sst__heading {
@@ -147,8 +147,12 @@ const uid = `sst-${locale}`;
   .sst__scroll {
     display: flex;
     gap: 0.25rem;
+    /* La sottolineatura copre il filo. Il margine sta qui e non sulle tab:
+       lì lo scroller ne taglierebbe un pixel. */
+    margin-block-end: -1px;
     overflow-x: auto;
     scroll-snap-type: x proximity;
+    scroll-padding-inline: 2.5rem; /* la tab si ferma fuori dalla sfumatura */
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
@@ -162,7 +166,6 @@ const uid = `sst-${locale}`;
     border-block-end: 2px solid transparent;
     background: transparent;
     padding: 0.55rem 0.85rem;
-    margin-block-end: -1px;
     font: inherit;
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
@@ -181,26 +184,36 @@ const uid = `sst-${locale}`;
   }
   .sst__tab:focus-visible {
     outline-offset: -2px; /* dentro lo scroller, che altrimenti la taglia */
-    box-shadow: var(--halo-focus);
+    box-shadow: none; /* l’alone starebbe fuori: se ne vedrebbero solo i lati */
   }
 
+  /* Tutti i pannelli nella stessa cella: vince l’altezza del più lungo, e
+     cambiando tab la fila non si sposta. */
   .sst__panel {
+    grid-area: 3 / 1;
+    visibility: hidden;
     color: var(--ink);
     font-size: var(--text-sm);
     line-height: var(--leading-relaxed);
     border-radius: var(--radius-sm);
   }
-  .sst__panel[hidden] { display: none; }
+  .sst__panel[data-active='true'] { visibility: visible; }
   .sst__panel:focus-visible {
     box-shadow: var(--halo-focus);
   }
   .sst__panel p { margin: 0; }
+
+  /* Colori forzati: il bordo trasparente diventerebbe visibile ovunque,
+     e tutte le tab sembrerebbero scelte. */
+  @media (forced-colors: active) {
+    .sst__tab { border-block-end-color: Canvas; }
+    .sst__tab[aria-selected='true'] { border-block-end-color: Highlight; }
+  }
 </style>
 
 <script>
   function bind() {
-    const reduce =
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     document.querySelectorAll<HTMLElement>('.sst').forEach((root) => {
       if (root.dataset.bound === 'true') return;
@@ -228,23 +241,34 @@ const uid = `sst-${locale}`;
           const selected = i === idx;
           tab.setAttribute('aria-selected', selected ? 'true' : 'false');
           tab.tabIndex = selected ? 0 : -1;
-          if (panels[i]) panels[i].hidden = !selected;
+          if (panels[i]) panels[i].dataset.active = String(selected);
         });
         const active = tabs[idx];
         if (active) {
+          // Prima il focus, senza scroll: chiamato dopo, fermerebbe lo
+          // scorrimento fluido a metà strada.
+          if (focus) active.focus({ preventScroll: true });
           // Riporta in vista la tab attiva: con reduced motion, salto secco.
-          active.scrollIntoView({
-            behavior: reduce ? 'auto' : 'smooth',
-            inline: 'nearest',
-            block: 'nearest',
-          });
-          if (focus) active.focus();
+          // `start` e non `nearest`, che lo snap riaggancerebbe al punto di prima.
+          // Al clic, una tab già intera resta ferma sotto il cursore.
+          const box = scroller.getBoundingClientRect();
+          const rect = active.getBoundingClientRect();
+          const cut = rect.left < box.left || rect.right > box.right;
+          if (focus || cut) {
+            active.scrollIntoView({
+              behavior: motion.matches ? 'auto' : 'smooth',
+              inline: 'start',
+              block: 'nearest',
+            });
+          }
         }
       };
 
       tabs.forEach((tab, i) => {
         tab.addEventListener('click', () => set(i, false));
         tab.addEventListener('keydown', (e: KeyboardEvent) => {
+          // Alt/Cmd+← è «Indietro» del browser: non è una freccia nostra.
+          if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
           let next: number | null = null;
           if (e.key === 'ArrowRight') next = (current + 1) % tabs.length;
           else if (e.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;

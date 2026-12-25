@@ -4,14 +4,16 @@
 
    Mini ToC laterale: una colonnina di voci, una sola "attiva"
    alla volta. La scelta del titolo attivo non è "quello in
-   alto"; è "quello che il lettore sta davvero leggendo" — la
-   sezione con la maggior parte di sé visibile.
+   alto"; è la sezione che occupa la quota maggiore di sé nella
+   fascia di lettura (le sezioni corte sono un po' favorite).
 
-   Pattern: IntersectionObserver con un rootMargin che alza
-   la "linea della lettura" a circa il 30% dal top del
-   contenitore. Il marker laterale scivola da una voce
+   Pattern: IntersectionObserver con un rootMargin che riduce
+   il contenitore a una fascia, dal 30% al 50% dell'altezza. Il marker laterale scivola da una voce
    all'altra con un piccolo movimento — accent moves with you,
    non smania.
+
+   Le voci sono link nativi, senza script al clic: focus, URL e
+   "apri in una nuova scheda" li dà il browser.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -19,7 +21,8 @@ interface Props {
 }
 const { locale = 'it' } = Astro.props;
 
-const ids = ['intro', 'metodo', 'voci', 'limiti', 'congedo'];
+// Prefisso: gli id valgono per tutta la pagina, non solo per la demo
+const ids = ['ft-intro', 'ft-metodo', 'ft-voci', 'ft-limiti', 'ft-congedo'];
 
 const COPY = {
   it: {
@@ -28,9 +31,9 @@ const COPY = {
     sections: [
       ['Premessa',
         'Un indice è onesto solo se sa stare al suo posto. Troppo grande, distrae; troppo piccolo, non serve. La giusta misura è una colonna sottile, sempre visibile, mai prepotente.',
-        'La voce attiva qui non è «quella più in alto». È quella che stai davvero leggendo — la sezione con la maggior parte di sé sopra la riga della lettura.'],
+        'La voce attiva qui non è «quella più in alto». È la sezione che occupa la quota maggiore di sé nella fascia di lettura: una buona approssimazione di dove stai leggendo, non una certezza.'],
       ['Il metodo',
-        'Un IntersectionObserver guarda ogni sezione e segnala quando la sua intersezione col viewport supera una soglia. Il rootMargin alza la linea di «lettura» al 30% dal bordo superiore — così l’evidenziazione cambia quando l’occhio è davvero sulla nuova sezione, non un attimo prima.',
+        'Un IntersectionObserver guarda ogni sezione e segnala quando la sua intersezione col viewport supera una soglia. Il rootMargin riduce il viewport a una fascia, dal 30% al 50% dell’altezza: è lì che di solito cade l’occhio. Una sezione corta la riempie in fretta, e può accendersi un attimo prima del dovuto.',
         'Niente listener di scroll, niente getBoundingClientRect ad ogni frame. L’osservatore avvisa solo quando una sezione attraversa la soglia: niente lavoro a ogni frame.'],
       ['Le voci',
         'Il marker laterale si sposta con una transizione corta — 180 ms — perché l’occhio non perda il filo del cambio. Più lungo sarebbe nostalgico, più corto sarebbe brusco.',
@@ -39,7 +42,7 @@ const COPY = {
         'Su viewport stretti l’indice scompare. Niente «hamburger toc»: è un dettaglio editoriale, non navigazione critica. Su schermo piccolo lo spazio va al contenuto.',
         'Su un articolo molto lungo, oltre 12 voci, l’indice diventa rumore. La regola: se non sta in una colonna senza scroll, è il segno che l’articolo va diviso in capitoli — non l’indice da ingrandire.'],
       ['Il congedo',
-        'L’indice che hai usato per orientarti svanisce quando l’articolo finisce. Niente sticky che resta a fluttuare nel vuoto. Il dettaglio si toglie quando non serve più.',
+        'L’indice che hai usato per orientarti resta fino a questa riga, perché l’articolo finisce qui. In una pagina vera, dopo vengono i commenti e il piè di pagina: lì deve fermarsi con l’articolo, non restare a fluttuare nel vuoto.',
         'Questo è il modo migliore per misurare se un componente è onesto: se ci pensi solo quando lo cerchi.'],
     ],
   },
@@ -49,9 +52,9 @@ const COPY = {
     sections: [
       ['Premise',
         'An index is honest only if it knows its place. Too big, it distracts; too small, it’s no use. The right size is a thin column, always visible, never overbearing.',
-        'The active entry here isn’t “the topmost one”. It’s the one you’re actually reading — the section with most of itself above the reading line.'],
+        'The active entry here isn’t “the topmost one”. It’s the section with the largest share of itself inside the reading band: a good approximation of where you’re reading, not a certainty.'],
       ['The method',
-        'An IntersectionObserver watches each section and reports when its intersection with the viewport crosses a threshold. The rootMargin lifts the “reading” line to 30% from the top — so the highlight changes when the eye is really on the new section, not a moment before.',
+        'An IntersectionObserver watches each section and reports when its intersection with the viewport crosses a threshold. The rootMargin shrinks the viewport to a band, from 30% to 50% of its height: that’s where the eye usually falls. A short section fills it quickly, and may light up a moment too soon.',
         'No scroll listener, no getBoundingClientRect on every frame. The observer speaks up only when a section crosses the threshold: no work on every frame.'],
       ['The entries',
         'The side marker moves with a short transition — 180 ms — so the eye doesn’t lose track of the change. Longer would be nostalgic, shorter would be abrupt.',
@@ -60,7 +63,7 @@ const COPY = {
         'On narrow viewports the index disappears. No “hamburger toc”: it’s an editorial detail, not critical navigation. On a small screen the space goes to the content.',
         'On a very long article, past 12 entries, the index becomes noise. The rule: if it doesn’t fit in a column without scrolling, that’s the sign the article should be split into chapters — not the index enlarged.'],
       ['The farewell',
-        'The index you used to find your way vanishes when the article ends. No sticky element left floating in the void. The detail steps away when it’s no longer needed.',
+        'The index you used to find your way stays until this line, because the article ends here. On a real page, comments and a footer come next: there it has to stop with the article, not be left floating in the void.',
         'This is the best way to measure whether a component is honest: if you only think of it when you look for it.'],
     ],
   },
@@ -75,7 +78,7 @@ const c = COPY[locale];
         <ol class="ft__list">
           {c.sections.map(([label], i) => (
             <li class="ft__item" data-active={i === 0 ? 'true' : undefined}>
-              <a class="ft__link" href={`#${ids[i]}`} data-target={ids[i]}>
+              <a class="ft__link" href={`#${ids[i]}`} data-target={ids[i]} aria-current={i === 0 ? 'location' : undefined}>
                 <span class="ft__dot" aria-hidden="true"></span>
                 <span class="ft__label">{label}</span>
               </a>
@@ -110,8 +113,6 @@ const c = COPY[locale];
     block-size: 26rem;
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* offsetTop delle sezioni si misura da qui */
-    position: relative;
   }
   .ft__scroller:focus-visible { outline-offset: -2px; }
   @media (prefers-reduced-motion: no-preference) {
@@ -134,7 +135,8 @@ const c = COPY[locale];
   /* Indice sticky a sinistra */
   .ft__toc {
     position: sticky;
-    inset-block-start: 0;
+    /* Il margine della griglia: si ferma dov'è, senza salire al bordo */
+    inset-block-start: var(--space-md);
     align-self: start;
     padding-block-start: var(--space-2xs);
   }
@@ -236,13 +238,17 @@ const c = COPY[locale];
       const sections = Array.from(el.querySelectorAll<HTMLElement>('.ft__section'));
       const items = Array.from(el.querySelectorAll<HTMLElement>('.ft__item'));
       const list = el.querySelector<HTMLElement>('.ft__list')!;
-      const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('.ft__link'));
 
       const setActive = (id: string) => {
         items.forEach((it) => {
           const link = it.querySelector<HTMLAnchorElement>('.ft__link');
-          if (link?.dataset.target === id) it.dataset.active = 'true';
-          else delete it.dataset.active;
+          if (link?.dataset.target === id) {
+            it.dataset.active = 'true';
+            link.setAttribute('aria-current', 'location');
+          } else {
+            delete it.dataset.active;
+            link?.removeAttribute('aria-current');
+          }
         });
         placeMarker();
       };
@@ -283,20 +289,6 @@ const c = COPY[locale];
         observer.disconnect();
         resize.disconnect();
       }, { once: true });
-
-      // Click sui link → scroll dentro il scroller (smooth solo se il motion è gradito)
-      links.forEach((a) => {
-        a.addEventListener('click', (e) => {
-          e.preventDefault();
-          const id = a.dataset.target;
-          if (!id) return;
-          const target = el.querySelector<HTMLElement>(`#${id}`);
-          if (!target) return;
-          const top = target.offsetTop - 8;
-          const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          scroller.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
-        });
-      });
     });
   }
 

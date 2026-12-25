@@ -3,11 +3,10 @@ lang: "it"
 translationKey: "chapter-25"
 number: "25"
 title: "Il gesto"
-excerpt: "Toccare non è cliccare: il dito segue, trascina, tira. Ma ogni gesto qui ha un pulsante e una scorciatoia che fanno la stessa cosa — perché un gesto è un acceleratore, non un cancello."
-seoDescription: "Toccare non è cliccare: il dito segue, trascina, tira. Ma ogni gesto qui ha un pulsante e una scorciatoia: un acceleratore, non un cancello."
+excerpt: "Toccare non è cliccare: il dito segue, trascina, tira. Ma ogni gesto qui ha accanto una via visibile che fa la stessa cosa — perché un gesto è un acceleratore, non un cancello."
+seoDescription: "Toccare non è cliccare: il dito segue, trascina, tira. Ma ogni gesto qui ha accanto una via visibile: è un acceleratore, non un cancello."
 date: "25 settembre 2026"
 releaseDate: "2026-09-25"
-readMinutes: 12
 tags: ["interazione", "touch", "accessibilità"]
 ---
 
@@ -17,12 +16,13 @@ import PullToRefresh from '../../../components/gestures/PullToRefresh.astro';
 import KeyboardVimNav from '../../../components/gestures/KeyboardVimNav.astro';
 import ShortcutHint from '../../../components/gestures/ShortcutHint.astro';
 import InertBackdrop from '../../../components/gestures/InertBackdrop.astro';
+import Sources from '../../../components/Sources.astro';
 
 Il mouse punta e clicca: un bersaglio, un colpo. Il dito fa qualcosa di diverso — *segue*. Trascina, tira, scarta, mantiene il contatto mentre la cosa si muove. Quando un'interfaccia smette di essere cliccata e comincia a essere toccata, cambia la grammatica: non c'è più un punto e un'azione, c'è una traiettoria continua che il dito guida e l'interfaccia asseconda. Il gesto è un dialogo, non un comando.
 
 Ma qui c'è la trappola in cui cade metà del design "mobile-first": confondere il gesto con la *funzione*. Lo swipe per scartare è elegante — finché è l'**unico** modo di scartare. Allora diventa un cancello: chi non sa che esiste, chi non può trascinare con precisione, chi naviga con la tastiera o con uno screen reader, resta fuori. Un gesto invisibile e obbligatorio non è una scorciatoia: è una porta chiusa con la maniglia nascosta. La regola di questo capitolo è una sola, e la ripetiamo in ognuna delle cinque dimostrazioni: **il gesto è un acceleratore, non un cancello**. Ogni swipe ha il suo pulsante, ogni pull ha il suo "Aggiorna", ogni scorciatoia ha la sua via esplicita.
 
-E c'è un secondo impegno, più tecnico ma altrettanto di rispetto: il gesto resta a casa sua. Niente handler globali che sequestrano lo scroll dell'intera pagina perché un riquadro voleva il pull-to-refresh; niente tasto `?` che apre un overlay mentre stai leggendo dall'altra parte. Pointer capture, `overscroll-behavior: contain`, listener legati al componente e non a `window`: il contenimento è la differenza fra un gesto che aiuta e uno che si impossessa di tutto. Cinque gesti, cinque equivalenti espliciti, zero pagina dirottata.
+E c'è un secondo impegno, più tecnico ma altrettanto di rispetto: il gesto resta a casa sua. Niente handler globali che sequestrano lo scroll dell'intera pagina perché un riquadro voleva il pull-to-refresh; niente tasto `?` che apre un overlay mentre stai leggendo dall'altra parte. Pointer capture, `overscroll-behavior: contain`, listener legati al componente e non a `window`: il contenimento è la differenza fra un gesto che aiuta e uno che si impossessa di tutto. Cinque gesti, cinque equivalenti espliciti, nessuna pagina dirottata.
 
 ## Scartare con il dito, o con un pulsante
 
@@ -31,7 +31,7 @@ Il primo gesto è lo swipe-to-dismiss: una card che si trascina via. Il dito la 
 <Demo title="Swipe-to-dismiss · il dito segue, ma c’è un pulsante" tag="25.a">
   <SwipeToDismiss locale="it" />
   <div slot="note">
-    <p>Trascina la card lateralmente: segue il dito esattamente, con una resistenza che cresce oltre la soglia — la radice quadrata dello spostamento dice «la soglia è passata, puoi lasciare». Superata la soglia, esce dal lato del gesto; sotto la soglia, torna in posizione con una curva morbida. Usiamo Pointer Events con <code>setPointerCapture</code> e <code>touch-action: pan-y</code>, così il trascinamento orizzontale non ruba mai lo scroll verticale della pagina: il gesto resta dentro la card.</p>
+    <p>Trascina la card lateralmente: segue il dito esattamente, con una resistenza che cresce oltre la soglia — la radice quadrata dello spostamento dice «la soglia è passata, puoi lasciare». Superata la soglia, esce dal lato del gesto; sotto la soglia, torna in posizione con una curva morbida. Usiamo Pointer Events con <code>setPointerCapture</code> e <code>touch-action: pan-y pinch-zoom</code>, così il trascinamento orizzontale non ruba né lo scroll verticale della pagina né lo zoom a due dita: il gesto resta dentro la card.</p>
     <p>Qui sta l'onestà del capitolo. Lo swipe è un <strong>acceleratore</strong> per chi lo conosce — il pulsante "Scarta" fa la stessa identica cosa, raggiungibile col Tab e con Invio, e dopo lo scarto il focus si sposta su "Ripristina" così nessuno resta orfano. Se lo swipe fosse l'unico modo, sarebbe un cancello: chi naviga da tastiera non potrebbe archiviare nulla. Con reduced motion il ritorno elastico e l'uscita decorativa collassano via token: la card scompare comunque, sparisce solo il viaggio.</p>
   </div>
 </Demo>
@@ -44,7 +44,7 @@ Il pull-to-refresh è il gesto mobile per eccellenza, e anche il più facile da 
   <PullToRefresh locale="it" />
   <div slot="note">
     <p>Quando sei già in cima alla lista e tiri ancora giù, l'indicatore scende seguendo il dito con resistenza; superata la soglia, al rilascio parte l'aggiornamento. Il contenimento è tutto: <code>overscroll-behavior: contain</code> impedisce che lo scroll del riquadro trabocchi sulla pagina, e il gesto JS si arma <em>solo</em> quando <code>scrollTop</code> è 0 — appena c'è contenuto sopra, il pull torna a essere scroll normale. Nessun listener su <code>window</code>, nessun dirottamento dello scroll globale.</p>
-    <p>L'acceleratore ha sempre il suo gemello esplicito: il pulsante "Aggiorna" in alto fa la stessa cosa, da tastiera, senza dover sapere che il gesto esiste. E lo stato resta onesto — niente conteggi gonfiati al ritorno, solo «aggiornato ora», e lo spinner gira solo finché il lavoro è davvero in corso, oltre la soglia del pudore. Con reduced motion lo spinner non ruota: l'indicatore appare, lo stato cambia, ma senza il giro decorativo.</p>
+    <p>L'acceleratore ha sempre il suo gemello esplicito: il pulsante "Aggiorna" in alto fa la stessa cosa, da tastiera, senza dover sapere che il gesto esiste. E lo stato resta onesto — niente conteggi gonfiati al ritorno, solo «aggiornato ora», e lo spinner gira solo finché l'aggiornamento è in corso (qui è finto, e dura 900 ms). Con reduced motion lo spinner non ruota: l'indicatore appare, lo stato cambia, ma senza il giro decorativo.</p>
   </div>
 </Demo>
 
@@ -55,7 +55,7 @@ Non tutti i gesti sono del dito. La navigazione stile Vim — `j`/`k` per scende
 <Demo title="Navigazione Vim · scorciatoia opzionale, mai obbligata" tag="25.c">
   <KeyboardVimNav locale="it" />
   <div slot="note">
-    <p>Dai il focus alla lista e <kbd>j</kbd>/<kbd>k</kbd> ti muovono fra gli item, <kbd>h</kbd>/<kbd>l</kbd> chiudono e riaprono il dettaglio. Ma è un <em>sovrappiù</em>: le frecce <kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>Home</kbd>/<kbd>End</kbd>, il Tab e il click funzionano esattamente come sempre. La lista usa il roving tabindex — un solo item tabbabile per volta — quindi la tastiera standard arriva gratis e <code>j</code>/<code>k</code> si limitano ad accelerarla. Il focus è sempre visibile: l'anello <code>{"--halo-focus"}</code> più una barretta accanto all'item, perché la posizione non si legge solo dal colore.</p>
+    <p>Dai il focus alla lista e <kbd>j</kbd>/<kbd>k</kbd> ti muovono fra gli item, <kbd>h</kbd>/<kbd>l</kbd> chiudono e riaprono il dettaglio. Ma è un <em>sovrappiù</em>: le frecce <kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>Home</kbd>/<kbd>End</kbd> e il click fanno le stesse cose. La lista usa il roving tabindex — un solo item tabbabile per volta — quindi il Tab entra ed esce in un colpo solo, e dentro ci si muove con le frecce. Non arrivano gratis: le abbiamo scritte a mano, e <code>j</code>/<code>k</code> si limitano a ripeterle. Il focus è sempre visibile: l'anello <code>{"--halo-focus"}</code> più una barretta accanto all'item, perché la posizione non si legge solo dal colore.</p>
     <p>Due dettagli di onestà. Primo: i tasti sono <strong>scoped</strong> — il <code>keydown</code> è legato alla lista, non a <code>window</code>, così la "j" non viene intercettata mentre leggi altrove nella pagina. Secondo: un hint compare al focus («Navigazione da tastiera attiva»), perché una scorciatoia che nessuno annuncia non è una scorciatoia, è un segreto. L'acceleratore deve dichiararsi, o non aiuta nessuno tranne chi già lo sapeva.</p>
   </div>
 </Demo>
@@ -67,7 +67,7 @@ Il tasto `?` che apre l'elenco delle scorciatoie è un classico. Quasi sempre è
 <Demo title="ShortcutHint · il “?” scoped al componente" tag="25.d">
   <ShortcutHint locale="it" />
   <div slot="note">
-    <p>Metti a fuoco il pannello e premi <kbd>?</kbd>: si apre un <code>&lt;dialog&gt;</code> con le scorciatoie locali, chiuso da <kbd>Esc</kbd>. Diversamente dall'overlay globale del capitolo 04, qui il <code>keydown</code> è legato al componente, non a <code>document</code>: la legenda non irrompe mentre sei altrove, e più "isole" di scorciatoie possono convivere senza litigare per lo stesso tasto. Usando <code>showModal()</code>, focus trap, top-layer e restituzione del focus arrivano nativi — niente trappola scritta a mano.</p>
+    <p>Metti a fuoco il pannello e premi <kbd>?</kbd>: si apre un <code>&lt;dialog&gt;</code> con le scorciatoie locali, chiuso da <kbd>Esc</kbd>. Come nell'overlay del capitolo 04, il <code>keydown</code> è legato al componente, non a <code>document</code>: la legenda non irrompe mentre sei altrove, e più "isole" di scorciatoie possono convivere senza litigare per lo stesso tasto. Usando <code>showModal()</code>, pagina inerte dietro, top-layer e restituzione del focus arrivano nativi — niente trappola scritta a mano.</p>
     <p>L'acceleratore resta tale: c'è sempre il pulsante visibile "Scorciatoie" che apre lo stesso pannello, per chi del tasto non sa nulla. E il <code>?</code> non scatta se stai scrivendo in un campo — chi digita «perché?» vuole il punto interrogativo, non un overlay in faccia. È la stessa cortesia di sempre: il gesto rapido non deve mai rubare il gesto ovvio.</p>
   </div>
 </Demo>
@@ -79,13 +79,67 @@ L'ultimo non è un gesto del dito ma il gesto *strutturale* che ogni overlay dev
 <Demo title="InertBackdrop · con e senza inert, a confronto" tag="25.e">
   <InertBackdrop locale="it" />
   <div slot="note">
-    <p>Apri il pannello e prova a premere <kbd>Tab</kbd> o a cliccare i bottoni del fondale. Con <code>inert</code> attivo, il fondale è davvero fuori gioco: il Tab non ci arriva, i click non passano, le tecnologie assistive lo saltano — un solo attributo toglie focus, eventi del puntatore e visibilità ARIA insieme. Togli la spunta a "Usa inert" e riprova: il Tab cade dietro al pannello e i bottoni "coperti" rispondono ancora — la prova, scritta a schermo, di perché serve.</p>
+    <p>Apri il pannello e prova a premere <kbd>Tab</kbd> o a cliccare i bottoni del fondale. Con <code>inert</code> attivo, il fondale è davvero fuori gioco: il Tab non ci arriva, i click non passano, le tecnologie assistive lo saltano — un solo attributo toglie focus, eventi del puntatore e visibilità ARIA insieme. Togli la spunta a "Usa inert" e riprova: il Tab cade dietro al pannello e i bottoni del fondale rispondono ancora — la prova, scritta a schermo, di perché serve.</p>
     <p>Il <code>&lt;dialog&gt;.showModal()</code> rende il fondale inerte da solo; ma quando il pannello è in-page, come qui, tocca a noi. È l'altra faccia del capitolo: un'interfaccia che si tocca deve sapere, in ogni istante, <em>cosa</em> si può toccare. Il fondale inerte è anche visibilmente attenuato — sfocato e più spento — perché lo stato «non interagibile» non si affida al solo comportamento, ma si vede. <code>inert</code> è correttezza, non decorazione: resta identico anche con reduced motion.</p>
   </div>
 </Demo>
 
+## Appunti sulle decisioni difficili
+
+Una prova che non si può fare non dimostra niente. L'ultima demo ti invitava a cliccare i bottoni dello sfondo, e il pannello li copriva tutti e due: con `inert` o senza, non rispondeva nessuno. Ora restano scoperti. Non era l'unica a smentirsi.
+
+### Il gesto interrotto
+
+Un trascinamento può finire in due modi. Il dito si stacca, oppure qualcun altro si prende il gesto: ruoti il telefono, appoggi il palmo, il browser decide che quelle due dita erano uno zoom. Nel secondo caso arriva un `pointercancel`, e la [specifica](https://www.w3.org/TR/pointerevents3/) ne elenca i motivi, alcuni obbligatori, altri lasciati al browser. Io l'avevo collegato alla stessa funzione del rilascio. Bastava che il sistema annullasse il gesto oltre la soglia e la card volava via, senza che nessuno l'avesse lasciata. Il pull-to-refresh, uguale: partiva da solo.
+
+Ora sono due strade diverse.
+
+```js
+card.addEventListener('pointerup', onUp);         // ha deciso il dito
+card.addEventListener('pointercancel', onCancel); // ha deciso qualcun altro
+```
+
+La seconda rimette tutto a posto e non fa altro. Da sola non basta: nelle mie prove Chrome, se il secondo dito arriva a trascinamento già iniziato, l'evento non lo manda. Così le due dita le conto io, e valgono come un ripensamento. Che si agisca al rilascio, e perché, lo racconta il [capitolo 01](/chapters/01-anatomia-di-un-bottone/).
+
+### Chi arriva prima
+
+Con uno screen reader acceso, lo swipe è già di qualcuno. Su [iPhone](https://support.apple.com/guide/iphone/use-voiceover-gestures-iph3e2e2281/ios) e su [Android](https://support.google.com/accessibility/android/answer/6151827) passare un dito verso destra vuol dire «elemento successivo», e la mia card non se ne accorge. Per farle arrivare il gesto, VoiceOver chiede di toccare due volte, tenere premuto e aspettare tre toni. Pensavo al pulsante "Scarta" come a una cortesia per chi non conosce lo swipe. Serve anche a chi lo conosce benissimo, e in quel momento lo sta usando per leggere.
+
+Con la tastiera va allo stesso modo. Quando NVDA esplora una pagina, [le lettere da sole](https://download.nvaccess.org/documentation/userGuide.html) servono a saltare: `h` al titolo successivo, `k` al link, `l` all'elenco. Tre dei quattro tasti di Vim hanno già un padrone. Che cosa arrivi davvero alla mia lista non l'ho provato con uno screen reader, e finché non lo provo non lo prometto.
+
+Ne ricavo un ordine di lavoro: prima il pulsante, poi la scorciatoia. Chi usa uno schermo touch [può non avere una tastiera](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html), quindi un tasto non basta a sostituire un trascinamento. Del resto si occupa il [capitolo 21](/chapters/21-il-drag-e-il-drop/).
+
+### Un tasto senza modificatore
+
+Una scorciatoia di un solo carattere è comoda finché le mani sono le tue. Alcuni programmi di dettatura trasformano la voce in tasti premuti, e una frase detta nel posto sbagliato diventa una raffica di comandi. Le WCAG [chiedono una di tre cose](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html): poterla spegnere, poterla rimappare, o tenerla attiva solo quando il componente ha il focus. Ho scelto la terza, e ha un costo: chi preme `?` da un'altra parte della pagina non riceve risposta, e la legenda la trova solo chi ha già visto il pannello.
+
+Poi c'è da decidere che cos'è un tasto. `e.key` è il carattere, [`e.code`](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code) è la posizione fisica. Per `?` serve il carattere, perché su una tastiera italiana sta accanto allo zero e su una americana da tutt'altra parte. Per `h j k l` ho dei dubbi: stanno in fila sotto le dita solo su certe tastiere, e su una Dvorak si sparpagliano. Con `code` tornerebbero in fila, ma il suggerimento direbbe "j" e risponderebbe un'altra lettera. Ho tenuto `key`: preferisco che il tasto faccia quello che c'è scritto.
+
+### Centoventi pixel
+
+La soglia dello swipe è un numero mio. Su desktop è poco più di un quarto della card. Su un telefono, dove la card è larga circa 270 pixel, è quasi la metà. E guarda solo la distanza: un colpo secco di cento pixel, dato con piena intenzione, torna indietro come un'esitazione. [Sonner](https://github.com/emilkowalski/sonner/blob/main/src/index.tsx), una libreria di toast, si accontenta di 45 pixel, oppure di una velocità sopra 0,11 pixel al millisecondo. È più svelta, e credo anche più facile da far scattare per sbaglio. Per questo Nielsen Norman Group chiede [una conferma o un annulla facile](https://www.nngroup.com/articles/contextual-swipe/). "Ripristina" c'è già, quindi potrei abbassare la soglia. Ma a quanto? Un numero provato, per il web, non lo conosco.
+
+La resistenza, invece, si può verificare: oltre la soglia la card deve restare indietro rispetto al dito, e basta un punto in cui lo supera per sentire uno scatto al posto di un freno. La mia lo superava: col dito a 129 pixel era a 138. Ora è a 128.
+
+### Il pollice trattenuto
+
+Ho scritto «nessuna pagina dirottata», e per il resto della pagina è vero. Per chi passa sopra il riquadro del pull-to-refresh, no. La lista parte in cima, e in cima il riquadro si tiene ogni dito che tira giù. Se stai risalendo il capitolo col pollice e lo appoggi proprio lì, la pagina non sale: si aggiorna la lista. È il prezzo di un gesto che vive dentro un altro scroll, e non so toglierlo senza togliere il gesto.
+
+Loren Brichter l'aveva pensato per Tweetie 2, per [non far staccare il dito e cercare un bottone](https://www.macstories.net/news/loren-brichter-talks-about-pull-to-refresh-patent-and-design-process/), una volta arrivati in cima. Anni dopo, [racconta Longreads](https://longreads.com/2017/10/10/immature-architects/), ha detto che potrebbe andare in pensione, ora che le app si aggiornano da sole, e l'ha paragonato al tasto che chiude le porte dell'ascensore: alla gente piace premerlo. Qui resta perché il capitolo parla di gesti. In un prodotto proverei prima a far arrivare le novità senza che nessuno le tiri giù.
+
+<Sources locale="it" items={[
+  { title: "Pointer Events", by: "W3C", url: "https://www.w3.org/TR/pointerevents3/", note: "quando il browser annulla un gesto, e perché" },
+  { title: "Use VoiceOver gestures on iPhone", by: "Apple Support", url: "https://support.apple.com/guide/iphone/use-voiceover-gestures-iph3e2e2281/ios", note: "lo swipe che legge, e come far passare un gesto normale" },
+  { title: "NVDA 2026.3.3 User Guide", by: "NV Access", url: "https://download.nvaccess.org/documentation/userGuide.html", note: "le lettere già occupate quando si esplora una pagina" },
+  { title: "Understanding SC 2.5.7: Dragging Movements", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html", note: "perché una tastiera non sostituisce un trascinamento" },
+  { title: "Understanding SC 2.1.4: Character Key Shortcuts", by: "W3C", url: "https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html", note: "scorciatoie di un solo tasto, e chi le attiva senza volerlo" },
+  { title: "Using Swipe to Trigger Contextual Actions", by: "Nielsen Norman Group", url: "https://www.nngroup.com/articles/contextual-swipe/", note: "swipe che cancella: conferma, o annulla ben visibile" },
+  { title: "Loren Brichter Talks About Pull-To-Refresh Patent and Design Process", by: "MacStories", url: "https://www.macstories.net/news/loren-brichter-talks-about-pull-to-refresh-patent-and-design-process/", note: "da dove viene il pull-to-refresh" },
+  { title: "Immature Architects Built the Attention Economy", by: "Longreads", url: "https://longreads.com/2017/10/10/immature-architects/", note: "il ripensamento di chi l’ha inventato, riportato dal Guardian" },
+]} />
+
 ---
 
-Cinque gesti, una sola disciplina: il tocco aggiunge velocità, mai requisiti. Lo swipe che scarta ha il suo pulsante, il pull che aggiorna ha il suo, la navigazione Vim ha le sue frecce, il `?` ha la sua icona, e ogni pannello dichiara con `inert` cosa resta vivo sotto di sé. Un gesto è onesto quando è un di più per chi lo conosce e un nulla di perso per chi non lo conosce — e quando resta a casa sua, senza sequestrare lo scroll, il focus o la tastiera del resto della pagina. L'interfaccia che si tocca è più viva di quella che si clicca, ma solo se nessuno, toccandola o no, resta chiuso fuori.
+Cinque gesti, una sola disciplina: il tocco aggiunge velocità, mai requisiti. Lo swipe che scarta ha il suo pulsante, il pull che aggiorna ha il suo, la navigazione Vim ha le sue frecce, il `?` ha il suo pulsante, e ogni pannello dichiara con `inert` cosa resta vivo sotto di sé. Un gesto è onesto quando è un di più per chi lo conosce e un nulla di perso per chi non lo conosce — e quando resta a casa sua, senza sequestrare lo scroll, il focus o la tastiera del resto della pagina. L'interfaccia che si tocca è più viva di quella che si clicca, ma solo se nessuno, toccandola o no, resta chiuso fuori.
 
 Il prossimo capitolo chiude il cerchio, e cambia tono. Dopo aver passato venticinque capitoli a far entrare l'utente — a tenerlo, a servirlo, a non disturbarlo — l'ultima domanda è la più trascurata: come lo si lascia andare? *Il commiato* — come si congeda un utente con grazia, quando ha finito, senza trattenerlo per il braccio.

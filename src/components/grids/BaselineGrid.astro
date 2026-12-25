@@ -1,0 +1,259 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   BaselineGrid — la griglia che corre in orizzontale.
+
+   CSS Grid allinea i box, non le parole. Il ritmo verticale si tiene
+   a mano: ogni altezza dev'essere un multiplo della riga. Testo, note
+   e spazi ci riescono da soli, perché sono fatti di righe. Una figura
+   no: arriva con la sua altezza, e tutto quello che la segue esce
+   dal passo.
+
+   La riga la dichiara .baseline: line-height in rem, ereditata uguale
+   da ogni figlio, così 1lh vale lo stesso ovunque. In una pagina vera
+   la riga sta sulla radice, e l'unità è rlh.
+
+   Due checkbox native, e tutto lo stato vive nel CSS (:has(:checked)):
+   lo script misura e basta. Le righe disegnate sono bordi, non sfondi,
+   quindi restano anche in forced colors; sono aria-hidden, ponteggio
+   come l'overlay della 16.a.
+
+   Annunci: una regione role="status" già presente e vuota, che dice lo
+   scarto misurato dopo ogni cambio. Mai un numero scritto a mano.
+
+   Motion: le righe sfumano; la figura cambia altezza di colpo, perché
+   animare un riflusso sposterebbe il testo sotto gli occhi.
+   ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    lines: 'Mostra le righe',
+    snap: 'Aggancia la figura alle righe',
+    legend: 'Griglia di base',
+    p1: 'Ogni riga di questo paragrafo poggia su un passo costante, e lo spazio fra i blocchi è lungo una riga esatta. Finché nella colonna c’è solo testo, il ritmo si tiene da sé.',
+    note: 'La nota ha un corpo più piccolo ma la stessa interlinea: cammina accanto al testo.',
+    p2: 'Dopo la figura il testo riprende da dove lei finisce. A occhio nudo sembra tutto a posto; accendi le righe, e guarda dove poggiano queste parole.',
+    ok: 'Il testo dopo la figura poggia sulle righe: scarto 0 px.',
+    off: 'Il testo dopo la figura è fuori riga di {n} px.',
+  },
+  en: {
+    lines: 'Show the lines',
+    snap: 'Snap the figure to the lines',
+    legend: 'Baseline grid',
+    p1: 'Every line of this paragraph rests on a constant step, and the space between blocks is exactly one line tall. As long as the column holds only text, the rhythm keeps itself.',
+    note: 'The note is set smaller but with the same line height: it walks beside the text.',
+    p2: 'After the figure, the text picks up wherever the figure ends. To the naked eye all seems well; turn the lines on, and look at where these words rest.',
+    ok: 'The text after the figure rests on the lines: offset 0 px.',
+    off: 'The text after the figure is off the lines by {n} px.',
+  },
+} as const;
+const c = COPY[locale];
+---
+
+<div class="baseline" data-locale={locale} data-ok={c.ok} data-off={c.off}>
+  <fieldset class="baseline__controls">
+    <legend class="sr-only">{c.legend}</legend>
+    <label class="baseline__control">
+      <input type="checkbox" class="baseline__check baseline__check--lines" autocomplete="off" />
+      <span>{c.lines}</span>
+    </label>
+    <label class="baseline__control">
+      <input type="checkbox" class="baseline__check baseline__check--snap" autocomplete="off" />
+      <span>{c.snap}</span>
+    </label>
+  </fieldset>
+
+  <div class="baseline__page">
+    <p class="baseline__text baseline__text--first">{c.p1}</p>
+    <aside class="baseline__note">{c.note}</aside>
+    <div class="baseline__figure" aria-hidden="true"></div>
+    <p class="baseline__text baseline__text--after">{c.p2}</p>
+
+    <!-- Ponteggio: ogni riga porta un filo sulla sua linea di base -->
+    <div class="baseline__lines" aria-hidden="true">
+      {Array.from({ length: 72 }).map(() => <div class="baseline__line"><span class="baseline__rule"></span></div>)}
+    </div>
+  </div>
+
+  <p class="baseline__status tabular" role="status"></p>
+</div>
+
+<style>
+  .baseline {
+    container-type: inline-size;
+    inline-size: min(42rem, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+
+  /* ── Controlli ── */
+  .baseline__controls {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-md);
+  }
+  .baseline__control {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-block-size: 2.75rem;
+    cursor: pointer;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--ink-strong);
+    letter-spacing: var(--tracking-snug);
+  }
+  .baseline__check {
+    flex-shrink: 0;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* ── La pagina: tutto è fatto di righe da 1lh ── */
+  .baseline__page {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1lh;
+    padding: 1lh var(--space-md);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-raised);
+    outline: 1px solid var(--border);
+    font-size: var(--text-base);
+    /* una lunghezza, non un numero: i figli ereditano la stessa riga */
+    line-height: 1.75rem;
+  }
+  .baseline__text {
+    margin: 0;
+    max-inline-size: none;
+    line-height: inherit;
+    color: var(--ink);
+  }
+  .baseline__note {
+    padding-inline-start: var(--space-sm);
+    border-inline-start: 2px solid var(--accent);
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  /* La figura: un'altezza qualsiasi, come quella di una foto vera */
+  .baseline__figure {
+    block-size: 8.3rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background:
+      radial-gradient(
+        ellipse at 28% 30%,
+        color-mix(in oklab, var(--accent) 30%, transparent),
+        transparent 60%
+      ),
+      linear-gradient(120deg, var(--surface-sunken), color-mix(in oklab, var(--accent) 10%, var(--surface-raised)));
+  }
+  .baseline:has(.baseline__check--snap:checked) .baseline__figure {
+    block-size: round(up, 8.3rem, 1lh);
+  }
+
+  @container (min-width: 34rem) {
+    .baseline__page {
+      grid-template-columns: minmax(0, 1fr) 12rem;
+      column-gap: var(--space-lg);
+      align-items: start;
+    }
+    .baseline__text,
+    .baseline__figure { grid-column: 1; }
+    .baseline__text--first { grid-row: 1; }
+    .baseline__figure { grid-row: 2; }
+    .baseline__text--after { grid-row: 3; }
+    /* La nota attraversa le righe: più lunga del paragrafo, non lo spinge */
+    .baseline__note {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+      padding-inline-start: 0;
+      border-inline-start: 0;
+    }
+    .baseline:has(.baseline__check--snap:checked) .baseline__text--first,
+    .baseline:has(.baseline__check--snap:checked) .baseline__note { align-self: first baseline; }
+  }
+
+  /* ── Le righe: sopra il contenuto, che è opaco ── */
+  .baseline__lines {
+    position: absolute;
+    inset: 1lh var(--space-md);
+    overflow: hidden;
+    pointer-events: none;
+    z-index: var(--z-raised);
+    opacity: 0;
+    transition: opacity var(--dur-normal) var(--ease-out-soft);
+  }
+  .baseline:has(.baseline__check--lines:checked) .baseline__lines { opacity: 1; }
+  .baseline__line { block-size: 1lh; }
+  /* Un inline-block vuoto poggia sulla linea di base col bordo inferiore:
+     il filo cade dove cadono le lettere, senza misurare il font. */
+  .baseline__rule {
+    display: inline-block;
+    inline-size: 100%;
+    margin-block-end: -1px;
+    border-block-end: 1px solid color-mix(in oklab, var(--accent) 60%, transparent);
+  }
+
+  .baseline__status {
+    margin: 0;
+    min-block-size: 3em;
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--ink-muted);
+  }
+
+  /* Largo: il messaggio sta in una riga, se ne tiene una */
+  @container (min-width: 34rem) {
+    .baseline__status { min-block-size: 1lh; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .baseline__lines { transition: none; }
+  }
+</style>
+
+<script>
+  function bind() {
+    document.querySelectorAll<HTMLElement>('.baseline').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const first = root.querySelector<HTMLElement>('.baseline__text--first');
+      const after = root.querySelector<HTMLElement>('.baseline__text--after');
+      const status = root.querySelector<HTMLElement>('.baseline__status');
+      if (!first || !after || !status) return;
+
+      const px = new Intl.NumberFormat(root.dataset.locale, { maximumFractionDigits: 1 });
+
+      // Stesso corpo e stessa interlinea: la distanza fra i due paragrafi è
+      // un multiplo della riga, oppure il secondo è fuori. Si misura
+      // la pagina com'è, quindi se round() non è supportato lo dice.
+      const measure = () => {
+        const row = parseFloat(getComputedStyle(first).lineHeight);
+        const rest = (after.getBoundingClientRect().top - first.getBoundingClientRect().top) % row;
+        const offset = Math.min(rest, row - rest);
+        status.textContent = offset < 0.1
+          ? root.dataset.ok ?? ''
+          : (root.dataset.off ?? '').replace('{n}', px.format(offset));
+      };
+
+      root.querySelectorAll('.baseline__check').forEach((check) => check.addEventListener('change', measure));
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

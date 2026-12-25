@@ -1,0 +1,338 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   ToastOverDialog — un toast che si vede e non si può toccare.
+
+   showModal() rende inerte tutto il documento tranne il dialog.
+   Un popover aperto dopo si dipinge comunque sopra (sta nel top
+   layer), ma resta fuori dal dialog: niente clic, niente Tab,
+   niente screen reader. Nessuno z-index lo ripara.
+
+   Lo switch sceglie il rimedio più semplice: il toast aspetta che
+   il dialog si chiuda, e solo allora compare e si annuncia.
+
+   - La riga di stato *dentro* il dialog dice cosa sta succedendo
+     fuori: è l’unica regione che in quel momento può parlare.
+   - Il toast sta nel DOM subito dopo il bottone che apre: chiuso il
+     dialog, il focus torna lì e il Tab successivo è la sua X.
+   - Nessun tempo: il toast resta finché non lo si chiude.
+   - Il clic sullo sfondo non chiude il dialog: un clic sul toast
+     inerte lo attraversa e arriverebbe proprio lì.
+   - Reduced motion: nessuno scorrimento, stessi stati.
+   ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    switchLabel: 'Il toast aspetta il dialog',
+    switchHint: 'Spento, arriva subito, sopra il dialog aperto.',
+    open: 'Apri i dettagli della nota',
+    title: 'Lettera ad Anna',
+    body: 'Mentre leggi, in sottofondo finisce un backup.',
+    done: 'Chiudi',
+    tag: 'Fatto',
+    msg: 'Backup della nota completato.',
+    close: 'Chiudi notifica',
+    js: {
+      waiting: 'Backup in corso…',
+      free: 'Il toast è arrivato. Prova a chiuderlo: si vede, ma né il clic né il Tab lo raggiungono.',
+      held: 'Backup finito. Il toast aspetta che tu chiuda il dialog.',
+    },
+  },
+  en: {
+    switchLabel: 'The toast waits for the dialog',
+    switchHint: 'When off, it arrives at once, over the open dialog.',
+    open: 'Open the note’s details',
+    title: 'Letter to Anna',
+    body: 'While you read, a backup is finishing in the background.',
+    done: 'Close',
+    tag: 'Done',
+    msg: 'Note backup complete.',
+    close: 'Close notification',
+    js: {
+      waiting: 'Backing up…',
+      free: 'The toast has arrived. Try to close it: you can see it, but neither a click nor Tab reaches it.',
+      held: 'Backup finished. The toast is waiting for you to close the dialog.',
+    },
+  },
+} as const;
+const c = COPY[locale];
+---
+
+<div class="tod" data-copy={JSON.stringify(c.js)}>
+  <div class="tod__option">
+    <span class="tod__option-text">
+      <span class="tod__label" id="tod-label">{c.switchLabel}</span>
+      <span class="tod__hint" id="tod-hint">{c.switchHint}</span>
+    </span>
+    <button type="button" class="tod__switch" role="switch" aria-checked="false" aria-labelledby="tod-label" aria-describedby="tod-hint" data-hold>
+      <span class="tod__thumb"></span>
+    </button>
+  </div>
+
+  <button type="button" class="tod__btn" data-open>{c.open}</button>
+
+  <div class="tod__toast" popover="manual" data-toast>
+    <div class="tod__card">
+      <span class="tod__icon" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="10" cy="10" r="7.5" /><path d="M6.6 10.3l2.2 2.2 4.6-4.8" />
+        </svg>
+      </span>
+      <span class="tod__card-text">
+        <span class="tod__tag">{c.tag}</span>
+        <span class="tod__msg">{c.msg}</span>
+      </span>
+      <button type="button" class="tod__close" data-close aria-label={c.close}>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 4l8 8M12 4l-8 8" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <dialog class="tod__dialog" aria-labelledby="tod-title" aria-describedby="tod-body" data-dialog>
+    <div class="tod__panel">
+      <h2 class="tod__title" id="tod-title">{c.title}</h2>
+      <p class="tod__body" id="tod-body">{c.body}</p>
+      <p class="tod__status" role="status" data-status></p>
+      <button type="button" class="tod__btn tod__done" autofocus data-done>{c.done}</button>
+    </div>
+  </dialog>
+
+  <p class="sr-only" role="status" data-live></p>
+</div>
+
+<style>
+  .tod {
+    inline-size: min(26rem, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+
+  .tod__option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border);
+  }
+  .tod__option-text { min-inline-size: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+  .tod__label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--ink-strong); }
+  .tod__hint { font-size: var(--text-xs); color: var(--ink-muted); line-height: var(--leading-snug); }
+
+  .tod__switch {
+    flex-shrink: 0;
+    inline-size: 3rem;
+    block-size: 1.7rem;
+    padding: 0.2rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--control-border);
+    cursor: pointer;
+    transition: background-color var(--dur-normal) var(--ease-out-soft);
+  }
+  .tod__switch:focus-visible { border-radius: var(--radius-pill); box-shadow: var(--halo-focus); }
+  .tod__switch[aria-checked='true'] { background-color: var(--accent); }
+  .tod__thumb {
+    display: block;
+    inline-size: 1.3rem;
+    block-size: 1.3rem;
+    border-radius: 50%;
+    background-color: var(--surface-raised);
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--dur-normal) var(--ease-out-snug);
+  }
+  .tod__switch[aria-checked='true'] .tod__thumb { transform: translateX(1.3rem); }
+
+  .tod__btn {
+    align-self: flex-start;
+    padding: 0.55rem 1.1rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--ink-strong);
+    color: var(--bg);
+    border: 1px solid var(--ink-strong);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+  }
+  .tod__btn:hover { opacity: 0.92; }
+  .tod__btn:focus-visible { box-shadow: var(--halo-focus); border-radius: var(--radius-pill); }
+
+  /* ─── Il toast: un popover, quindi dipinto sopra anche al dialog ─── */
+  .tod__toast {
+    inset: auto;
+    inset-inline: 0;
+    inset-block-end: var(--space-md);
+    margin: 0 auto;
+    inline-size: min(22rem, calc(100% - 2rem));
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
+  }
+  .tod__toast:popover-open .tod__card { animation: tod-in var(--dur-normal) var(--ease-out-soft); }
+
+  .tod__card {
+    --tone: oklch(0.62 0.15 150);
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2xs);
+    padding: 0.7rem var(--space-sm);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-inline-start: 3px solid var(--tone);
+    box-shadow: var(--shadow-lg);
+  }
+  .tod__icon { flex-shrink: 0; color: var(--tone); inline-size: 1.15rem; block-size: 1.15rem; margin-block-start: 0.05rem; }
+  .tod__icon svg { inline-size: 100%; block-size: 100%; }
+  .tod__card-text { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+  .tod__tag {
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: color-mix(in oklab, var(--tone) 70%, var(--ink-strong));
+  }
+  .tod__msg { font-size: var(--text-sm); color: var(--ink); line-height: var(--leading-snug); }
+
+  .tod__close {
+    position: relative;
+    flex-shrink: 0;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .tod__close::after { content: ''; position: absolute; inset: -0.5rem; } /* bersaglio più largo del disegno */
+  .tod__close:hover { color: var(--ink-strong); background-color: var(--surface-sunken); }
+  .tod__close:focus-visible { box-shadow: var(--halo-focus); }
+  .tod__close svg { inline-size: 0.75rem; block-size: 0.75rem; }
+
+  /* ─── Il dialog ─── */
+  .tod__dialog {
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    inline-size: min(22rem, calc(100% - 2rem));
+  }
+  .tod__dialog::backdrop { background-color: oklch(0 0 0 / 0.35); }
+  .tod__dialog[open] .tod__panel { animation: tod-in 220ms var(--ease-out-soft); }
+
+  .tod__panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    padding: var(--space-md);
+    border-radius: var(--radius-xl);
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-xl);
+  }
+  .tod__title { margin: 0; font-size: var(--text-md); font-weight: var(--weight-medium); letter-spacing: var(--tracking-snug); }
+  .tod__body { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
+  .tod__status {
+    margin: 0;
+    min-block-size: 5em; /* il messaggio cambia, il bottone non si sposta */
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--ink-strong);
+  }
+  .tod__done { align-self: flex-end; }
+
+  @keyframes tod-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tod__toast:popover-open .tod__card,
+    .tod__dialog[open] .tod__panel { animation: none; }
+    .tod__switch,
+    .tod__thumb { transition: none; }
+  }
+</style>
+
+<script>
+  function bind() {
+    document.querySelectorAll<HTMLElement>('.tod').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const hold = root.querySelector<HTMLButtonElement>('[data-hold]')!;
+      const opener = root.querySelector<HTMLButtonElement>('[data-open]')!;
+      const toast = root.querySelector<HTMLElement>('[data-toast]')!;
+      const closeToast = root.querySelector<HTMLButtonElement>('[data-close]')!;
+      const dialog = root.querySelector<HTMLDialogElement>('[data-dialog]')!;
+      const status = root.querySelector<HTMLElement>('[data-status]')!;
+      const live = root.querySelector<HTMLElement>('[data-live]')!;
+      const copy = JSON.parse(root.dataset.copy!);
+      const message = `${root.querySelector('.tod__tag')!.textContent}: ${root.querySelector('.tod__msg')!.textContent}`;
+
+      let timer = 0;
+      let arrived = false; // il backup di questo giro è finito
+
+      const showToast = () => { if (!toast.matches(':popover-open')) toast.showPopover(); };
+      const announce = () => { live.textContent = message; };
+
+      const arrive = () => {
+        arrived = true;
+        const held = hold.getAttribute('aria-checked') === 'true';
+        if (!dialog.open) { showToast(); announce(); return; }
+        // Dentro il dialog parla solo ciò che sta dentro il dialog.
+        status.textContent = held ? copy.held : copy.free;
+        if (!held) showToast();
+      };
+
+      hold.addEventListener('click', () => {
+        hold.setAttribute('aria-checked', String(hold.getAttribute('aria-checked') !== 'true'));
+      });
+
+      opener.addEventListener('click', () => {
+        // Si riparte da capo: niente toast del giro precedente.
+        clearTimeout(timer);
+        arrived = false;
+        if (toast.matches(':popover-open')) toast.hidePopover();
+        live.textContent = '';
+        status.textContent = copy.waiting;
+        dialog.showModal();
+        timer = window.setTimeout(arrive, 1500);
+      });
+
+      root.querySelector('[data-done]')!.addEventListener('click', () => dialog.close());
+
+      // Bottone o Esc, si passa di qui: ora il toast è vivo, e si può dire.
+      dialog.addEventListener('close', () => {
+        if (!arrived) return;
+        showToast();
+        announce();
+      });
+
+      closeToast.addEventListener('click', () => {
+        opener.focus({ preventScroll: true });
+        toast.hidePopover();
+        live.textContent = '';
+      });
+
+      document.addEventListener('astro:before-swap', () => clearTimeout(timer), { once: true });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

@@ -13,7 +13,10 @@
    questo la data assoluta resta SEMPRE raggiungibile — nel title
    (tooltip al passaggio) e nell’attributo datetime di <time>, che
    è la forma che le macchine leggono. Il relativo è la scorciatoia
-   per gli occhi; l’assoluto è la fonte di verità sotto.
+   per gli occhi; l’assoluto è la fonte di verità sotto, fuso compreso.
+
+   Un relativo invecchia: "2 ore fa" letto alle nove è falso a pranzo.
+   Le etichette si rifanno ogni minuto, e quando la scheda torna in vista.
 
    IMPORTANTE: nessun new Date() nel frontmatter. "Adesso" è quello
    vero, letto nel client; anche la scelta dell’unità (giorni? ore?
@@ -30,7 +33,7 @@ const COPY = {
     title: 'Quando',
     nowLabel: 'Adesso è',
     rows: [
-      { label: 'Pubblicato', offset: -90 * 60 },
+      { label: 'Pubblicato', offset: -2 * 3600 },
       { label: 'Ultimo accesso', offset: -26 * 3600 },
       { label: 'Scadenza', offset: 3 * 86_400 },
       { label: 'Rinnovo', offset: 47 * 86_400 },
@@ -40,7 +43,7 @@ const COPY = {
     title: 'When',
     nowLabel: 'Now is',
     rows: [
-      { label: 'Published', offset: -90 * 60 },
+      { label: 'Published', offset: -2 * 3600 },
       { label: 'Last seen', offset: -26 * 3600 },
       { label: 'Expires', offset: 3 * 86_400 },
       { label: 'Renews', offset: 47 * 86_400 },
@@ -113,7 +116,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     padding-block: var(--space-2xs);
     border-block-end: 1px dashed var(--border);
   }
-  .rel__row:last-child { border-block-end: 0; }
+  .rel__row:last-child { border-block-end: 0; padding-block-end: 0; }
 
   .rel__label {
     margin: 0;
@@ -125,6 +128,7 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     display: flex;
     flex-direction: column;
     align-items: flex-end;
+    text-align: end;
     gap: 0.05rem;
   }
   /* Il relativo è il primo segnale: grande, leggibile. */
@@ -143,6 +147,13 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
     font-family: var(--font-mono);
     color: var(--ink-subtle);
     font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 30rem) {
+    .rel { padding-inline: var(--space-sm); }
+    .rel__head { flex-wrap: wrap; gap: 0 var(--space-sm); }
+    .rel__row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .rel__val { align-items: flex-start; text-align: start; }
   }
 </style>
 
@@ -170,34 +181,52 @@ const bcp = locale === 'it' ? 'it-IT' : 'en-US';
       root.dataset.bound = 'true';
 
       const bcp = root.dataset.locale ?? 'it-IT';
-      const now = new Date();
+      // Gli eventi sono fissati al caricamento; a muoversi è solo "adesso".
+      const loaded = Date.now();
       // "ieri" è una parola di calendario: i giorni si contano fra date, non in blocchi di 24 ore.
       const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
       const nowEl = root.querySelector<HTMLElement>('[data-rel-now]')!;
 
       const rtf = new Intl.RelativeTimeFormat(bcp, { numeric: 'auto' });
-      const absFmt = new Intl.DateTimeFormat(bcp, { dateStyle: 'medium', timeStyle: 'short' });
+      const absFmt = new Intl.DateTimeFormat(bcp, {
+        day: 'numeric', month: 'short', year: 'numeric',
+        hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+      });
       const isoLabel = bcp === 'it-IT' ? 'Adesso è' : 'Now is';
 
-      nowEl.textContent = `${isoLabel} ${absFmt.format(now)}`;
+      const paint = () => {
+        const now = new Date();
+        nowEl.textContent = `${isoLabel} ${absFmt.format(now)}`;
 
-      root.querySelectorAll<HTMLElement>('.rel__row').forEach((row) => {
-        const offset = Number(row.dataset.offset ?? 0);
-        const when = new Date(now.getTime() + offset * 1000);
-        const picked = pickUnit(offset);
-        const { unit } = picked;
-        const value = unit === 'day' ? Math.round((dayStart(when) - dayStart(now)) / 86_400_000) : picked.value;
+        root.querySelectorAll<HTMLElement>('.rel__row').forEach((row) => {
+          const when = new Date(loaded + Number(row.dataset.offset ?? 0) * 1000);
+          const picked = pickUnit((when.getTime() - now.getTime()) / 1000);
+          const { unit } = picked;
+          const value = unit === 'day' ? Math.round((dayStart(when) - dayStart(now)) / 86_400_000) : picked.value;
 
-        const relEl = row.querySelector<HTMLTimeElement>('[data-rel-text]')!;
-        const absEl = row.querySelector<HTMLElement>('[data-rel-abs]')!;
+          const relEl = row.querySelector<HTMLTimeElement>('[data-rel-text]')!;
+          const absEl = row.querySelector<HTMLElement>('[data-rel-abs]')!;
 
-        relEl.textContent = rtf.format(value, unit);
-        // La verità precisa è sempre a portata: tooltip + datetime macchina.
-        const absText = absFmt.format(when);
-        relEl.title = absText;
-        relEl.dateTime = when.toISOString();
-        absEl.textContent = absText;
-      });
+          relEl.textContent = rtf.format(value, unit);
+          // La verità precisa è sempre a portata: tooltip + datetime macchina.
+          const absText = absFmt.format(when);
+          relEl.title = absText;
+          relEl.dateTime = when.toISOString();
+          absEl.textContent = absText;
+        });
+      };
+
+      const refresh = () => {
+        if (!root.isConnected) { // cambiata pagina: il timer se ne va con lei
+          window.clearInterval(timer);
+          document.removeEventListener('visibilitychange', refresh);
+          return;
+        }
+        if (!document.hidden) paint();
+      };
+      const timer = window.setInterval(refresh, 60_000);
+      document.addEventListener('visibilitychange', refresh);
+      paint();
     });
   }
 

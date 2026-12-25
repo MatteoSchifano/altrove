@@ -6,11 +6,14 @@
    server risponda. La maggior parte delle volte la rete dice sì
    — possiamo darlo per scontato e ricompensare l'utente con un
    feedback istantaneo. Solo se la chiamata fallisce, rollback
-   silenzioso e indicatore discreto.
+   discreto e una riga che dice cosa non è andato.
 
    Mostriamo due cuori affiancati per rendere il pattern leggibile:
    - "Rete buona" → success path (~600 ms)
    - "Rete debole" → fail path (~700 ms): rollback + flash discreto
+
+   Chi preme di nuovo mentre la richiesta è in volo viene ascoltato:
+   il cuore segue l'ultima intenzione, e la rete la raggiunge dopo.
 
    Il cuore ha un piccolo "burst" su attivazione — non per
    celebrare, ma per confermare il gesto fisicamente.
@@ -26,13 +29,13 @@ const COPY = {
     favorite: 'Preferito',
     good: 'rete buona',
     weak: 'rete debole',
-    js: { failed: 'Non riuscito · ripristino', added: 'Aggiunto ai preferiti', removed: 'Rimosso dai preferiti' },
+    js: { failed: 'Preferito non salvato', added: 'Aggiunto ai preferiti', removed: 'Rimosso dai preferiti' },
   },
   en: {
-    favorite: 'Favorite',
+    favorite: 'Favourite',
     good: 'good network',
     weak: 'weak network',
-    js: { failed: 'Failed · restoring', added: 'Added to favorites', removed: 'Removed from favorites' },
+    js: { failed: 'Favourite not saved', added: 'Added to favourites', removed: 'Removed from favourites' },
   },
 } as const;
 const c = COPY[locale];
@@ -40,54 +43,63 @@ const c = COPY[locale];
 
 <div class="opti" data-copy={JSON.stringify(c.js)}>
   <div class="opti__pair">
-    <button class="heart" type="button" data-mode="ok" data-state="off" aria-pressed="false">
-      <svg viewBox="0 0 24 24" class="heart__icon" fill="currentColor" aria-hidden="true">
-        <path d="M12 21s-7.5-4.6-9.5-10A5 5 0 0 1 12 6a5 5 0 0 1 9.5 5C19.5 16.4 12 21 12 21z" />
-      </svg>
-      <span class="heart__burst" aria-hidden="true"></span>
-      <span class="sr-only">{c.favorite} · {c.good}</span>
-    </button>
-
-    <button class="heart" type="button" data-mode="fail" data-state="off" aria-pressed="false">
-      <svg viewBox="0 0 24 24" class="heart__icon" fill="currentColor" aria-hidden="true">
-        <path d="M12 21s-7.5-4.6-9.5-10A5 5 0 0 1 12 6a5 5 0 0 1 9.5 5C19.5 16.4 12 21 12 21z" />
-      </svg>
-      <span class="heart__burst" aria-hidden="true"></span>
-      <span class="sr-only">{c.favorite} · {c.weak}</span>
-    </button>
+    <div class="opti__one">
+      <button class="heart" type="button" data-mode="ok" data-state="off" aria-pressed="false">
+        <svg viewBox="0 0 24 24" class="heart__icon" aria-hidden="true">
+          <path d="M12 21s-7.5-4.6-9.5-10A5 5 0 0 1 12 6a5 5 0 0 1 9.5 5C19.5 16.4 12 21 12 21z" />
+        </svg>
+        <span class="heart__burst" aria-hidden="true"></span>
+        <span class="sr-only">{c.favorite} · {c.good}</span>
+      </button>
+      <span class="opti__label" aria-hidden="true">{c.good}</span>
+    </div>
+    <div class="opti__one">
+      <button class="heart" type="button" data-mode="fail" data-state="off" aria-pressed="false">
+        <svg viewBox="0 0 24 24" class="heart__icon" aria-hidden="true">
+          <path d="M12 21s-7.5-4.6-9.5-10A5 5 0 0 1 12 6a5 5 0 0 1 9.5 5C19.5 16.4 12 21 12 21z" />
+        </svg>
+        <span class="heart__burst" aria-hidden="true"></span>
+        <span class="sr-only">{c.favorite} · {c.weak}</span>
+      </button>
+      <span class="opti__label" aria-hidden="true">{c.weak}</span>
+    </div>
   </div>
 
-  <div class="opti__labels">
-    <span class="opti__label tabular">{c.good}</span>
-    <span class="opti__label opti__label--weak tabular">{c.weak}</span>
-  </div>
-
-  <p class="opti__live sr-only" aria-live="polite"></p>
+  <div class="opti__status"><p class="opti__live sr-only" role="status"></p></div>
 </div>
 
 <style>
-  .opti {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-md);
-  }
+  .opti { position: relative; }
 
+  /* Due colonne uguali: ogni etichetta sta sotto il suo cuore */
   .opti__pair {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2xl);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-lg);
+  }
+  .opti__one {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-sm);
   }
 
-  .opti__labels {
-    display: flex;
-    gap: var(--space-2xl);
+  .opti__label {
     color: var(--ink-subtle);
     font-size: var(--text-2xs);
     letter-spacing: var(--tracking-wider);
+    /* La spaziatura segue anche l'ultima lettera: qui la si toglie dal conto */
+    margin-inline-end: calc(var(--tracking-wider) * -1);
     text-transform: uppercase;
   }
-  .opti__label--weak { /* uguale, ma esiste come hook futuro */ }
+
+  /* Fuori dal flusso: l'errore non sposta i cuori, e a riposo non pesa */
+  .opti__status {
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-sm));
+    inset-inline: 0;
+    text-align: center;
+  }
+  .opti__live { color: var(--ink-muted); font-size: var(--text-sm); }
 
   /* Heart button */
   .heart {
@@ -114,11 +126,19 @@ const c = COPY[locale];
   .heart:active { transform: scale(0.92); }
   .heart:focus-visible { box-shadow: var(--halo-focus); }
 
+  /* Spento è un contorno, acceso è pieno: lo stato non sta solo nel colore */
   .heart__icon {
     inline-size: 1.15rem;
     block-size: 1.15rem;
+    overflow: visible;
+    fill: currentColor;
+    fill-opacity: 0;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
     transform: scale(0.94);
     transition:
+      fill-opacity var(--dur-fast) var(--ease-out-soft),
       transform var(--dur-normal) var(--ease-out-snappy),
       color var(--dur-fast) var(--ease-out-soft);
   }
@@ -128,6 +148,7 @@ const c = COPY[locale];
     border-color: color-mix(in oklab, oklch(0.62 0.2 22) 35%, var(--border));
   }
   .heart[data-state='on'] .heart__icon {
+    fill-opacity: 1;
     transform: scale(1.1);
   }
 
@@ -189,41 +210,56 @@ const c = COPY[locale];
       const fakeNetwork = (success: boolean, ms: number) =>
         new Promise<boolean>((resolve) => setTimeout(() => resolve(success), ms));
 
+      // Due verità: ciò che il server ha confermato e ciò che l'utente vuole
+      let confirmed = false;
+      let wanted = false;
+      let sending = false;
+      let rollbackTimer = 0;
+
+      const paint = () => {
+        btn.dataset.state = wanted ? 'on' : 'off';
+        btn.setAttribute('aria-pressed', String(wanted));
+      };
+      // L'errore si legge; la conferma, che a schermo si vede già, si annuncia soltanto
+      const say = (message: string, visible = false) => {
+        live.classList.toggle('sr-only', !visible);
+        live.textContent = message;
+      };
+
       btn.addEventListener('click', async () => {
-        // Una richiesta alla volta: senza questo, un doppio click sulla
-        // rete debole farebbe "ripristinare" uno stato mai confermato.
-        if (btn.dataset.pending) return;
-        btn.dataset.pending = 'true';
+        clearTimeout(rollbackTimer);
+        say('');
 
-        const wasOn = btn.dataset.state === 'on';
-        const target = !wasOn;
-        live.textContent = '';
-
-        // Optimistic update: cambia stato SUBITO
-        btn.dataset.state = target ? 'on' : 'off';
-        btn.setAttribute('aria-pressed', String(target));
-        if (target) {
+        // Optimistic update: cambia stato SUBITO, a ogni pressione
+        wanted = !wanted;
+        paint();
+        if (wanted) {
           btn.dataset.burst = 'true';
           setTimeout(() => { btn.dataset.burst = 'false'; }, 480);
         }
 
-        // Chiamata simulata
-        const willSucceed = mode === 'ok';
-        const ok = await fakeNetwork(willSucceed, mode === 'ok' ? 600 : 700);
+        // Una richiesta alla volta: chi è già in volo, al ritorno,
+        // guarda se nel frattempo l'utente ha cambiato idea.
+        if (sending) return;
+        sending = true;
 
-        if (!ok) {
-          // Rollback dignitoso
-          btn.dataset.state = 'rollback';
-          btn.setAttribute('aria-pressed', String(wasOn));
-          live.textContent = copy.failed;
-          setTimeout(() => {
-            btn.dataset.state = wasOn ? 'on' : 'off';
-            delete btn.dataset.pending;
-          }, 480);
-        } else {
-          live.textContent = target ? copy.added : copy.removed;
-          delete btn.dataset.pending;
+        while (wanted !== confirmed) {
+          const target = wanted;
+          const ok = await fakeNetwork(mode === 'ok', mode === 'ok' ? 600 : 700);
+
+          if (ok) {
+            confirmed = target;
+            if (wanted === confirmed) say(confirmed ? copy.added : copy.removed);
+          } else if (wanted === target) {
+            // Rollback dignitoso, all'ultimo stato confermato
+            wanted = confirmed;
+            btn.dataset.state = 'rollback';
+            btn.setAttribute('aria-pressed', String(confirmed));
+            say(copy.failed, true);
+            rollbackTimer = window.setTimeout(paint, 480);
+          }
         }
+        sending = false;
       });
     });
   }

@@ -17,13 +17,14 @@
      4. Spazio/Invio conferma e posa; Esc annulla e lo riporta dove
         era.
    La differenza con un semplice ↑/↓ "sempre attivo" è importante:
-   la modalità grab dice allo screen reader e all’utente *quando*
-   le frecce spostano invece di navigare. Senza quella modalità, le
-   frecce sarebbero ambigue.
+   la modalità grab dice all’utente *quando* le frecce spostano invece
+   di navigare. Allo screen reader non dice abbastanza: aria-pressed
+   non gli fa cedere le frecce, e in modalità lettura può tenersele.
+   Non è ancora risolto qui; la via senza frecce è MoveList (21.f).
 
    Il colore non è l’unico segnale dello stato "afferrato": c’è
-   l’annuncio, aria-pressed, un’etichetta visibile ("in spostamento")
-   e un bordo pieno. Lo spostamento muove i vicini, mai l’elemento col
+   l’annuncio, aria-pressed e un’etichetta visibile ("in spostamento").
+   Lo spostamento muove i vicini, mai l’elemento col
    focus: così il focus non si perde a metà strada. Reduced motion: il ricomporsi è immediato (FLIP guardato
    da matchMedia), lo stato finale identico.
    ───────────────────────────────────────────────────────────── */
@@ -41,6 +42,8 @@ const COPY = {
     items: ['Lisbona', 'Porto', 'Sintra', 'Coimbra', 'Faro'],
     grabbed: '{0} afferrata, posizione {1} di {2}. Usa le frecce per spostarla, Invio per posare, Esc per annullare.',
     moved: 'Spostata in posizione {1} di {2}.',
+    top: 'Già in cima, posizione {1} di {2}.',
+    bottom: 'Già in fondo, posizione {1} di {2}.',
     placed: '{0} posata in posizione {1} di {2}.',
     cancelled: 'Spostamento annullato. {0} torna in posizione {1} di {2}.',
   },
@@ -51,6 +54,8 @@ const COPY = {
     items: ['Lisbon', 'Porto', 'Sintra', 'Coimbra', 'Faro'],
     grabbed: '{0} grabbed, position {1} of {2}. Use the arrows to move it, Enter to drop, Esc to cancel.',
     moved: 'Moved to position {1} of {2}.',
+    top: 'Already at the top, position {1} of {2}.',
+    bottom: 'Already at the bottom, position {1} of {2}.',
     placed: '{0} dropped at position {1} of {2}.',
     cancelled: 'Move cancelled. {0} returns to position {1} of {2}.',
   },
@@ -62,6 +67,8 @@ const c = COPY[locale];
   class="kbr"
   data-msg-grabbed={c.grabbed}
   data-msg-moved={c.moved}
+  data-msg-top={c.top}
+  data-msg-bottom={c.bottom}
   data-msg-placed={c.placed}
   data-msg-cancelled={c.cancelled}
 >
@@ -149,7 +156,7 @@ const c = COPY[locale];
     border-color: var(--accent);
   }
 
-  /* Stato "afferrato": bordo pieno + badge testuale + ombra.
+  /* Stato "afferrato": badge testuale, bordo in accento, ombra.
      Il colore NON è l’unico segnale (c’è anche aria-pressed e il badge). */
   .kbr__btn[data-grabbed] {
     border-color: var(--accent);
@@ -174,6 +181,7 @@ const c = COPY[locale];
     border-radius: var(--radius-pill);
     background-color: var(--surface-raised);
     border: 1px solid var(--accent);
+    margin-block: -0.2rem; /* più alta della riga: senza, la riga cresce */
   }
   .kbr__btn[data-grabbed] .kbr__badge { display: inline-block; }
 
@@ -206,6 +214,8 @@ const c = COPY[locale];
 
       const msgGrabbed = root.dataset.msgGrabbed ?? '';
       const msgMoved = root.dataset.msgMoved ?? '';
+      const msgTop = root.dataset.msgTop ?? '';
+      const msgBottom = root.dataset.msgBottom ?? '';
       const msgPlaced = root.dataset.msgPlaced ?? '';
       const msgCancelled = root.dataset.msgCancelled ?? '';
 
@@ -303,8 +313,10 @@ const c = COPY[locale];
         else if (e.key === 'ArrowDown') delta = 1;
         else return;
         e.preventDefault();
+        const from = items().indexOf(el);
         const at = moveBy(el, delta);
-        announce(fmt(msgMoved, '', String(at + 1), String(items().length)));
+        const msg = at !== from ? msgMoved : delta < 0 ? msgTop : msgBottom;
+        announce(fmt(msg, '', String(at + 1), String(items().length)));
       });
 
       // Spazio e Invio su un <button> generano un click: afferra o posa.

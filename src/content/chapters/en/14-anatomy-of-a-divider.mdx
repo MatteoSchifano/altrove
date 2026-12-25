@@ -3,11 +3,10 @@ lang: "en"
 translationKey: "chapter-14"
 number: "14"
 title: "The anatomy of a divider"
-excerpt: "A line that separates is the smallest decision in a page, and for that reason the most neglected. Yet choosing between a drawn rule and a bit of air that just happens is choosing how the silence between two blocks sounds."
-seoDescription: "A line that separates is the smallest decision in a page and the most neglected: a drawn rule, or air that just happens between two blocks?"
+excerpt: "A line that separates is the smallest decision on a page, and for that reason the most neglected. Yet choosing between a drawn rule and a bit of air that just happens is choosing how the silence between two blocks sounds."
+seoDescription: "A line that separates is the smallest decision on a page and the most neglected: a drawn rule, or air that just happens between two blocks?"
 date: "July 10, 2026"
 releaseDate: "2026-07-10"
-readMinutes: 9
 tags: ["components", "typography", "layout"]
 ---
 
@@ -17,12 +16,14 @@ import LabeledDivider from '../../../components/dividers/LabeledDivider.astro';
 import VerticalDivider from '../../../components/dividers/VerticalDivider.astro';
 import IconBreath from '../../../components/dividers/IconBreath.astro';
 import RhythmDivider from '../../../components/dividers/RhythmDivider.astro';
+import SpaceDivider from '../../../components/dividers/SpaceDivider.astro';
+import Sources from '../../../components/Sources.astro';
 
 The divider is the component nobody defends. A line, grey, between two things: what is there to design? And yet it's exactly its humility that makes it interesting. When we're done talking about toasts, dialogs and forms — the objects that demand attention — the quietest question of all remains: how do you separate two blocks of content without saying anything? The line is the only component whose purpose is *not* to be noticed, and getting it wrong is dead easy.
 
-The chapter's guiding question is almost a koan: "is the silence in a page drawn, or is it allowed to happen?". Because there are two opposite ways to separate. One is to *draw* the break — trace a line, place a glyph, raise a wall. The other is to *let it happen* — strip every mark and trust the white space, which separates perfectly well on its own. The whole chapter plays on this tension: how much line is really needed, and how much is just fear of emptiness.
+The chapter's guiding question is almost a koan: "is the silence on a page drawn, or is it allowed to happen?". Because there are two opposite ways to separate. One is to *draw* the break — trace a line, place a glyph, raise a wall. The other is to *let it happen* — strip every mark and trust the white space, which separates perfectly well on its own. The whole chapter plays on this tension: how much line is really needed, and how much is just fear of emptiness.
 
-Five demos, from the most literal divider to the divider as pure rhythm. And as always semantics come before graphics: HTML already knows the separator — the `<hr>`, the `role="separator"` with its orientation — and our job is to dress it without stripping it, not replace it with a mute `<div>` because the default is ugly.
+Six demos, from the most literal divider to the divider that isn't there. And as always semantics come before graphics: HTML already knows the separator — the `<hr>`, the `role="separator"` with its orientation — and our job is to dress it without stripping it, not replace it with a mute `<div>` because the default is ugly.
 
 ## The honest rule
 
@@ -31,32 +32,32 @@ The first is the divider in its bare form: a horizontal rule. The browser alread
 <Demo title="The tuned <hr> · dress the semantics, don’t replace them" tag="14.a">
   <HonestRule locale="en" />
   <div slot="note">
-    <p>On the left the browser default: an inset, grey border with margins nobody chose. On the right the same `<hr>` — not a `<div>` — with the border zeroed out, a single thin token line and deliberate space around it. The difference is entirely cosmetic, and that's the point: the semantics aren't touched. A screen reader still announces "separator", the document outline understands it, the keyboard skips it. The common mistake is precisely giving all that up for a `<div class="divider">` just because the default is unpleasant.</p>
-    <p>There's a lesson about space too: a rule is half line and half the emptiness you put around it. Tight margins make it look like a cut; generous margins make it look like a pause. Colour isn't the only channel — the separation reads from the line *and* the space, so it holds up for someone who can't tell the tints apart. The honest rule doesn't shout: it just shows up where it's needed, and disappears from thought right after.</p>
+    <p>Above, the browser default: an inset border, with a colour and margins nobody chose. Below, the same `<hr>` — not a `<div>` — with the border reduced to a single thin token line and deliberate space around it. The difference is entirely cosmetic, and that's the point: the semantics aren't touched. Screen readers still recognise it as a separator, each in its own words. The common mistake is precisely giving that up for a `<div class="divider">` just because the default is unpleasant.</p>
+    <p>There's a lesson about space too: a rule is half line and half the emptiness you put around it. Tight margins make it look like a cut; generous margins make it look like a pause. Colour isn't the only channel — the separation reads from the line *and* the space, and it has to hold up without the first: our line is so faint that someone with low vision may lose it, and then only the space is left. The honest rule doesn't shout: it just shows up where it's needed, and disappears from thought right after.</p>
   </div>
 </Demo>
 
 ## The divider that speaks
 
-Sometimes the break has to say a word. "Or", between two ways in: sign in with email, or continue with a passkey. The line alone isn't enough — you need a label in the middle, with a thread on each side. It's the divider that separates *by offering a choice*.
+Sometimes the break has to say a word. "Or", between two ways in: sign in with email, or continue with a passkey. The line alone isn't enough — you need a label in the middle, with a hairline on each side. It's the divider that separates *by offering a choice*.
 
-<Demo title="Labeled divider · “or” between two logins" tag="14.b">
+<Demo title="Labelled divider · “or” between two logins" tag="14.b">
   <LabeledDivider locale="en" />
   <div slot="note">
-    <p>The pattern is everywhere, and almost always built badly: three `<div>` and a `<span>`, graphically perfect and semantically mute. Here instead the break is a `role="separator"` with `aria-orientation="horizontal"` and an accessible label, while the two lines on the sides are pure decoration — `aria-hidden`, because the word "or" is enough on its own. The structure is a three-column flex: elastic line · word · elastic line, so the lines stretch by themselves whatever the width.</p>
-    <p>The little word in the middle is a signal, not an ornament: it says the two roads are *equal-rank alternatives*, not an obligatory step. That's why the labeled divider lives well between a primary button and a quieter alternative — it tells "this, or that" without putting the two in conflict. Take away the label and it becomes any old line; take away the semantics and it becomes a drawing. Keeping both costs three attributes, and is worth every one.</p>
+    <p>The pattern is everywhere, and is usually built with three `<div>`s and a `<span>`: graphically perfect, but for someone listening there's a word and no break. Here instead the break is a `role="separator"` with an accessible label, while the two lines on the sides are pure decoration — `aria-hidden`, because the word "or" is enough on its own. The structure is a three-column flex: elastic line · word · elastic line, so the lines stretch by themselves whatever the width.</p>
+    <p>The little word in the middle is a signal, not an ornament: it says the two roads are *equal-rank alternatives*, not an obligatory step. That's why the labelled divider lives well between a primary button and a quieter alternative — it tells "this, or that" without putting the two in conflict. Take away the label and it becomes any old line; take away the semantics and it becomes a drawing. Keeping both costs three attributes, and is worth every one.</p>
   </div>
 </Demo>
 
 ## The cut between micro-actions
 
-The rule so far has been horizontal. But there's a place where the divider stands up vertical: the action bar, where a few neighbouring verbs — Reply, Forward, Archive — want a thread to separate them without pushing them apart.
+The rule so far has been horizontal. But there's a place where the divider stands up vertical: the action bar, where a few neighbouring verbs — Reply, Forward, Archive — want a hairline to separate them without pushing them apart.
 
 <Demo title="Vertical divider · role=separator, aria-orientation vertical" tag="14.c">
   <VerticalDivider locale="en" />
   <div slot="note">
-    <p>A vertical separator isn't an `<hr>`: that tag is born horizontal. The honest answer is `role="separator"` with `aria-orientation="vertical"`, which a screen reader recognises for what it is. The detail always forgotten is the *inset*: the thread doesn't reach the bar's edges, it has a little breath above and below. A thread that touches the margins "cuts" the group in two; a shorter thread merely "separates" it — the same difference between a severing and a comma.</p>
-    <p>Here too the separation is geometric, not chromatic: the bar still reads as a group even if the thread vanished, because the spacing and alignment already say so. The vertical divider is the case where the temptation to overdo it is strongest — make it taller, darker, more spaced — and almost always the right version is the most timid: a one-pixel thread, with a bit of air at the ends, reminding the eye where one action ends and another begins.</p>
+    <p>An `<hr>` can stand upright too, but it remains the mark of a change of subject, and between Reply and Forward no subject changes. The honest answer is `role="separator"` with `aria-orientation="vertical"`, which a screen reader recognises for what it is. The detail always forgotten is the *inset*: the hairline doesn't reach the bar's edges, it has a little breath above and below. A hairline that touches the margins "cuts" the group in two; a shorter one merely "separates" it — the difference between a cut and a comma.</p>
+    <p>Here too the separation is geometric, not chromatic: the bar still reads as a group even if the hairline vanished, because the spacing and alignment already say so. The vertical divider is the case where the temptation to overdo it is strongest — make it taller, darker, more spaced — and almost always the right version is the most timid: a one-pixel line, with a bit of air at the ends, reminding the eye where one action ends and another begins.</p>
   </div>
 </Demo>
 
@@ -67,25 +68,94 @@ A full line, sometimes, is too sharp: it cuts where you'd only want to let peopl
 <Demo title="Icon divider · the glyph as a pause, not a wall" tag="14.d">
   <IconBreath locale="en" />
   <div slot="note">
-    <p>Three dots in the middle of an interrupted line: the glyph softens the break. It says "catch your breath here" instead of "this ends here" — the difference between a threshold and a wall. It's the right separator between two sections that are relatives, not strangers: a chapter ending, a scene change, the point where one thought makes room for the next. The full line would be too firm; the glyph softens it without erasing it.</p>
-    <p>The honesty is in the distinction between structure and ornament. The break is a real `role="separator"`, which someone navigating by structure hears; but the icon is pure decorative trim — a glyph that adds no meaning — so `aria-hidden`. A screen reader perceives the pause, not the little drawing. And half the work isn't the glyph: it's the generous space above and below. The breath is in the air around it; the dot is just the mark that invites it.</p>
+    <p>Three dots in the middle of an interrupted line: the glyph softens the break. It says "catch your breath here" instead of "this ends here" — the difference between a threshold and a wall. It's the right separator inside a single discourse, between two parts that are relatives, not strangers: a scene change, the point where one thought makes room for the next. The full line would be too firm; the glyph softens it without erasing it.</p>
+    <p>The honesty is in the distinction between structure and ornament. The break is a `<div>`, because an `<hr>` can't contain anything, but it isn't mute: it has a real `role="separator"`, which someone navigating by structure hears. The icon, though, is pure decorative trim — a glyph that adds no meaning — so `aria-hidden`. A screen reader perceives the pause, not the little drawing. And half the work isn't the glyph: it's the generous space above and below. The breath is in the air around it; the dot is just the mark that invites it.</p>
   </div>
 </Demo>
 
-## The rhythm, and the emptiness
+## The rhythm
 
-The last demo takes the guiding question to its limit. So far we've *drawn* the silence: lines, glyphs, threads. But the quietest separator isn't drawn at all — it's white space, which separates perfectly well on its own. When is a line needed, and when is it just fear of the void?
+The same line can stop where the text ends, or cross everything. It looks like a matter of width, and it's a tone of voice.
 
-<Demo title="The divider as rhythm · full-bleed, prose, and the void as separator" tag="14.e">
+<Demo title="The divider as rhythm · full-bleed or prose-width" tag="14.e">
   <RhythmDivider locale="en" />
   <div slot="note">
-    <p>The switch alternates two rhythms of the same line. *Full-bleed*: the rule crosses the whole stage and severs the flow with authority — it's the cut between large sections. *Prose-width*: the same line, but aligned to the text and as wide as it, separates *inside* the reading without breaking the column. Same `<hr>`, two different gestures; only where the line reaches changes, and with it how much "emptiness" stays in the page — the number on the right makes that ratio, usually invisible, visible.</p>
-    <p>But the most important block is the one without a line. Remove the rule, leave only air between two paragraphs, and the separation *still reads*: the eye knows where one thought ends and another begins. The line was an option, not an obligation. It's the answer to the koan — silence can be drawn, but often it's enough to let it happen. The unmarked break stays a `role="separator"` for someone navigating by structure, so the air the eye sees is declared to those who don't see it. And the one animation, the line widening, collapses to an instant under `prefers-reduced-motion`: same final rhythm, no journey.</p>
+    <p>The switch alternates two rhythms of the same line. *Full-bleed*: the rule crosses the whole stage and severs the flow with authority — it's the cut between large sections. *Prose-width*: the same line, but aligned to the text and just as wide, separates *inside* the reading without breaking the column. Same `<hr>`, two different gestures; what changes is where the line reaches and how much margin it keeps around itself, and with them how much "emptiness" stays on the page — the number at the top makes that ratio, usually invisible, visible.</p>
+    <p>The switch says what it turns on, *Full-width line*, because a name like "Rhythm" tells someone listening nothing. And the one animation, the line widening, collapses to an instant under `prefers-reduced-motion`: same final rhythm, no journey.</p>
   </div>
 </Demo>
+
+## The emptiness
+
+The last demo takes the guiding question to its limit. So far we've *drawn* the silence: lines, glyphs, hairlines. But the quietest separator isn't drawn at all — it's white space, which separates perfectly well on its own. When is a line needed, and when is it just fear of the void?
+
+<Demo title="Space as a divider · the ratio counts, not the pixels" tag="14.f">
+  <SpaceDivider locale="en" />
+  <div slot="note">
+    <p>Six items, three groups, no lines. The slider changes the ratio between the space *between* the groups and the space *inside* them, from one to one up to four to one. The total emptiness never changes: what is taken from neighbouring rows goes between the groups. At one to one what's left is a list of six random things; move a little air and the separation *reads again*: the eye knows where one group ends and another begins. The line was an option, not an obligation. It's the answer to the koan — silence can be drawn, but often it's enough to let it happen.</p>
+    <p>The switch adds the lines, for comparison. They sit halfway through the space and take up none of it. At one to one they do all the work by themselves; at four to one they repeat what the air has already said. Someone listening to the page gets neither the lines nor the air, so the groups are three real lists, each with its own name, wherever the slider is. The space follows your finger without animation: here the movement is yours.</p>
+  </div>
+</Demo>
+
+## Notes on the hard decisions
+
+A grey line looks like the component with the fewest decisions of all. Until, on certain screens, it disappears.
+
+### The line that vanished
+
+All chapter long I've said to dress the `<hr>`. Mine, once dressed, vanished in one case: with forced colours, the same ones that erased the thumb in [chapter 09](/en/chapters/09-anatomy-of-a-toggle/). There, backgrounds all take the base colour, [borders stay visible](https://drafts.csswg.org/css-color-adjust-1/). I had drawn the line as a rectangle one pixel tall, with a background. Base on base: nothing. The only rule that survived was the browser's ugly one, which is a border.
+
+```css
+/* before: disappears with forced colours */
+hr { border: 0; block-size: 1px; background-color: var(--border); }
+
+/* now: it stays */
+hr { border: 0; border-block-start: 1px solid var(--border); }
+```
+
+Now the lines in these demos are borders, and to look at them nothing has changed. That's why I hadn't noticed. I checked this, too, only by emulating forced colours in Chrome, not on a real Windows machine.
+
+### The word between two lines
+
+"Or" is the point I'm least sure about. In the demo the break is a `role="separator"`, and the word is there twice: once written, hidden from anyone listening, and once in `aria-label`. It has to be, because for the specification whatever sits inside a separator [is only presentation](https://w3c.github.io/aria/#separator), and the name has to come from the author. The result: the more I declare the break, the more the word depends on a label nobody sees. If a screen reader says "separator" and keeps quiet about the rest, the page has lost the only word that mattered. I don't know which ones do that.
+
+The British government's design system, between the options of a radio group, puts [a plain `div`](https://design-system.service.gov.uk/components/radios/) with *or* inside. No role, no ARIA: it's text, and text gets read. The break isn't declared, but the word already makes it on its own. The argument is mine, not theirs, and the more I write it the more it convinces me. The demo stays as it is because it holds both things together; if I found out that even one reader loses the word, I'd keep the text and throw away the role.
+
+### How much emptiness, relative to what
+
+I liked the number in the fifth demo: a percentage, actually measured. But it answers another question. It says how much emptiness there is in the whole card, while what separates is the ratio between one space and its neighbour. Thirty-two pixels between two blocks say nothing if the rows inside the blocks have thirty. The sixth demo came from here: the emptiness is always the same, only the way it's divided changes.
+
+Underneath there's a study from 1998, with a big limit. It measures how the eye groups lattices of dots, and finds that the strength of the bond [drops with relative distance](https://pubmed.ncbi.nlm.nih.gov/9520318/), more or less like an exponential. Dots, not paragraphs, and I've only read the abstract. I haven't found a study that pits a line against a space, on real text, and looks at who reads better. That's why the demo doesn't say which ratio is right.
+
+### The line that says: finished
+
+Of the full-width rule I wrote that it severs with authority. Sometimes it has too much. Nielsen Norman Group calls it a [*false floor*](https://www.nngroup.com/articles/common-region/): a border or a background running from side to side can look like the end of the page, and the reader stops scrolling. These are observations with examples, no numbers, but I recognise the mechanism. A line, a bit of air below it, and the rest is past the screen, where nobody knows it exists.
+
+The remedy would be to let something peek out below the line: half a heading, the edge of an image. Except that the bottom of the screen falls in a different place for everyone, and no margin can guess it. So prose-width has become my starting choice, and I keep the full line for when something really ends.
+
+### Lines that aren't elements
+
+At the end of 2026 a line can be drawn directly [in the space between elements](https://developer.chrome.com/blog/gap-decorations-stable), without adding one. For now only in Chromium-based browsers, from Chrome 149; elsewhere the empty space remains, which in this chapter is a more than respectable fallback.
+
+```css
+.list { display: grid; gap: 1.5rem; row-rule: 1px solid var(--border); }
+```
+
+I'm very tempted, and it has a flaw that mirrors its virtue: the line knows the place, not the meaning. I can tell it to skip every other gap, not to stop where the subject changes. And a mark in the wrong place has a price. In a study on menus thirty-six people had to find a word: those who saw boxes around items thrown together at random [took longer](https://discovery.ucl.ac.uk/1499240/1/DuncanBrumby_Visual%20Grouping_paper359final.pdf) than those who saw none, 4.51 seconds against 3.95. Around groups that made sense, by the authors' reading, the boxes helped, but only if the groups were large. Whole boxes, not single lines; it's still enough for a small rule: `row-rule` for the rhythm of a list, `<hr>` when the subject changes. The first can only be seen, the second can also be heard.
+
+<Sources locale="en" items={[
+  { title: "HTML Standard", by: "WHATWG", url: "https://html.spec.whatwg.org/multipage/grouping-content.html", note: "what an hr means, and where it isn’t needed" },
+  { title: "CSS Color Adjustment Module Level 1", by: "CSS Working Group", url: "https://drafts.csswg.org/css-color-adjust-1/", note: "what happens to backgrounds, borders and shadows with forced colours" },
+  { title: "Accessible Rich Internet Applications (WAI-ARIA) 1.3", by: "W3C", url: "https://w3c.github.io/aria/#separator", note: "the separator role: presentational content, name given by the author" },
+  { title: "Radios", by: "GOV.UK Design System", url: "https://design-system.service.gov.uk/components/radios/", note: "an “or” made with a div and nothing else" },
+  { title: "On the lawfulness of grouping by proximity", by: "Kubovy, Holcombe, Wagemans, 1998", url: "https://pubmed.ncbi.nlm.nih.gov/9520318/", note: "relative proximity and grouping, on dot lattices; abstract only" },
+  { title: "The Principle of Common Region: Containers Create Groupings", by: "Nielsen Norman Group", url: "https://www.nngroup.com/articles/common-region/", note: "the false floor, and when space is enough" },
+  { title: "Gap decorations: Now available in Chromium", by: "Chrome for Developers, 2026", url: "https://developer.chrome.com/blog/gap-decorations-stable", note: "lines drawn in flex and grid gaps" },
+  { title: "Visual Grouping in Menu Interfaces", by: "Brumby, Zhuang, 2015", url: "https://discovery.ucl.ac.uk/1499240/1/DuncanBrumby_Visual%20Grouping_paper359final.pdf", note: "when boxes help a search and when they slow it down; full text, PDF" },
+]} />
 
 ---
 
-Five ways to separate, one shared insight: the divider isn't a line, it's a *quantity of silence*, and the line is only one of the ways to measure it out. The honest rule that dresses without betraying itself, the label that offers a choice, the vertical thread that separates without cutting, the glyph that lets you catch your breath, the emptiness that's enough on its own — each answers the same question at a different volume. And the most recurring answer, in a playground that chases removal, is that the best separation often isn't drawn: it's allowed to happen. A well-spaced page has very few lines, because it doesn't need them.
+Six ways to separate, one shared insight: the divider isn't a line, it's a *quantity of silence*, and the line is only one of the ways to measure it out. The honest rule that dresses without betraying itself, the label that offers a choice, the vertical hairline that separates without cutting, the glyph that lets you catch your breath, the rule that chooses how wide to stretch, the emptiness that's enough on its own — each answers the same question at a different volume. And the most recurring answer, in a playground that chases removal, is that the best separation often isn't drawn: it's allowed to happen. A well-spaced page has very few lines, because it doesn't need them.
 
 With this, Phase B closes: from the objects you touch to the messages that arrive, all the way to the silence that keeps them apart. The next chapter changes scale and looks at the whole: *the long page* — how to keep company with someone reading for ten minutes, between rhythm, rests, and the thread that must never break.

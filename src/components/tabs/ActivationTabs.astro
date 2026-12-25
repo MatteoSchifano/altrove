@@ -1,0 +1,417 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   ActivationTabs — le stesse tab, due contratti con le frecce.
+
+   Attivazione automatica: la freccia sposta il focus e apre il
+   pannello, in un gesto solo. Attivazione manuale: la freccia
+   guarda soltanto, Invio o Spazio aprono. Finché i pannelli sono
+   già in pagina la differenza non si nota; qui ogni pannello si fa
+   aspettare 900 ms, e si nota.
+
+   I 900 ms sono simulati, il resto no: ogni apertura fa partire una
+   richiesta, una nuova apertura abbandona quella in corso (vince
+   sempre l’ultima), e i due contatori dicono quante ne sono partite
+   e quante sono state buttate. Niente cache, apposta: al secondo
+   giro le due modalità sembrerebbero uguali.
+
+   Tastiera: le frecce partono dalla tab con il focus, non da quella
+   scelta (in manuale sono due cose diverse, con due segni diversi:
+   anello e sottolineatura). Il roving tabindex segue il focus finché
+   sei nella fila e torna sulla tab scelta quando esci, così Tab
+   porta sempre fuori e il rientro è sempre su ciò che stai leggendo.
+
+   Annunci: una regione role="status" fuori dai pannelli. "Caricamento"
+   aspetta 200 ms prima di parlare: le tab solo attraversate tacciono.
+
+   Altezza: i pannelli stanno tutti nella stessa cella, nascosti con
+   visibility, quindi il riquadro è alto quanto il più lungo e sotto
+   non si muove niente.
+
+   Reduced motion: la barra di attesa sparisce e resta una parola.
+   L’attesa resta uguale: è informazione, non movimento.
+   ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    legend: 'Attivazione',
+    auto: 'Automatica',
+    manual: 'Manuale',
+    hintAuto: 'Le frecce aprono subito la tab su cui arrivano.',
+    hintManual: 'Le frecce spostano solo il focus. Invio o Spazio aprono.',
+    label: 'Cantiere',
+    loading: 'Caricamento: ',
+    ready: 'Pronto: ',
+    started: 'Richieste partite',
+    dropped: 'Buttate',
+    tabs: [
+      { id: 'notes', tab: 'Note', body: 'Il muro nord è umido fino a un metro. Prima di intonacare va lasciato asciugare.' },
+      { id: 'files', tab: 'File', body: 'Pianta quotata, computo, tre foto del solaio. L’ultima versione è di martedì.' },
+      { id: 'hours', tab: 'Ore', body: 'Quarantadue questa settimana, sei in meno della scorsa: ha piovuto due giorni.' },
+      { id: 'team', tab: 'Team', body: 'Un muratore, un elettricista, un’architetta che passa il giovedì mattina.' },
+      { id: 'costs', tab: 'Costi', body: 'Il preventivo tiene, tranne gli infissi: arrivano dopo e costano di più.' },
+    ],
+  },
+  en: {
+    legend: 'Activation',
+    auto: 'Automatic',
+    manual: 'Manual',
+    hintAuto: 'Arrows open the tab they land on, right away.',
+    hintManual: 'Arrows only move focus. Enter or Space opens.',
+    label: 'Building site',
+    loading: 'Loading: ',
+    ready: 'Ready: ',
+    started: 'Requests sent',
+    dropped: 'Thrown away',
+    tabs: [
+      { id: 'notes', tab: 'Notes', body: 'The north wall is damp up to a metre. It has to dry out before anyone plasters it.' },
+      { id: 'files', tab: 'Files', body: 'Dimensioned plan, bill of quantities, three photos of the floor. Last version: Tuesday.' },
+      { id: 'hours', tab: 'Hours', body: 'Forty-two this week, six fewer than last: it rained for two days.' },
+      { id: 'team', tab: 'Team', body: 'A bricklayer, an electrician, an architect who comes by on Thursday mornings.' },
+      { id: 'costs', tab: 'Costs', body: 'The estimate holds, except for the windows: they come later and cost more.' },
+    ],
+  },
+} as const;
+const c = COPY[locale];
+const latency = 900;
+const uid = `act-${locale}`;
+---
+
+<div
+  class="act"
+  data-latency={String(latency)}
+  data-loading={c.loading}
+  data-ready={c.ready}
+  data-hint-auto={c.hintAuto}
+  data-hint-manual={c.hintManual}
+  style={`--latency:${latency}ms;`}
+>
+  <fieldset class="act__modes">
+    <legend class="act__legend">{c.legend}</legend>
+    <label class="act__mode">
+      <input type="radio" name={`${uid}-mode`} value="auto" checked autocomplete="off" />
+      {c.auto}
+    </label>
+    <label class="act__mode">
+      <input type="radio" name={`${uid}-mode`} value="manual" autocomplete="off" />
+      {c.manual}
+    </label>
+  </fieldset>
+  <p class="act__hint" id={`${uid}-hint`}>{c.hintAuto}</p>
+
+  <div class="act__list" role="tablist" aria-label={c.label} aria-describedby={`${uid}-hint`}>
+    {c.tabs.map((t, i) => (
+      <button
+        type="button"
+        class="act__tab"
+        role="tab"
+        id={`${uid}-tab-${t.id}`}
+        aria-controls={`${uid}-panel-${t.id}`}
+        aria-selected={i === 0 ? 'true' : 'false'}
+        tabindex={i === 0 ? '0' : '-1'}
+      >
+        {t.tab}
+      </button>
+    ))}
+  </div>
+
+  <div class="act__viewport">
+    {c.tabs.map((t, i) => (
+      <div
+        class="act__panel"
+        role="tabpanel"
+        id={`${uid}-panel-${t.id}`}
+        aria-labelledby={`${uid}-tab-${t.id}`}
+        aria-busy="false"
+        tabindex="0"
+        data-active={i === 0 ? 'true' : 'false'}
+      >
+        <p>{t.body}</p>
+      </div>
+    ))}
+    <span class="act__wait" aria-hidden="true"></span>
+  </div>
+
+  <p class="act__status" role="status"></p>
+  <p class="act__counts">
+    <span>{c.started}: <strong class="tabular" data-count="started">0</strong></span>
+    <span>{c.dropped}: <strong class="tabular" data-count="dropped">0</strong></span>
+  </p>
+</div>
+
+<style>
+  .act {
+    inline-size: min(30rem, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    font-size: var(--text-sm);
+  }
+  .act p { margin: 0; }
+
+  .act__modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-sm);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+  .act__legend {
+    padding: 0;
+    font-weight: var(--weight-medium);
+    color: var(--ink-strong);
+    letter-spacing: var(--tracking-snug);
+  }
+  .act__mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: 2.25rem;
+    /* aria per l’anello di focus, senza spostare il tondo dal margine */
+    padding-inline: 0.4rem;
+    margin-inline: -0.4rem;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .act__mode input { accent-color: var(--accent); margin: 0; }
+  /* L’anello abbraccia anche la parola: attorno al solo tondo il browser lo
+     disegna quadrato. L’outline trasparente torna visibile in forced-colors. */
+  .act__mode input:focus-visible { outline-color: transparent; box-shadow: none; }
+  .act__mode:has(input:focus-visible) { border-radius: var(--radius-sm); box-shadow: var(--halo-focus); }
+  @media (pointer: coarse) {
+    .act__mode { min-block-size: 2.75rem; }
+  }
+  .act__hint {
+    color: var(--ink-muted);
+    line-height: var(--leading-normal);
+  }
+
+  /* Sullo stretto due righe riservate: il testo cambia con la modalità, la
+     fila no. */
+  @media (max-width: 30rem) {
+    .act__hint { min-block-size: calc(2em * var(--leading-normal)); }
+  }
+
+  /* Cinque colonne uguali, minimo 0: la fila ci sta anche a 320px. */
+  .act__list {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-block-end: 1px solid var(--border);
+  }
+  .act__tab {
+    appearance: none;
+    border: 0;
+    border-block-end: 2px solid transparent;
+    background: transparent;
+    padding: 0.55rem 0;
+    margin-block-end: -1px;
+    font: inherit;
+    font-weight: var(--weight-medium);
+    color: var(--ink-muted);
+    cursor: pointer;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    transition:
+      color var(--dur-fast) var(--ease-out-soft),
+      border-color var(--dur-fast) var(--ease-out-soft);
+  }
+  .act__tab:hover { color: var(--ink); }
+  /* Scelta = sottolineatura; focus = anello. In manuale convivono su tab
+     diverse, e devono dirsi diversi. */
+  .act__tab[aria-selected='true'] {
+    color: var(--accent-ink);
+    border-block-end-color: var(--accent);
+  }
+  .act__tab:focus-visible {
+    z-index: 1;
+    box-shadow: var(--halo-focus);
+  }
+
+  /* Tutti i pannelli nella stessa cella: vince l’altezza del più lungo. */
+  .act__viewport {
+    position: relative;
+    display: grid;
+  }
+  .act__panel {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    color: var(--ink);
+    line-height: var(--leading-relaxed);
+    border-radius: var(--radius-sm);
+  }
+  .act__panel[data-active='true'] { visibility: visible; }
+  .act__panel[aria-busy='true'] p { visibility: hidden; }
+  .act__panel:focus-visible { box-shadow: var(--halo-focus); }
+
+  /* La durata è nota (è simulata), quindi la barra può dirla davvero. */
+  .act__wait {
+    position: absolute;
+    inset-block-start: 0.6rem;
+    inset-inline: 0;
+    block-size: 2px;
+    border-radius: var(--radius-pill);
+    background-color: var(--ink-subtle);
+    transform-origin: left;
+    transform: scaleX(0);
+    pointer-events: none;
+  }
+  .act__wait[data-on='true'] {
+    animation: act-wait var(--latency) linear both;
+  }
+  @keyframes act-wait {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  .act__status {
+    min-block-size: calc(1em * var(--leading-normal));
+    color: var(--ink-muted);
+    line-height: var(--leading-normal);
+  }
+  .act__counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-md);
+    color: var(--ink-muted);
+  }
+  .act__counts strong {
+    display: inline-block;
+    min-inline-size: 2ch;
+    color: var(--ink-strong);
+  }
+
+  @media (max-width: 24rem) {
+    .act__tab { font-size: var(--text-xs); }
+  }
+  @media (forced-colors: active) {
+    .act__tab { border-block-end-color: Canvas; }
+    .act__tab[aria-selected='true'] { border-block-end-color: Highlight; }
+    .act__wait { background-color: CanvasText; }
+  }
+  /* Niente barra: resta la parola nella riga di stato. L’attesa non cambia. */
+  @media (prefers-reduced-motion: reduce) {
+    .act__wait[data-on='true'] { animation: none; }
+    .act__tab { transition: none; }
+  }
+</style>
+
+<script>
+  function bind() {
+    document.querySelectorAll<HTMLElement>('.act').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const list = root.querySelector<HTMLElement>('.act__list');
+      const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.act__tab'));
+      const panels = Array.from(root.querySelectorAll<HTMLElement>('.act__panel'));
+      const radios = Array.from(root.querySelectorAll<HTMLInputElement>('.act__mode input'));
+      const hint = root.querySelector<HTMLElement>('.act__hint');
+      const wait = root.querySelector<HTMLElement>('.act__wait');
+      const status = root.querySelector<HTMLElement>('.act__status');
+      const startedEl = root.querySelector<HTMLElement>('[data-count="started"]');
+      const droppedEl = root.querySelector<HTMLElement>('[data-count="dropped"]');
+      if (!list || !tabs.length || !hint || !wait || !status || !startedEl || !droppedEl) return;
+
+      const latency = Number(root.dataset.latency);
+      let selected = 0;
+      let started = 0;
+      let dropped = 0;
+      let request: number | undefined; // la richiesta in volo, una sola
+      let speak: number | undefined;
+
+      const manual = () => radios.some((r) => r.checked && r.value === 'manual');
+      const name = (idx: number) => tabs[idx]?.textContent?.trim() ?? '';
+      const rove = (idx: number) =>
+        tabs.forEach((tab, i) => { tab.tabIndex = i === idx ? 0 : -1; });
+      const count = () => {
+        startedEl.textContent = String(started);
+        droppedEl.textContent = String(dropped);
+      };
+      const stop = () => {
+        window.clearTimeout(request);
+        window.clearTimeout(speak);
+        request = undefined;
+        delete wait.dataset.on;
+      };
+      const show = (idx: number, busy: boolean) => {
+        selected = idx;
+        tabs.forEach((tab, i) => tab.setAttribute('aria-selected', String(i === idx)));
+        panels.forEach((panel, i) => {
+          panel.dataset.active = String(i === idx);
+          panel.setAttribute('aria-busy', String(busy && i === idx));
+        });
+      };
+
+      const open = (idx: number) => {
+        if (idx === selected) return;
+        if (request !== undefined) dropped += 1;
+        stop();
+        started += 1;
+        count();
+        show(idx, true);
+        void wait.offsetWidth; // la barra riparte da zero
+        wait.dataset.on = 'true';
+        // La riga vecchia mentirebbe; la nuova parla solo se ti fermi.
+        status.textContent = '';
+        speak = window.setTimeout(() => {
+          status.textContent = `${root.dataset.loading}${name(idx)}`;
+        }, 200);
+        request = window.setTimeout(() => {
+          stop();
+          show(idx, false);
+          status.textContent = `${root.dataset.ready}${name(idx)}`;
+        }, latency);
+      };
+
+      tabs.forEach((tab, i) => {
+        // Invio e Spazio passano di qui: sono il clic nativo del bottone.
+        tab.addEventListener('click', () => {
+          rove(i);
+          open(i);
+        });
+        tab.addEventListener('keydown', (e: KeyboardEvent) => {
+          // Alt/Cmd+← è «Indietro» del browser: non è una freccia nostra.
+          if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+          let next: number | null = null;
+          if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = tabs.length - 1;
+          if (next === null) return;
+          e.preventDefault();
+          rove(next);
+          tabs[next]?.focus();
+          if (!manual()) open(next);
+        });
+      });
+
+      // Uscendo dalla fila, il rientro torna sulla tab scelta.
+      list.addEventListener('focusout', (e: FocusEvent) => {
+        if (!list.contains(e.relatedTarget as Node | null)) rove(selected);
+      });
+
+      // Cambiare modalità ricomincia da capo: due prove uguali, confrontabili.
+      const reset = () => {
+        stop();
+        started = 0;
+        dropped = 0;
+        count();
+        show(0, false);
+        rove(0);
+        status.textContent = '';
+        hint.textContent = (manual() ? root.dataset.hintManual : root.dataset.hintAuto) ?? '';
+      };
+      radios.forEach((r) => r.addEventListener('change', reset));
+      reset();
+
+      document.addEventListener('astro:before-swap', stop, { once: true });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

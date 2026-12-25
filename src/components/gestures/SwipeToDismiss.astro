@@ -14,8 +14,14 @@
    non lo conosce.
 
    Contenimento: il gesto vive dentro la card. Usiamo Pointer Events
-   con setPointerCapture e touch-action: pan-y, così il trascinamento
-   orizzontale non sequestra lo scroll verticale della pagina.
+   con setPointerCapture e touch-action: pan-y pinch-zoom, così il
+   trascinamento orizzontale non sequestra né lo scroll verticale della
+   pagina né lo zoom a due dita.
+
+   Se il sistema si riprende il gesto a metà (pointercancel: una
+   rotazione, uno zoom, il palmo) la card torna al suo posto: scarta
+   solo un rilascio vero. Un secondo dito a trascinamento iniziato vale
+   lo stesso, anche quando il browser non manda nessun pointercancel.
 
    Reduced motion: il ritorno elastico e l’uscita decorativa
    collassano (le durate sono token --dur-*). Il gesto resta: la card
@@ -95,7 +101,7 @@ const c = COPY[locale];
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
     box-shadow: var(--shadow-sm);
-    touch-action: pan-y; /* il drag orizzontale non ruba lo scroll verticale */
+    touch-action: pan-y pinch-zoom; /* il drag orizzontale non ruba né lo scroll verticale né lo zoom */
     user-select: none;
     /* --x: spostamento orizzontale guidato dal dito; --r: l'inclinazione che ne segue; --gone: 1 quando esce */
     transform: translateX(var(--x, 0px)) rotate(var(--r, 0deg));
@@ -133,7 +139,6 @@ const c = COPY[locale];
 
   .swipe__dismiss {
     flex: 0 0 auto;
-    align-self: flex-start;
     padding: 0.4rem 0.8rem;
     border-radius: var(--radius-pill);
     background-color: var(--surface);
@@ -195,10 +200,19 @@ const c = COPY[locale];
     clip-path: inset(50%);
     white-space: nowrap;
   }
+
+  @media (max-width: 30rem) {
+    .swipe__card { gap: var(--space-xs); padding-inline: var(--space-sm); }
+  }
 </style>
 
 <script>
   const DISMISS_PX = 120; // soglia: oltre questo spostamento, la card vola via
+  const GIVE = 36; // px: quanto cede oltre la soglia, prima di farsi dura
+
+  // Oltre la soglia la card resta sempre un po' indietro rispetto al dito:
+  // la pendenza parte da 1 (nessuno scatto) e cala con la radice quadrata.
+  const resist = (over: number) => GIVE * (Math.sqrt(1 + (2 * over) / GIVE) - 1);
 
   function bind() {
     document.querySelectorAll<HTMLElement>('.swipe').forEach((root) => {
@@ -234,26 +248,26 @@ const c = COPY[locale];
         root.dataset.state = 'gone';
         placeholderText.textContent = goneMsg;
         placeholder.hidden = false;
-        card.setAttribute('aria-hidden', 'true');
-        dismissBtn.tabIndex = -1;
+        // prima il focus al sicuro, poi la card fuori gioco, poi l'annuncio
+        restoreBtn.focus({ preventScroll: true });
+        card.inert = true;
         live.textContent = goneMsg;
-        window.setTimeout(() => restoreBtn.focus(), 60);
       };
 
       const restore = () => {
         setX(0);
         card.style.setProperty('--gone', '0');
         root.dataset.state = 'present';
+        card.inert = false;
+        dismissBtn.focus({ preventScroll: true });
         placeholder.hidden = true;
-        card.removeAttribute('aria-hidden');
-        dismissBtn.tabIndex = 0;
         live.textContent = backMsg;
-        window.setTimeout(() => dismissBtn.focus(), 60);
       };
 
       // ── Gesto: Pointer Events, segue il dito con resistenza ──
       const onDown = (e: PointerEvent) => {
-        if (root.dataset.state === 'gone') return;
+        if (root.dataset.state === 'gone' || dragging) return;
+        if (e.button !== 0 || !e.isPrimary) return; // solo il primo dito, o il tasto principale
         // ignora i pointerdown originati dal pulsante (è un suo click)
         if ((e.target as HTMLElement).closest('.swipe__dismiss')) return;
         dragging = true;
@@ -267,19 +281,23 @@ const c = COPY[locale];
       const onMove = (e: PointerEvent) => {
         if (!dragging || e.pointerId !== pointerId) return;
         const raw = e.clientX - startX;
-        // resistenza: oltre la soglia il movimento "rallenta" (radice quadrata)
+        // resistenza: oltre la soglia il movimento "rallenta"
         const sign = Math.sign(raw);
         const abs = Math.abs(raw);
-        dx = abs <= DISMISS_PX ? raw : sign * (DISMISS_PX + Math.sqrt(abs - DISMISS_PX) * 6);
+        dx = abs <= DISMISS_PX ? raw : sign * (DISMISS_PX + resist(abs - DISMISS_PX));
         setX(dx);
       };
 
-      const onUp = (e: PointerEvent) => {
-        if (!dragging || e.pointerId !== pointerId) return;
+      const release = (e: PointerEvent) => {
         dragging = false;
         pointerId = null;
         delete card.dataset.dragging;
         if (card.hasPointerCapture(e.pointerId)) card.releasePointerCapture(e.pointerId);
+      };
+
+      const onUp = (e: PointerEvent) => {
+        if (!dragging || e.pointerId !== pointerId) return;
+        release(e);
         if (Math.abs(dx) >= DISMISS_PX) {
           dismiss(Math.sign(dx) || 1);
         } else {
@@ -288,14 +306,38 @@ const c = COPY[locale];
         dx = 0;
       };
 
+      // Il gesto ce l'ha tolto il sistema: non è un rilascio, quindi non scarta.
+      const onCancel = (e: PointerEvent) => {
+        if (!dragging || e.pointerId !== pointerId) return;
+        release(e);
+        dx = 0;
+        setX(0);
+      };
+
+      // Un secondo dito a metà strada: è uno zoom, non uno swipe. Chrome, a
+      // trascinamento iniziato, non manda pointercancel: ce ne accorgiamo noi.
+      const onSecondFinger = (e: TouchEvent) => {
+        if (!dragging || e.touches.length < 2) return;
+        dragging = false;
+        pointerId = null;
+        delete card.dataset.dragging;
+        dx = 0;
+        setX(0);
+      };
+
+      card.addEventListener('touchmove', onSecondFinger, { passive: true });
       card.addEventListener('pointerdown', onDown);
       card.addEventListener('pointermove', onMove);
       card.addEventListener('pointerup', onUp);
-      card.addEventListener('pointercancel', onUp);
+      card.addEventListener('pointercancel', onCancel);
 
       // ── Equivalenti espliciti (acceleratore, non cancello) ──
       dismissBtn.addEventListener('click', () => dismiss(1));
-      restoreBtn.addEventListener('click', restore);
+      // Ripristina appare dov’era Scarta: il secondo clic di un doppio clic
+      // annullerebbe il primo.
+      restoreBtn.addEventListener('click', (e) => {
+        if (e.detail < 2) restore();
+      });
     });
   }
 

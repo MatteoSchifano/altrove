@@ -17,9 +17,12 @@
 
    Onestà: il pull è un acceleratore. Il pulsante "Aggiorna" fa la
    stessa identica cosa, da tastiera, senza dover sapere che esiste
-   il gesto. Lo spinner non scende mai sotto la soglia del pudore
-   (mostriamo lo stato "in aggiornamento" finché il lavoro finto è in
-   corso, poi un riepilogo onesto).
+   il gesto. Lo stato "in aggiornamento" dura quanto il lavoro (qui
+   finto), poi un riepilogo onesto. E se il sistema annulla il gesto a
+   metà (pointercancel) non parte niente: aggiorna solo un rilascio.
+
+   Il prezzo: in cima alla lista il riquadro trattiene il dito che tira
+   giù, e la pagina sotto non torna su.
 
    Reduced motion: l’indicatore non ruota (animazione disabilitata);
    il ritorno elastico collassa via token. Il gesto continua a
@@ -33,6 +36,7 @@ const { locale = 'it' } = Astro.props;
 
 const COPY = {
   it: {
+    region: 'Ultime attività',
     refresh: 'Aggiorna',
     pull: 'Tira giù per aggiornare',
     release: 'Rilascia per aggiornare',
@@ -42,6 +46,7 @@ const COPY = {
     hint: 'Tira giù dall’alto della lista — oppure premi Aggiorna. Il gesto resta dentro il riquadro.',
   },
   en: {
+    region: 'Latest activity',
     refresh: 'Refresh',
     pull: 'Pull down to refresh',
     release: 'Release to refresh',
@@ -60,7 +65,7 @@ const c = COPY[locale];
     <button type="button" class="ptr__refresh" data-action="refresh">{c.refresh}</button>
   </header>
 
-  <div class="ptr__scroll" data-state="idle">
+  <div class="ptr__scroll" data-state="idle" role="region" tabindex="0" aria-label={c.region}>
     <div class="ptr__gauge" aria-hidden="true">
       <svg class="ptr__spinner" viewBox="0 0 24 24" fill="none">
         <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="44" stroke-dashoffset="14" />
@@ -80,7 +85,6 @@ const c = COPY[locale];
     inline-size: min(26rem, 100%);
     display: flex;
     flex-direction: column;
-    gap: var(--space-2xs);
     border-radius: var(--radius-lg);
     border: 1px solid var(--border);
     background-color: var(--surface-raised);
@@ -114,14 +118,21 @@ const c = COPY[locale];
 
   .ptr__scroll {
     position: relative;
-    block-size: 11rem;
+    block-size: 11.5rem;
+    /* La riga in fondo sfuma: sotto ce n’è ancora. */
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
     overflow-y: auto;
     /* il cuore del contenimento: lo scroll non trabocca sulla pagina */
     overscroll-behavior: contain;
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
     /* --pull: distanza tirata oltre il top (px), guidata dal dito */
     padding-block-start: calc(var(--pull, 0px));
   }
+  .ptr__scroll:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: -2px;
+    mask-image: none;
+  } /* dentro: il contenitore ritaglia */
   .ptr__scroll:not([data-dragging]) {
     transition: padding-block-start var(--dur-normal) var(--ease-out-snug);
   }
@@ -156,7 +167,7 @@ const c = COPY[locale];
   .ptr__list {
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding: 0 0 var(--space-xs);
     display: flex;
     flex-direction: column;
   }
@@ -185,7 +196,11 @@ const c = COPY[locale];
 <script>
   const THRESHOLD = 64; // px di pull oltre cui l’azione si arma
   const MAX_PULL = 96;  // tetto visivo della resistenza
-  const WORK_MS = 900;  // durata del finto aggiornamento (sopra la soglia del pudore)
+  const WORK_MS = 900;  // durata del finto aggiornamento
+  const GIVE = 24;      // px: quanto cede oltre la soglia, prima di farsi duro
+
+  // Pendenza 1 alla soglia, poi sempre meno: l'indicatore non supera mai il dito.
+  const resist = (over: number) => GIVE * (Math.sqrt(1 + (2 * over) / GIVE) - 1);
 
   function bind() {
     document.querySelectorAll<HTMLElement>('.ptr').forEach((root) => {
@@ -237,6 +252,7 @@ const c = COPY[locale];
 
       // ── Gesto: attivo SOLO quando si è già in cima ──
       const onDown = (e: PointerEvent) => {
+        if (dragging || e.button !== 0 || !e.isPrimary) return;
         if (scroll.scrollTop > 0) return;        // c’è contenuto sopra → scroll normale
         if (scroll.dataset.state === 'loading') return;
         dragging = true;
@@ -248,41 +264,67 @@ const c = COPY[locale];
       const onMove = (e: PointerEvent) => {
         if (!dragging || e.pointerId !== pointerId) return;
         // se nel frattempo si è scrollato giù, abbandona il pull
-        if (scroll.scrollTop > 0) { onUp(e); return; }
+        if (scroll.scrollTop > 0) { onCancel(e); return; }
+        // mouse rilasciato fuori dal riquadro: quel pointerup non l'abbiamo mai visto
+        if (e.pointerType === 'mouse' && !(e.buttons & 1)) { onCancel(e); return; }
         const raw = e.clientY - startY;
         if (raw <= 0) { setPull(0); return; } // verso l’alto → lo scroll normale lavora
-        // resistenza: oltre la soglia, smorza con radice quadrata, con tetto
-        const resisted = raw <= THRESHOLD ? raw : THRESHOLD + Math.sqrt(raw - THRESHOLD) * 5;
+        // resistenza: oltre la soglia smorza, con un tetto
+        const resisted = raw <= THRESHOLD ? raw : THRESHOLD + resist(raw - THRESHOLD);
         if (!scroll.dataset.dragging) scroll.dataset.dragging = '';
         if (scroll.hasPointerCapture?.(e.pointerId) === false) scroll.setPointerCapture(e.pointerId);
         setPull(Math.min(resisted, MAX_PULL));
       };
 
-      const onUp = (e: PointerEvent) => {
-        if (!dragging || e.pointerId !== pointerId) return;
+      const release = (e: PointerEvent) => {
         dragging = false;
         pointerId = null;
         delete scroll.dataset.dragging;
         if (scroll.hasPointerCapture?.(e.pointerId)) scroll.releasePointerCapture(e.pointerId);
-        if (pull >= THRESHOLD) {
-          startRefresh();
-        } else {
-          scroll.style.setProperty('--pull', '0px'); // insufficiente → torna su
-          label.textContent = txtPull;
-        }
+      };
+
+      const settleBack = () => {
+        scroll.style.setProperty('--pull', '0px');
+        label.textContent = txtPull;
+      };
+
+      const onUp = (e: PointerEvent) => {
+        if (!dragging || e.pointerId !== pointerId) return;
+        release(e);
+        if (pull >= THRESHOLD) startRefresh();
+        else settleBack(); // insufficiente → torna su
+        pull = 0;
+      };
+
+      // Gesto annullato dal sistema, o perso per strada: si torna su, e basta.
+      const onCancel = (e: PointerEvent) => {
+        if (!dragging || e.pointerId !== pointerId) return;
+        release(e);
+        settleBack();
         pull = 0;
       };
 
       scroll.addEventListener('pointerdown', onDown);
       scroll.addEventListener('pointermove', onMove);
       scroll.addEventListener('pointerup', onUp);
-      scroll.addEventListener('pointercancel', onUp);
+      scroll.addEventListener('pointercancel', onCancel);
 
       // Col tocco il browser si prende il trascinamento verticale e annulla
-      // i Pointer Events: in cima alla lista, e solo tirando giù, lo fermiamo.
+      // i Pointer Events: in cima alla lista, con un dito solo e solo tirando
+      // giù, lo fermiamo. Con due dita è uno zoom: resta al browser, e il
+      // pull già iniziato si annulla (Chrome qui non manda pointercancel).
       let touchY = 0;
       scroll.addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
       scroll.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 1) {
+          if (!dragging) return;
+          dragging = false;
+          pointerId = null;
+          delete scroll.dataset.dragging;
+          settleBack();
+          pull = 0;
+          return;
+        }
         if (scroll.scrollTop <= 0 && e.touches[0].clientY > touchY && e.cancelable) e.preventDefault();
       }, { passive: false });
 

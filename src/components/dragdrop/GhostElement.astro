@@ -10,8 +10,8 @@
    *placeholder* attenuato: un’ombra del proprio contorno, che dice
    "il mio posto è ancora qui, sto solo volando".
 
-   Perché due elementi e non uno? Perché separano due informazioni
-   che la mente tiene distinte: *cosa* sto spostando (il fantasma,
+   Perché due elementi e non uno? Per tenere separate due
+   informazioni: *cosa* sto spostando (il fantasma,
    sotto il dito) e *da dove* l’ho preso (il placeholder, fermo).
    Confonderle — far sparire l’originale — disorienta: l’oggetto
    sembra teleportato, non trasportato.
@@ -21,7 +21,9 @@
    posarlo). Per questo il fantasma è puro feedback visivo
    (aria-hidden) e la tastiera qui non avrebbe un significato da
    navigare: il riordino e lo spostamento veri, 100% da tastiera,
-   sono nelle altre demo del capitolo (21.a, 21.d, 21.e). Resta però
+   sono nelle altre demo del capitolo (21.a, 21.d, 21.e). La tessera
+   è un <div>, non un <button>: niente fermate di Tab che non fanno
+   nulla. Resta però
    onesto annunciare presa e rilascio via aria-live, così anche chi
    usa il puntatore con uno screen reader sente cosa accade. Pointer
    Events, nessun drag-image del browser. Reduced motion: niente
@@ -41,7 +43,6 @@ const COPY = {
     title: 'Palette d’autunno',
     meta: '6 colori · salvata',
     hint: 'Trascina la tessera: il fantasma vola, l’originale resta come segnaposto.',
-    grab: 'Tieni e trascina la tessera',
     picked: 'Tessera sollevata. Trascinala dove vuoi; rilascia per posarla.',
     dropped: 'Tessera posata.',
   },
@@ -50,7 +51,6 @@ const COPY = {
     title: 'Autumn palette',
     meta: '6 colours · saved',
     hint: 'Drag the tile: the ghost flies, the original stays as a placeholder.',
-    grab: 'Hold and drag the tile',
     picked: 'Tile lifted. Drag it anywhere; release to set it down.',
     dropped: 'Tile set down.',
   },
@@ -62,7 +62,7 @@ const c = COPY[locale];
   <span class="ghost__hint">{c.hint}</span>
 
   <div class="ghost__field">
-    <button type="button" class="ghost__tile" aria-label={c.grab}>
+    <div class="ghost__tile">
       <span class="ghost__swatches" aria-hidden="true">
         <i style="--s: oklch(0.72 0.14 60)"></i>
         <i style="--s: oklch(0.62 0.16 35)"></i>
@@ -73,7 +73,7 @@ const c = COPY[locale];
         <span class="ghost__title">{c.title}</span>
         <span class="ghost__meta">{c.meta}</span>
       </span>
-    </button>
+    </div>
   </div>
 
   <span class="ghost__live" role="status" aria-live="polite"></span>
@@ -100,7 +100,6 @@ const c = COPY[locale];
   }
 
   .ghost__tile {
-    appearance: none;
     display: flex;
     align-items: center;
     gap: var(--space-sm);
@@ -110,13 +109,13 @@ const c = COPY[locale];
     border: 1px solid var(--border);
     cursor: grab;
     touch-action: none;
-    text-align: start;
+    user-select: none;
+    -webkit-user-select: none;
     transition:
       opacity var(--dur-fast) var(--ease-out-soft),
       border-color var(--dur-fast) var(--ease-out-soft),
       box-shadow var(--dur-fast) var(--ease-out-soft);
   }
-  .ghost__tile:focus-visible { box-shadow: var(--halo-focus); }
 
   /* L’originale, mentre il fantasma vola: diventa placeholder. */
   .ghost__tile[data-placeholder] {
@@ -187,7 +186,7 @@ const c = COPY[locale];
       if (root.dataset.bound === 'true') return;
       root.dataset.bound = 'true';
 
-      const tile = root.querySelector<HTMLButtonElement>('.ghost__tile');
+      const tile = root.querySelector<HTMLElement>('.ghost__tile');
       const live = root.querySelector<HTMLElement>('.ghost__live');
       if (!tile || !live) return;
 
@@ -197,6 +196,7 @@ const c = COPY[locale];
 
       let phantom: HTMLElement | null = null;
       let dragging = false;
+      let pointerId = -1;
       let offX = 0;
       let offY = 0;
 
@@ -206,7 +206,6 @@ const c = COPY[locale];
         offY = e.clientY - rect.top;
         const clone = tile.cloneNode(true) as HTMLElement;
         clone.classList.add('ghost__phantom');
-        clone.removeAttribute('aria-label');
         clone.setAttribute('aria-hidden', 'true');
         clone.style.inlineSize = `${rect.width}px`;
         clone.style.blockSize = `${rect.height}px`;
@@ -223,12 +222,12 @@ const c = COPY[locale];
       };
 
       const onMove = (e: PointerEvent) => {
-        if (!dragging) return;
+        if (!dragging || e.pointerId !== pointerId) return;
         moveTo(e.clientX, e.clientY);
       };
 
       const endDrag = (e: PointerEvent) => {
-        if (!dragging) return;
+        if (!dragging || e.pointerId !== pointerId) return;
         dragging = false;
         document.removeEventListener('pointermove', onMove);
         document.removeEventListener('pointerup', endDrag);
@@ -240,11 +239,14 @@ const c = COPY[locale];
       };
 
       const start = (e: PointerEvent) => {
-        if (e.button !== 0) return;
+        if (e.button !== 0 || !e.isPrimary || dragging) return;
         e.preventDefault();
         dragging = true;
-        tile.dataset.placeholder = '';
+        pointerId = e.pointerId;
+        // Prima la copia, poi il segnaposto: al contrario il fantasma
+        // nascerebbe già sbiadito.
         buildPhantom(e);
+        tile.dataset.placeholder = '';
         try { tile.setPointerCapture(e.pointerId); } catch {}
         announce(msgPicked);
         document.addEventListener('pointermove', onMove);
@@ -253,8 +255,6 @@ const c = COPY[locale];
       };
 
       tile.addEventListener('pointerdown', start);
-      // Click nativo non commuta nulla: la presa è solo via drag/tastiera.
-      tile.addEventListener('click', (e) => e.preventDefault());
 
       const cleanup: Cleanup = () => {
         document.removeEventListener('pointermove', onMove);

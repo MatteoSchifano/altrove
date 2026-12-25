@@ -7,8 +7,8 @@
    conferma prima ("sei sicuro?"), ma agire subito e tenere aperta
    una porta sul retro: un toast "Annullato? Annulla" che PERSISTE
    abbastanza a lungo — ~10s — con un countdown visivo onesto (una
-   barra che si svuota davvero). Finché la barra non è finita,
-   l’azione è reversibile; quando finisce, si rende definitiva.
+   barra che si svuota davvero, e si ferma finché ci sei sopra).
+   Quando finisce resta una seconda strada, più lenta: l’archivio.
 
    È l’opposto del modal preventivo: niente attrito prima, una rete
    di sicurezza dopo. Demo contenuta su una lista di elementi.
@@ -39,7 +39,8 @@ const COPY = {
     archived: (t: string) => `${t} · archiviato`,
     undo: 'Annulla',
     restored: (t: string) => `${t} · ripristinato`,
-    empty: 'Tutto archiviato. Niente di perso: era tutto reversibile.',
+    empty: 'Tutto archiviato.',
+    recover: 'Riprendi dall’archivio',
   },
   en: {
     archive: 'Archive',
@@ -47,7 +48,8 @@ const COPY = {
     archived: (t: string) => `${t} · archived`,
     undo: 'Undo',
     restored: (t: string) => `${t} · restored`,
-    empty: 'All archived. Nothing lost: it was all reversible.',
+    empty: 'All archived.',
+    recover: 'Bring back from the archive',
   },
 } as const;
 const c = COPY[locale];
@@ -55,21 +57,26 @@ const items = ITEMS[locale];
 ---
 
 <div class="pun">
-  <ol class="pun__list" role="list" data-list>
-    {items.map((it) => (
-      <li class="pun__item" data-id={it.id}>
-        <div>
-          <h5 class="pun__item-title">{it.title}</h5>
-          <p class="pun__item-meta tabular">{it.meta}</p>
-        </div>
-        <button class="pun__archive" type="button" aria-label={c.archiveLabel(it.title)} data-archive={it.id}>
-          {c.archive}
-        </button>
-      </li>
-    ))}
-  </ol>
+  <div class="pun__shelf">
+    <ol class="pun__list" role="list" data-list>
+      {items.map((it) => (
+        <li class="pun__item" data-id={it.id}>
+          <div>
+            <h5 class="pun__item-title">{it.title}</h5>
+            <p class="pun__item-meta tabular">{it.meta}</p>
+          </div>
+          <button class="pun__archive" type="button" aria-label={c.archiveLabel(it.title)} data-archive={it.id}>
+            {c.archive}
+          </button>
+        </li>
+      ))}
+    </ol>
 
-  <p class="pun__empty" data-empty tabindex="-1" hidden>{c.empty}</p>
+    <p class="pun__empty" data-empty hidden>{c.empty}</p>
+
+    <!-- la seconda strada: resta quando il toast se n’è andato -->
+    <button class="pun__archive pun__recover" type="button" data-recover hidden>{c.recover}</button>
+  </div>
 
   <p class="pun__live sr-only" aria-live="polite" data-live></p>
 
@@ -88,8 +95,17 @@ const items = ITEMS[locale];
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
+    min-block-size: 18.75rem;
   }
 
+  /* Il posto di tre righe e, sotto, quello del toast: archiviare, annullare
+     e riprendere non spostano la pagina. */
+  .pun__shelf {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    min-block-size: 12.6rem;
+  }
   .pun__list {
     list-style: none;
     padding: 0;
@@ -145,6 +161,9 @@ const items = ITEMS[locale];
   .pun__archive:hover { border-color: var(--border-strong); }
   .pun__archive:active { transform: scale(0.97); }
   .pun__archive:focus-visible { box-shadow: var(--halo-focus); }
+
+  .pun__recover { align-self: flex-start; }
+  .pun__recover[hidden] { display: none; }
 
   .pun__empty {
     margin: 0;
@@ -222,7 +241,6 @@ const items = ITEMS[locale];
     block-size: 100%;
     inline-size: 100%;
     background-color: var(--bg);
-    transition: inline-size 10s linear;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -230,11 +248,14 @@ const items = ITEMS[locale];
     /* la barra resta onesta: il countdown è progresso funzionale,
        non decorazione, quindi continua a svuotarsi in tempo reale */
   }
+
+  @media (max-width: 30rem) {
+    .pun { min-block-size: 20.9rem; }
+    .pun__shelf { min-block-size: 12.75rem; }
+  }
 </style>
 
 <script>
-  type Snapshot = { node: HTMLElement; next: HTMLElement | null };
-
   function bind() {
     document.querySelectorAll<HTMLElement>('.pun').forEach((el) => {
       if (el.dataset.bound === 'true') return;
@@ -246,107 +267,151 @@ const items = ITEMS[locale];
       const toast = el.querySelector<HTMLElement>('[data-toast]')!;
       const toastText = el.querySelector<HTMLElement>('[data-toast-text]')!;
       const undoBtn = el.querySelector<HTMLButtonElement>('[data-undo]')!;
+      const recoverBtn = el.querySelector<HTMLButtonElement>('[data-recover]')!;
       const fill = el.querySelector<HTMLElement>('[data-fill]')!;
+      const items = [...list.querySelectorAll<HTMLElement>('.pun__item')]; // ordine originale
 
       const lang = document.documentElement.lang === 'en' ? 'en' : 'it';
       const T = {
         it: {
           archived: (t: string) => `${t} · archiviato`,
           restored: (t: string) => `${t} · ripristinato`,
+          undoHint: 'Per annullare, Esc',
+          recovered: 'Voci riprese dall’archivio.',
         },
         en: {
           archived: (t: string) => `${t} · archived`,
           restored: (t: string) => `${t} · restored`,
+          undoHint: 'To undo, Esc',
+          recovered: 'Entries brought back from the archive.',
         },
       }[lang];
 
       const WINDOW_MS = 10000;
 
-      let pending: Snapshot | null = null;
-      let commitTimer: number | undefined;
+      let pending: HTMLElement | null = null;
+      let countdown: Animation | null = null; // la barra è il timer: ciò che si vede è ciò che resta
       let hideTimer: number | undefined;
+      let pointerOver = false;
 
-      const refreshEmpty = () => {
-        const anyVisible = !!list.querySelector('.pun__item:not([data-archiving="true"])');
-        emptyMsg.hidden = anyVisible;
+      const titleOf = (item: HTMLElement) => item.querySelector('.pun__item-title')?.textContent ?? '';
+      const archiveBtnOf = (item?: HTMLElement) => item?.querySelector<HTMLElement>('.pun__archive');
+      const visibleItems = () => items.filter((i) => i.isConnected && i !== pending);
+
+      const refresh = () => {
+        emptyMsg.hidden = visibleItems().length > 0;
+        recoverBtn.hidden = items.every((i) => i.isConnected);
       };
 
       const hideToast = () => {
+        countdown?.cancel();
+        countdown = null;
+        pointerOver = false; // il toast sparisce sotto il cursore: pointerleave può non arrivare
         toast.dataset.shown = 'false';
         clearTimeout(hideTimer);
         hideTimer = window.setTimeout(() => { toast.hidden = true; }, 280);
       };
 
+      const release = (item: HTMLElement) => {
+        delete item.dataset.archiving;
+        item.inert = false;
+      };
+
       const commit = () => {
-        if (commitTimer !== undefined) { clearTimeout(commitTimer); commitTimer = undefined; }
         const hadFocus = document.activeElement === undoBtn;
-        if (pending) { pending.node.remove(); pending = null; }
+        pending?.remove();
+        pending = null;
         hideToast();
-        refreshEmpty();
+        refresh();
         // finestra chiusa col focus su "Annulla": non lo lasciamo cadere nel vuoto
-        if (hadFocus) {
-          const nextBtn = list.querySelector<HTMLElement>('.pun__item:not([data-archiving="true"]) .pun__archive');
-          (nextBtn ?? emptyMsg).focus({ preventScroll: true });
-        }
+        if (hadFocus) (archiveBtnOf(visibleItems()[0]) ?? recoverBtn).focus({ preventScroll: true });
+      };
+
+      // Puntatore sul toast, o focus da tastiera su "Annulla": il conto si ferma.
+      // :focus-visible, perché dopo un clic il focus può arrivare qui da solo.
+      const sync = () => {
+        if (!countdown) return;
+        if (pointerOver || undoBtn.matches(':focus-visible')) countdown.pause();
+        else countdown.play();
       };
 
       const startToast = (title: string) => {
         clearTimeout(hideTimer); // un nascondi in sospeso cancellerebbe il nuovo toast
         toastText.textContent = T.archived(title);
-        live.textContent = T.archived(title);
+        live.textContent = `${T.archived(title)}. ${T.undoHint}`;
         toast.hidden = false;
-        // reset barra a pieno, poi svuota in WINDOW_MS reali
-        fill.style.transition = 'none';
-        fill.style.inlineSize = '100%';
-        void fill.offsetHeight;
-        fill.style.transition = `inline-size ${WINDOW_MS}ms linear`;
-        requestAnimationFrame(() => { toast.dataset.shown = 'true'; fill.style.inlineSize = '0%'; });
-
-        if (commitTimer !== undefined) clearTimeout(commitTimer);
-        commitTimer = window.setTimeout(commit, WINDOW_MS);
+        requestAnimationFrame(() => { if (pending) toast.dataset.shown = 'true'; });
+        // Anche con motion ridotto: è il tempo che resta, non decorazione.
+        countdown = fill.animate(
+          [{ inlineSize: '100%' }, { inlineSize: '0%' }],
+          { duration: WINDOW_MS, easing: 'linear', fill: 'forwards' },
+        );
+        countdown.onfinish = commit;
       };
 
-      el.querySelectorAll<HTMLButtonElement>('[data-archive]').forEach((btn) => {
+      const undo = () => {
+        if (!pending) return;
+        const item = pending;
+        pending = null;
+        release(item); // non si è mai mossa: riappare dov’era
+        live.textContent = T.restored(titleOf(item));
+        archiveBtnOf(item)?.focus({ preventScroll: true });
+        hideToast();
+        refresh();
+      };
+
+      // Invio tenuto premuto ripete il clic, e il focus è già sul pulsante dopo: archivia, annulla, archivia…
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.repeat && (e.target as HTMLElement).closest('button')) e.preventDefault();
+      });
+
+      items.forEach((item) => {
+        const btn = item.querySelector<HTMLButtonElement>('[data-archive]')!;
         btn.addEventListener('click', () => {
-          // se c’era un’archiviazione in attesa, la rendiamo definitiva subito
+          const hadFocus = document.activeElement === btn;
+          // una finestra sola: la voce in attesa passa subito in archivio
           if (pending) commit();
 
-          const id = btn.dataset.archive!;
-          const item = list.querySelector<HTMLElement>(`.pun__item[data-id="${id}"]`);
-          if (!item) return;
-          const title = item.querySelector('.pun__item-title')?.textContent ?? '';
-
-          pending = { node: item, next: item.nextElementSibling as HTMLElement | null };
+          pending = item;
           item.dataset.archiving = 'true';
           item.inert = true; // invisibile: né Tab né Invio
-          refreshEmpty();
-          startToast(title);
-          undoBtn.focus();
+          refresh();
+          startToast(titleOf(item));
+          // il focus va alla riga dopo; ad "Annulla" solo se non ne restano
+          if (hadFocus) {
+            const rest = visibleItems();
+            const next = rest.find((i) => items.indexOf(i) > items.indexOf(item)) ?? rest.at(-1);
+            (archiveBtnOf(next) ?? undoBtn).focus({ preventScroll: true });
+          }
+          sync();
         });
       });
 
-      undoBtn.addEventListener('click', () => {
-        if (commitTimer !== undefined) { clearTimeout(commitTimer); commitTimer = undefined; }
-        if (pending) {
-          const { node, next } = pending;
-          delete node.dataset.archiving;
-          node.inert = false;
-          const title = node.querySelector('.pun__item-title')?.textContent ?? '';
-          // ripristina nella posizione originale
-          if (next && next.parentElement === list) list.insertBefore(node, next);
-          else list.appendChild(node);
-          live.textContent = T.restored(title);
-          pending = null;
-          node.querySelector<HTMLElement>('.pun__archive')?.focus();
-        }
-        hideToast();
-        refreshEmpty();
+      undoBtn.addEventListener('click', undo);
+      el.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || !pending) return;
+        e.preventDefault();
+        undo();
+      });
+
+      toast.addEventListener('pointerenter', (e) => { pointerOver = e.pointerType === 'mouse'; sync(); });
+      toast.addEventListener('pointerleave', () => { pointerOver = false; sync(); });
+      undoBtn.addEventListener('focus', sync);
+      undoBtn.addEventListener('blur', () => window.setTimeout(sync, 0));
+
+      recoverBtn.addEventListener('click', () => {
+        const back = items.find((i) => !i.isConnected);
+        items.forEach((i) => {
+          if (!i.isConnected) release(i);
+          list.appendChild(i); // tutte, in ordine: ognuna torna al suo posto
+        });
+        live.textContent = T.recovered;
+        refresh();
+        archiveBtnOf(back)?.focus({ preventScroll: true });
       });
 
       // teardown
-      document.addEventListener('astro:before-swap', () => {
-        if (commitTimer !== undefined) clearTimeout(commitTimer);
-      }, { once: true });
+      document.addEventListener('astro:before-swap', () => countdown?.cancel(), { once: true });
     });
   }
 

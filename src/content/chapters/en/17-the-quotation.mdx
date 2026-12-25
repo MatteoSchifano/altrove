@@ -7,7 +7,6 @@ excerpt: "Giving someone else the floor looks like a matter of two quotation mar
 seoDescription: "Giving someone the floor is more than two quotation marks: which marks, language, source and emphasis change who is speaking."
 date: "July 31, 2026"
 releaseDate: "2026-07-31"
-readMinutes: 10
 tags: ["editorial", "typography"]
 ---
 
@@ -17,8 +16,9 @@ import BlockquoteCited from '../../../components/quotes/BlockquoteCited.astro';
 import InlineQuote from '../../../components/quotes/InlineQuote.astro';
 import DropCapQuote from '../../../components/quotes/DropCapQuote.astro';
 import TranslatedQuote from '../../../components/quotes/TranslatedQuote.astro';
+import Sources from '../../../components/Sources.astro';
 
-The last chapter was still inside the page, between weight and measure; this one stops on an ancient editorial gesture that's almost never done well: giving someone else the floor. “When you quote, how do you present it?” The question sounds trivial — you add two quotation marks and you're done — but underneath sit at least four separate decisions, each with its own trap. Which marks, because the convention changes with language. Which tag, because quoting someone else's words *now* isn't the same as pulling a sentence from your own text. Which source, and where to put it. How much emphasis to give, because a quotation can be a whisper mid-line or a monument at the head of a chapter.
+The last chapter was still inside the page, between columns and measures; this one stops on an ancient editorial gesture that's almost never done well: giving someone else the floor. “When you quote, how do you present it?” The question sounds trivial — you add two quotation marks and you're done — but underneath sit at least four separate decisions, each with its own trap. Which marks, because the convention changes with language. Which tag, because quoting someone else's words *now* isn't the same as pulling a sentence from your own text. Which source, and where to put it. How much emphasis to give, because a quotation can be a whisper mid-line or a monument at the head of a chapter.
 
 The quotation is where typography stops being decoration and becomes *semantics*: here the typographic mark tells you who is speaking. A straight quote betrays text banged out on a typewriter; a `<cite>` placed on the person's name instead of the work's title betrays someone who doesn't know the rule; a block in two languages without the right `lang` betrays the screen reader and the hyphenation. These are errors invisible to anyone who can't name them, and together they make a page feel less serious without anyone knowing why — exactly as in the micro-typography chapter.
 
@@ -28,35 +28,35 @@ Five demos, five ways to present someone else's words. And as always, no librari
 
 The first isn't even a real quotation, and that's the most common misunderstanding. The pull quote is a sentence from the text itself, pulled out and enlarged to give the reading rhythm: it carries no attribution, because the source is the page in front of you.
 
-<Demo title="Typographic pull quote · out of grid, hanging mark" tag="17.a">
+<Demo title="Typographic pull quote · large scale, hanging mark" tag="17.a">
   <PullQuoteType locale="en" />
   <div slot="note">
-    <p>It's large, it steps out of the prose column, and the opening mark <em>hangs</em> past the left margin (<code>hanging-punctuation</code> done by hand with a negative margin): so the edge of the text stays optically straight instead of looking indented. That's the detail that separates a <em>typeset</em> pull quote from one merely pasted in. No <code>&lt;blockquote&gt;</code> here, and that's a precise semantic choice: it isn't someone else's words, it's internal editorial material — using one would be lying to the screen reader.</p>
-    <p>The huge mark is <code>aria-hidden</code>: it's pure ornament, and the text reads perfectly without it. The accent colour is the <em>second</em> signal, not the first — the scale and the hanging position already say “quotation” to anyone who can't tell the colours apart. And no motion: a pull quote presents itself still, it doesn't animate. Its job is to let the reading breathe, not to ask for attention.</p>
+    <p>It's large, narrower than the prose, and the opening mark <em>hangs</em> to the left of the lines, alone in the indent (<code>hanging-punctuation</code> redone by hand, with absolute positioning): so the edge of the text stays optically straight instead of looking indented. That's the detail that separates a <em>typeset</em> pull quote from one merely pasted in. No <code>&lt;blockquote&gt;</code> here, and that's a precise semantic choice: it isn't someone else's words, it's internal editorial material — using one would be lying in the markup.</p>
+    <p>The sentence comes from this page: you'll find it, word for word, in the note to 17.c. That's why the whole pull quote is <code>aria-hidden</code>: for anyone listening it would only be a repetition. The accent colour is the <em>second</em> signal, not the first — the scale and the hanging position already say “quotation” to anyone who can't tell the colours apart. And no motion: a pull quote presents itself still, it doesn't animate. Its job is to let the reading breathe, not to ask for attention.</p>
   </div>
 </Demo>
 
 ## The quotation with a source, done right
 
-Here you give someone else the floor for real, and the semantics matter down to the last tag. The HTML rule is precise and almost always wrong: `<blockquote>` wraps *only* the quoted words, the attribution stays outside, and `<cite>` is for the title of the work — not for the person's name.
+Here you give someone else the floor for real, and the semantics matter down to the last tag. The HTML rule is precise and almost always broken: `<blockquote>` wraps *only* the quoted words, the attribution stays outside, and `<cite>` is for the title of the work — not for the person's name.
 
 <Demo title="Cited blockquote · cite for the work, not the speaker" tag="17.b">
   <BlockquoteCited locale="en" />
   <div slot="note">
-    <p>The <code>&lt;blockquote&gt;</code> holds only Saint-Exupéry's sentence; the “— Antoine de Saint-Exupéry, <em>Wind, Sand and Stars</em>” lives in a <code>&lt;figcaption&gt;</code> outside the block, because it isn't something <em>he</em> said: it's our note about who said it. And we avoid the most common error here: <code>&lt;cite&gt;</code> wraps the <em>title of the work</em>, not the person's name — that's why the title is italic and the name isn't. The <code>{'cite="URL"'}</code> on the blockquote gives a machine-readable source, invisible but honest toward anyone reading the markup.</p>
-    <p>The rule on the left is the “this is someone else's” sign: shape plus colour, never colour alone, so someone who can't see the accent still reads the indent and the bar. The quotation marks around the sentence aren't typed by hand in the text — CSS adds them via <code>quotes</code> and <code>open-quote</code>/<code>close-quote</code>, consistent with the block's language. Typing them by hand would be the surest way to get them wrong when the language changes.</p>
+    <p>The <code>&lt;blockquote&gt;</code> holds only Saint-Exupéry's sentence; the “— Antoine de Saint-Exupéry, <em>Wind, Sand and Stars</em>”, with the edition, lives in a <code>&lt;figcaption&gt;</code> outside the block, because it isn't something <em>he</em> said: it's our note about who said it. And we avoid the most common error here: <code>&lt;cite&gt;</code> wraps the <em>title of the work</em>, not the person's name — that's why the title is italic and the name isn't. The <code>{'cite="URL"'}</code> on the blockquote gives the source to scripts; for readers, the same address is a visible link next to the title.</p>
+    <p>The rule on the left is the “this is someone else's” sign: shape plus colour, never colour alone, so someone who can't see the accent still reads the indent and the bar. The quotation marks around the sentence aren't typed by hand in the text — CSS adds them via <code>quotes</code> and <code>open-quote</code>/<code>close-quote</code>, chosen by the block's language. Typing them by hand is just as correct, but it's up to you to remember to change them when the language changes.</p>
   </div>
 </Demo>
 
 ## The quotation inside the line, nested
 
-Quoting inside a sentence looks like the simplest case, and it hides two refinements almost no one tends to: the right tag is `<q>`, not quotation marks banged out by hand — and `<q>` can do something that's impossible by hand, nest the levels.
+Quoting inside a sentence looks like the simplest case, and it hides two refinements almost no one attends to: the `<q>` tag, which lets the stylesheet choose the marks, and the nesting of levels, which by hand has to be remembered every time and which `<q>` solves by itself.
 
 <Demo title="Inline quote · nested marks, language-aware" tag="17.c">
   <InlineQuote locale="en" />
   <div slot="note">
-    <p>A <code>&lt;q&gt;</code> inside another <code>&lt;q&gt;</code>: the browser adds the marks itself and <em>automatically</em> uses the right level — in English the double curlies “” at the first level and the single ones ‘’ at the second. We don't write a single quotation mark in the markup: CSS resolves them from the <code>quotes</code> property. Trying to compose them by hand would be the guaranteed error, because correct nesting has to be computed, not guessed.</p>
-    <p>And here's the most common silent bug: <em>which</em> marks <code>&lt;q&gt;</code> uses depends on the declared language. Without the right <code>lang</code>, the browser would use its default convention — and on Italian text it would still reach for the English “”. Here the block carries its <code>lang</code> and the <code>quotes</code> property to match: in Italian, guillemets «» outside and double curlies inside; in English, double curlies outside and singles inside. The convention changes with the language, and pretending it's universal is the first mistake.</p>
+    <p>A <code>&lt;q&gt;</code> inside another <code>&lt;q&gt;</code>: the browser adds the marks itself and <em>automatically</em> uses the right level — in English the double curlies “” at the first level and the single ones ‘’ at the second. We don't write a single quotation mark in the markup: CSS resolves them from the <code>quotes</code> property. Typing them by hand is just as correct; the real error is doing both, and ending up with doubled marks.</p>
+    <p>And here's the most common silent bug: <em>which</em> marks <code>&lt;q&gt;</code> uses depends on the declared language. With the right <code>lang</code> today's browsers choose by themselves, because the initial value of <code>quotes</code> is <code>auto</code>. If it's missing or wrong, the English “ ” may turn up even on Italian text. Here the block carries its <code>lang</code>, and on top of that we set <code>quotes</code> ourselves, so as not to depend on the browser's tables: in Italian, guillemets «» outside and double curlies inside; in English, double curlies outside and singles inside. The convention changes with the language, and pretending it's universal is the first mistake.</p>
   </div>
 </Demo>
 
@@ -68,7 +68,7 @@ When a quotation has to open something — a chapter, a section, a solemn moment
   <DropCapQuote locale="en" />
   <div slot="note">
     <p>The <em>right</em> property is <code>initial-letter: 3</code>: it says “this letter is worth three lines” and the browser computes the sink and the baseline alignment itself. Chrome, Edge and Safari (the last with the -webkit- prefix) support it; Firefox does not yet. For everyone else there's the universal <em>fallback</em>, <code>::first-letter</code> with <code>float</code> and a big scale: less precise on the baseline, but robust everywhere. Where <code>initial-letter</code> is supported it wins via <code>@supports</code>; elsewhere the float carries it. Progressive enhancement, not a promise the browser can't keep.</p>
-    <p>It stays a real <code>&lt;blockquote&gt;</code>, with the source in <code>&lt;cite&gt;</code>: the drop cap is clothing, not semantics. That's why the enlarged letter is still <em>inside</em> the text, not a separate glyph: the screen reader reads “While”, the whole word, not “W” followed by “hile”. It's the same discipline as the whole playground — the visual effect must never break what the control, or here the text, actually means.</p>
+    <p>It stays a real <code>&lt;blockquote&gt;</code>, with the source in <code>&lt;cite&gt;</code>: the drop cap is clothing, not semantics. That's why the enlarged letter is still <em>inside</em> the text, not a separate glyph: in the DOM “While” stays a single word, not “W” followed by “hile”. It's the same discipline as the whole playground — the visual effect must never break what the control, or here the text, actually means.</p>
   </div>
 </Demo>
 
@@ -79,13 +79,71 @@ The last case is when you quote someone who spoke another language: you give the
 <Demo title="Translated quotation · original + translation, correct lang on each" tag="17.e">
   <TranslatedQuote locale="en" />
   <div slot="note">
-    <p>The French original and the English translation sit side by side; the <code>&lt;button&gt;</code> with <code>aria-pressed</code> swaps <em>only</em> the visual hierarchy — who's large and opaque, who's small and dimmed — not the text. The hierarchy runs through scale plus opacity, not colour alone, and the transition uses the duration tokens: with <code>prefers-reduced-motion</code> it switches crisply, same final state without the journey. It's a real control, so the keyboard and the focus ring come for free.</p>
-    <p>The non-negotiable part is the <code>lang</code> on each block: <code>fr</code> on the original, <code>en</code> on the translation. It serves the screen reader, which changes pronunciation; the hyphenation, which wants the right dictionary (the chapter 08 lesson); and the quotation marks, because the <code>quotes</code> property follows the language — so French takes guillemets with the thin space, English the double curlies. A single block with two languages mixed would get both wrong, silently.</p>
+    <p>The French original and the English translation sit one above the other; the <code>&lt;button&gt;</code> with <code>aria-pressed</code> swaps <em>only</em> the visual hierarchy — who's on top, large and opaque, and who's below, small and dimmed — not the text. The hierarchy runs through scale plus opacity, not colour alone, and the transition uses the duration tokens: with <code>prefers-reduced-motion</code> it switches crisply, same final state without the journey. It's a real control, so the keyboard and the focus ring come for free.</p>
+    <p>The non-negotiable part is the <code>lang</code> on each block: <code>fr</code> on the original, <code>en</code> on the translation. It serves the screen reader, which changes pronunciation; the hyphenation, which wants the right dictionary (the chapter 08 lesson); and the quotation marks, which here a selector assigns language by language — French takes guillemets with the thin space, English the double curlies. A single block with two languages mixed would get at least one wrong, silently.</p>
   </div>
 </Demo>
 
+## Notes on the hard decisions
+
+In a chapter about giving others the floor, the worst mistakes were in the others' words.
+
+### The sentence he didn't write
+
+In the first version of 17.b, under Saint-Exupéry's name, you read: “Perfection is achieved not when there is nothing more to add, but when there is nothing left to take away”. The `<blockquote>` was right, so were the marks, and the title sat in its `<cite>`. The words were wrong. In French the sentence begins with [*Il semble que*](https://fr.wikiquote.org/wiki/Antoine_de_Saint-Exup%C3%A9ry), “it seems that”, and in my version the doubt was gone. A cautious line about aeroplanes had become a motto for the wall. It's a sentence about taking away: someone had got a taste for it.
+
+The doubt, for that matter, is easily lost. In the 1939 English translation perfection is [*finally attained*](https://en.wikiquote.org/wiki/Antoine_de_Saint_Exup%C3%A9ry), and that's that. A quotation can be false by subtraction, and no validator will notice: the only check is opening the source. Now the demo carries the whole sentence, with the edition it comes from, as Wikiquote reports it. I haven't opened the French book, and this is the place to say so.
+
+### The source nobody could see
+
+The `cite` attribute can point to the wrong page for years without a reader noticing: the address isn't shown anywhere, and the standard itself says it's meant [mainly for scripts, not for readers](https://html.spec.whatwg.org/multipage/grouping-content.html#the-blockquote-element). Mine led to the Wikipedia article about the book, where that sentence doesn't appear. I had called it honest. It was an honesty that took no risks.
+
+Now there's a link you can see. It costs one more line under a sentence that looked better alone, and one day it will point to a page that's gone. I prefer it: a source that can prove you wrong is worth more than one you can only guess at.
+
+A pull quote promises a source too, the page in front of you, and my sentence came from the home page. Now it really does come from here, which opens another problem: anyone listening would hear it twice. I've hidden it from screen readers, because it's a duplicate. I couldn't say how much a duplicate like that really bothers people: I assumed it, and I have no measurement.
+
+### The name inside `<cite>`
+
+At the start I wrote that a `<cite>` on the person's name betrays someone who doesn't know the rule. I was harsh: they may know a different one. HTML 5.2, the W3C's version, allowed [the author's name in there too](https://web.archive.org/web/2019/https://www.w3.org/TR/html52/textlevel-semantics.html), and let the attribution sit [inside the `<blockquote>`](https://web.archive.org/web/2019/https://www.w3.org/TR/html52/grouping-content.html). WHATWG says [the opposite](https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-cite-element) on both counts.
+
+```html
+<!-- HTML 5.2, W3C -->
+<blockquote><p>…</p><footer>— <cite>First Last</cite></footer></blockquote>
+
+<!-- HTML Standard, WHATWG -->
+<figure>
+  <blockquote><p>…</p></blockquote>
+  <figcaption>— First Last, <cite>Title</cite></figcaption>
+</figure>
+```
+
+Today the W3C address redirects to WHATWG, so there is only one rule and I follow it. But I found no evidence that any screen reader treats the two cases differently. Fixing a thousand `<cite>`s in an old archive is housekeeping, not a rescue.
+
+### The marks that stay on the page
+
+Select the sentence in 17.c and paste it into an email. The marks are drawn by CSS, and CSS doesn't travel with the text: the grandfather's words may arrive without quotation marks, which is to say as yours. In Firefox it's a [known bug, still open](https://bugzilla.mozilla.org/show_bug.cgi?id=758580) at the end of 2026; WebKit closed [a similar request](https://bugs.webkit.org/show_bug.cgi?id=7562) by deciding not to act. I haven't rerun the test on today's browsers, and I don't know how many attributions get lost along the way.
+
+The standard doesn't side with the tag: marks typed by hand are [just as correct](https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-q-element), as long as they aren't added on top of `<q>`. Here I'm keeping the CSS, because the demo is about nesting. In an interview or a court ruling, texts made to be copied, I would type the marks in by hand.
+
+### Who is speaking, when they speak another language
+
+A translated quotation has two authors, and I was crediting one. In Italy the law asks you to name [the translator too](https://brocardi.it/legge-diritto-autore/titolo-i/capo-v/sezione-i/art70.html), when the work does. In 17.e that name was missing, and to find it I had to walk the road backwards, from the words to whoever chose them: the Italian version, on the twin page, “non si vede bene che col cuore”, is by [Nini Bompiani Bregoli](https://ojs.unito.it/index.php/ricognizioni/article/view/2089/2020), 1949; the English one is by [Katherine Woods](https://www.cjvlang.com/petitprince/foxsecret/foxsecretall.html), 1943. Now the name sits next to the title.
+
+Then there are the marks. If I quote an English sentence inside an Italian line, whose quotation marks are they? The CSS specification answers that `quotes: auto` looks at [the host's language](https://www.w3.org/TR/css-content-3/#quotes), not the quotation's: guillemets, then, while `lang="en"` goes on guiding the pronunciation. That convinces me: the marks belong to whoever is quoting, the voice to whoever is speaking. In 17.e I did the opposite, each language with its own, because there the two texts are whole blocks and neither hosts the other. It's a choice I half defend.
+
+<Sources locale="en" items={[
+  { title: "Antoine de Saint-Exupéry - Wikiquote, le recueil de citations libres", by: "Wikiquote", url: "https://fr.wikiquote.org/wiki/Antoine_de_Saint-Exup%C3%A9ry", note: "the French sentence, with its “Il semble que”", lang: "fr" },
+  { title: "Antoine de Saint-Exupéry - Wikiquote", by: "Wikiquote", url: "https://en.wikiquote.org/wiki/Antoine_de_Saint_Exup%C3%A9ry", note: "the whole sentence, in Galantière’s 1939 translation" },
+  { title: "HTML Standard", by: "WHATWG", url: "https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-cite-element", note: "<cite> is for titles, and typed marks are worth as much as <q>" },
+  { title: "HTML 5.2: 4.5. Text-level semantics", by: "W3C, 2017", url: "https://web.archive.org/web/2019/https://www.w3.org/TR/html52/textlevel-semantics.html", note: "the old rule, which allowed the author’s name" },
+  { title: "Quotation marks that come from tag <q> are copied and searched badly", by: "Mozilla Bugzilla, bug 758580", url: "https://bugzilla.mozilla.org/show_bug.cgi?id=758580", note: "generated marks that get lost when copied" },
+  { title: "CSS Generated Content Module Level 3", by: "W3C", url: "https://www.w3.org/TR/css-content-3/#quotes", note: "whose language decides the marks under quotes: auto" },
+  { title: "Art. 70 legge sulla protezione del diritto d’autore", by: "Brocardi.it", url: "https://brocardi.it/legge-diritto-autore/titolo-i/capo-v/sezione-i/art70.html", note: "quoting is free within limits, naming the translator too", lang: "it" },
+  { title: "The Little Prince Unbound. New Translations in the Digital Environment", by: "Federica Pogliano, RiCOGNIZIONI, 2017", url: "https://ojs.unito.it/index.php/ricognizioni/article/view/2089/2020", note: "the Italian versions compared, the fox’s sentence included; the article is in Italian" },
+]} />
+
 ---
 
-Five ways to give someone else the floor, one shared insight: the quotation is where the typographic mark stops being ornament and declares *who is speaking*. The pull quote that quotes the page itself, the blockquote that attributes with the right source in the right tag, the `<q>` that nests its marks in the correct language, the drop cap that opens with solemnity, the two languages side by side each with its own `lang`. None of these details is noticed when it's done well — you only notice that the page can hold different voices together without confusing them. Presenting someone else's words, in the end, is mostly a matter of respect: for whoever spoke, for the language they spoke in, and for the reader who has to grasp at a glance whose sentence it is.
+Five ways to give someone else the floor, one shared insight: the quotation is where the typographic mark stops being ornament and declares *who is speaking*. The pull quote that quotes the page itself, the blockquote that attributes with the right source in the right tag, the `<q>` that nests its marks in the correct language, the drop cap that opens with solemnity, the two languages one above the other, each with its own `lang`. None of these details is noticed when it's done well — you only notice that the page can hold different voices together without confusing them. Presenting someone else's words, in the end, is mostly a matter of respect: for whoever spoke, for the language they spoke in, and for the reader who has to grasp at a glance whose sentence it is.
 
 The next chapter stays on the seam between the author's text and the reader's, but lowers its voice further: *the side note*. “How do you talk to your reader without breaking the thread?” — the aside, the footnote, the gloss that adds without interrupting, and where you put it when the screen is too narrow to sit truly “in the margin”.

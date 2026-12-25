@@ -10,13 +10,11 @@
    prima ancora di leggere le singole voci.
 
    La regia accessibile:
-     - ogni gruppo è un <li role="group"> con aria-label = nome del
-       tipo; le voci dentro sono <li role="option"> raggruppate.
-       (Qui il contenitore è una listbox semplice, non navigabile:
-       la navigazione completa è il mestiere di ComboboxNav, 22.e.)
-     - l’intestazione di gruppo non è un option selezionabile: è un
-       cartello, non una scelta. Per questo è aria-hidden e il gruppo
-       porta l’etichetta via aria-label.
+     - ogni gruppo è una lista vera, che prende il nome dalla sua
+       intestazione visibile (aria-labelledby).
+     - niente role="listbox": qui le voci si leggono e basta, e una
+       listbox annuncerebbe una scelta che non si può fare. Il
+       controllo che si guida da tastiera è ComboboxNav, 22.e.
      - i gruppi vuoti spariscono: un’intestazione senza voci sotto è
        un cassetto vuoto che mente sulla presenza di contenuto.
 
@@ -79,17 +77,13 @@ const DATA = [
     spellcheck="false"
     placeholder={c.placeholder}
     aria-describedby="grp-hint"
-    aria-controls="grp-listbox"
   />
   <p class="grp__hint" id="grp-hint">{c.hint}</p>
 
   <p class="grp__status" role="status" aria-live="polite">{c.empty}</p>
 
-  <ul
-    id="grp-listbox"
-    class="grp__listbox"
-    role="listbox"
-    aria-label={c.label}
+  <div
+    class="grp__results"
     data-empty={c.empty}
     data-none={c.none}
     data-one={c.countOne}
@@ -98,7 +92,7 @@ const DATA = [
     data-groups={JSON.stringify(c.groups)}
     data-order={JSON.stringify(['chapter', 'tag', 'person'])}
   >
-  </ul>
+  </div>
 </div>
 
 <style is:global>
@@ -130,8 +124,15 @@ const DATA = [
     transition:
       border-color var(--dur-fast) var(--ease-out-soft),
       box-shadow var(--dur-fast) var(--ease-out-soft);
+    text-overflow: ellipsis;
   }
-  .grp__input::placeholder { color: var(--ink-subtle); opacity: 1; }
+  /* Il segnaposto ritaglia ciò che esce dalla sua riga: l’imbottitura
+     lascia intere le gambe di g e p. */
+  .grp__input::placeholder {
+    color: var(--ink-subtle);
+    opacity: 1;
+    padding-block-end: 0.2em;
+  }
   .grp__input:hover { border-color: var(--border-strong); }
   .grp__input:focus-visible {
     border-color: var(--accent);
@@ -152,13 +153,15 @@ const DATA = [
     letter-spacing: var(--tracking-snug);
   }
 
-  .grp__listbox {
-    list-style: none;
+  /* Altezza fissa: i gruppi arrivano in un posto già tenuto e scorrono qui
+     dentro. Bastano a mostrare dove finisce il primo e comincia il secondo. */
+  .grp__results {
     margin: var(--space-2xs) 0 0;
-    padding: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-2xs);
+    block-size: 16rem;
+    overflow-y: auto;
   }
 
   .grp__group {
@@ -173,6 +176,7 @@ const DATA = [
   }
 
   .grp__heading {
+    margin: 0;
     font-size: var(--text-2xs);
     color: var(--ink-subtle);
     letter-spacing: var(--tracking-wider);
@@ -204,9 +208,12 @@ const DATA = [
   }
 
   /* Le regole di lista del testo del capitolo non valgono per la demo */
-  .grp .grp__listbox[class],
   .grp .grp__options[class] { margin-block-end: 0; padding-inline-start: 0; }
-  .grp .grp__listbox[class] li { margin-block-end: 0; }
+  .grp .grp__options[class] li { margin-block-end: 0; }
+
+  @media (max-width: 30rem) {
+    .grp__status { min-block-size: 2lh; }
+  }
 </style>
 
 <script>
@@ -214,7 +221,7 @@ const DATA = [
   type Groups = Record<string, string>;
 
   const fold = (s: string) =>
-    s.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/’/g, '\'').toLowerCase();
+    s.normalize('NFD').replace(/\p{M}/gu, '').replace(/’/g, '\'').toLowerCase();
 
   function bind() {
     document.querySelectorAll<HTMLElement>('.grp').forEach((root) => {
@@ -223,7 +230,7 @@ const DATA = [
 
       const input = root.querySelector<HTMLInputElement>('.grp__input');
       const status = root.querySelector<HTMLElement>('.grp__status');
-      const box = root.querySelector<HTMLUListElement>('.grp__listbox');
+      const box = root.querySelector<HTMLElement>('.grp__results');
       if (!input || !box || !status) return;
 
       let pool: Row[] = [];
@@ -241,6 +248,7 @@ const DATA = [
       const render = () => {
         const q = input.value.trim();
         box.replaceChildren();
+        box.tabIndex = -1;
 
         if (q === '') {
           status.textContent = tEmpty;
@@ -262,25 +270,23 @@ const DATA = [
           const rows = hits.filter((r) => r.type === type);
           if (rows.length === 0) continue;
 
-          const group = document.createElement('li');
+          const group = document.createElement('div');
           group.className = 'grp__group';
-          group.setAttribute('role', 'group');
-          group.setAttribute('aria-label', groups[type] ?? type);
 
-          const heading = document.createElement('span');
+          const heading = document.createElement('p');
           heading.className = 'grp__heading';
-          heading.setAttribute('aria-hidden', 'true'); // è un cartello, non una scelta
+          heading.id = `grp-heading-${type}`;
           heading.textContent = groups[type] ?? type;
           group.appendChild(heading);
 
           const ul = document.createElement('ul');
           ul.className = 'grp__options';
-          // Solo impaginazione: il gruppo contiene direttamente le option.
-          ul.setAttribute('role', 'presentation');
+          // role esplicito: con list-style none Safari smette di dirla lista.
+          ul.setAttribute('role', 'list');
+          ul.setAttribute('aria-labelledby', heading.id);
           for (const r of rows) {
             const opt = document.createElement('li');
             opt.className = 'grp__option';
-            opt.setAttribute('role', 'option');
             opt.textContent = r.text;
             ul.appendChild(opt);
             total++;
@@ -289,6 +295,8 @@ const DATA = [
           frag.appendChild(group);
         }
         box.appendChild(frag);
+        // Se scorre, deve poter ricevere il focus da tastiera.
+        box.tabIndex = box.scrollHeight > box.clientHeight ? 0 : -1;
 
         const noun = total === 1 ? tOne : tMany;
         status.textContent = `${total} ${noun}`;

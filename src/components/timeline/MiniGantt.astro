@@ -19,8 +19,8 @@
 
    Accessibilità: ogni task è una riga di una lista; la campata è
    descritta a parole in un <span> visivamente nascosto ma leggibile
-   ("Design: dal 14 al 16 set"), così la barra non è solo un blocco
-   colorato per chi non la vede: la frase nomina entrambi gli estremi.
+   (dopo il nome: "dal 14 al 16 set"), così la barra non è solo un
+   blocco colorato per chi non la vede: la frase nomina gli estremi.
 
    Reduced motion: le barre non crescono da zero; sono già alla loro
    lunghezza (durate-token → 1ms).
@@ -47,7 +47,6 @@ interface Task {
 const COPY = {
   it: {
     heading: 'Piano della settimana',
-    monthShort: 'set',
     days: [
       { iso: '2026-09-14', label: '14', weekend: false },
       { iso: '2026-09-15', label: '15', weekend: false },
@@ -63,12 +62,11 @@ const COPY = {
       { name: 'Revisione', start: 4, end: 6, tone: 'c' },
       { name: 'Rilascio', start: 5, end: 6, tone: 'a' },
     ] as Task[],
-    spanLabel: (name: string, from: string, to: string) =>
-      `${name}: dal ${from} al ${to} ${COPY.it.monthShort}`,
+    spanLabel: (from: string, to: string) =>
+      from === to ? `solo il ${from} set` : `dal ${from} al ${to} set`,
   },
   en: {
     heading: 'Week plan',
-    monthShort: 'Sep',
     days: [
       { iso: '2026-09-14', label: '14', weekend: false },
       { iso: '2026-09-15', label: '15', weekend: false },
@@ -84,8 +82,8 @@ const COPY = {
       { name: 'Review', start: 4, end: 6, tone: 'c' },
       { name: 'Release', start: 5, end: 6, tone: 'a' },
     ] as Task[],
-    spanLabel: (name: string, from: string, to: string) =>
-      `${name}: ${COPY.en.monthShort} ${from} to ${to}`,
+    spanLabel: (from: string, to: string) =>
+      from === to ? `Sep ${from} only` : `Sep ${from} to ${to}`,
   },
 } as const;
 const c = COPY[locale];
@@ -97,16 +95,19 @@ const cols = c.days.length;
 
   <div class="gt__scroll">
     <div class="gt__grid" style={`--cols:${cols}`}>
+      {/* righe-guida verticali, una per giorno, dietro a tutto */}
+      <div class="gt__lines" aria-hidden="true">
+        {c.days.map((d, i) => (
+          <span class="gt__gridline" style={`grid-column:${i + 2}`} data-weekend={d.weekend ? 'true' : undefined}></span>
+        ))}
+      </div>
+
       {/* Intestazione: i giorni dell’asse X */}
       <div class="gt__axis" aria-hidden="true">
         {c.days.map((d, i) => (
           <time class="gt__day tabular" datetime={d.iso} style={`grid-column:${i + 2}`} data-weekend={d.weekend ? 'true' : undefined}>
             {d.label}
           </time>
-        ))}
-        {/* righe-guida verticali, una per colonna */}
-        {c.days.map((d, i) => (
-          <span class="gt__gridline" style={`grid-column:${i + 2}`} data-weekend={d.weekend ? 'true' : undefined}></span>
         ))}
       </div>
 
@@ -123,7 +124,7 @@ const cols = c.days.length;
                 style={`grid-column: ${t.start + 1} / ${t.end + 1};`}
               >
                 <span class="gt__visually-hidden">
-                  {c.spanLabel(t.name, from, to)}
+                  {c.spanLabel(from, to)}
                 </span>
               </span>
             </li>
@@ -156,13 +157,21 @@ const cols = c.days.length;
   .gt__grid {
     --label-col: 5.5rem;
     min-inline-size: 22rem;
+    position: relative;
+    isolation: isolate;
   }
 
-  /* Asse X: le etichette dei giorni + le righe-guida verticali.
-     Entrambe condividono la stessa griglia a N colonne, sfalsate
-     dalla colonna delle etichette dei task. */
+  /* Righe-guida, asse e righe dei task ripetono la stessa griglia a N
+     colonne, sfalsata dalla colonna dei nomi. Le guide coprono tutta
+     l’altezza, dall’asse all’ultima riga. */
+  .gt__lines {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: grid;
+    grid-template-columns: var(--label-col) repeat(var(--cols), 1fr);
+  }
   .gt__axis {
-    position: relative;
     display: grid;
     grid-template-columns: var(--label-col) repeat(var(--cols), 1fr);
     margin-block-end: var(--space-2xs);
@@ -174,12 +183,11 @@ const cols = c.days.length;
     text-align: center;
     padding-block-end: 0.3rem;
   }
-  .gt__day[data-weekend] { color: var(--ink-muted); opacity: 0.7; }
+  .gt__day[data-weekend] { color: var(--ink-muted); }
 
   .gt__gridline {
-    grid-row: 2;
+    grid-row: 1;
     border-inline-start: 1px solid var(--border);
-    block-size: 100%;
   }
   .gt__gridline[data-weekend] {
     background-color: color-mix(in oklab, var(--surface-sunken) 60%, transparent);
@@ -246,6 +254,15 @@ const cols = c.days.length;
     clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
+  }
+
+  /* Stretto: i sette giorni ci stanno tutti. Tagliati dallo scroll,
+     il rilascio e il weekend sparivano senza un segno. */
+  @media (max-width: 34rem) {
+    .gt__grid {
+      --label-col: 4.25rem;
+      min-inline-size: 11rem;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,275 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   SpaceDivider — lo spazio come divider.
+
+   Sei righe, tre gruppi, nessuna linea. A dire quali righe stanno
+   insieme è il rapporto fra due distanze: quella *fra* i gruppi e
+   quella *dentro* i gruppi. Il cursore cambia solo quel rapporto.
+
+   Il vuoto totale (--free) è costante: aprendo i gruppi si stringono
+   le righe, e viceversa. Così si vede che conta la proporzione e non
+   quanta aria c'è, e la demo non cambia altezza sotto il dito.
+     3 spazi dentro + 2 spazi fra = --free
+     dentro = --free / (3 + 2 × rapporto)
+
+   L'interruttore aggiunge le linee a metà dello spazio, in posizione
+   assoluta: non occupano posto, quindi il confronto è pulito.
+
+   Accessibilità: range e <button role="switch"> nativi, tastiera
+   gratis. Il valore è detto in parole con aria-valuetext; il numero
+   visibile è aria-hidden, per non farlo sentire due volte, e non
+   serve nessuna regione viva. Per chi ascolta la struttura non
+   dipende dal cursore: sono sempre tre liste, ognuna col suo nome.
+
+   Motion: lo spazio segue il dito, senza transizione. Si muovono solo
+   il pomello e l'opacità delle linee; con prefers-reduced-motion
+   niente.
+   ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    ratio: 'Spazio fra i gruppi, rispetto a quello dentro',
+    equal: 'uguale allo spazio dentro i gruppi',
+    times: '{n} volte lo spazio dentro i gruppi',
+    lines: 'Linee fra i gruppi',
+    groups: [
+      { name: 'Alimentari', items: ['Pane', 'Latte'] },
+      { name: 'Ferramenta', items: ['Viti', 'Colla'] },
+      { name: 'Cartoleria', items: ['Quaderni', 'Matite'] },
+    ],
+  },
+  en: {
+    ratio: 'Space between groups, relative to the space inside',
+    equal: 'equal to the space inside the groups',
+    times: '{n} times the space inside the groups',
+    lines: 'Lines between groups',
+    groups: [
+      { name: 'Groceries', items: ['Bread', 'Milk'] },
+      { name: 'Hardware', items: ['Screws', 'Glue'] },
+      { name: 'Stationery', items: ['Notebooks', 'Pencils'] },
+    ],
+  },
+} as const;
+const c = COPY[locale];
+const START = 3;
+---
+
+<div class="air" data-lines="false" style={`--ratio: ${START};`}>
+  <div class="air__controls">
+    <label class="air__control">
+      <span class="air__label">{c.ratio}</span>
+      <span class="air__row">
+        <input
+          type="range"
+          class="air__range"
+          min="1"
+          max="4"
+          step="0.5"
+          value={START}
+          data-locale={locale}
+          data-equal={c.equal}
+          data-times={c.times}
+          aria-valuetext={c.times.replace('{n}', String(START))}
+        />
+        <span class="air__value tabular" aria-hidden="true">{START} : 1</span>
+      </span>
+    </label>
+
+    <div class="air__toggle">
+      <span class="air__label" id="air-lines-label">{c.lines}</span>
+      <button
+        type="button"
+        class="air__switch"
+        role="switch"
+        aria-checked="false"
+        aria-labelledby="air-lines-label"
+      >
+        <span class="air__track" aria-hidden="true">
+          <span class="air__thumb"></span>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <div class="air__stage">
+    {c.groups.map((g) => (
+      <ul class="air__group" role="list" aria-label={g.name}>
+        {g.items.map((item) => <li class="air__item">{item}</li>)}
+      </ul>
+    ))}
+  </div>
+</div>
+
+<style>
+  .air {
+    inline-size: min(26rem, 100%);
+    display: grid;
+    gap: var(--space-md);
+
+    /* Il vuoto da distribuire: non cambia mai. */
+    --free: 5rem;
+    --inside: calc(var(--free) / (3 + 2 * var(--ratio)));
+    --between: calc(var(--inside) * var(--ratio));
+  }
+
+  /* ── I controlli ── */
+  .air__controls { display: grid; gap: var(--space-sm); }
+  .air__control { display: grid; gap: var(--space-2xs); }
+  .air__label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--ink-strong);
+    letter-spacing: var(--tracking-snug);
+  }
+  .air__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+  .air__range {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    margin: 0;
+    block-size: 1.5rem;
+    accent-color: var(--accent);
+    cursor: ew-resize;
+  }
+  .air__value {
+    flex-shrink: 0;
+    inline-size: 7ch;
+    white-space: nowrap;
+    text-align: end;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    color: var(--ink-strong);
+  }
+
+  .air__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+  }
+  .air__switch {
+    appearance: none;
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    cursor: pointer;
+  }
+  .air__track {
+    display: block;
+    inline-size: 2.7rem;
+    block-size: 1.5rem;
+    padding: calc(0.18rem - 1px);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background-color: var(--control-border);
+    transition: background-color var(--dur-normal) var(--ease-out-soft);
+  }
+  .air__thumb {
+    display: block;
+    inline-size: 1.14rem;
+    block-size: 1.14rem;
+    border-radius: 50%;
+    background-color: var(--surface-raised);
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--dur-normal) var(--ease-out-snug);
+  }
+  .air__switch[aria-checked='true'] .air__track { background-color: var(--accent); }
+  .air__switch[aria-checked='true'] .air__thumb { transform: translateX(1.2rem); }
+
+  /* ── Lo stage: due distanze e basta ── */
+  .air__stage {
+    display: grid;
+    gap: var(--between);
+    padding: var(--space-md);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border);
+  }
+  .air__group {
+    position: relative;
+    display: grid;
+    gap: var(--inside);
+    margin: 0;
+    padding: 0;
+  }
+  /* Interlinea 1: altrimenti l'aria delle righe si somma agli spazi e il
+     rapporto dichiarato non è quello che si vede. */
+  .air__item {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 1;
+    color: var(--ink-strong);
+  }
+
+  /* La linea sta a metà dello spazio e non ne occupa. */
+  .air__group + .air__group::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: calc(var(--between) / -2);
+    border-block-start: 1px solid var(--border-strong);
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out-soft);
+  }
+  .air[data-lines='true'] .air__group + .air__group::before { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .air__track,
+    .air__thumb,
+    .air__group + .air__group::before { transition: none; }
+  }
+
+  /* Colori forzati: gli sfondi spariscono, e con loro binario e pomello.
+     Li ridisegniamo con i colori di sistema. */
+  @media (forced-colors: active) {
+    .air__track { forced-color-adjust: none; background-color: Canvas; border-color: ButtonText; }
+    .air__thumb { background-color: ButtonText; }
+    .air__switch[aria-checked='true'] .air__track { background-color: Highlight; border-color: Highlight; }
+    .air__switch[aria-checked='true'] .air__thumb { background-color: HighlightText; }
+  }
+</style>
+
+<script>
+  function bind() {
+    document.querySelectorAll<HTMLElement>('.air').forEach((root) => {
+      if (root.dataset.bound === 'true') return;
+      root.dataset.bound = 'true';
+
+      const range = root.querySelector<HTMLInputElement>('.air__range');
+      const value = root.querySelector<HTMLElement>('.air__value');
+      const sw = root.querySelector<HTMLButtonElement>('.air__switch');
+      if (!range || !value || !sw) return;
+
+      const number = new Intl.NumberFormat(range.dataset.locale);
+      const { equal = '', times = '' } = range.dataset;
+
+      const apply = () => {
+        const n = number.format(range.valueAsNumber);
+        root.style.setProperty('--ratio', range.value);
+        value.textContent = `${n} : 1`;
+        range.setAttribute('aria-valuetext', range.valueAsNumber === 1 ? equal : times.replace('{n}', n));
+      };
+      range.addEventListener('input', apply);
+      // Il browser può restituire il valore di una visita precedente.
+      apply();
+
+      sw.addEventListener('click', () => {
+        const next = sw.getAttribute('aria-checked') !== 'true';
+        sw.setAttribute('aria-checked', String(next));
+        root.dataset.lines = String(next);
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bind);
+</script>

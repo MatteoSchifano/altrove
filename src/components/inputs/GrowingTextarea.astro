@@ -15,11 +15,12 @@
 
    Il contatore caratteri ha due soglie:
      • soft (80% del max): warning visivo, non bloccante
-     • hard (100%): il browser blocca con maxlength
+     • oltre il 100%: si può sforare, e il contatore dice di quanto.
+       Niente maxlength: taglierebbe in silenzio il testo incollato.
 
    Il contatore è la descrizione del campo (aria-describedby);
-   una regione aria-live="polite" annuncia solo le due soglie,
-   non ogni tasto.
+   una regione aria-live="polite" parla quando ci si ferma, e
+   solo da una soglia in poi, non a ogni tasto.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -35,7 +36,7 @@ const COPY = {
     hint: '— il campo si adatta al testo, da min a max.',
     chars: 'caratteri',
     soft: '{n} caratteri su {max}',
-    hard: 'Limite raggiunto: {max} caratteri',
+    over: '{n} di troppo',
   },
   en: {
     label: 'Message for the author',
@@ -43,13 +44,13 @@ const COPY = {
     hint: '— the field fits its text, from min to max.',
     chars: 'characters',
     soft: '{n} characters out of {max}',
-    hard: 'Limit reached: {max} characters',
+    over: '{n} too many',
   },
 } as const;
 const c = COPY[locale];
 ---
 
-<div class="gta" data-soft-msg={c.soft} data-hard-msg={c.hard}>
+<div class="gta" data-soft-msg={c.soft} data-over-msg={c.over}>
   <div class="gta__head">
     <label class="gta__label" for="gta-input">{c.label}</label>
     <span class="gta__count tabular" id="gta-count">
@@ -57,6 +58,7 @@ const c = COPY[locale];
       <span class="gta__count-sep">/</span>
       <span class="gta__count-max">{max}</span>
       <span class="sr-only">{c.chars}</span>
+      <span class="gta__count-over"></span>
     </span>
   </div>
   <textarea
@@ -64,7 +66,7 @@ const c = COPY[locale];
     class="gta__input"
     name="message"
     rows="2"
-    maxlength={max}
+    data-max={max}
     placeholder={c.placeholder}
     aria-describedby="gta-count"
   ></textarea>
@@ -77,6 +79,11 @@ const c = COPY[locale];
 <style>
   .gta {
     inline-size: min(28rem, 100%);
+    /* Il campo cresce solo verso il basso: centrato, a ogni riga nuova
+       salirebbe sotto le dita. In alto resta il margine che a riposo lo centra nel riquadro
+       (l'altezza minima e i margini sono quelli di Demo.astro). */
+    align-self: start;
+    margin-block-start: max(0px, (var(--demo-min) - 2 * var(--demo-pad) - 8.5rem) / 2);
     display: flex;
     flex-direction: column;
     gap: 0.4375rem;
@@ -103,20 +110,27 @@ const c = COPY[locale];
     transition: color var(--dur-fast) var(--ease-out-soft);
   }
 
-  .gta__count[data-soft='true']  { color: oklch(0.62 0.14 60); }
-  .gta__count[data-hard='true']  { color: oklch(0.55 0.16 28); font-weight: var(--weight-medium); }
+  .gta__count[data-soft='true']  { color: light-dark(oklch(0.52 0.12 60), oklch(0.80 0.13 70)); }
+  .gta__count[data-over='true']  { color: light-dark(oklch(0.52 0.17 28), oklch(0.75 0.14 28)); font-weight: var(--weight-medium); }
+
+  /* Sui telefoni «150 di troppo» non sta accanto all'etichetta: il contatore ha la sua riga */
+  @media (max-width: 30rem) {
+    .gta__head { flex-direction: column; align-items: stretch; gap: 0; }
+    .gta__count { text-align: end; }
+  }
 
   .gta__count-sep { color: var(--ink-subtle); margin-inline: 0.125rem; }
 
   .gta__input {
     appearance: none;
     inline-size: 100%;
-    min-block-size: 4rem;
+    /* due righe: il segnaposto ne occupa due, e al primo tasto il campo non si accorcia */
+    min-block-size: calc(2lh + 1.5rem + 2px);
     max-block-size: 14rem;
     padding: 0.75rem 1rem;
     border-radius: var(--radius-md);
     background-color: var(--surface-raised);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     color: var(--ink-strong);
     font-family: inherit;
     font-size: var(--text-base);
@@ -130,7 +144,7 @@ const c = COPY[locale];
 
   .gta__input::placeholder { color: var(--ink-subtle); opacity: 1; }
 
-  .gta__input:hover { border-color: var(--border-strong); }
+  .gta__input:hover { border-color: var(--ink-muted); }
 
   .gta__input:focus-visible {
     border-color: var(--accent);
@@ -167,8 +181,9 @@ const c = COPY[locale];
       const input = root.querySelector<HTMLTextAreaElement>('.gta__input')!;
       const count = root.querySelector<HTMLElement>('.gta__count')!;
       const now = root.querySelector<HTMLElement>('.gta__count-now')!;
+      const over = root.querySelector<HTMLElement>('.gta__count-over')!;
       const live = root.querySelector<HTMLElement>('.gta__live')!;
-      const max = Number(input.getAttribute('maxlength') ?? 240);
+      const max = Number(input.dataset.max ?? 240);
       const softAt = Math.round(max * 0.8);
 
       const fallback = !supportsFieldSizing();
@@ -180,19 +195,28 @@ const c = COPY[locale];
         input.style.height = Math.min(input.scrollHeight, 14 * 16) + 'px';
       };
 
+      const fill = (msg: string | undefined, n: number) =>
+        (msg ?? '').replace('{n}', String(n)).replace('{max}', String(max));
+
       let zone = '';
+      let pause = 0;
       const refresh = () => {
         const len = input.value.length;
         now.textContent = String(len);
-        count.dataset.soft = String(len >= softAt && len < max);
-        count.dataset.hard = String(len >= max);
-        // annuncio solo quando si attraversa una soglia
-        const next = len >= max ? 'hard' : len >= softAt ? 'soft' : '';
-        if (next !== zone) {
+        const next = len > max ? 'over' : len >= softAt ? 'soft' : '';
+        count.dataset.soft = String(next === 'soft');
+        count.dataset.over = String(next === 'over');
+        over.textContent = next === 'over' ? `· ${fill(root.dataset.overMsg, len - max)}` : '';
+        if (next === 'over') input.setAttribute('aria-invalid', 'true');
+        else input.removeAttribute('aria-invalid');
+        // la voce aspetta che le dita si fermino: oltre il limite ridice di
+        // quanto si sfora, prima parla solo quando si attraversa la soglia
+        clearTimeout(pause);
+        pause = window.setTimeout(() => {
+          if (next === 'over') live.textContent = fill(root.dataset.overMsg, len - max);
+          else if (next !== zone) live.textContent = next ? fill(root.dataset.softMsg, len) : '';
           zone = next;
-          const msg = next === 'hard' ? root.dataset.hardMsg : next === 'soft' ? root.dataset.softMsg : '';
-          live.textContent = (msg ?? '').replace('{n}', String(len)).replace('{max}', String(max));
-        }
+        }, 1000);
         fitHeight();
       };
 

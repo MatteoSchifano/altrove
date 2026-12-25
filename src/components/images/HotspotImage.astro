@@ -8,11 +8,12 @@
    tentazione sbagliata è il tooltip hover-only su un <div>: muore
    su touch e per la tastiera. Qui ogni hot-spot è un <button> vero
    con etichetta, la nota è un popover ancorato, e si chiude con
-   click-fuori o Esc. Un solo punto aperto per volta: l’attenzione
+   click-fuori, Esc o uscendo col Tab. Un solo punto aperto per volta: l’attenzione
    è dosata.
 
    Niente file: la scena è un gradient SVG; i punti sono posizionati
-   in percentuale, così restano coerenti a ogni dimensione.
+   in percentuale, e restano coerenti a ogni dimensione perché il
+   riquadro ha lo stesso rapporto dell’immagine (320×220 = 16/11).
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -55,6 +56,7 @@ const scene = `data:image/svg+xml;utf8,${encodeURIComponent(`
   <rect width='320' height='220' fill='url(#bg)'/>
   <rect x='0' y='150' width='320' height='70' fill='#8a6347' opacity='0.7'/>
   <path d='M78 70 q-14 6 -14 38 q0 34 32 34 q32 0 32 -34 q0 -32 -14 -38 q4 -10 -4 -14 l-28 0 q-8 4 -4 14 z' fill='#cdb69a'/>
+  <path d='M73 92 q -4 14 2 28' fill='none' stroke='#f4e9d8' stroke-width='4' stroke-linecap='round' opacity='0.85'/>
   <circle cx='198' cy='128' r='22' fill='#c64f2e'/>
   <path d='M120 168 q40 -10 110 6 l0 12 q-70 -12 -110 -2 z' fill='#d8c3a6' opacity='0.85'/>
 </svg>`)}`;
@@ -74,7 +76,7 @@ const uid = `hsi-${locale}`;
             data-idx={String(i)}
             aria-expanded="false"
             aria-controls={`${uid}-note-${i}`}
-            aria-label={s.name}
+            aria-label={`${i + 1}, ${s.name}`}
           >
             <span class="hsi__num tabular">{i + 1}</span>
           </button>
@@ -95,6 +97,8 @@ const uid = `hsi-${locale}`;
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
+    /* La terza nota si apre verso il basso: senza, il riquadro la taglia */
+    padding-block-end: var(--space-lg);
   }
   .hsi__heading {
     font-size: var(--text-sm);
@@ -199,12 +203,30 @@ const uid = `hsi-${locale}`;
     inset-block-end: calc(100% + 0.5rem);
     transform-origin: bottom center;
   }
+  /* Più larga, quindi più bassa: sta tutta sulla foto e non tocca il titolo */
+  @media (min-width: 48rem) {
+    .hsi__spot:nth-of-type(1) .hsi__note { inline-size: 17rem; }
+  }
+  /* Sul telefono la foto è troppo bassa per contenere una nota: si apre
+     sotto, sempre nello stesso posto, e il punto acceso dice di chi parla.
+     Lo spazio è riservato, così aprendola non si sposta niente. */
   @media (max-width: 30rem) {
-    .hsi__spot:nth-of-type(2) .hsi__note {
-      inline-size: 11rem;
-      transform: translate(-37%, 0.3rem) scale(0.96);
+    .hsi { padding-block-end: 6rem; }
+    .hsi__spot { position: static; transform: none; }
+    .hsi__dot {
+      position: absolute;
+      inset-block-start: var(--y);
+      inset-inline-start: var(--x);
+      translate: -50% -50%;
     }
-    .hsi__spot:nth-of-type(2) .hsi__note[data-state='open'] { transform: translate(-37%, 0); }
+    .hsi__spot:nth-of-type(n) .hsi__note {
+      inset-block: calc(100% + var(--space-2xs)) auto;
+      inset-inline: 0;
+      inline-size: auto;
+      max-inline-size: none;
+      transform: translateY(-0.3rem);
+    }
+    .hsi__spot:nth-of-type(n) .hsi__note[data-state='open'] { transform: none; }
   }
   .hsi__note-name {
     font-size: var(--text-2xs);
@@ -266,20 +288,25 @@ const uid = `hsi-${locale}`;
         });
       });
 
-      // Esc chiude e riporta il focus al punto.
-      root.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && openIdx !== null) {
-          e.preventDefault();
-          const i = openIdx;
-          closeAll();
-          dots[i]?.focus();
-        }
-      });
-
-      // Click fuori chiude. Il listener è sul documento: si smonta
-      // alla navigazione.
+      // Esc e click fuori chiudono. I listener sono sul documento (Safari
+      // non mette a fuoco un pulsante cliccato, e il keydown non
+      // passerebbe di qui): si smontano alla navigazione.
       const ac = new AbortController();
       document.addEventListener('astro:before-swap', () => ac.abort(), { once: true });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || openIdx === null) return;
+        e.preventDefault();
+        const i = openIdx;
+        closeAll();
+        dots[i]?.focus(); // Esc riporta il focus al punto
+      }, { signal: ac.signal });
+
+      // Uscendo col Tab la nota si chiude: resterebbe a coprire il resto.
+      root.addEventListener('focusout', (e) => {
+        const to = e.relatedTarget as Node | null;
+        if (openIdx === null || !to) return;
+        if (!notes[openIdx].contains(to) && !dots[openIdx].contains(to)) closeAll();
+      });
       document.addEventListener('click', (e) => {
         if (openIdx === null) return;
         const target = e.target as Node;

@@ -1,15 +1,23 @@
 ---
+import { countFormat, formatValue, type Format } from './countFormat';
+
 /* ─────────────────────────────────────────────────────────────
    HonestCountUp — il conteggio che entra in scena, una volta.
 
    Pattern: tre stat-card che animano il loro numero da 0 al
-   valore finale quando la stage entra nel viewport. Una sola volta:
+   valore finale quando ognuna entra nel viewport. Una sola volta:
    se l'utente esce e rientra, le card restano al valore finale.
+   Si osserva la card e non la stage: in colonna, su schermo stretto,
+   la prima resterebbe intera sullo schermo a dire 0.
 
    Curva: easing "out" — veloce all'inizio, sospeso alla fine.
    Niente "ease-in-out" che fa partire piano e arrivare piano:
    sembra esitante. Durata: 900 ms — abbastanza per essere
    percepito, troppo poco per stancare.
+
+   Il valore vero è già nell'HTML, e una copia nascosta lo dice agli
+   screen reader: lo zero esiste solo da quando la card si affaccia
+   nello schermo a quando il conteggio finisce.
 
    Reduced motion: stesso layout, stesso valore, ma nessun
    conteggio. Apparizione immediata, intera.
@@ -23,27 +31,31 @@ const { locale = 'it' } = Astro.props;
 const COPY = {
   it: {
     cards: [
-      { label: 'visite uniche · 7d', target: 12483, format: 'int', zero: '0', sub: '→ ultime 24h: +384' },
-      { label: 'tempo medio · sessione', target: 247, format: 'time', zero: '0″', sub: '→ +18″ vs settimana scorsa' },
-      { label: 'tasso di lettura · capitoli', target: 73, format: 'pct', zero: '0%', sub: '→ chi inizia, finisce' },
+      { label: 'visite uniche · 7d', target: 12483, format: 'int', sub: '→ ultime 24h: +384' },
+      { label: 'tempo medio · sessione', target: 247, format: 'time', sub: '→ +18 s vs settimana scorsa' },
+      { label: 'tasso di lettura · capitoli', target: 73, format: 'pct', sub: '→ quasi tre su quattro finiscono' },
     ],
   },
   en: {
     cards: [
-      { label: 'unique visits · 7d', target: 12483, format: 'int', zero: '0', sub: '→ last 24h: +384' },
-      { label: 'average time · session', target: 247, format: 'time', zero: '0″', sub: '→ +18″ vs last week' },
-      { label: 'read-through rate · chapters', target: 73, format: 'pct', zero: '0%', sub: '→ who starts, finishes' },
+      { label: 'unique visits · 7d', target: 12483, format: 'int', sub: '→ last 24h: +384' },
+      { label: 'average time · session', target: 247, format: 'time', sub: '→ +18 s vs last week' },
+      { label: 'read-through rate · chapters', target: 73, format: 'pct', sub: '→ almost three in four finish' },
     ],
   },
 } as const;
 const c = COPY[locale];
+const intl = locale === 'it' ? 'it-IT' : 'en';
+const spoken = (v: number, format: string) =>
+  format === 'time' ? `${Math.floor(v / 60)} min ${v % 60} s` : formatValue(v, format as Format, countFormat(intl));
 ---
 
-<div class="hc" data-once data-locale={locale === 'it' ? 'it-IT' : 'en'}>
+<div class="hc" data-once data-locale={intl}>
   {c.cards.map((card) => (
     <article class="hc__card">
       <span class="hc__label">{card.label}</span>
-      <span class="hc__num tabular" data-target={card.target} data-format={card.format}>{card.zero}</span>
+      <span class="hc__num tabular" aria-hidden="true" data-target={card.target} data-format={card.format}>{formatValue(card.target, card.format, countFormat(intl))}</span>
+      <span class="sr-only">{spoken(card.target, card.format)}</span>
       <span class="hc__sub">{card.sub}</span>
     </article>
   ))}
@@ -57,10 +69,13 @@ const c = COPY[locale];
     grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   }
 
+  /* Etichetta, cifra e nota stanno su righe comuni: se un'etichetta va a
+     capo, le cifre restano sulla stessa linea */
   .hc__card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2xs);
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: var(--space-2xs);
     padding: var(--space-md);
     border-radius: var(--radius-lg);
     background-color: var(--surface-raised);
@@ -76,7 +91,7 @@ const c = COPY[locale];
   }
 
   .hc__num {
-    font-size: var(--text-2xl);
+    font-size: var(--text-xl); /* con 2xl «12.483» usciva dal margine della card */
     color: var(--ink-strong);
     font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-tight);
@@ -91,35 +106,21 @@ const c = COPY[locale];
 </style>
 
 <script>
-  type Fmt = 'int' | 'time' | 'pct';
-
-  const formatValue = (v: number, kind: Fmt, fmt: Intl.NumberFormat): string => {
-    if (kind === 'int') return fmt.format(Math.round(v));
-    if (kind === 'pct') return `${Math.round(v)}%`;
-    // time: secondi → "Mm Ss"
-    const total = Math.round(v);
-    const m = Math.floor(total / 60);
-    const s = total % 60;
-    return m > 0 ? `${m}′ ${String(s).padStart(2, '0')}″` : `${s}″`;
-  };
+  import { countFormat, formatValue, type Format } from './countFormat';
 
   const easeOutQuart = (t: number) => 1 - Math.pow(1 - t, 4);
 
   function animate(el: HTMLElement, fmt: Intl.NumberFormat) {
     const target = Number(el.dataset.target ?? 0);
-    const kind = (el.dataset.format ?? 'int') as Fmt;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (reduce) {
-      el.textContent = formatValue(target, kind, fmt);
-      return;
-    }
+    const kind = (el.dataset.format ?? 'int') as Format;
 
     const dur = 900;
-    const start = performance.now();
+    // si parte dal primo fotogramma: il suo orario può precedere performance.now()
+    let start = -1;
     const step = (now: number) => {
       // dopo un cambio pagina il nodo non c'è più: si smette
       if (!el.isConnected) return;
+      if (start < 0) start = now;
       const p = Math.min(1, (now - start) / dur);
       const v = target * easeOutQuart(p);
       el.textContent = formatValue(v, kind, fmt);
@@ -134,35 +135,35 @@ const c = COPY[locale];
       if (root.dataset.bound === 'true') return;
       root.dataset.bound = 'true';
 
-      const nums = root.querySelectorAll<HTMLElement>('.hc__num');
-      const fmt = new Intl.NumberFormat(root.dataset.locale);
+      const fmt = countFormat(root.dataset.locale);
       const timers: number[] = [];
 
-      // Reduced motion: il valore finale c'è subito, senza aspettare di vederlo
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        nums.forEach((n) => animate(n, fmt));
-        return;
-      }
+      // Reduced motion: il valore finale è già scritto, non si tocca
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-      const trigger = () => {
-        nums.forEach((n, i) => {
-          // piccolo stagger fra le card: 80 ms · indice
-          timers.push(window.setTimeout(() => animate(n, fmt), i * 80));
-        });
+      // Lo zero arriva solo quando la card si affaccia, non prima
+      const write = (n: HTMLElement, zero: boolean) => {
+        const v = zero ? 0 : Number(n.dataset.target ?? 0);
+        n.textContent = formatValue(v, (n.dataset.format ?? 'int') as Format, fmt);
       };
 
       const io = new IntersectionObserver(
         (entries, obs) => {
+          let i = 0;
           for (const e of entries) {
-            if (e.isIntersecting) {
-              trigger();
+            const n = e.target.querySelector<HTMLElement>('.hc__num')!;
+            // appena si affaccia, zero; se esce prima di partire, di nuovo il vero
+            write(n, e.isIntersecting);
+            if (e.intersectionRatio >= 0.35) {
+              // piccolo stagger fra le card che entrano insieme: 80 ms · indice
+              timers.push(window.setTimeout(() => animate(n, fmt), i++ * 80));
               obs.unobserve(e.target);
             }
           }
         },
-        { threshold: 0.35 },
+        { threshold: [0, 0.35] },
       );
-      io.observe(root);
+      root.querySelectorAll('.hc__card').forEach((card) => io.observe(card));
       document.addEventListener('astro:before-swap', () => {
         io.disconnect();
         timers.forEach(clearTimeout);

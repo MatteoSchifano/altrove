@@ -57,9 +57,9 @@ Friction anywhere else, "to be safe", is a dark pattern.
 5. **Things leave faster than they enter.** Motion is measured in **precise milliseconds with a rationale**, never "by feel". → `motion.md`
 6. **Digits must not flinch.** `tabular-nums` wherever a number changes or is compared in a column — *"così passando da 11 a 18 non sussulta"*. Equal widths don't cover 9→10: there, reserve the space too (`min-inline-size: 2ch; text-align: end`).
 7. **Native platform beats libraries.** `<dialog>`, Popover API, CSS Anchor Positioning, native radios and checkboxes, `<details>`, `<time>`, `inert`, `subgrid`, `:user-invalid`, `field-sizing`, `animation-timeline`, View Transitions, `Intl.*`, `autocomplete` tokens. Known well, the platform does almost everything, and brings keyboard, focus and ARIA with it.
-8. **`appearance: none` on the clothing, never the semantics.** Restyle the native control; never rebuild it from a `<div>` and lose keyboard, focus and form value.
-9. **Accessibility is not negotiable.** Every gesture and drag has a keyboard and screen-reader twin: a gesture is an accelerator, not a gate. Match the voice to the stakes: `role="alert"` (assertive) only for the headline of something that blocks the user or a consequential action that failed; `role="status"` (polite) for details, confirmations and field errors.
-10. **Colour is never the only channel.** Pair it with a sign, icon, text label, position or weight. Colour always comes last, as confirmation; for number deltas the order is sign, arrow, colour.
+8. **Change the clothing, never the semantics.** Restyle the native control, or draw beside it; never rebuild it from a `<div>` and lose keyboard, focus and form value.
+9. **Accessibility is not negotiable.** Every gesture and drag has a keyboard and screen-reader twin, and a plain tap or click alternative: a gesture is an accelerator, not a gate. Match the voice to the stakes: `role="alert"` (assertive) only for the headline of something that blocks the user or a consequential action that failed; `role="status"` (polite) for details, confirmations and field errors.
+10. **Colour is never the only channel.** Pair it with a sign, icon, text label, position or weight. Colour always comes last, as confirmation; for number deltas the order is arrow, sign, colour.
 11. **A component answers to its *container's* width, not the window's** (`@container`): it may sit in a narrow column on a huge screen.
 12. **Restraint with attention.** Attention is dosed, never an orchestra. The accent colour is the brand's voice — use it sparingly. The real button emerges *"ma non grida"* (without shouting).
 
@@ -69,17 +69,18 @@ Friction anywhere else, "to be safe", is a dark pattern.
 |---|---|---|
 | Button press scale | **0.97** (not 0.95) | 0.97 feels "pressed", 0.95 feels "broken" |
 | Don't show a loader below | **400ms** ("soglia di pudore") | A spinner for 200ms is *"cattiveria gratuita"* |
+| Once shown, a loader stays at least | **500ms** | Otherwise the flash only moves |
 | Optimistic rollback lasts | **~500ms** | <200ms = unreadable, >1s = looks broken |
 | Dialog enter / exit | **220ms / 160ms** | Things leave faster than they enter |
-| In-button / inline confirm auto-cancel | **4s / 5s** | A window of intent, not a modal menu |
+| In-button / inline confirm auto-cancel | **4s / 5s** | A window of intent; pauses on hover and keyboard focus, deaf to "Yes" for the first 500ms |
 | Reveal stagger | **40–90ms** | Longer reads as "celebration" |
 | Reveal-on-enter threshold | **~18% visible**, once | Then `unobserve`; never re-animate |
 | Count-up | **900ms, ease-out** | Out, never in-out: start fast, arrive calm |
 | Hold-to-confirm | **~700ms** | Deliberate physical intent for a consequential switch |
 | Search debounce | **~250ms** | Wait for the fingers to pause, not per keystroke |
-| Undo window | **~5s** easy to find or redo / **~10s** otherwise | Pause on hover and focus; never the only way back |
+| Undo window | **~5s** easy to find or redo / **~10s** otherwise | Pause on hover and keyboard focus; never the only way back |
 | Comfortable measure | **45–75 characters** (start near `50ch`) | A `ch` is wider than an average letter: count a real line |
-| Back-to-top appears after | **~35% scroll** | A shortcut earns its place after enough scroll |
+| Back-to-top appears after | **~35% scroll** | By eye: a shortcut earns its place after enough scroll |
 | Reduced motion | **one-shot → 1ms or none, loops → none** | Same final state, no journey — *functional progress and countdowns stay* |
 
 ## Where to look

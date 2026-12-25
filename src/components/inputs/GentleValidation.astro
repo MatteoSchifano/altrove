@@ -4,15 +4,19 @@
 
    Il punto è: non sgridare l'utente mentre sta ancora scrivendo.
    :user-invalid è la pseudo-classe nativa che si attiva solo
-   dopo che l'utente ha interagito col campo (blur o submit). A
-   differenza di :invalid, che è "vera" appena la pagina carica
-   se il campo è required ma vuoto.
+   dopo una modifica conclusa (si scrive e si esce) o un tentativo
+   di invio. A differenza di :invalid, che è "vera" appena la
+   pagina carica se il campo è required ma vuoto.
+
+   Il CSS dà il momento e il colore. Il messaggio e aria-invalid
+   li scrive lo script, nello stesso momento: una regione viva
+   annuncia il testo che arriva, non un display che cambia.
 
    Tre invarianti:
-     • Niente errore prima che il campo sia stato lasciato.
+     • Niente errore mentre si scrive per la prima volta.
      • L'errore appare con calma sotto il campo, non da popup.
-     • aria-describedby collega errore e input perché lo screen
-       reader li senta come una cosa sola.
+     • aria-describedby collega errore e input solo finché
+       l'errore c'è: prima, lo screen reader non deve sentirlo.
 
    Reduced motion: l'errore appare istantaneo, senza slide.
    ───────────────────────────────────────────────────────────── */
@@ -28,14 +32,14 @@ const COPY = {
     placeholder: 'nome@studio.it',
     error: 'Serve un indirizzo email valido — come',
     submit: 'Invia',
-    ok: 'Indirizzo valido. È una demo: non è stato inviato nulla.',
+    ok: 'Formato valido. È una demo: non è stato inviato nulla.',
   },
   en: {
     label: 'Work email',
     placeholder: 'name@studio.com',
     error: 'A valid email address is needed — like',
     submit: 'Send',
-    ok: 'Valid address. This is a demo: nothing was sent.',
+    ok: 'Valid format. This is a demo: nothing was sent.',
   },
 } as const;
 const c = COPY[locale];
@@ -52,20 +56,25 @@ const c = COPY[locale];
       autocomplete="email"
       required
       placeholder={c.placeholder}
-      aria-describedby="gv-email-error"
     />
-    <p class="vfield__error" id="gv-email-error" role="status">
+    <div class="vfield__notes">
+      <div class="vfield__error" id="gv-email-error" role="status"></div>
+      <span class="vform__ok" role="status"></span>
+    </div>
+    {/* un div e non un template: lì dentro il compilatore perde la chiusura di code */}
+    <div class="vfield__tpl" hidden>
+      <p class="vfield__msg">
       <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
         <circle cx="8" cy="8" r="6.5" />
         <path d="M8 5v3.5M8 11h.01" />
       </svg>
       <span class="vfield__error-text">{c.error} <code>{c.placeholder}</code>.</span>
-    </p>
+      </p>
+    </div>
   </div>
 
   <div class="vform__actions">
     <button class="vform__submit" type="submit">{c.submit}</button>
-    <span class="vform__ok" role="status"></span>
   </div>
 </form>
 
@@ -96,7 +105,7 @@ const c = COPY[locale];
     padding: 0.75rem 1rem;
     border-radius: var(--radius-md);
     background-color: var(--surface-raised);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
     color: var(--ink-strong);
     font-family: inherit;
     font-size: var(--text-base);
@@ -108,14 +117,14 @@ const c = COPY[locale];
 
   .vfield__input::placeholder { color: var(--ink-subtle); opacity: 1; }
 
-  .vfield__input:hover { border-color: var(--border-strong); }
+  .vfield__input:hover { border-color: var(--ink-muted); }
 
   .vfield__input:focus-visible {
     border-color: var(--accent);
     box-shadow: var(--halo-focus);
   }
 
-  /* Errore: appare SOLO dopo il primo blur (o submit) grazie a :user-invalid */
+  /* Errore: solo dopo una modifica conclusa (o un invio) grazie a :user-invalid */
   .vfield__input:user-invalid {
     border-color: oklch(0.62 0.18 28);
     background-color: color-mix(in oklab, oklch(0.62 0.18 28) 5%, var(--surface-raised));
@@ -125,57 +134,58 @@ const c = COPY[locale];
     box-shadow: 0 0 0 3px oklch(0.62 0.18 28 / 0.25);
   }
 
-  .vfield__error {
+  /* La regione resta nel documento, vuota: è il testo che arriva a farsi annunciare.
+     Il posto è già suo: se l'errore spingesse giù il bottone fra pressione e
+     rilascio del mouse, il clic su "Invia" andrebbe perso.
+     L'esito buono usa la stessa cella: i due non ci sono mai insieme. */
+  .vfield__notes {
+    display: grid;
+    min-block-size: 1.125rem;
+  }
+  .vfield__error,
+  .vform__ok { grid-area: 1 / 1; }
+
+  @media (max-width: 480px) {
+    .vfield__notes { min-block-size: 2rem; }
+  }
+
+  .vfield__msg {
     margin: 0;
-    display: none;
+    display: flex;
     align-items: flex-start;
     gap: 0.4375rem;
     font-size: var(--text-xs);
     color: light-dark(oklch(0.52 0.17 28), oklch(0.75 0.14 28));
     line-height: var(--leading-snug);
-    opacity: 0;
-    transform: translateY(-2px);
     transition:
       opacity var(--dur-normal) var(--ease-out-soft),
       transform var(--dur-normal) var(--ease-out-soft);
   }
 
-  .vfield__input:user-invalid ~ .vfield__error {
-    display: flex;
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  /* da display:none la transizione parte solo con uno stato iniziale dichiarato */
+  /* un elemento appena inserito transita solo da uno stato iniziale dichiarato */
   @starting-style {
-    .vfield__input:user-invalid ~ .vfield__error {
+    .vfield__msg {
       opacity: 0;
       transform: translateY(-2px);
     }
   }
 
-  .vfield__error svg {
+  .vfield__msg svg {
     inline-size: 0.875rem;
     block-size: 0.875rem;
     flex-shrink: 0;
     margin-block-start: 0.0625rem;
   }
 
-  .vfield__error code {
+  .vfield__msg code {
     font-family: var(--font-mono);
     font-size: 0.92em;
     color: inherit;
   }
 
-  .vform__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-xs) var(--space-sm);
-  }
-
   .vform__ok {
     font-size: var(--text-xs);
+    line-height: var(--leading-snug);
     color: var(--ink-muted);
   }
 
@@ -199,20 +209,43 @@ const c = COPY[locale];
 <script>
   // Submit handler: se non valido, focus al primo campo invalido.
   // :user-invalid la attiva il browser: basta il tentativo di invio.
+  // Qui la si segue, per dire a parole quello che il CSS dice col colore.
   function bind() {
     document.querySelectorAll<HTMLFormElement>('.vform').forEach((form) => {
       if (form.dataset.bound === 'true') return;
       form.dataset.bound = 'true';
 
       const ok = form.querySelector<HTMLElement>('.vform__ok')!;
+      const input = form.querySelector<HTMLInputElement>('.vfield__input')!;
+      const error = form.querySelector<HTMLElement>('.vfield__error')!;
+      const tpl = form.querySelector<HTMLElement>('.vfield__tpl')!;
+
+      const sync = () => {
+        const bad = input.matches(':user-invalid');
+        if (bad === (input.getAttribute('aria-invalid') === 'true')) return;
+        if (bad) {
+          input.setAttribute('aria-invalid', 'true');
+          input.setAttribute('aria-describedby', error.id);
+          error.replaceChildren(tpl.firstElementChild!.cloneNode(true));
+        } else {
+          input.removeAttribute('aria-invalid');
+          input.removeAttribute('aria-describedby');
+          error.replaceChildren();
+        }
+      };
+      input.addEventListener('blur', sync);
 
       form.addEventListener('submit', (e) => {
         e.preventDefault();
         const valid = form.checkValidity();
+        sync();
         ok.textContent = valid ? form.dataset.ok ?? '' : '';
         if (!valid) form.querySelector<HTMLInputElement>(':invalid')?.focus();
       });
-      form.addEventListener('input', () => { ok.textContent = ''; });
+      form.addEventListener('input', () => {
+        ok.textContent = '';
+        sync();
+      });
     });
   }
 

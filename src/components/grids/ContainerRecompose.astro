@@ -20,9 +20,10 @@
    cursore: reagisce solo alla larghezza che le resta, ed è proprio il
    punto.
 
-   Accessibilità: lo slider ha una <label> reale e aria-valuetext in
-   parole ("largo"/"stretto"), così il valore non è solo un numero
-   astratto. Il "media" è un placeholder a gradiente (aria-hidden,
+   Accessibilità: lo slider ha una <label> reale e aria-valuetext con
+   numero e parola ("72%, largo"): il testo sostituisce il numero, non
+   gli si aggiunge, quindi deve contenere entrambi. Dove lo schermo è
+   troppo stretto per arrivare alla soglia, una riga lo dice. Il "media" è un placeholder a gradiente (aria-hidden,
    nessun file). Il riflusso non è un’animazione: è un cambio di
    struttura, e cambiarne il timing sarebbe finto.
 
@@ -41,6 +42,7 @@ const COPY = {
     sliderLabel: 'Larghezza del contenitore',
     wide: 'largo',
     narrow: 'stretto',
+    tooNarrow: 'Su questo schermo la scheda non arriva alla sua soglia, e resta verticale. Allarga la finestra per vederla cambiare.',
     kicker: 'Capitolo 16',
     title: 'La griglia editoriale',
     body: 'Questa scheda non guarda la finestra: guarda lo spazio che ha intorno. Restringi il contenitore e vedila passare da orizzontale a verticale da sola.',
@@ -49,6 +51,7 @@ const COPY = {
     sliderLabel: 'Container width',
     wide: 'wide',
     narrow: 'narrow',
+    tooNarrow: 'On this screen the card never reaches its threshold, and stays vertical. Widen the window to see it change.',
     kicker: 'Chapter 16',
     title: 'The editorial grid',
     body: 'This card doesn’t watch the window: it watches the space around it. Narrow the container and watch it shift from horizontal to vertical on its own.',
@@ -69,9 +72,10 @@ const c = COPY[locale];
       step="1"
       data-wide={c.wide}
       data-narrow={c.narrow}
-      aria-valuetext={c.wide}
+      aria-valuetext={`100%, ${c.wide}`}
     />
   </label>
+  <p class="recompose__hint" hidden>{c.tooNarrow}</p>
 
   <!-- Il contenitore osservabile: la sua larghezza guida la scheda -->
   <div class="recompose__viewport">
@@ -80,7 +84,7 @@ const c = COPY[locale];
         <div class="recompose__media" aria-hidden="true"></div>
         <div class="recompose__copy">
           <span class="recompose__kicker">{c.kicker}</span>
-          <h4 class="recompose__title">{c.title}</h4>
+          <p class="recompose__title">{c.title}</p>
           <p class="recompose__body">{c.body}</p>
         </div>
       </article>
@@ -100,7 +104,7 @@ const c = COPY[locale];
   .recompose__control {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2xs);
+    gap: var(--space-3xs);
   }
   .recompose__control-label {
     font-size: var(--text-sm);
@@ -110,6 +114,8 @@ const c = COPY[locale];
   }
   .recompose__range {
     inline-size: 100%;
+    block-size: 1.5rem; /* 24px: il minimo di WCAG 2.5.8 */
+    margin: 0;
     accent-color: var(--accent);
     cursor: ew-resize;
   }
@@ -118,10 +124,18 @@ const c = COPY[locale];
     border-radius: var(--radius-pill);
   }
 
+  .recompose__hint {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: var(--leading-normal);
+    color: var(--ink-muted);
+  }
+
   .recompose__viewport {
     display: flex;
     justify-content: center;
-    padding: var(--space-md);
+    /* Sul telefono i margini cedono spazio alla scheda */
+    padding: clamp(var(--space-2xs), 4vw - 0.5rem, var(--space-md));
     border-radius: var(--radius-lg);
     background-color: var(--surface-sunken);
     border: 1px solid var(--border);
@@ -164,7 +178,6 @@ const c = COPY[locale];
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    align-self: center;
   }
   .recompose__kicker {
     font-size: var(--text-2xs);
@@ -177,6 +190,7 @@ const c = COPY[locale];
     margin: 0;
     font-size: var(--text-md);
     font-weight: var(--weight-medium);
+    line-height: var(--leading-tight);
     letter-spacing: var(--tracking-tight);
     color: var(--ink-strong);
   }
@@ -189,11 +203,14 @@ const c = COPY[locale];
 
   /* ── La RICOMPOSIZIONE: reagisce alla larghezza del CONTENITORE,
      non della finestra. Sopra una soglia, la scheda va orizzontale. ── */
-  @container card (min-width: 20rem) {
+  @container card (min-width: 14rem) {
     .recompose__card {
-      grid-template-columns: 8rem 1fr;
-      align-items: center;
+      grid-template-columns: clamp(4.5rem, 30cqi, 8rem) minmax(0, 1fr);
+      align-items: start;
     }
+    /* La testa delle maiuscole sul bordo alto dell’immagine */
+    .recompose__copy { text-box: trim-start cap alphabetic; }
+    .recompose__kicker { text-box: trim-start cap alphabetic; }
     .recompose__media { aspect-ratio: 4 / 3; }
   }
 </style>
@@ -205,25 +222,38 @@ const c = COPY[locale];
       root.dataset.bound = 'true';
 
       const range = root.querySelector<HTMLInputElement>('.recompose__range');
+      const viewport = root.querySelector<HTMLElement>('.recompose__viewport');
       const container = root.querySelector<HTMLElement>('.recompose__container');
-      if (!range || !container) return;
+      const hint = root.querySelector<HTMLElement>('.recompose__hint');
+      if (!range || !viewport || !container) return;
 
       const wide = range.dataset.wide ?? 'wide';
       const narrow = range.dataset.narrow ?? 'narrow';
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      let room = 0; // spazio disponibile, in px
 
-      const apply = () => container.style.setProperty('--w', `${range.value}%`);
+      // Numero e parola insieme, calcolati sulla larghezza d'arrivo: quella
+      // misurata è ancora in transito quando il valore viene annunciato.
+      // Stessa soglia della container query (14rem).
+      const apply = () => {
+        container.style.setProperty('--w', `${range.value}%`);
+        const fits = (room * Number(range.value)) / 100 >= 14 * rem;
+        range.setAttribute('aria-valuetext', `${range.value}%, ${fits ? wide : narrow}`);
+      };
 
-      // Valore in parole, non solo numero. Si misura il contenitore vero,
-      // con la stessa soglia della container query (20rem).
-      const ro = new ResizeObserver(() => {
-        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-        range.setAttribute('aria-valuetext', container.clientWidth >= 20 * rem ? wide : narrow);
+      // Il minimo del cursore è una scheda ancora leggibile (10rem), non una
+      // percentuale fissa: su un telefono il 30% sarebbe una striscia.
+      const ro = new ResizeObserver(([entry]) => {
+        room = entry.contentRect.width;
+        if (!room) return;
+        range.min = String(Math.min(90, Math.ceil((1000 * rem) / room)));
+        if (hint) hint.hidden = room >= 14 * rem;
+        apply();
       });
-      ro.observe(container);
+      ro.observe(viewport);
       document.addEventListener('astro:before-swap', () => ro.disconnect(), { once: true });
 
       range.addEventListener('input', apply);
-      apply();
     });
   }
 

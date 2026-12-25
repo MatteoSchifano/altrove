@@ -3,8 +3,8 @@
    BeforeUnloadConfirm — la conferma di uscita che chiede solo
    quando c’è davvero qualcosa da perdere.
 
-   Il vero `beforeunload` del browser è onesto per natura: scatta
-   solo se la pagina lo arma. L’abuso è armarlo sempre, così che
+   Il vero `beforeunload` del browser scatta solo se la pagina lo
+   arma e l’utente l’ha già toccata. L’abuso è armarlo sempre, così che
    ogni uscita diventi un "sei sicuro?" anche quando non c’è nulla
    di non salvato — frizione fabbricata, il contrario del rispetto.
 
@@ -28,13 +28,13 @@ const COPY = {
     dirty: 'Modifiche non salvate',
     exit: 'Esci',
     leftClean: 'Sei uscito. Niente da salvare, nessuna domanda.',
-    leftDirty: 'Sei uscito senza salvare. La bozza è stata persa.',
+    leftDirty: 'Sei uscito senza salvare. Le modifiche sono andate perse.',
     saved: 'Salvato. Ora esci senza domande.',
     reopen: 'Riapri il documento',
     dialogTitle: 'Hai modifiche non salvate',
-    dialogBody: 'Se esci adesso, le note di questa bozza andranno perse.',
+    dialogBody: 'Se esci adesso, quello che non hai salvato andrà perso.',
     stay: 'Resta e continua',
-    leave: 'Esci e perdi le note',
+    leave: 'Esci e perdi le modifiche',
     save: 'Salva la bozza',
   },
   en: {
@@ -45,13 +45,13 @@ const COPY = {
     dirty: 'Unsaved changes',
     exit: 'Exit',
     leftClean: 'You left. Nothing to save, no question.',
-    leftDirty: 'You left without saving. The draft was lost.',
+    leftDirty: 'You left without saving. The changes were lost.',
     saved: 'Saved. Now you can leave without questions.',
     reopen: 'Reopen the document',
     dialogTitle: 'You have unsaved changes',
-    dialogBody: 'If you leave now, the notes in this draft will be lost.',
+    dialogBody: 'If you leave now, whatever you haven’t saved will be lost.',
     stay: 'Stay and keep editing',
-    leave: 'Leave and lose the notes',
+    leave: 'Leave and lose the changes',
     save: 'Save the draft',
   },
 } as const;
@@ -74,7 +74,7 @@ const c = COPY[locale];
     </div>
   </div>
 
-  <div class="buc__gone" data-view="gone" hidden>
+  <div class="buc__gone" data-view="gone" data-away>
     <p class="buc__gone-text" data-gone-text></p>
     <button class="buc__reopen" type="button" data-reopen>{c.reopen}</button>
   </div>
@@ -94,11 +94,11 @@ const c = COPY[locale];
 </div>
 
 <style>
+  /* Le due viste nella stessa cella: chi non si vede tiene il posto. */
   .buc {
     inline-size: min(26rem, 100%);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-sm);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .buc__doc {
@@ -110,8 +110,9 @@ const c = COPY[locale];
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
     box-shadow: var(--shadow-sm);
+    grid-area: 1 / 1;
   }
-  .buc__doc[hidden] { display: none; }
+  .buc__doc[data-away] { visibility: hidden; }
 
   .buc__chrome {
     display: flex;
@@ -125,6 +126,7 @@ const c = COPY[locale];
     font-size: var(--text-2xs);
     letter-spacing: var(--tracking-wider);
     text-transform: uppercase;
+    white-space: nowrap;
   }
 
   .buc__status {
@@ -133,6 +135,7 @@ const c = COPY[locale];
     gap: var(--space-2xs);
     font-size: var(--text-xs);
     color: var(--ink-muted);
+    white-space: nowrap;
   }
   .buc__status-dot {
     inline-size: 0.5rem;
@@ -203,8 +206,10 @@ const c = COPY[locale];
     border-radius: var(--radius-lg);
     background-color: var(--surface-sunken);
     border: 1px dashed var(--border);
+    grid-area: 1 / 1;
+    align-self: center;
   }
-  .buc__gone[hidden] { display: none; }
+  .buc__gone[data-away] { visibility: hidden; }
   .buc__gone-text {
     margin: 0;
     color: var(--ink-muted);
@@ -234,7 +239,7 @@ const c = COPY[locale];
     border: 0;
     background: transparent;
     color: inherit;
-    max-inline-size: min(24rem, calc(100% - 2rem));
+    max-inline-size: min(28rem, calc(100% - 2rem)); /* le due risposte su una riga */
     inline-size: 100%;
   }
   .buc__dialog:not([open]) { display: none; }
@@ -282,6 +287,9 @@ const c = COPY[locale];
     padding-block-start: var(--space-2xs);
   }
 
+  @media (max-width: 32rem) {
+    .buc__actions { flex-direction: column; }
+  }
   .buc__stay,
   .buc__leave {
     padding: 0.5rem 1rem;
@@ -300,7 +308,7 @@ const c = COPY[locale];
   .buc__stay:focus-visible { box-shadow: var(--halo-focus); }
   .buc__leave {
     background: transparent;
-    color: oklch(0.55 0.18 22);
+    color: light-dark(oklch(0.55 0.18 22), oklch(0.74 0.14 22));
     border: 1px solid var(--border);
   }
   .buc__leave:hover { border-color: oklch(0.55 0.18 22); background-color: color-mix(in oklab, oklch(0.55 0.18 22) 8%, transparent); }
@@ -310,6 +318,12 @@ const c = COPY[locale];
   @media (prefers-reduced-motion: reduce) {
     .buc__dialog[open] .buc__panel,
     .buc__dialog[data-closing='true'] .buc__panel { animation-duration: 1ms; }
+  }
+
+  @media (max-width: 30rem) {
+    .buc__doc { padding-inline: var(--space-sm); }
+    /* Su due righe: «Modifiche non salvate» accanto all’etichetta uscirebbe. */
+    .buc__chrome { flex-direction: column; align-items: flex-start; gap: var(--space-2xs); }
   }
 </style>
 
@@ -337,13 +351,13 @@ const c = COPY[locale];
         it: {
           clean: 'Tutto salvato', dirty: 'Modifiche non salvate',
           leftClean: 'Sei uscito. Niente da salvare, nessuna domanda.',
-          leftDirty: 'Sei uscito senza salvare. La bozza è stata persa.',
+          leftDirty: 'Sei uscito senza salvare. Le modifiche sono andate perse.',
           saved: 'Salvato. Ora esci senza domande.',
         },
         en: {
           clean: 'All saved', dirty: 'Unsaved changes',
           leftClean: 'You left. Nothing to save, no question.',
-          leftDirty: 'You left without saving. The draft was lost.',
+          leftDirty: 'You left without saving. The changes were lost.',
           saved: 'Saved. Now you can leave without questions.',
         },
       }[lang];
@@ -371,20 +385,26 @@ const c = COPY[locale];
       const leave = (wasDirty: boolean) => {
         goneText.textContent = wasDirty ? T.leftDirty : T.leftClean;
         live.textContent = goneText.textContent;
-        docView.hidden = true;
-        goneView.hidden = false;
+        docView.toggleAttribute('data-away', true);
+        goneView.toggleAttribute('data-away', false);
         reopenBtn.focus();
       };
 
-      // stato iniziale
-      setDirty(false);
+      // Sporca vuol dire diversa dall’ultima versione salvata, non "piena":
+      // anche svuotare una bozza salvata è una modifica.
+      let saved = '';
+      const checkDirty = () => setDirty(field.value !== saved);
+      checkDirty();
+      field.addEventListener('input', checkDirty);
 
-      field.addEventListener('input', () => {
-        setDirty(field.value.trim().length > 0);
+      // Invio tenuto premuto ripete il clic, e il focus è già sul pulsante dopo: una pressione, una risposta.
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.repeat && (e.target as HTMLElement).closest('button')) e.preventDefault();
       });
 
       saveBtn.addEventListener('click', () => {
-        setDirty(false);
+        saved = field.value;
+        checkDirty();
         live.textContent = T.saved;
         field.focus(); // "Salva" si è appena disattivato
       });
@@ -407,10 +427,10 @@ const c = COPY[locale];
       });
 
       reopenBtn.addEventListener('click', () => {
-        field.value = '';
-        setDirty(false);
-        goneView.hidden = true;
-        docView.hidden = false;
+        field.value = saved; // ciò che era salvato si ritrova
+        checkDirty();
+        goneView.toggleAttribute('data-away', true);
+        docView.toggleAttribute('data-away', false);
         field.focus();
       });
     });

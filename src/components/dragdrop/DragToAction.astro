@@ -13,14 +13,21 @@
    Le zone non sono distinte solo dal colore: hanno un’etichetta e
    un’icona (freccia giù = archivia, croce = elimina). Il colore è
    il terzo segnale, non il primo — chi non lo distingue legge
-   comunque la parola e il simbolo. Quando l’elemento sorvola una
-   zona, questa si illumina e l’elemento "scatta" verso di lei.
+   comunque la parola e il simbolo. Quando il puntatore sorvola una
+   zona, questa si illumina.
 
-   Accessibilità: l’elemento trascinabile è un <button> con i suoi
-   pulsanti-azione adiacenti. Pointer Events per il drag (niente
-   drag-image del browser). Una regione aria-live="polite" annuncia
-   l’azione compiuta ("archiviato"). Reduced motion: niente squash
-   né rientro animato, lo stato finale è immediato.
+   Solo il rilascio agisce: Esc, o il sistema che interrompe il gesto
+   (pointercancel), riportano il messaggio al suo posto. Un gesto
+   interrotto sopra "Elimina" non deve eliminare.
+
+   Col mouse si prende il messaggio ovunque; col dito solo dalla
+   maniglia, perché sul resto il dito deve poter scorrere la pagina.
+
+   Accessibilità: il messaggio è testo, non un <button>, perché da
+   tastiera non farebbe nulla; le azioni sono i pulsanti accanto.
+   Pointer Events per il drag (niente drag-image del browser). Una
+   regione aria-live="polite" annuncia l’azione compiuta. Reduced
+   motion: niente scala né rientro animato.
    ───────────────────────────────────────────────────────────── */
 
 interface Props {
@@ -33,13 +40,12 @@ const COPY = {
     label: 'Messaggio',
     subject: 'Promemoria: rinnovo dominio',
     from: 'da fatturazione@altrove.test',
-    hint: 'Trascina il messaggio su una zona, oppure usa i pulsanti.',
+    hint: 'Trascina il messaggio dalla maniglia su una zona, oppure usa i pulsanti.',
     archive: 'Archivia',
     delete: 'Elimina',
     btnArchive: 'Archivia il messaggio',
     btnDelete: 'Elimina il messaggio',
     reset: 'Ripristina',
-    drag: 'Trascina per archiviare o eliminare',
     doneArchive: 'Messaggio archiviato.',
     doneDelete: 'Messaggio eliminato.',
     backState: 'Messaggio ripristinato.',
@@ -48,13 +54,12 @@ const COPY = {
     label: 'Message',
     subject: 'Reminder: domain renewal',
     from: 'from billing@altrove.test',
-    hint: 'Drag the message onto a zone, or use the buttons.',
+    hint: 'Drag the message by its handle onto a zone, or use the buttons.',
     archive: 'Archive',
     delete: 'Delete',
     btnArchive: 'Archive the message',
     btnDelete: 'Delete the message',
     reset: 'Restore',
-    drag: 'Drag to archive or delete',
     doneArchive: 'Message archived.',
     doneDelete: 'Message deleted.',
     backState: 'Message restored.',
@@ -74,7 +79,7 @@ const c = COPY[locale];
   <div class="dta__zones">
     <div class="dta__zone" data-zone="archive" data-action-label={c.archive}>
       <svg viewBox="0 0 20 20" aria-hidden="true" fill="none">
-        <path d="M10 4v9m0 0 3.2-3.2M10 13 6.8 9.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M10 5.5v9m0 0 3.2-3.2M10 14.5l-3.2-3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
       <span>{c.archive}</span>
     </div>
@@ -87,11 +92,23 @@ const c = COPY[locale];
   </div>
 
   <div class="dta__card-wrap">
-    <button type="button" class="dta__card" aria-label={c.drag}>
-      <span class="dta__subject">{c.subject}</span>
-      <span class="dta__from">{c.from}</span>
-    </button>
-    <p class="dta__gone" hidden></p>
+    <div class="dta__card">
+      <span class="dta__grip" aria-hidden="true">
+        <svg viewBox="0 0 16 16" fill="none">
+          <circle cx="6" cy="4" r="1.1" fill="currentColor" />
+          <circle cx="10" cy="4" r="1.1" fill="currentColor" />
+          <circle cx="6" cy="8" r="1.1" fill="currentColor" />
+          <circle cx="10" cy="8" r="1.1" fill="currentColor" />
+          <circle cx="6" cy="12" r="1.1" fill="currentColor" />
+          <circle cx="10" cy="12" r="1.1" fill="currentColor" />
+        </svg>
+      </span>
+      <span class="dta__text">
+        <span class="dta__subject">{c.subject}</span>
+        <span class="dta__from">{c.from}</span>
+      </span>
+    </div>
+    <p class="dta__gone" data-away></p>
   </div>
 
   <div class="dta__actions">
@@ -137,7 +154,11 @@ const c = COPY[locale];
       color var(--dur-fast) var(--ease-out-soft);
   }
   .dta__zone svg { inline-size: 1.25rem; block-size: 1.25rem; }
+  /* Sopra il messaggio in volo: chi sta per rilasciare deve poter
+     leggere su cosa. */
   .dta__zone[data-over] {
+    position: relative;
+    z-index: calc(var(--z-raised) + 1);
     border-style: solid;
     border-color: var(--accent);
     color: var(--accent-ink);
@@ -145,29 +166,35 @@ const c = COPY[locale];
   }
   .dta__zone--danger[data-over] {
     border-color: oklch(0.55 0.18 22);
-    color: oklch(0.55 0.18 22);
-    background-color: color-mix(in oklab, oklch(0.55 0.18 22) 12%, transparent);
+    color: light-dark(oklch(0.55 0.18 22), oklch(0.74 0.14 22));
+    background-color: color-mix(in oklab, oklch(0.55 0.18 22) 12%, var(--surface-raised));
   }
 
-  .dta__card-wrap { position: relative; min-block-size: 3.5rem; }
+  /* Card e messaggio nella stessa cella: chi non si vede tiene il posto,
+     e i pulsanti sotto non si muovono. */
+  .dta__card-wrap {
+    position: relative;
+    min-block-size: 3.5rem;
+    display: grid;
+  }
 
   .dta__card {
-    appearance: none;
     inline-size: 100%;
-    text-align: start;
     display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-    padding: var(--space-sm) var(--space-md);
+    align-items: center;
+    gap: var(--space-2xs);
+    padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-2xs);
     border-radius: var(--radius-md);
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
     cursor: grab;
-    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
     transition:
       transform var(--dur-fast) var(--ease-out-snug),
       box-shadow var(--dur-fast) var(--ease-out-soft),
       opacity var(--dur-fast) var(--ease-out-soft);
+    grid-area: 1 / 1;
   }
   .dta__card[data-lift] {
     cursor: grabbing;
@@ -176,8 +203,23 @@ const c = COPY[locale];
     transition: box-shadow var(--dur-fast) var(--ease-out-soft);
     transform: translate(var(--dx, 0), var(--dy, 0)) scale(1.02);
   }
-  .dta__card[hidden] { display: none; }
-  .dta__card:focus-visible { box-shadow: var(--halo-focus); }
+  .dta__card[data-away] { visibility: hidden; }
+  /* Solo la maniglia toglie lo scorrimento al dito. */
+  .dta__grip {
+    display: inline-flex;
+    flex-shrink: 0;
+    padding: var(--space-2xs);
+    color: var(--ink-subtle);
+    touch-action: none;
+  }
+  .dta__grip svg { inline-size: 1rem; block-size: 1rem; }
+  .dta__text {
+    min-inline-size: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    overflow-wrap: anywhere;
+  }
   .dta__subject {
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
@@ -193,8 +235,11 @@ const c = COPY[locale];
     color: var(--ink-muted);
     font-size: var(--text-sm);
     background-color: var(--surface-sunken);
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
   }
-  .dta__gone[hidden] { display: none; }
+  .dta__gone[data-away] { visibility: hidden; }
 
   .dta__actions { display: flex; gap: var(--space-2xs); flex-wrap: wrap; }
   .dta__act {
@@ -215,7 +260,7 @@ const c = COPY[locale];
   .dta__act:hover { border-color: var(--accent); color: var(--accent-ink); }
   .dta__act--danger:hover {
     border-color: oklch(0.55 0.18 22);
-    color: oklch(0.55 0.18 22);
+    color: light-dark(oklch(0.55 0.18 22), oklch(0.74 0.14 22));
   }
   .dta__act--ghost { border-style: dashed; color: var(--ink-muted); }
   .dta__act[hidden] { display: none; }
@@ -229,6 +274,10 @@ const c = COPY[locale];
     clip-path: inset(50%);
     white-space: nowrap;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dta__card[data-lift] { transform: translate(var(--dx, 0), var(--dy, 0)); }
+  }
 </style>
 
 <script>
@@ -239,7 +288,7 @@ const c = COPY[locale];
       if (root.dataset.bound === 'true') return;
       root.dataset.bound = 'true';
 
-      const card = root.querySelector<HTMLButtonElement>('.dta__card');
+      const card = root.querySelector<HTMLElement>('.dta__card');
       const gone = root.querySelector<HTMLElement>('.dta__gone');
       const zones = Array.from(root.querySelectorAll<HTMLElement>('.dta__zone'));
       const live = root.querySelector<HTMLElement>('.dta__live');
@@ -255,8 +304,8 @@ const c = COPY[locale];
       const applyAction = (zone: 'archive' | 'delete') => {
         const msg = zone === 'archive' ? doneArchive : doneDelete;
         gone.textContent = msg;
-        gone.hidden = false;
-        card.hidden = true;
+        gone.toggleAttribute('data-away', false);
+        card.toggleAttribute('data-away', true);
         acts.forEach((b) => {
           const d = b.dataset.do;
           b.hidden = d === 'archive' || d === 'delete' ? true : false;
@@ -267,27 +316,31 @@ const c = COPY[locale];
       };
 
       const reset = () => {
-        gone.hidden = true;
-        card.hidden = false;
+        gone.toggleAttribute('data-away', true);
+        card.toggleAttribute('data-away', false);
         acts.forEach((b) => {
           const d = b.dataset.do;
           b.hidden = d === 'reset' ? true : false;
         });
         announce(back);
-        card.focus();
+        // Ripristina sparisce: il focus torna alla prima azione.
+        acts.find((b) => b.dataset.do === 'archive')?.focus();
       };
 
       // ── Pulsanti: la strada sempre disponibile ──
       acts.forEach((b) => {
-        b.addEventListener('click', () => {
+        b.addEventListener('click', (e) => {
           const d = b.dataset.do;
           if (d === 'archive' || d === 'delete') applyAction(d);
-          else if (d === 'reset') reset();
+          // Ripristina appare sotto il puntatore: il secondo clic di un doppio
+          // clic su Archivia annullerebbe tutto.
+          else if (d === 'reset' && e.detail < 2) reset();
         });
       });
 
       // ── Puntatore: la scorciatoia ──
       let dragging = false;
+      let pointerId = -1;
       let startX = 0;
       let startY = 0;
       let overZone: HTMLElement | null = null;
@@ -301,7 +354,7 @@ const c = COPY[locale];
       };
 
       const onMove = (e: PointerEvent) => {
-        if (!dragging) return;
+        if (!dragging || e.pointerId !== pointerId) return;
         card.style.setProperty('--dx', `${e.clientX - startX}px`);
         card.style.setProperty('--dy', `${e.clientY - startY}px`);
         const z = zoneUnder(e.clientX, e.clientY);
@@ -312,45 +365,57 @@ const c = COPY[locale];
         }
       };
 
-      const endDrag = (e: PointerEvent) => {
+      const unlisten = () => {
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
+        document.removeEventListener('pointercancel', onCancel);
+        document.removeEventListener('keydown', onEscape, true);
+      };
+
+      const endDrag = (commit: boolean) => {
         if (!dragging) return;
         dragging = false;
-        document.removeEventListener('pointermove', onMove);
-        document.removeEventListener('pointerup', endDrag);
-        document.removeEventListener('pointercancel', endDrag);
-        try { card.releasePointerCapture(e.pointerId); } catch {}
+        unlisten();
+        try { card.releasePointerCapture(pointerId); } catch {}
         delete card.dataset.lift;
         card.style.removeProperty('--dx');
         card.style.removeProperty('--dy');
         const target = overZone;
         if (overZone) { delete overZone.dataset.over; overZone = null; }
-        if (target) {
+        if (commit && target) {
           const z = target.dataset.zone === 'delete' ? 'delete' : 'archive';
           applyAction(z);
         }
       };
 
+      const onUp = (e: PointerEvent) => { if (e.pointerId === pointerId) endDrag(true); };
+      // Il sistema si è ripreso il gesto: non è un rilascio, non agisce.
+      const onCancel = (e: PointerEvent) => { if (e.pointerId === pointerId) endDrag(false); };
+      const onEscape = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        endDrag(false);
+      };
+
       card.addEventListener('pointerdown', (e: PointerEvent) => {
-        if (e.button !== 0 || card.hidden) return;
+        if (e.button !== 0 || !e.isPrimary || dragging || card.hasAttribute('data-away')) return;
+        const onGrip = (e.target as HTMLElement).closest('.dta__grip');
+        if (e.pointerType !== 'mouse' && !onGrip) return;
         e.preventDefault();
         dragging = true;
+        pointerId = e.pointerId;
         startX = e.clientX;
         startY = e.clientY;
         card.dataset.lift = '';
         try { card.setPointerCapture(e.pointerId); } catch {}
         document.addEventListener('pointermove', onMove);
-        document.addEventListener('pointerup', endDrag);
-        document.addEventListener('pointercancel', endDrag);
+        document.addEventListener('pointerup', onUp);
+        document.addEventListener('pointercancel', onCancel);
+        document.addEventListener('keydown', onEscape, true);
       });
 
-      // Click nativo sul card non deve fare nulla (il drag gestisce tutto).
-      card.addEventListener('click', (e) => e.preventDefault());
-
-      const cleanup: Cleanup = () => {
-        document.removeEventListener('pointermove', onMove);
-        document.removeEventListener('pointerup', endDrag);
-        document.removeEventListener('pointercancel', endDrag);
-      };
+      const cleanup: Cleanup = unlisten;
       document.addEventListener('astro:before-swap', cleanup, { once: true });
     });
   }

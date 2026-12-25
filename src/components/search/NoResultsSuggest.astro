@@ -10,7 +10,8 @@
    un successo che non c’è.
 
    Come si trova l’alternativa, qui, senza rete e senza dizionario:
-     - distanza di edit (Levenshtein) fra la query e ogni voce nota;
+     - distanza di edit (Levenshtein, con lo scambio di due lettere
+       vicine contato come un errore solo) fra la query e ogni voce;
      - se esiste una voce abbastanza vicina (1–2 modifiche), la si
        propone come correzione cliccabile;
      - se nulla è vicino, si è onesti fino in fondo: nessun
@@ -18,9 +19,9 @@
        proporre un’alternativa lontana solo per riempire il vuoto:
        sarebbe un suggerimento che mente.
 
-   Accessibilità: lo stato è annunciato via aria-live; la correzione
-   proposta è un <button> reale (tastiera, focus, Invio gratis), non
-   un testo finto-cliccabile.
+   Accessibilità: lo stato è annunciato via aria-live, e con lui la
+   correzione proposta, che è un <button> reale (tastiera, focus,
+   Invio gratis), non un testo finto-cliccabile.
 
    Reduced motion: il pannello appare senza traslazione.
    ───────────────────────────────────────────────────────────── */
@@ -126,8 +127,15 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
     transition:
       border-color var(--dur-fast) var(--ease-out-soft),
       box-shadow var(--dur-fast) var(--ease-out-soft);
+    text-overflow: ellipsis;
   }
-  .nrs__input::placeholder { color: var(--ink-subtle); opacity: 1; }
+  /* Il segnaposto ritaglia ciò che esce dalla sua riga: l’imbottitura
+     lascia intere le gambe di g e p. */
+  .nrs__input::placeholder {
+    color: var(--ink-subtle);
+    opacity: 1;
+    padding-block-end: 0.2em;
+  }
   .nrs__input:hover { border-color: var(--border-strong); }
   .nrs__input:focus-visible {
     border-color: var(--accent);
@@ -148,15 +156,19 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
     letter-spacing: var(--tracking-snug);
   }
 
+  /* Altezza fissa: i risultati arrivano in un posto già tenuto, la pagina
+     non salta. La mezza riga in fondo dice che si scorre. */
   .nrs__panel {
     margin-block-start: var(--space-2xs);
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    max-block-size: 16rem;
     overflow-y: auto;
+    block-size: 13.25rem;
   }
 
+  /* La riga di stato qui parla solo a chi ascolta: il suo posto va al pannello. */
+  .nrs__status.sr-only + .nrs__panel { block-size: calc(13.25rem + var(--space-2xs) + 0.375rem + 1.65 * var(--text-xs)); }
   .nrs__item {
     padding: 0.6rem 0.85rem;
     border-radius: var(--radius-sm);
@@ -224,27 +236,29 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
   type Pool = string[];
 
   const fold = (s: string) =>
-    s.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/’/g, '\'').toLowerCase();
+    s.normalize('NFD').replace(/\p{M}/gu, '').replace(/’/g, '\'').toLowerCase();
 
-  // Distanza di Levenshtein: quante modifiche (inserimenti, rimozioni,
-  // sostituzioni) servono per trasformare a in b. È il metro con cui
-  // decidiamo se una voce è «abbastanza vicina» da proporla.
+  // Distanza di edit: quante modifiche (inserimenti, rimozioni,
+  // sostituzioni, scambi di due lettere vicine) servono per trasformare
+  // a in b. Senza lo scambio, «toggel» conterebbe due errori e finirebbe
+  // in un vicolo cieco.
   const editDistance = (a: string, b: string): number => {
     const m = a.length;
     const n = b.length;
     if (m === 0) return n;
     if (n === 0) return m;
-    let prev = Array.from({ length: n + 1 }, (_, i) => i);
-    let curr = new Array<number>(n + 1);
+    const d = Array.from({ length: m + 1 }, (_, i) =>
+      Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
     for (let i = 1; i <= m; i++) {
-      curr[0] = i;
       for (let j = 1; j <= n; j++) {
         const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-        curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        }
       }
-      [prev, curr] = [curr, prev];
     }
-    return prev[n];
+    return d[m][n];
   };
 
   function bind() {
@@ -323,13 +337,19 @@ const DATA = (await listChapters(locale)).map((ch) => ch.title);
           wrap.appendChild(body);
         }
         panel.appendChild(wrap);
-        status.textContent = tNoneTitle;
+        // La proposta va detta, non solo mostrata. A schermo c’è già il
+        // pannello: qui la frase è solo per chi ascolta.
+        status.classList.add('sr-only');
+        status.textContent = suggestion
+          ? `${tNoneTitle}. ${tDidYouMean} ${suggestion}?`
+          : `${tDeadTitle}. ${tDead}`;
       };
 
       const render = () => {
         const q = input.value.trim();
         panel.replaceChildren();
         panel.removeAttribute('tabindex');
+        status.classList.remove('sr-only');
 
         if (q === '') {
           status.textContent = tEmpty;

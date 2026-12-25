@@ -41,7 +41,7 @@ const COPY = {
     paras: [
       'A thin reading bar, fixed at the top, is a silent pact: I tell you where you are and how much is left, asking nothing in return. It isn’t a loader, it’s a position map.',
       'Its fill is driven by the scroll of this window, not by time. Stop and it stops; scroll back and it goes back. That’s the difference between an honest indicator and a promise of progress.',
-      'The secret is where the math runs. With animation-timeline: scroll() the bar lives on the compositor: the browser paints it without disturbing the main thread, and it never skips a beat even as the eye races.',
+      'The secret is where the maths runs. With animation-timeline: scroll() the bar lives on the compositor: the browser paints it without disturbing the main thread, and it never skips a beat even as the eye races.',
       'The number on the right, by contrast, is updated by JavaScript, because CSS animates the width and not the text. It uses tabular figures: going from 11 to 18 the line doesn’t jolt. Precision isn’t vanity, it’s calm.',
       'Where animation-timeline doesn’t exist yet, a small script with a passive scroll event pushes the same bar. Same result, different path — and the native version, when present, always wins.',
       'You’re almost at the bottom. The last stretch of a long read is the one earned with the patience of the first two thirds: the bar doesn’t celebrate it, it just records it.',
@@ -71,7 +71,7 @@ const c = COPY[locale];
 
 <style>
   .rpb {
-    inline-size: min(34rem, 100%);
+    inline-size: min(27rem, 100%);
     border-radius: var(--radius-lg);
     background-color: var(--surface-raised);
     border: 1px solid var(--border);
@@ -122,14 +122,16 @@ const c = COPY[locale];
   .rpb__scroller {
     block-size: 22rem;
     overflow-y: auto;
-    padding: var(--space-md) var(--space-lg);
+    padding: var(--space-md);
     scroll-behavior: smooth;
     overscroll-behavior: contain;
   }
   .rpb__scroller:focus-visible {
-    outline-offset: -2px;
-    box-shadow: var(--halo-focus);
+    outline-color: transparent;
+    box-shadow: none;
   }
+  /* L’anello sta sul riquadro: dentro, i bordi lo taglierebbero. */
+  .rpb:has(.rpb__scroller:focus-visible) { box-shadow: var(--halo-focus); }
 
   /* Percorso nativo: il riempimento è legato allo scroll del contenitore. */
   /* La barra è sorella dello scroller, non sua figlia: `timeline-scope`
@@ -150,7 +152,6 @@ const c = COPY[locale];
     color: var(--ink);
     font-size: var(--text-sm);
     line-height: var(--leading-relaxed);
-    max-inline-size: 40ch;
   }
   .rpb__article h4 {
     margin: 0 0 var(--space-2xs);
