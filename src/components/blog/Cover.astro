@@ -1,0 +1,50 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   Cover — la copertina di un articolo, nella lingua dei segni dei
+   capitoli (Specimen): pochi tratti, un solo elemento accent, e quello
+   è il risultato. In testa all'articolo ha un testo alternativo; negli
+   elenchi è accanto al titolo che dice già tutto, quindi tace.
+   ───────────────────────────────────────────────────────────── */
+import { coverFor } from '../../lib/covers';
+
+interface Props {
+  translationKey: string;
+  alt?: string;
+  /** "wide": intera. "thumb": ritagliata al centro, per gli elenchi. */
+  shape?: 'wide' | 'thumb';
+}
+const { translationKey, alt, shape = 'wide' } = Astro.props;
+const svg = coverFor(translationKey)!
+  .replace(/<!--[\s\S]*?-->/g, '')
+  .replace('<svg ', '<svg aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid slice" ');
+---
+
+<div class:list={['cover', `cover--${shape}`]} role={alt ? 'img' : undefined} aria-label={alt} aria-hidden={alt ? undefined : 'true'}>
+  <Fragment set:html={svg} />
+</div>
+
+<style>
+  .cover {
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-sunken);
+  }
+  .cover :global(svg) { display: block; inline-size: 100%; block-size: 100%; }
+  .cover--wide { aspect-ratio: 12 / 5; }
+  .cover--thumb { aspect-ratio: 3 / 2; border-radius: var(--radius-md); }
+  /* Stretto: si ritaglia ai lati, il segno resta leggibile. */
+  @media (max-width: 40rem) {
+    .cover--wide { aspect-ratio: 8 / 5; }
+  }
+
+  .cover :global(:is(.k, .p, .on, .al)) { stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .cover :global(.k) { stroke: var(--ink-strong); }
+  .cover :global(.dash) { stroke: var(--control-border); stroke-dasharray: 7 9; }
+  .cover :global(.p) { fill: var(--surface-raised); stroke: var(--ink-strong); }
+  .cover :global(.s) { fill: var(--border-strong); }
+  .cover :global(.far) { opacity: 0.6; }
+  .cover :global(.i) { fill: var(--ink-strong); }
+  .cover :global(.a) { fill: var(--accent); }
+  .cover :global(.al) { stroke: var(--accent); stroke-width: 5; }
+  .cover :global(.on) { stroke: var(--accent-on); }
+</style>

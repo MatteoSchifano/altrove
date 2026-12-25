@@ -8,6 +8,7 @@
 import ThemeToggle from './ThemeToggle.astro';
 import LanguageToggle from './LanguageToggle.astro';
 import { t, localizedPath, type Locale } from '../lib/i18n';
+import { getPosts } from '../lib/blog';
 
 interface Props {
   locale: Locale;
@@ -19,6 +20,10 @@ interface Props {
 }
 const { locale, alternateLocale, alternateHref, indexHref = localizedPath('/#capitoli', locale) } = Astro.props;
 const homeHref = localizedPath('/', locale);
+const blogHref = localizedPath('/blog/', locale);
+/* Il blog entra in testata quando ha qualcosa da leggere. */
+const hasBlog = (await getPosts(locale)).length > 0;
+const inBlog = Astro.url.pathname.startsWith(blogHref);
 ---
 
 <header class="site-header">
@@ -29,6 +34,13 @@ const homeHref = localizedPath('/', locale);
     {alternateLocale && alternateHref && (
       <nav class="site-nav" aria-label={t('header.navLabel', locale)}>
         <a class="site-nav__link" href={indexHref}>{t('header.indexLink', locale)}</a>
+        {hasBlog && (
+          <a
+            class="site-nav__link site-nav__link--blog"
+            href={blogHref}
+            aria-current={inBlog ? (Astro.url.pathname === blogHref ? 'page' : 'true') : undefined}
+          >{t('header.blogLink', locale)}</a>
+        )}
         <LanguageToggle
           currentLocale={locale}
           alternateLocale={alternateLocale}
@@ -74,7 +86,7 @@ const homeHref = localizedPath('/', locale);
     text-decoration: none;
     transition: color var(--dur-fast) var(--ease-out-soft);
   }
-  .site-nav__link:hover { color: var(--ink-strong); }
+  .site-nav__link:is(:hover, [aria-current]) { color: var(--ink-strong); }
 
   .wordmark {
     display: inline-flex;
@@ -97,15 +109,31 @@ const homeHref = localizedPath('/', locale);
   /* Il punto è altrove: al passaggio si stacca dalla parola. */
   .wordmark:hover .wordmark__dot { transform: translateX(0.4em); }
 
-  /* Testo di sistema ingrandito su schermo piccolo: i vuoti si stringono
+  /* Schermo piccolo, o testo di sistema ingrandito: i vuoti si stringono
      prima che la riga esca dalla pagina. */
-  @media (max-width: 22rem) {
+  @media (max-width: 26rem) {
     .site-header__row { gap: var(--space-2xs); }
     .site-nav { gap: var(--space-3xs); }
     .site-nav__link { padding-inline: 0.375rem; }
   }
-  @media (max-width: 18rem) {
+  @media (max-width: 22rem) {
+    .site-header__row { padding-inline: var(--space-sm); }
+    .site-nav__link { padding-inline: 0.25rem; }
+  }
+  /* Qui due vie non ci stanno più: il blog resta nel piè di pagina. */
+  @media (max-width: 19rem) {
+    .site-nav__link--blog { display: none; }
+  }
+  /* 320px, anche quando la barra di scorrimento ne occupa una parte. */
+  @media (max-width: 20.5rem) {
     .site-header__row { gap: 0; padding-inline: var(--space-2xs); }
+  }
+  /* Telefono con il testo dal 150% in su: due righe, e non più fissa in alto,
+     dove coprirebbe un quarto dello schermo. */
+  @media (max-width: 16rem) {
+    .site-header { position: static; }
+    .site-header__row { flex-wrap: wrap; block-size: auto; padding-block: var(--space-2xs); }
+    .site-nav { flex-wrap: wrap; }
   }
 
   @media (prefers-reduced-motion: reduce) {

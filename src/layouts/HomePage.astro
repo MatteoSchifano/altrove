@@ -11,6 +11,7 @@
    1. Hero       — il marchio a tutta larghezza. Il punto finale si è
                    staccato dalla parola: è un bottone, e porta altrove.
    2. Indice     — i 26 capitoli, ognuno col suo segno (Specimen).
+   ·  Dal blog   — gli ultimi tre articoli, se ce ne sono.
    3. Pensiero   — la frase del progetto.
    4. Vincoli    — come si lavora.
    5. Skill      — il libro dentro il tuo agente.
@@ -25,7 +26,9 @@ import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import ChapterIndex from '../components/ChapterIndex.astro';
 import SkillInstall from '../components/SkillInstall.astro';
+import PostList from '../components/blog/PostList.astro';
 import { getBook } from '../lib/roadmap';
+import { getPosts, summarize } from '../lib/blog';
 import { t, localizedPath, getOtherLocales, type Locale } from '../lib/i18n';
 
 interface Props {
@@ -39,6 +42,7 @@ const alternateHref = localizedPath('/', alternateLocale);
 const SOURCE_URL = 'https://github.com/MatteoSchifano/altrove';
 
 const book = await getBook(locale);
+const latest = (await getPosts(locale)).slice(0, 3).map(summarize);
 
 const principles = [
   { title: t('home.principle1Title', locale), body: t('home.principle1Body', locale) },
@@ -134,6 +138,19 @@ const titleText = t('home.title', locale).replace(/\.$/, '');
 
       {/* ─── 2 · Indice ─── */}
       <ChapterIndex locale={locale} book={book} />
+
+      {/* ─── Dal blog ─── */}
+      {latest.length > 0 && (
+        <section class="container from-blog" aria-labelledby="blog-title">
+          <div class="rail-grid from-blog__inner">
+            <div>
+              <h2 class="band__label" id="blog-title">{t('home.blogTitle', locale)}</h2>
+              <a class="from-blog__all" href={localizedPath('/blog/', locale)}>{t('blog.all', locale)}</a>
+            </div>
+            <PostList posts={latest} level={3} locale={locale} />
+          </div>
+        </section>
+      )}
 
       {/* ─── 3 · Il pensiero ─── */}
       <section class="statement">
@@ -413,6 +430,21 @@ const titleText = t('home.title', locale).replace(/\.$/, '');
     .hero[data-entrance='play'] .hero__hint      { animation-delay: 960ms; }
   }
 
+  /* ─── Dal blog ─── */
+  .from-blog { padding-block-end: var(--rhythm-loose); }
+  .from-blog__inner {
+    padding-block-start: var(--space-md);
+    border-block-start: 1px solid var(--ink-strong);
+  }
+  .from-blog__all {
+    display: inline-block;
+    margin-block-start: var(--space-2xs);
+    font-size: var(--text-sm);
+    color: var(--ink-strong);
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 0.2em;
+  }
+
   /* ─── 3 · Il pensiero ─── */
   .statement {
     padding-block: var(--rhythm-loose);
@@ -426,6 +458,10 @@ const titleText = t('home.title', locale).replace(/\.$/, '');
     letter-spacing: var(--tracking-tighter);
     line-height: var(--leading-tight);
     text-wrap: balance;
+  }
+  /* Telefono con il testo al 200%: la parola più lunga deve starci. */
+  @media (max-width: 14rem) {
+    .statement__text { font-size: var(--text-lg); }
   }
   .statement__text em { font-style: italic; }
 

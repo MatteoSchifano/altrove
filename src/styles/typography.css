@@ -93,6 +93,11 @@
     color: var(--ink-muted);
   }
 
+  /* Telefono con il testo al 200%: una parola sola può non starci. */
+  @media (max-width: 14rem) {
+    h1, h2, h3, h4 { overflow-wrap: anywhere; hyphens: auto; }
+  }
+
   code, kbd, samp, pre {
     font-family: var(--font-mono);
   }

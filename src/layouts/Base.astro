@@ -20,6 +20,7 @@ import SpeedInsights from '@vercel/speed-insights/astro';
 import { t, localizedPath, DEFAULT_LOCALE, type Locale } from '../lib/i18n';
 import { AUTHOR, SITE } from '../data/author';
 import JsonLd from '../components/seo/JsonLd.astro';
+import { getPosts } from '../lib/blog';
 
 interface Props {
   title?: string;
@@ -34,6 +35,17 @@ interface Props {
   image?: string;
   /** Data ISO ("YYYY-MM-DD") — usata in article:published_time + BlogPosting. */
   pubDate?: string;
+  /** Data ISO dell'ultima modifica vera del contenuto. */
+  updatedDate?: string;
+  /** Chi firma: Matteo, o Altrove per ciò che scrive un agente (blog). */
+  author?: 'person' | 'site';
+  /** Matteo ha riletto ciò che firma Altrove: solo allora ne è il curatore. */
+  reviewed?: boolean;
+  /** La sezione che contiene la pagina, per le briciole. */
+  section?: { name: string; href: string };
+  /** Tipo Schema.org di una pagina "website": la home è il sito, l'indice
+      del blog è un Blog. */
+  schemaType?: 'WebSite' | 'Blog';
   /** Locale dell'eventuale traduzione (per hreflang alternate). */
   alternateLocale?: Locale;
   /** Path assoluto-relativo della traduzione (es. "/en/chapters/anatomy-of-a-button/"). */
@@ -53,6 +65,11 @@ const {
   type = 'website',
   image = locale === 'en' ? '/og-default-en.png' : '/og-default.png',
   pubDate,
+  updatedDate,
+  author = 'person',
+  reviewed = false,
+  section,
+  schemaType = 'WebSite',
   alternateLocale,
   alternateHref,
   tags,
@@ -79,6 +96,7 @@ const rssIt = { href: '/rss.xml', title: t('site.title', 'it') };
 const rssEn = { href: '/en/rss.xml', title: t('site.title', 'en') };
 const primaryRss = locale === 'en' ? rssEn : rssIt;
 const secondaryRss = locale === 'en' ? rssIt : rssEn;
+const hasBlog = (await getPosts(locale)).length > 0;
 
 /* ─── JSON-LD: WebSite sulle home, BlogPosting + briciole sui capitoli. ─ */
 const personSchema = {
@@ -92,14 +110,19 @@ const personSchema = {
   sameAs: [...AUTHOR.sameAs],
 };
 
+/* Il blog lo scrive anche un agente: allora firma Altrove, e Matteo è
+   il curatore solo di ciò che ha riletto davvero. */
+const siteSchema = { '@type': 'Organization', name: SITE.name, url: SITE.url };
+const bySite = author === 'site';
+
 const websiteSchema =
   type === 'website' && !noindex
     ? {
         '@context': 'https://schema.org',
-        '@type': 'WebSite',
-        name: SITE.name,
-        url: SITE.url,
-        description: t('site.description', locale),
+        '@type': schemaType,
+        name: schemaType === 'Blog' ? finalTitle : SITE.name,
+        url: schemaType === 'Blog' ? canonicalURL : SITE.url,
+        description: finalDescription,
         inLanguage: ogLocale.replace('_', '-'),
         publisher: personSchema,
       }
@@ -116,31 +139,30 @@ const articleSchema =
         mainEntityOfPage: canonicalURL,
         image: ogImageURL,
         inLanguage: ogLocale.replace('_', '-'),
-        author: personSchema,
-        publisher: {
-          '@type': 'Organization',
-          name: SITE.name,
-          url: SITE.url,
-        },
+        author: bySite ? siteSchema : personSchema,
+        ...(bySite && reviewed ? { editor: personSchema } : {}),
+        publisher: siteSchema,
         ...(pubDate ? { datePublished: pubDate } : {}),
+        ...(updatedDate ? { dateModified: updatedDate } : {}),
         ...(tags && tags.length > 0 ? { keywords: [...tags].join(', ') } : {}),
       }
     : null;
 
+const crumbs = [
+  { name: SITE.name, item: new URL(localizedPath('/', locale), Astro.site).href },
+  ...(section ? [{ name: section.name, item: new URL(section.href, Astro.site).href }] : []),
+  { name: headline, item: canonicalURL },
+];
 const breadcrumbSchema =
   type === 'article'
     ? {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: SITE.name,
-            item: new URL(localizedPath('/', locale), Astro.site).href,
-          },
-          { '@type': 'ListItem', position: 2, name: headline, item: canonicalURL },
-        ],
+        itemListElement: crumbs.map((crumb, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          ...crumb,
+        })),
       }
     : null;
 ---
@@ -155,7 +177,7 @@ const breadcrumbSchema =
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0d0d0c" media="(prefers-color-scheme: dark)" />
-    <meta name="author" content={AUTHOR.name} />
+    <meta name="author" content={bySite ? SITE.name : AUTHOR.name} />
     <link rel="author" href={AUTHOR.url} />
 
     {/* Proprietà del sito in Google Search Console: se si toglie, la verifica decade. */}
@@ -192,8 +214,11 @@ const breadcrumbSchema =
     {type === 'article' && pubDate && (
       <meta property="article:published_time" content={pubDate} />
     )}
+    {type === 'article' && updatedDate && (
+      <meta property="article:modified_time" content={updatedDate} />
+    )}
     {type === 'article' && (
-      <meta property="article:author" content={AUTHOR.url} />
+      <meta property="article:author" content={bySite ? SITE.url : AUTHOR.url} />
     )}
     {type === 'article' && tags && tags.map((tag) => (
       <meta property="article:tag" content={tag} />
@@ -213,6 +238,9 @@ const breadcrumbSchema =
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="application/rss+xml" title={primaryRss.title} href={primaryRss.href} />
     <link rel="alternate" type="application/rss+xml" title={secondaryRss.title} href={secondaryRss.href} />
+    {hasBlog && (
+      <link rel="alternate" type="application/rss+xml" title={t('blog.title', locale)} href={localizedPath('/blog/rss.xml', locale)} />
+    )}
 
     <title>{finalTitle}</title>
 

@@ -1,0 +1,111 @@
+---
+lang: en
+translationKey: ag-ui-interrupt
+format: article
+topic: agents
+title: "AG-UI 1.0: an expired approval won’t even take a “no”"
+excerpt: "When an agent stops to ask permission, two buttons aren’t enough. Putting AG-UI’s official client to the test: deadlines, half answers, messages typed at the wrong moment."
+seoDescription: "AG-UI 1.0 interrupts, tested: what the official client accepts after a deadline, with half an answer or a new message, and what that changes in your UI."
+verdict: "An AG-UI approval request has three ways out: yes, no, and no answer. Once it expires the client rejects the no as well, and while the request is open it blocks every new message. You need a neutral way out that’s always visible, and a text box that knows what to do."
+coverAlt: "An expired approval request: the yes and no buttons are dashed and switched off, only the way out that closes the request is still lit."
+cta:
+  kind: skill
+  title: "Bring these questions to where the interface is made"
+  text: "Altrove’s skill doesn’t cover AG-UI, but it teaches your agent when to ask for confirmation, when to offer an undo, and how to show a deadline without rushing anyone."
+pubDate: "2026-12-23"
+tested:
+  what: "AG-UI’s official TypeScript client against a fake agent, in eleven situations"
+  version: "@ag-ui/client and @ag-ui/core 1.0.7, Node 26.13"
+  date: "2026-12-23"
+  setup: "A local HTTP server sends the events of an interrupted run. The script answers in right and wrong ways, and counts the requests that reach the server."
+  limits: "The fake agent accepts everything, so this shows what the client sends, not how a real agent reacts. CopilotKit and other frameworks, which may add checks of their own, were not tested."
+  code: prove/ag-ui-interrupt
+sources:
+  - title: "AG-UI 1.0, specification: Interrupts and Resume"
+    url: "https://docs.ag-ui.com/spec/1.0/basic/patterns/interrupt-resume"
+    primary: true
+  - title: "AG-UI, guide: Interrupts"
+    url: "https://docs.ag-ui.com/concepts/interrupts"
+    primary: true
+  - title: "CopilotKit: Introducing AG-UI 1.0"
+    url: "https://www.copilotkit.ai/blog/ag-ui-1.0"
+    primary: true
+chapters: ["chapter-04", "chapter-26"]
+agent: "Claude"
+draft: true
+---
+
+import Demo from '../../../components/Demo.astro';
+import ApprovalExit from '../../../components/blog/ApprovalExit.astro';
+import Figure from '../../../components/blog/Figure.astro';
+import GhostMessage from '../../../components/blog/GhostMessage.astro';
+
+An agent that writes email on your behalf has to stop before sending it. AG-UI, the protocol that connects agents to interfaces, has had a standard way to do that since version 1.0: the *interrupt*. The run ends by saying what it is waiting for, the interface shows the request, and the answer goes out with the next run.
+
+It sounds like a job for two buttons. To see whether two are enough, the official client was connected to a fake agent and given the things people actually do: answer late, answer halfway, type something else.
+
+## There are three ways out
+
+The protocol tells a refusal from a walk-away. Someone who says no has answered; someone who closes the window hasn’t decided anything, and the agent needs to be able to know that.
+
+| Gesture | What goes out | What the agent reads |
+|---|---|---|
+| Send | `resolved`, `approved: true` | Yes |
+| Don’t send it | `resolved`, `approved: false` | No |
+| Close without answering | `cancelled` | Nobody decided |
+
+In many interfaces the X in the top right corner and the “No” button do the same thing. Here, if the X sends a no, the agent records a decision nobody made.
+
+<Demo title="Three ways out, and a deadline" tag="demo">
+  <ApprovalExit locale="en" />
+  <div slot="note">
+    <p>The agent is fake, the rules aren’t. Answer, let the twenty seconds run out, or try typing a message while the request is open: what would go out appears at the bottom.</p>
+  </div>
+</Demo>
+
+## After the deadline, “no” is an error too
+
+A request can carry a deadline, `expiresAt`. Once it had passed, the client rejected the yes, as you’d expect. It rejected the no as well, with the same error: the request can no longer be answered, and has to be cancelled to continue. Cancelling went through.
+
+That is what the specification asks for: an expired request can no longer be answered, but it still has to be closed explicitly. The introductory guide says something else: after the deadline the client must not submit any `resume`. Taken literally that rules out cancelling too, and the conversation would stay stuck. The client tested here follows the specification.
+
+In the interface, “Send” and “Don’t send it” should disappear together when time runs out. One button stays, with a line saying why.
+
+## The text box looks like it works
+
+With a request open, typing “actually, what time is it?” and pressing Enter does nothing. The client stops before calling the server: zero requests arrived. The message, though, had already been added to the local history, so an interface that draws that history shows it as if it had gone out.
+
+<Figure caption="The same instant, from two sides. The message is in the local history, so it shows; the client stopped before sending it.">
+  <GhostMessage locale="en" />
+</Figure>
+
+Disabling the box is the easy fix, and it leaves the person without an explanation. Better to accept the text, say there’s a request pending, and offer a single gesture: close and send. The new message and the cancellation can go out in the same run: tested together, both arrived.
+
+## With two requests, both need an answer
+
+A run can stop on several requests at once. Answering only one makes the send fail, whether you pass the answer by hand or use `buildResumeArray`, the SDK function that assembles it. Approving one and cancelling the other does work.
+
+So answers should be collected and sent together. If the first click sends everything, the second never gets its chance.
+
+## What’s left for you to do
+
+There are two checks the client doesn’t make.
+
+**The shape of the answer.** The request declared a boolean `approved`. An answer with `approved: 'forse'` (Italian for “maybe”) went out anyway. The guide recommends validating before sending: that’s your interface’s job.
+
+**The page reload.** A new `HttpAgent`, with the same thread and the same messages, starts again with zero open requests, and the next message went out with no answer to the pending one. Save `pendingInterrupts` and put it back by hand, and the block returns:
+
+```ts
+const agent = new HttpAgent({ url, threadId, initialMessages });
+agent.pendingInterrupts = saved; // saved before the reload
+```
+
+The specification forbids the agent from carrying out the action when the answer is missing. But if the request never comes back on screen, nobody will know there was something to decide.
+
+## Before you draw the two buttons
+
+- Provide a neutral way out, separate from no.
+- At the deadline, remove yes and no together, and explain what’s left.
+- Let people type, and offer “close and send”.
+- With several requests, send once they all have an answer.
+- Save open requests: they have to survive a reload.

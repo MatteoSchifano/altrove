@@ -1,0 +1,289 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   Post.astro — un articolo del blog.
+
+   La stessa griglia dei capitoli, ma l'ordine è quello di una notizia:
+   prima la risposta («In breve»), poi il testo, poi ciò che permette di
+   non crederci sulla parola — la prova, le fonti, chi l'ha scritto.
+   Questi blocchi vengono dal frontmatter, non dal testo: così ci sono
+   sempre, e sempre nello stesso posto.
+   ───────────────────────────────────────────────────────────── */
+
+import type { MarkdownHeading } from 'astro';
+import Base from './Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import ReadingBody from '../components/ReadingBody.astro';
+import Cover from '../components/blog/Cover.astro';
+import PostCta from '../components/blog/PostCta.astro';
+import PostList from '../components/blog/PostList.astro';
+import { AUTHOR } from '../data/author';
+import { formatDate, getPosts, ogPath, postHref, summarize, type BlogEntry } from '../lib/blog';
+import { getBook } from '../lib/roadmap';
+import { localizedPath, t } from '../lib/i18n';
+
+interface Props {
+  entry: BlogEntry;
+  /** Lo stesso articolo nell'altra lingua: c'è sempre (vedi blog.ts). */
+  alt: BlogEntry;
+  headings: MarkdownHeading[];
+}
+const { entry, alt, headings } = Astro.props;
+const { data } = entry;
+const locale = data.lang;
+const { topic, format, date, readMinutes } = summarize(entry);
+
+const alternateHref = postHref(alt);
+const blogHref = localizedPath('/blog/', locale);
+const REPO = 'https://github.com/MatteoSchifano/altrove';
+
+const book = await getBook(locale);
+const related = data.chapters.map((key) => book.find((c) => `chapter-${c.number}` === key)!);
+
+/* Prima la stessa rubrica, poi i più recenti. */
+const others = (await getPosts(locale)).filter((p) => p.id !== entry.id);
+const more = [
+  ...others.filter((p) => p.data.topic === data.topic),
+  ...others.filter((p) => p.data.topic !== data.topic),
+].slice(0, 3).map(summarize);
+
+const made = [
+  data.agent
+    ? t('blog.madeByAgent', locale).replace('{agent}', data.agent)
+    : t('blog.madeByPerson', locale),
+  data.reviewedOn
+    ? t('blog.reviewed', locale).replace('{date}', formatDate(data.reviewedOn, locale))
+    : data.agent && t('blog.notReviewed', locale),
+]
+  .filter(Boolean)
+  .join(' ');
+
+const test = [
+  [t('blog.testWhat', locale), data.tested.what],
+  [t('blog.testVersion', locale), data.tested.version],
+  [t('blog.testDate', locale), formatDate(data.tested.date, locale)],
+  [t('blog.testSetup', locale), data.tested.setup],
+  [t('blog.testLimits', locale), data.tested.limits],
+] as const;
+---
+
+<Base
+  locale={locale}
+  title={`${data.title} · Altrove`}
+  headline={data.title}
+  description={data.seoDescription ?? data.excerpt}
+  type="article"
+  author={data.agent ? 'site' : 'person'}
+  reviewed={Boolean(data.reviewedOn)}
+  image={ogPath(entry)}
+  pubDate={data.pubDate}
+  updatedDate={data.updatedDate}
+  section={{ name: t('blog.heading', locale), href: blogHref }}
+  alternateLocale={alt.data.lang}
+  alternateHref={alternateHref}
+  tags={[topic]}
+>
+  <div class="page">
+    <SiteHeader locale={locale} alternateLocale={alt.data.lang} alternateHref={alternateHref} />
+
+    <main id="main">
+      <article class="container post">
+        <header class="rail-grid post__head">
+          <div class="post__meta tabular">
+            <p class="post__topic"><a href={blogHref}>{t('blog.heading', locale)}</a> · {topic}</p>
+            <p>{format}{data.draft && ` · ${t('blog.draft', locale)}`}</p>
+            <time datetime={data.pubDate}>{date}</time>
+            {data.updatedDate && (
+              <p>{t('blog.updated', locale)} <time datetime={data.updatedDate}>{formatDate(data.updatedDate, locale)}</time></p>
+            )}
+            <p>{readMinutes} {t('chapter.readingTime', locale)}</p>
+            {data.agent && <p>{t('blog.agentBy', locale).replace('{agent}', data.agent)}</p>}
+            {(!data.agent || data.reviewedOn) && (
+              <p>{t(data.agent ? 'blog.reviewedBy' : 'chapter.by', locale)} <a href={AUTHOR.url} rel="author">{AUTHOR.name}</a></p>
+            )}
+          </div>
+          <div>
+            <h1 class="post__title">{data.title}</h1>
+            <p class="post__lede">{data.excerpt}</p>
+            <div class="post__cover"><Cover translationKey={data.translationKey} alt={data.coverAlt} /></div>
+            <aside class="post__verdict" aria-labelledby="verdict-label">
+              <p class="post__label" id="verdict-label">{t('blog.verdict', locale)}</p>
+              <p>{data.verdict}</p>
+            </aside>
+          </div>
+        </header>
+
+        <ReadingBody headings={headings} tocLabel={t('blog.toc', locale)}>
+          <slot />
+        </ReadingBody>
+
+        <PostCta
+          cta={data.cta}
+          locale={locale}
+          href={data.cta.kind === 'chapter' ? related[0]?.href : `${REPO}/tree/main/${data.tested.code}`}
+        />
+
+        <footer class="post__foot">
+          <section class="rail-grid post__block" aria-labelledby="test-title">
+            <h2 class="post__label" id="test-title">{t('blog.testTitle', locale)}</h2>
+            <dl class="facts">
+              {test.map(([label, value]) => (
+                <div><dt>{label}</dt><dd>{value}</dd></div>
+              ))}
+              {data.tested.code && (
+                <div>
+                  <dt>{t('blog.testCode', locale)}</dt>
+                  <dd><a href={`${REPO}/tree/main/${data.tested.code}`} rel="noopener">{data.tested.code}</a></dd>
+                </div>
+              )}
+            </dl>
+          </section>
+
+          <section class="rail-grid post__block" aria-labelledby="sources-title">
+            <h2 class="post__label" id="sources-title">{t('blog.sourcesTitle', locale)}</h2>
+            <ul role="list" class="post__links">
+              {data.sources.map((s) => (
+                <li>
+                  <a href={s.url} rel="noopener">{s.title}</a>
+                  {s.primary && <span class="post__note">{t('blog.primary', locale)}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {related.length > 0 && (
+            <section class="rail-grid post__block" aria-labelledby="book-title">
+              <h2 class="post__label" id="book-title">{t('blog.chaptersTitle', locale)}</h2>
+              <ul role="list" class="post__links">
+                {related.map((c) => (
+                  <li><a href={c.href}>{c.number} · {c.title}</a> <span class="post__note">{c.question}</span></li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {data.corrections.length > 0 && (
+            <section class="rail-grid post__block" aria-labelledby="corrections-title">
+              <h2 class="post__label" id="corrections-title">{t('blog.correctionsTitle', locale)}</h2>
+              <dl class="facts">
+                {data.corrections.map((c) => (
+                  <div><dt><time datetime={c.date}>{formatDate(c.date, locale)}</time></dt><dd>{c.note}</dd></div>
+                ))}
+              </dl>
+            </section>
+          )}
+
+          <section class="rail-grid post__block" aria-labelledby="made-title">
+            <h2 class="post__label" id="made-title">{t('blog.madeTitle', locale)}</h2>
+            <p>{made} <a href={`${REPO}/blob/main/EDITORIALE.md`} rel="noopener">{t('blog.guidelines', locale)}</a>.</p>
+          </section>
+        </footer>
+      </article>
+
+      {more.length > 0 && (
+        <section class="container post__more" aria-labelledby="more-title">
+          <div class="rail-grid post__block">
+            <h2 class="post__label" id="more-title">{t('blog.more', locale)}</h2>
+            <PostList posts={more} level={3} locale={locale} />
+          </div>
+        </section>
+      )}
+    </main>
+
+    <SiteFooter locale={locale} />
+  </div>
+</Base>
+
+<style>
+  .post { padding-block: var(--rhythm) var(--rhythm-loose); }
+  .post__head { padding-block-end: var(--rhythm); }
+
+  .post__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem var(--space-sm);
+    align-content: start;
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+  }
+  .post__topic { color: var(--ink-strong); font-weight: var(--weight-medium); }
+  .post__meta a { color: inherit; }
+  .post__meta a:hover { color: var(--ink-strong); }
+  @media (min-width: 64rem) {
+    .post__meta { display: block; padding-block-start: 0.4rem; }
+    .post__meta > * { display: block; line-height: var(--leading-relaxed); }
+  }
+
+  .post__title {
+    max-inline-size: 20ch;
+    font-size: clamp(2.25rem, 1.5rem + 3.1vw, 4rem);
+    line-height: 1.04;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .post__lede {
+    max-inline-size: 48ch;
+    margin-block-start: var(--space-md);
+    color: var(--ink-muted);
+    font-size: var(--text-lg);
+    line-height: 1.4;
+  }
+
+  /* Prima di «In breve», e larga come il testo: il disegno si vede
+     aprendo la pagina, senza scorrere. */
+  .post__cover { max-inline-size: var(--max-prose); margin-block-start: var(--space-lg); }
+
+  .post__verdict {
+    max-inline-size: var(--max-prose);
+    margin-block-start: var(--space-lg);
+    padding: var(--space-md);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-sunken);
+    color: var(--ink-strong);
+    font-size: var(--text-md);
+  }
+
+  .post__label {
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-regular);
+    letter-spacing: var(--tracking-normal);
+    line-height: var(--leading-relaxed);
+  }
+
+  /* ─── Le tabelle ─── Nei capitoli non ci sono: qui sì. */
+  .post :global(.chapter__body table) {
+    inline-size: 100%;
+    margin-block: var(--space-md);
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+  .post :global(.chapter__body :is(th, td)) {
+    padding: var(--space-2xs) var(--space-sm) var(--space-2xs) 0;
+    border-block-end: 1px solid var(--border);
+    text-align: start;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  .post :global(.chapter__body th) { color: var(--ink-strong); font-weight: var(--weight-medium); }
+
+  /* ─── In fondo ─── */
+  .post__foot { padding-block-start: var(--space-lg); }
+  .post__block {
+    row-gap: var(--space-2xs);
+    padding-block: var(--space-md);
+    border-block-start: 1px solid var(--border);
+  }
+  .post__more .post__block { padding-block: var(--space-md) var(--rhythm-loose); border-color: var(--ink-strong); }
+
+  .facts { display: grid; gap: var(--space-2xs); }
+  .facts > div { display: grid; gap: 0 var(--space-md); }
+  @media (min-width: 40rem) {
+    .facts > div { grid-template-columns: 9rem minmax(0, var(--max-prose)); }
+  }
+  .facts dt { color: var(--ink-muted); }
+  .facts dd { margin: 0; overflow-wrap: anywhere; }
+
+  .post__links { display: grid; gap: var(--space-2xs); padding: 0; list-style: none; }
+  .post__note { margin-inline-start: var(--space-2xs); color: var(--ink-muted); font-size: var(--text-sm); }
+</style>

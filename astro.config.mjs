@@ -4,7 +4,9 @@ import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 
-import { readChapters } from './scripts/chapter-frontmatter.mjs';
+import { readChapters, readPosts } from './scripts/chapter-frontmatter.mjs';
+
+const posts = readPosts();
 
 const SITE = 'https://altrove.dev';
 
@@ -13,7 +15,7 @@ const SITE = 'https://altrove.dev';
    stesso path, ma gli slug sono tradotti: le coppie IT/EN si fanno
    qui tramite `translationKey`, con gli stessi codici dell'HTML
    (it, en, x-default → italiano). La 404 la esclude già
-   l'integrazione. Niente lastmod: non abbiamo una data vera. */
+   l'integrazione. lastmod solo sugli articoli, che hanno una data vera. */
 function sitemapAlternates() {
   /** @type {Map<string, Record<string, string>>} */
   const pairs = new Map([['home', { it: '/', en: '/en/' }]]);
@@ -22,6 +24,12 @@ function sitemapAlternates() {
     const pair = pairs.get(translationKey) ?? {};
     pair[lang] = `${prefix}/chapters/${slug}/`;
     pairs.set(translationKey, pair);
+  }
+  if (posts.length > 0) pairs.set('blog', { it: '/blog/', en: '/en/blog/' });
+  for (const { lang, slug, translationKey } of posts) {
+    const pair = pairs.get(`blog/${translationKey}`) ?? {};
+    pair[lang] = `${lang === 'it' ? '' : `/${lang}`}/blog/${slug}/`;
+    pairs.set(`blog/${translationKey}`, pair);
   }
 
   /** @type {Map<string, { lang: string, url: string }[]>} */
@@ -40,6 +48,12 @@ function sitemapAlternates() {
 }
 
 const alternates = sitemapAlternates();
+const lastmod = new Map(
+  posts.map((p) => [
+    `${SITE}${p.lang === 'it' ? '' : `/${p.lang}`}/blog/${p.slug}/`,
+    p.updatedDate ?? p.pubDate,
+  ]),
+);
 
 // https://astro.build/config
 export default defineConfig({
@@ -63,15 +77,16 @@ export default defineConfig({
       prefixDefaultLocale: false,
     },
   },
-  // Il codice nei capitoli usa gli inchiostri del sito, non un tema
-  // d'editor: i colori sono in Chapter.astro, chiaro e scuro compresi.
+  // Il codice nei testi usa gli inchiostri del sito, non un tema
+  // d'editor: i colori sono in ReadingBody.astro, chiaro e scuro compresi.
   markdown: { shikiConfig: { theme: 'css-variables' } },
   integrations: [
     mdx(),
     sitemap({
       serialize(item) {
         const links = alternates.get(item.url);
-        return links ? { ...item, links } : item;
+        const date = lastmod.get(item.url);
+        return { ...item, ...(links && { links }), ...(date && { lastmod: date }) };
       },
     }),
   ],

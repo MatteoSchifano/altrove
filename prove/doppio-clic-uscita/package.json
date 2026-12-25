@@ -1,0 +1,13 @@
+{
+  "name": "prova-doppio-clic-uscita",
+  "private": true,
+  "type": "module",
+  "scripts": { "prova": "node prova.mjs" },
+  "dependencies": {
+    "esbuild": "0.25.12",
+    "motion": "15.0.3",
+    "motion-14": "npm:motion@14.14.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  }
+}

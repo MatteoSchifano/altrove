@@ -1,0 +1,111 @@
+---
+lang: it
+translationKey: ag-ui-interrupt
+format: article
+topic: agents
+title: "AG-UI 1.0: un’approvazione scaduta non accetta più nemmeno il «no»"
+excerpt: "Quando un agente si ferma a chiedere il permesso, due bottoni non bastano. Il client ufficiale di AG-UI alla prova: scadenze, risposte a metà, messaggi scritti nel momento sbagliato."
+seoDescription: "Interrupt di AG-UI 1.0 alla prova: cosa accetta il client ufficiale dopo una scadenza, con risposte a metà o con un messaggio nuovo, e cosa cambia nella UI."
+verdict: "Una richiesta di approvazione in AG-UI ha tre uscite: sì, no, nessuna risposta. Dopo la scadenza il client rifiuta anche il no, e finché la richiesta resta aperta blocca ogni nuovo messaggio. Servono un’uscita neutra sempre visibile e una casella di testo che sappia cosa fare."
+coverAlt: "Una richiesta di approvazione scaduta: i bottoni del sì e del no sono tratteggiati e spenti, resta accesa solo l’uscita che chiude la richiesta."
+cta:
+  kind: skill
+  title: "Porta queste domande dove nasce l’interfaccia"
+  text: "La skill di Altrove non parla di AG-UI, ma insegna al tuo agente quando chiedere conferma, quando offrire un annullamento e come far vedere una scadenza senza mettere fretta."
+pubDate: "2026-12-23"
+tested:
+  what: "Il client TypeScript ufficiale di AG-UI contro un agente finto, in undici situazioni"
+  version: "@ag-ui/client e @ag-ui/core 1.0.7, Node 26.13"
+  date: "2026-12-23"
+  setup: "Un server HTTP locale manda gli eventi di un run interrotto. Lo script risponde in modi giusti e sbagliati, e conta le richieste che arrivano al server."
+  limits: "L’agente finto accetta tutto, quindi si vede cosa spedisce il client, non come reagisce un agente vero. CopilotKit e gli altri framework, che possono aggiungere controlli propri, non sono stati provati."
+  code: prove/ag-ui-interrupt
+sources:
+  - title: "AG-UI 1.0, specifica: Interrupts and Resume"
+    url: "https://docs.ag-ui.com/spec/1.0/basic/patterns/interrupt-resume"
+    primary: true
+  - title: "AG-UI, guida: Interrupts"
+    url: "https://docs.ag-ui.com/concepts/interrupts"
+    primary: true
+  - title: "CopilotKit: Introducing AG-UI 1.0"
+    url: "https://www.copilotkit.ai/blog/ag-ui-1.0"
+    primary: true
+chapters: ["chapter-04", "chapter-26"]
+agent: "Claude"
+draft: true
+---
+
+import Demo from '../../../components/Demo.astro';
+import ApprovalExit from '../../../components/blog/ApprovalExit.astro';
+import Figure from '../../../components/blog/Figure.astro';
+import GhostMessage from '../../../components/blog/GhostMessage.astro';
+
+Un agente che scrive email a nome tuo deve fermarsi prima di spedirle. AG-UI, il protocollo che collega gli agenti alle interfacce, dalla versione 1.0 ha un modo standard per farlo: l'*interrupt*. Il run si chiude dicendo cosa aspetta, l'interfaccia mostra la richiesta e la risposta parte con il run successivo.
+
+Sembra un lavoro da due bottoni. Per vedere se bastano, il client ufficiale è stato collegato a un agente finto e messo davanti alle cose che le persone fanno davvero: rispondere tardi, rispondere a metà, scrivere altro.
+
+## Le uscite sono tre
+
+Il protocollo distingue un rifiuto da un abbandono. Chi dice no ha risposto; chi chiude la finestra non ha deciso niente, e l'agente deve poterlo sapere.
+
+| Gesto | Cosa parte | Cosa legge l'agente |
+|---|---|---|
+| Invia | `resolved`, `approved: true` | Sì |
+| Non inviarla | `resolved`, `approved: false` | No |
+| Chiudi senza rispondere | `cancelled` | Nessuno ha deciso |
+
+In molte interfacce la X in alto a destra e il bottone «No» fanno la stessa cosa. Qui, se la X manda un no, l'agente registra una decisione che nessuno ha preso.
+
+<Demo title="Tre uscite, e una scadenza" tag="demo">
+  <ApprovalExit locale="it" />
+  <div slot="note">
+    <p>L'agente è finto, le regole no. Rispondi, lascia passare i venti secondi, oppure prova a scrivere un messaggio mentre la richiesta è aperta: in fondo compare quello che partirebbe.</p>
+  </div>
+</Demo>
+
+## Dopo la scadenza anche il «no» è un errore
+
+Una richiesta può avere una scadenza, `expiresAt`. Passata quella, il client ha respinto il sì, com'era prevedibile. Ha respinto anche il no, con lo stesso errore: la richiesta non si può più risolvere, va annullata per continuare. L'annullamento è passato.
+
+È quello che chiede la specifica: una richiesta scaduta non si può più risolvere, ma va comunque chiusa in modo esplicito. La guida introduttiva dice un'altra cosa: dopo la scadenza il client non deve mandare nessun `resume`. Presa alla lettera esclude anche l'annullamento, e la conversazione resterebbe bloccata. Il client provato segue la specifica.
+
+Nell'interfaccia, allo scadere del tempo «Invia» e «Non inviarla» devono sparire insieme. Resta un bottone solo, con una riga che spiega perché.
+
+## La casella di testo sembra funzionare
+
+Con una richiesta aperta, chi scrive «anzi, che ore sono?» e preme Invio non ottiene niente. Il client si ferma prima di chiamare il server: zero richieste arrivate. Il messaggio però era già stato aggiunto alla cronologia locale, quindi un'interfaccia che disegna quella cronologia lo mostra come se fosse partito.
+
+<Figure caption="Lo stesso istante, da due parti. Il messaggio è nella cronologia locale, quindi si vede; il client però si è fermato prima di spedirlo.">
+  <GhostMessage locale="it" />
+</Figure>
+
+Disabilitare la casella è la soluzione facile, e lascia la persona senza una spiegazione. Meglio accettare il testo, dire che c'è una richiesta in sospeso e offrire un gesto solo: chiudi e manda. Il messaggio nuovo e l'annullamento possono partire nello stesso run: provati insieme, sono arrivati entrambi.
+
+## Con due richieste si risponde a entrambe
+
+Un run può fermarsi su più richieste insieme. Rispondere a una sola fa fallire l'invio, sia passando la risposta a mano sia usando `buildResumeArray`, la funzione dell'SDK che la compone. Approvarne una e annullare l'altra invece funziona.
+
+Le risposte vanno quindi raccolte e spedite insieme. Se il primo clic fa partire tutto, il secondo non avrà mai la sua occasione.
+
+## Cosa resta da fare a te
+
+Due controlli il client non li fa.
+
+**La forma della risposta.** La richiesta dichiarava un `approved` booleano. Una risposta con `approved: 'forse'` è partita lo stesso. La guida raccomanda di validare prima di spedire: è compito della tua interfaccia.
+
+**Il ricaricamento della pagina.** Un `HttpAgent` nuovo, con lo stesso thread e gli stessi messaggi, riparte con zero richieste aperte, e il messaggio successivo è partito senza risposta a quella in sospeso. Salvando `pendingInterrupts` e rimettendolo a mano il blocco torna:
+
+```ts
+const agent = new HttpAgent({ url, threadId, initialMessages });
+agent.pendingInterrupts = saved; // salvato prima del ricaricamento
+```
+
+La specifica vieta all'agente di eseguire l'azione se la risposta manca. Ma se la richiesta non torna sullo schermo, nessuno saprà che c'era qualcosa da decidere.
+
+## Prima di disegnare i due bottoni
+
+- Metti un'uscita neutra, separata dal no.
+- Alla scadenza togli sì e no insieme, e spiega cosa resta.
+- Lascia scrivere, e offri «chiudi e manda».
+- Con più richieste, spedisci quando hanno tutte una risposta.
+- Salva le richieste aperte: devono sopravvivere a un ricaricamento.

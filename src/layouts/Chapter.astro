@@ -6,14 +6,14 @@
    cosa leggi. Titolo e segno riprendono il view-transition-name della
    riga dell'indice: quando arrivi da lì, li vedi venire con te.
 
-   Due misure nel corpo: la prosa si ferma a --max-prose, le Demo
-   prendono tutta la colonna.
+   Indice di pagina e corpo stanno in ReadingBody, condiviso col blog.
    ───────────────────────────────────────────────────────────── */
 
 import Base from './Base.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import Specimen from '../components/Specimen.astro';
+import ReadingBody from '../components/ReadingBody.astro';
 import { AUTHOR } from '../data/author';
 import type { MarkdownHeading } from 'astro';
 import type { BookEntry } from '../lib/roadmap';
@@ -65,8 +65,6 @@ const {
   prev,
   next,
 } = Astro.props;
-
-const toc = headings.filter((h) => h.depth === 2);
 
 const homeHref = localizedPath('/', locale);
 /* L'indice riapre alla riga di questo capitolo: non si perde il segno. */
@@ -132,21 +130,9 @@ const indexHref = localizedPath(`/#cap-${number}`, locale);
           </div>
         </header>
 
-        <div class="rail-grid chapter__main">
-          <nav class="toc" aria-labelledby="toc-label" data-toc>
-            <p class="toc__label" id="toc-label">{t('chapter.toc', locale)}</p>
-            <ol role="list" class="toc__list">
-              {toc.map((h) => (
-                <li><a class="toc__link" href={`#${h.slug}`}>{h.text}</a></li>
-              ))}
-            </ol>
-            <span class="toc__dot" aria-hidden="true"></span>
-          </nav>
-
-          <div class="chapter__body">
-            <slot />
-          </div>
-        </div>
+        <ReadingBody headings={headings} tocLabel={t('chapter.toc', locale)}>
+          <slot />
+        </ReadingBody>
       </article>
 
       {/* A fine capitolo si continua: il prossimo in grande, il
@@ -198,12 +184,7 @@ const indexHref = localizedPath(`/#cap-${number}`, locale);
 <script>
   import { openReleased } from '../lib/releaseGate.ts';
 
-  let stop: (() => void) | null = null;
-
   document.addEventListener('astro:page-load', () => {
-    stop?.();
-    stop = null;
-
     const pager = document.querySelector<HTMLElement>('[data-pager]');
     if (pager) openReleased(pager);
 
@@ -211,36 +192,6 @@ const indexHref = localizedPath(`/#cap-${number}`, locale);
        è posata, e resta lì. */
     const intro = document.querySelector<HTMLElement>('[data-specimen-intro]');
     if (intro) window.setTimeout(() => { intro.dataset.on = 'true'; }, 600);
-
-    /* Indice di pagina: la sezione corrente è l'ultima il cui titolo ha
-       passato il primo terzo della finestra. */
-    const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc] a[href^="#"]')];
-    const sections = links
-      .map((link) => ({ link, el: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
-      .filter((s): s is { link: HTMLAnchorElement; el: HTMLElement } => s.el !== null);
-    if (sections.length === 0) return;
-
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const line = window.innerHeight / 3;
-      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-      const passed = sections.filter((s) => s.el.getBoundingClientRect().top <= line);
-      const current = (atEnd ? sections : passed).at(-1);
-      sections.forEach((s) => {
-        if (s === current) s.link.setAttribute('aria-current', 'true');
-        else s.link.removeAttribute('aria-current');
-      });
-    };
-    const onScroll = () => { frame ||= requestAnimationFrame(update); };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    update();
-    stop = () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
   });
 </script>
 
@@ -298,138 +249,6 @@ const indexHref = localizedPath(`/#cap-${number}`, locale);
     .chapter__meta { display: block; padding-block-start: 0.6rem; }
     .chapter__meta > * { display: block; line-height: var(--leading-relaxed); }
   }
-
-  .chapter__main {
-    padding-block-start: var(--space-lg);
-    border-block-start: 1px solid var(--ink-strong);
-  }
-
-  /* ─── Indice di pagina ─── */
-  .toc {
-    position: relative;
-    align-self: start;
-    font-size: var(--text-sm);
-    padding-block-end: var(--space-lg);
-  }
-  .toc__label { color: var(--ink-muted); margin-block-end: var(--space-2xs); }
-  .toc__list { list-style: none; padding: 0; }
-  .toc__link {
-    display: block;
-    padding-block: 0.4rem;
-    color: var(--ink);
-    line-height: var(--leading-snug);
-    text-decoration: none;
-    transition: color var(--dur-fast) var(--ease-out-soft);
-  }
-  .toc__link:hover { color: var(--ink-strong); text-decoration: underline; text-decoration-color: var(--border-strong); }
-  .toc__dot { display: none; }
-
-  @media (min-width: 64rem) {
-    .toc {
-      position: sticky;
-      inset-block-start: calc(var(--header-h) + var(--space-lg));
-      max-block-size: calc(100svh - var(--header-h) - var(--space-xl));
-      overflow-y: auto;
-      padding-inline-start: 1.25rem;
-      padding-block-end: 0;
-      scrollbar-width: none;
-    }
-    .toc__link { color: var(--ink-muted); }
-    .toc__link[aria-current] { color: var(--ink-strong); font-weight: var(--weight-medium); }
-
-    @supports (anchor-name: --a) {
-      .toc__link[aria-current] { anchor-name: --sezione; }
-      /* Lo stesso punto dell'indice in home: segna dove sei. Prima della
-         prima sezione sta accanto all'etichetta. */
-      .toc__label { anchor-name: --toc-inizio; }
-      .toc__dot {
-        display: block;
-        position: absolute;
-        inset-inline-start: 0;
-        inset-block-start: anchor(--sezione center, anchor(--toc-inizio center));
-        inline-size: 0.5rem;
-        block-size: 0.5rem;
-        margin-block-start: -0.25rem;
-        border-radius: 50%;
-        background-color: var(--accent);
-        transition: inset-block-start var(--dur-normal) var(--ease-out-soft);
-      }
-    }
-  }
-
-  /* ─── Corpo: prosa stretta, Demo larghe ─── */
-  .chapter__body {
-    min-inline-size: 0;
-    font-size: clamp(1.0625rem, 1.02rem + 0.22vw, 1.1875rem);
-  }
-  .chapter__body > :global(:not(figure)) { max-inline-size: var(--max-prose); }
-  .chapter__body > :global(:first-child) { margin-block-start: 0; }
-
-  /* Solo la prosa: dentro lo stage delle demo comanda il componente.
-     :where() tiene la specificità com'era. */
-  .chapter__body :global(h2:not(:where(.demo__stage *))) {
-    font-size: var(--text-2xl);
-    margin-block-start: var(--rhythm-loose);
-    margin-block-end: var(--space-md);
-  }
-
-  .chapter__body :global(h3:not(:where(.demo__stage *))) {
-    font-size: var(--text-lg);
-    margin-block-start: var(--space-xl);
-    margin-block-end: var(--space-sm);
-  }
-
-  .chapter__body :global(p:not(:where(.demo__stage *))) {
-    margin-block-end: var(--space-md);
-    line-height: var(--leading-relaxed);
-  }
-
-  .chapter__body :global(ul:not(:where(.demo__stage *))),
-  .chapter__body :global(ol:not(:where(.demo__stage *))) {
-    margin-block-end: var(--space-md);
-    padding-inline-start: var(--space-md);
-  }
-
-  .chapter__body :global(li:not(:where(.demo__stage *))) {
-    margin-block-end: var(--space-2xs);
-    line-height: var(--leading-relaxed);
-  }
-
-  .chapter__body :global(blockquote:not(:where(.demo__stage *))) {
-    margin-block: var(--space-lg);
-  }
-
-  .chapter__body :global(hr:not(:where(.demo__stage *))) {
-    margin-block: var(--rhythm);
-    /* Un bordo, non uno sfondo: con i colori forzati gli sfondi spariscono. */
-    border: 0;
-    border-block-start: 1px solid var(--border);
-  }
-
-  /* ─── Codice ───
-     Gli stessi inchiostri della pagina: il codice si legge, non si
-     decora. Righe lunghe: scorre il blocco, mai la pagina. */
-  .chapter__body :global(pre.astro-code) {
-    --astro-code-foreground: var(--ink-strong);
-    --astro-code-background: var(--surface-sunken);
-    --astro-code-token-constant: var(--accent-ink);
-    --astro-code-token-string: var(--accent-ink);
-    --astro-code-token-string-expression: var(--accent-ink);
-    --astro-code-token-comment: var(--ink-subtle);
-    --astro-code-token-keyword: var(--ink-strong);
-    --astro-code-token-parameter: var(--ink);
-    --astro-code-token-function: var(--ink-strong);
-    --astro-code-token-punctuation: var(--ink-muted);
-    --astro-code-token-link: var(--accent-ink);
-    margin-block: var(--space-md) var(--space-lg);
-    padding: var(--space-md);
-    border-radius: var(--radius-md);
-    font-size: var(--text-base);
-    line-height: var(--leading-relaxed);
-    tab-size: 2;
-  }
-
-  .chapter__body :global(p a:not(:where(.demo__stage *))) { color: var(--ink-strong); }
 
   /* ─── Continua a leggere ─── */
   .pager { padding-block-end: var(--rhythm-loose); }

@@ -1,0 +1,10 @@
+{
+  "name": "prova-scorciatoie-tastiera",
+  "private": true,
+  "type": "module",
+  "scripts": { "prova": "node prova.mjs" },
+  "dependencies": {
+    "@tanstack/hotkeys": "1.1.0",
+    "esbuild": "0.25.12"
+  }
+}

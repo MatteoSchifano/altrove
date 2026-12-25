@@ -86,7 +86,22 @@ npm run dev          # → http://localhost:4321
 npm run build        # build di produzione in ./dist
 npm run preview      # serve la build come la servirebbe il deploy
 npm run og           # rigenera le immagini OG in public/
+ALTROVE_DRAFTS=1 npm run build   # come sopra, con le bozze del blog
 ```
+
+---
+
+## Il blog
+
+Il libro tiene ciò che dura; il [blog](https://altrove.dev/blog/) prova ciò che è appena uscito. Cosa ci entra, cosa no e come si scrive è in [`EDITORIALE.md`](./EDITORIALE.md).
+
+- Un articolo è una coppia di file, `src/content/blog/it/` e `src/content/blog/en/`, con la stessa `translationKey`.
+- Ogni articolo ha una copertina, `src/assets/covers/<translationKey>.svg`, e un invito finale (`cta`).
+- Senza una prova (`tested`), una fonte primaria, la copertina o l'invito il build si ferma. Lo stesso se un agente pubblica senza la rilettura di Matteo (`reviewedOn`).
+- Una bozza (`draft: true`) o una data futura si vedono solo in `npm run dev` e nelle anteprime di Vercel. Una data futura non esce da sola: serve un nuovo deploy.
+- Dopo aver cambiato un titolo o una copertina, `npm run og` genera la card social.
+- Il codice delle prove sta in [`prove/`](./prove/).
+- L'agente che scrive segue la skill [`blog-altrove`](./.agents/skills/blog-altrove/SKILL.md). Sta in `.agents/skills/`, la cartella comune a più agenti; `.claude/skills/blog-altrove` è un collegamento alla stessa, per Claude Code. Gli altri partono da [`AGENTS.md`](./AGENTS.md). È marcata `internal`: chi installa la skill di Altrove con `npx skills add` non la vede.
 
 La home (l'*Atelier*) elenca i capitoli pubblicati; il toggle in alto a destra cambia lingua (IT ↔ EN) e tema (chiaro ↔ scuro ↔ sistema).
 

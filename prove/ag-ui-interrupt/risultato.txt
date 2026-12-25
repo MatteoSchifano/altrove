@@ -1,0 +1,57 @@
+node v26.13.0 | @ag-ui/client 1.0.7 | @ag-ui/core 1.0.7
+
+pendingInterrupts dopo la pausa: 1
+
+[nuovo messaggio con interrupt aperto]
+  esito: Error: Thread has 1 pending interrupt(s) not addressed by resume: 1
+  richieste arrivate al server: 0
+  il messaggio resta nella cronologia locale: true
+
+[nuovo messaggio e annullamento nello stesso run]
+  esito: OK
+  richieste arrivate al server: 1
+  resume: [{"interruptId":"1","status":"cancelled"}]
+  ultimo messaggio arrivato al server: Anzi, che ore sono?
+
+[due interrupt, una risposta sola]
+  esito: Error: Thread has 1 pending interrupt(s) not addressed by resume: 2
+  richieste arrivate al server: 0
+
+[buildResumeArray con una risposta sola]
+  esito: Error: buildResumeArray: missing responses for open interrupts: 2
+  richieste arrivate al server: 0
+
+[due interrupt, approva uno e annulla l’altro]
+  esito: OK
+  richieste arrivate al server: 1
+  resume: [{"interruptId":"1","status":"resolved","payload":{"approved":true}},{"interruptId":"2","status":"cancelled"}]
+
+isInterruptExpired: true
+
+[scaduto, risposta "approva"]
+  esito: Error: Interrupt 1 expired at 2026-12-23T10:49:34.073Z and can no longer be answered. Cancel it to continue the thread.
+  richieste arrivate al server: 0
+
+[scaduto, rifiuto { approved: false }]
+  esito: Error: Interrupt 1 expired at 2026-12-23T10:49:34.073Z and can no longer be answered. Cancel it to continue the thread.
+  richieste arrivate al server: 0
+
+[scaduto, annulla]
+  esito: OK
+  richieste arrivate al server: 1
+  resume: [{"interruptId":"1","status":"cancelled"}]
+
+[risposta che non rispetta responseSchema]
+  esito: OK
+  richieste arrivate al server: 1
+  resume: [{"interruptId":"1","status":"resolved","payload":{"approved":"forse"}}]
+
+pendingInterrupts dopo un ricaricamento (nuovo HttpAgent, stesso thread): 0
+
+[dopo il ricaricamento, nuovo messaggio senza resume]
+  esito: OK
+  richieste arrivate al server: 1
+
+[dopo il ricaricamento, pendingInterrupts ripristinati a mano]
+  esito: Error: Thread has 1 pending interrupt(s) not addressed by resume: 1
+  richieste arrivate al server: 0
