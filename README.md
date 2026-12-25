@@ -101,7 +101,7 @@ Il libro tiene ciò che dura; il [blog](https://altrove.dev/blog/) prova ciò ch
 - Una bozza (`draft: true`) o una data futura si vedono solo in `npm run dev` e nelle anteprime di Vercel. Una data futura non esce da sola: serve un nuovo deploy.
 - Dopo aver cambiato un titolo o una copertina, `npm run og` genera la card social.
 - Il codice delle prove sta in [`prove/`](./prove/).
-- L'agente che scrive segue la skill [`blog-altrove`](./.claude/skills/blog-altrove/SKILL.md). È marcata `internal`: chi installa la skill di Altrove con `npx skills add` non la vede.
+- L'agente che scrive segue la skill [`blog-altrove`](./.agents/skills/blog-altrove/SKILL.md). Sta in `.agents/skills/`, la cartella comune a più agenti; `.claude/skills/blog-altrove` è un collegamento alla stessa, per Claude Code. Gli altri partono da [`AGENTS.md`](./AGENTS.md). È marcata `internal`: chi installa la skill di Altrove con `npx skills add` non la vede.
 
 La home (l'*Atelier*) elenca i capitoli pubblicati; il toggle in alto a destra cambia lingua (IT ↔ EN) e tema (chiaro ↔ scuro ↔ sistema).
 

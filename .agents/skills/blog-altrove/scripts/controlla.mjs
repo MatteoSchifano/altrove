@@ -56,6 +56,12 @@ for (const p of post) {
   if (!existsSync(`public/og/blog/${p.lang}/${p.slug}.png`)) errore(`${dove}: manca la card social, lancia npm run og`);
 }
 
+/* La firma: la pagina dice ai lettori chi ha scritto. Copiarla da un altro articolo è facile. */
+const firme = post.map((p) => campo(p, 'agent'));
+if (firme.some((f) => !f || f === 'NOME-AGENTE')) errore('agent: manca il nome di chi ha provato e scritto (null se è una persona)');
+else if (firme[0] !== firme[1]) errore(`agent diverso nelle due lingue: ${firme.join(' / ')}`);
+else console.log(`Firma: ${firme[0] === 'null' ? 'una persona' : firme[0]}. Sei tu?`);
+
 /* I numeri a cifre devono dire le stesse cose nelle due lingue. */
 const numeri = (p) => new Set((`${campo(p, 'verdict')} ${campo(p, 'what')} ${campo(p, 'setup')} ${prosa(p.corpo)}`).replace(/(\d)[.,](?=\d{3}\b)/g, '$1').replace(/(\d),(\d)/g, '$1.$2').match(/\d+(?:\.\d+)*/g) ?? []);
 const [a, b] = post.map(numeri);

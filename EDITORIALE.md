@@ -1,6 +1,6 @@
 # La linea editoriale del blog
 
-*Versione 4, 23 dicembre 2026. Qui stanno le regole; l'ordine di lavoro dell'agente sta nella skill [`blog-altrove`](./.claude/skills/blog-altrove/SKILL.md), che le legge da qui. Una regola si cambia in questo file, una volta sola.*
+*Versione 5, 25 dicembre 2026. Qui stanno le regole; l'ordine di lavoro dell'agente sta nella skill [`blog-altrove`](./.agents/skills/blog-altrove/SKILL.md), che le legge da qui. Una regola si cambia in questo file, una volta sola.*
 
 ## La promessa
 
@@ -171,7 +171,7 @@ Al massimo **un'uscita a settimana**: una nota e un articolo alternati. È un te
 
 ## Chi scrive, e chi risponde
 
-In fondo a ogni articolo si legge chi ha fatto prova e testo e se una persona li ha riletti. Lo compone la pagina: `agent` dice quale agente ha lavorato (obbligatorio: `null` vuol dire una persona), `reviewedOn` la data in cui Matteo ha riletto. Se manca, la pagina dice che nessuna persona li ha ancora riletti.
+In fondo a ogni articolo si legge chi ha fatto prova e testo e se una persona li ha riletti. Lo compone la pagina: `agent` dice quale agente ha lavorato, con il suo nome vero e non quello di un articolo copiato (obbligatorio: `null` vuol dire una persona), `reviewedOn` la data in cui Matteo ha riletto. Se manca, la pagina dice che nessuna persona li ha ancora riletti.
 
 **L'agente propone, Matteo pubblica** (deciso il 23 dicembre 2026):
 
@@ -228,7 +228,7 @@ sources:
     url: "https://…"
     primary: true
 chapters: ["chapter-04"]       # al massimo tre
-agent: "Claude"                # obbligatorio; null se ha scritto una persona
+agent: "NOME-AGENTE"           # chi ha provato e scritto davvero; null se è una persona
 # reviewedOn: "2027-01-06"     # il giorno in cui Matteo ha riletto, solo dopo il suo sì
 draft: true
 ---
