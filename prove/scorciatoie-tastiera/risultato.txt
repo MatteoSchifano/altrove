@@ -1,0 +1,47 @@
+layout: com.apple.keylayout.Italian-Pro («Italian»)
+motore: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)
+combinazioni premute: 508, senza evento: 0
+
+scorciatoia   etichetta  parte con
+Mod+K         ⌘ K        ⌘k
+Mod+Shift+K   ⇧ ⌘ K      ⇧⌘k
+Mod+1         ⌘ 1        ⌘1  ⇧⌘1  ⌘tastierino 1  ⇧⌘tastierino 1
+Mod+Shift+1   ⇧ ⌘ 1      ⇧⌘1  ⇧⌘tastierino 1
+Mod+7         ⌘ 7        ⌘7  ⇧⌘7  ⌘tastierino 7  ⇧⌘tastierino 7
+/             /          ⇧7  tastierino /  ⇧tastierino /
+?             ?          ⇧'
+[             [          nessuna combinazione
+]             ]          nessuna combinazione
+`             `          nessuna combinazione
+\             \          \
+Mod+/         ⌘ /        ⌘tastierino /  ⇧⌘tastierino /
+Mod+?         ⌘ ?        nessuna combinazione
+Mod+[         ⌘ [        ⌘è
+Mod+]         ⌘ ]        nessuna combinazione
+Mod+`         ⌘ `        nessuna combinazione
+Mod+\         ⌘ \        ⌘\  ⇧⌘\  ⌘ù
+Mod+.         ⌘ .        ⌘.
+Mod+,         ⌘ ,        ⌘,  ⌘tastierino ,  ⇧⌘tastierino ,
+Mod+'         ⌘ '        ⌘'  ⇧⌘'  ⌘à
+Mod+;         ⌘ ;        ⌘ò
+Mod+-         ⌘ -        ⌘-  ⇧⌘-  ⌘tastierino -  ⇧⌘tastierino -
+Mod+=         ⌘ =        ⌘ì  ⌘tastierino =  ⇧⌘tastierino =
+
+come si scrive il segno, e cosa riferisce il browser aggiungendo ⌘
+/  ⇧7     → ⇧⌘7 riferisce «7»
+?  ⇧'     → ⇧⌘' riferisce «'»
+[  ⌥è     → ⌥⌘è riferisce «[»
+]  ⌥+     → ⌥⌘+ riferisce «]»
+`  ⌥\     → ⌥⌘\ riferisce «`»
+\  \      → ⌘\ riferisce «\»
+;  ⇧,     → ⇧⌘, riferisce «,»
+=  ⇧0     → ⇧⌘0 riferisce «0»
+
+scorciatoie registrate
+⌘K, premendo ⌘K: parte Mod+K
+⌘/, premendo ⌘⇧7: non parte niente
+⌘/ con alternativa ⌘⇧7, premendo ⌘⇧7: parte commento
+⌘7 e ⌘/ con alternativa ⌘⇧7, premendo ⌘⇧7: parte commento
+⌘7 e ⌘/ con alternativa ⌘⇧7, premendo ⌘7: parte Mod+7
+⌘7 e ⌘/ senza alternativa, premendo ⌘⇧7: parte Mod+7
+⌘7 registrata prima, poi ⌘/ con alternativa, premendo ⌘⇧7: parte commento

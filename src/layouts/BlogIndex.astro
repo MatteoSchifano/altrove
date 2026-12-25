@@ -1,0 +1,95 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   BlogIndex.astro — l'indice del blog: cosa promette, di cosa parla,
+   gli articoli dal più recente. Niente pagine per rubrica finché le
+   rubriche non hanno abbastanza articoli da meritarne una.
+   ───────────────────────────────────────────────────────────── */
+
+import Base from './Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import PostList from '../components/blog/PostList.astro';
+import { getPosts, summarize, topicLabel, TOPICS } from '../lib/blog';
+import { getOtherLocales, localizedPath, t, type Locale, type TranslationKey } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const alternateLocale = getOtherLocales(locale)[0]!;
+const alternateHref = localizedPath('/blog/', alternateLocale);
+const posts = (await getPosts(locale)).map(summarize);
+---
+
+<Base
+  locale={locale}
+  title={t('blog.title', locale)}
+  description={t('blog.description', locale)}
+  schemaType="Blog"
+  alternateLocale={alternateLocale}
+  alternateHref={alternateHref}
+>
+  <div class="page">
+    <SiteHeader locale={locale} alternateLocale={alternateLocale} alternateHref={alternateHref} />
+
+    <main id="main" class="container blog">
+      <header class="blog__head">
+        <h1 class="blog__title">{t('blog.heading', locale)}</h1>
+        <p class="blog__lede">{t('blog.lede', locale)}</p>
+        <p class="blog__promise">{t('blog.promise', locale)}</p>
+        <p class="blog__follow"><a href={localizedPath('/blog/rss.xml', locale)}>{t('blog.follow', locale)}</a></p>
+      </header>
+
+      <div class="rail-grid blog__main">
+        <section aria-labelledby="topics-title" class="blog__topics">
+          <h2 id="topics-title" class="sr-only">{t('blog.topicsTitle', locale)}</h2>
+          <dl>
+            {TOPICS.map((topic) => (
+              <div>
+                <dt>{topicLabel(topic, locale)}</dt>
+                <dd>{t(`blog.topicAbout.${topic}` as TranslationKey, locale)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section aria-labelledby="list-title">
+          <h2 id="list-title" class="sr-only">{t('blog.listTitle', locale)}</h2>
+          <PostList posts={posts} level={3} locale={locale} />
+        </section>
+      </div>
+    </main>
+
+    <SiteFooter locale={locale} />
+  </div>
+</Base>
+
+<style>
+  .blog { padding-block: var(--rhythm) var(--rhythm-loose); }
+  .blog__head { padding-block-end: var(--rhythm); }
+  .blog__title { font-size: clamp(2.75rem, 1.6rem + 4.4vw, 5.25rem); line-height: 1; }
+  .blog__lede {
+    max-inline-size: 32ch;
+    margin-block-start: var(--space-md);
+    color: var(--ink-strong);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-snug);
+    text-wrap: balance;
+  }
+  .blog__follow { margin-block-start: var(--space-sm); font-size: var(--text-sm); }
+  .blog__follow a { color: var(--ink-strong); }
+  .blog__promise { margin-block-start: var(--space-sm); color: var(--ink-muted); }
+
+  .blog__main {
+    padding-block-start: var(--space-lg);
+    border-block-start: 1px solid var(--ink-strong);
+  }
+  .blog__topics { font-size: var(--text-sm); }
+  .blog__topics dl { display: grid; gap: var(--space-sm) var(--space-lg); }
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .blog__topics dl { grid-template-columns: 1fr 1fr; }
+  }
+  .blog__topics dt { color: var(--ink-strong); font-weight: var(--weight-medium); }
+  .blog__topics dd { margin: 0; color: var(--ink-muted); line-height: var(--leading-normal); }
+</style>

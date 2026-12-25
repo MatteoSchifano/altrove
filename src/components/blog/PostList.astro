@@ -1,0 +1,87 @@
+---
+/* PostList — l'elenco degli articoli: indice del blog, home, fine articolo. */
+import Cover from './Cover.astro';
+import type { PostSummary } from '../../lib/blog';
+import { t, type Locale } from '../../lib/i18n';
+
+interface Props {
+  posts: PostSummary[];
+  /** Livello del titolo, secondo dove sta l'elenco. */
+  level: 2 | 3;
+  locale: Locale;
+}
+const { posts, level, locale } = Astro.props;
+const Title = `h${level}` as 'h2' | 'h3';
+---
+
+<ol role="list" class="posts">
+  {posts.map((p) => (
+    <li class="post-row">
+      <div class="post-row__text">
+      <p class="post-row__meta tabular">
+        <span>{p.topic}</span>
+        <span>{p.format}</span>
+        <time datetime={p.pubDate}>{p.date}</time>
+        <span>{p.readMinutes} {t('card.minutes', locale)}</span>
+        {p.draft && <strong class="post-row__draft">{t('blog.draft', locale)}</strong>}
+      </p>
+      <Title class="post-row__title"><a href={p.href}>{p.title}</a></Title>
+      <p class="post-row__excerpt">{p.excerpt}</p>
+      </div>
+      <div class="post-row__cover"><Cover translationKey={p.translationKey} shape="thumb" /></div>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .posts { container-type: inline-size; list-style: none; padding: 0; }
+  .post-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-sm) var(--space-lg);
+    /* Con il testo al 200% una parola sola può essere più larga dello schermo. */
+    overflow-wrap: anywhere;
+    padding-block: var(--space-md);
+  }
+  .post-row:first-child { padding-block-start: 0; }
+  .post-row + .post-row { border-block-start: 1px solid var(--border); }
+
+  /* Stretto: prima l'immagine, poi il testo. Largo: accanto. */
+  .post-row__cover { order: -1; }
+  @container (min-width: 36rem) {
+    .post-row { grid-template-columns: minmax(0, 1fr) clamp(10rem, 28%, 15rem); align-items: start; }
+    .post-row__cover { order: 0; }
+  }
+
+  .post-row__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-sm);
+    max-inline-size: none;
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+  }
+  .post-row__draft { color: var(--accent-ink); }
+
+  .post-row__title {
+    max-inline-size: 30ch;
+    margin-block: var(--space-3xs) var(--space-2xs);
+    font-size: var(--text-xl);
+    line-height: var(--leading-snug);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .post-row__title a {
+    text-decoration: none;
+  }
+  /* Tutta la riga apre l'articolo; il nome del link resta il titolo. */
+  .post-row__title a::after { content: ''; position: absolute; inset: 0; }
+  .post-row:hover .post-row__title a {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.18em;
+  }
+  .post-row__excerpt { color: var(--ink-muted); text-wrap: pretty; }
+</style>

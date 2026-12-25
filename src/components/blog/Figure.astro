@@ -1,0 +1,26 @@
+---
+/* Figure — un'immagine nel testo: disegno, confronto o schermata.
+   Si guarda e basta (per ciò che si tocca c'è Demo). La didascalia dice
+   cosa guardare, non ripete il paragrafo. */
+interface Props {
+  caption: string;
+}
+const { caption } = Astro.props;
+---
+
+<figure class="figure">
+  <slot />
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style>
+  .figure { margin-block: var(--space-xl); font-size: var(--text-base); }
+  .figure :global(img) { display: block; inline-size: 100%; block-size: auto; border-radius: var(--radius-lg); }
+  .figure figcaption {
+    max-inline-size: var(--max-prose);
+    margin-block-start: var(--space-sm);
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-relaxed);
+  }
+</style>

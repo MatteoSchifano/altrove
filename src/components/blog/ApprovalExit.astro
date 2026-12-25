@@ -1,0 +1,253 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   ApprovalExit — la richiesta di approvazione di un agente, con le sue
+   tre uscite: sì, no, nessuna risposta.
+
+   Nessun agente vero: la demo riproduce le regole misurate in
+   prove/ag-ui-interrupt e mostra il `resume` che partirebbe.
+   - Dopo la scadenza restano fuori sia il sì sia il no: l'unica uscita
+     valida è chiudere la richiesta.
+   - Un messaggio nuovo con la richiesta aperta non parte: invece di
+     fallire, la UI offre di chiudere e mandare. Il testo non si perde.
+   Il conto alla rovescia si vede ma non si annuncia ogni secondo: la
+   live region parla solo quando qualcosa cambia davvero.
+   ───────────────────────────────────────────────────────────── */
+
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+
+const COPY = {
+  it: {
+    start: 'Chiedi all’agente di scrivere a Marta',
+    ask: 'Mando questa email?',
+    to: 'A', toValue: 'marta@example.com',
+    body: 'Ciao Marta, confermo la riunione di giovedì alle 10.',
+    left: 'Valida ancora per', seconds: 's',
+    yes: 'Invia', no: 'Non inviarla', leave: 'Chiudi senza rispondere',
+    expired: 'La richiesta è scaduta. L’agente non accetta più né un sì né un no: chiudila per andare avanti.',
+    message: 'Scrivi all’agente', send: 'Manda',
+    blocked: 'C’è una richiesta aperta: il messaggio non può partire finché resta lì.',
+    closeAndSend: 'Chiudi e manda',
+    out: 'Cosa parte',
+    approved: 'Hai detto sì.', denied: 'Hai detto no.', left_: 'Richiesta chiusa senza risposta.', sent: 'Richiesta chiusa, messaggio mandato.',
+    again: 'Ricomincia',
+  },
+  en: {
+    start: 'Ask the agent to write to Marta',
+    ask: 'Send this email?',
+    to: 'To', toValue: 'marta@example.com',
+    body: 'Hi Marta, confirming Thursday’s meeting at 10.',
+    left: 'Valid for another', seconds: 's',
+    yes: 'Send', no: 'Don’t send it', leave: 'Close without answering',
+    expired: 'The request has expired. The agent no longer takes a yes or a no: close it to move on.',
+    message: 'Write to the agent', send: 'Send message',
+    blocked: 'There’s an open request: the message can’t go out while it’s there.',
+    closeAndSend: 'Close and send',
+    out: 'What goes out',
+    approved: 'You said yes.', denied: 'You said no.', left_: 'Request closed without an answer.', sent: 'Request closed, message sent.',
+    again: 'Start again',
+  },
+} as const;
+const c = COPY[locale];
+---
+
+<div
+  class="apx"
+  data-apx
+  data-expired-text={c.expired}
+  data-say-approved={c.approved}
+  data-say-denied={c.denied}
+  data-say-cancelled={c.left_}
+  data-say-sent={c.sent}
+>
+  <button class="apx__btn apx__btn--main" type="button" data-start>{c.start}</button>
+
+  <div class="apx__card" data-card role="group" aria-label={c.ask} tabindex="-1" hidden>
+    <p class="apx__ask">{c.ask}</p>
+    <p class="apx__mail"><span>{c.to}: {c.toValue}</span>{c.body}</p>
+    <p class="apx__time tabular" data-time>{c.left} <span data-count>20</span> {c.seconds}</p>
+    <p class="apx__time" data-expired hidden>{c.expired}</p>
+    <div class="apx__actions">
+      <button class="apx__btn apx__btn--main" type="button" data-answer="approved">{c.yes}</button>
+      <button class="apx__btn" type="button" data-answer="denied">{c.no}</button>
+      <button class="apx__btn apx__btn--quiet" type="button" data-answer="cancelled">{c.leave}</button>
+    </div>
+  </div>
+
+  <form class="apx__form" data-form hidden>
+    <label>
+      <span class="apx__label">{c.message}</span>
+      <input type="text" name="message" autocomplete="off" />
+    </label>
+    <button class="apx__btn" type="submit">{c.send}</button>
+    <p class="apx__blocked" data-blocked hidden>
+      {c.blocked}
+      <button class="apx__btn" type="button" data-close-send>{c.closeAndSend}</button>
+    </p>
+  </form>
+
+  <div class="apx__out" data-out tabindex="-1" hidden>
+    <p class="apx__said" data-said></p>
+    <p class="apx__label">{c.out}</p>
+    <pre data-json></pre>
+    <button class="apx__btn" type="button" data-again>{c.again}</button>
+  </div>
+
+  <p class="sr-only" aria-live="polite" data-live></p>
+</div>
+
+<style>
+  .apx { display: grid; gap: var(--space-sm); inline-size: min(28rem, 100%); }
+  .apx [hidden] { display: none; }
+
+  .apx__btn {
+    justify-self: start;
+    min-block-size: 2.75rem;
+    padding: 0.55rem 1.1rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ink-strong);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+    transition: transform var(--dur-fast) var(--ease-out-soft), border-color var(--dur-fast) var(--ease-out-soft);
+  }
+  .apx__btn:hover { border-color: var(--ink-muted); }
+  .apx__btn:active { transform: scale(0.97); }
+  .apx__btn:focus-visible { border-radius: var(--radius-pill); }
+  .apx__btn--main { border-color: var(--ink-strong); background-color: var(--ink-strong); color: var(--bg); }
+  .apx__btn--quiet { padding-inline: 0; border-color: transparent; color: var(--ink-muted); text-decoration: underline; text-underline-offset: 0.2em; }
+
+  .apx__card, .apx__out {
+    display: grid;
+    gap: var(--space-xs);
+    padding: var(--space-md);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-raised);
+    box-shadow: var(--shadow-sm);
+  }
+  .apx__ask, .apx__said { color: var(--ink-strong); font-size: var(--text-md); font-weight: var(--weight-medium); }
+  .apx__mail {
+    padding-inline-start: var(--space-sm);
+    border-inline-start: 2px solid var(--border-strong);
+    line-height: var(--leading-normal);
+  }
+  .apx__mail span { display: block; color: var(--ink-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+  .apx__time, .apx__label, .apx__blocked { color: var(--ink-muted); font-size: var(--text-sm); }
+  .apx__actions { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-xs); }
+
+  .apx__form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-2xs); }
+  .apx__form input {
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-raised);
+    color: var(--ink-strong);
+    font: inherit;
+  }
+  .apx__blocked { grid-column: 1 / -1; display: grid; gap: var(--space-2xs); }
+
+  .apx__out pre {
+    margin: 0;
+    padding: var(--space-sm);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-sunken);
+    color: var(--ink-strong);
+    font-size: var(--text-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 24rem) {
+    .apx__form { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .apx__btn:active { transform: none; }
+  }
+</style>
+
+<script>
+  const LIFE = 20;
+
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLElement>('[data-apx]').forEach((root) => {
+      if (root.dataset.bound) return;
+      root.dataset.bound = 'true';
+
+      const get = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
+      const start = get('start'), card = get('card'), form = get<HTMLFormElement>('form');
+      const out = get('out'), json = get('json'), said = get('said'), live = get('live');
+      const time = get('time'), count = get('count'), expired = get('expired'), blocked = get('blocked');
+      const input = form.querySelector('input')!;
+      const answers = [...card.querySelectorAll<HTMLButtonElement>('[data-answer]')];
+      const quietly = (el: HTMLElement) => el.focus({ preventScroll: true });
+
+      let timer = 0;
+
+      const open = () => {
+        const deadline = Date.now() + LIFE * 1000;
+        start.hidden = out.hidden = expired.hidden = blocked.hidden = true;
+        card.hidden = form.hidden = time.hidden = false;
+        answers.forEach((b) => { b.hidden = false; });
+        live.textContent = '';
+        input.value = '';
+        count.textContent = String(LIFE);
+        quietly(card);
+
+        timer = window.setInterval(() => {
+          if (!root.isConnected) return window.clearInterval(timer);
+          const left = Math.ceil((deadline - Date.now()) / 1000);
+          count.textContent = String(Math.max(0, left));
+          if (left > 0) return;
+          window.clearInterval(timer);
+          const lost = answers.some((b) => b === document.activeElement && b.dataset.answer !== 'cancelled');
+          answers.forEach((b) => { b.hidden = b.dataset.answer !== 'cancelled'; });
+          time.hidden = true;
+          expired.hidden = false;
+          live.textContent = root.dataset.expiredText!;
+          /* Il bottone sotto il fuoco è appena sparito: il fuoco va
+             all'unica uscita rimasta, non in cima alla pagina. */
+          if (lost) quietly(answers.at(-1)!);
+        }, 250);
+      };
+
+      const close = (kind: 'approved' | 'denied' | 'cancelled', message = '') => {
+        window.clearInterval(timer);
+        const entry =
+          kind === 'cancelled'
+            ? { interruptId: 'int-1', status: 'cancelled' }
+            : { interruptId: 'int-1', status: 'resolved', payload: { approved: kind === 'approved' } };
+        json.textContent = JSON.stringify(
+          { ...(message && { messages: [{ role: 'user', content: message }] }), resume: [entry] },
+          null,
+          2,
+        );
+        const key = message ? 'saySent' : kind === 'approved' ? 'sayApproved' : kind === 'denied' ? 'sayDenied' : 'sayCancelled';
+        said.textContent = root.dataset[key]!;
+        card.hidden = form.hidden = true;
+        out.hidden = false;
+        live.textContent = said.textContent;
+        quietly(out);
+      };
+
+      start.addEventListener('click', open);
+      get('again').addEventListener('click', open);
+      answers.forEach((b) =>
+        b.addEventListener('click', () => close(b.dataset.answer as 'approved' | 'denied' | 'cancelled')),
+      );
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!input.value.trim()) return quietly(input);
+        blocked.hidden = false;
+        live.textContent = blocked.firstChild!.textContent!.trim();
+      });
+      get('close-send').addEventListener('click', () => close('cancelled', input.value.trim()));
+    });
+  });
+</script>

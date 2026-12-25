@@ -1,0 +1,78 @@
+---
+lang: en
+translationKey: tanstack-hotkeys
+format: post
+topic: tools
+title: "TanStack Hotkeys 1.1: Cmd+/ doesn’t fire on an Italian MacBook"
+excerpt: "A shortcut picked on a US keyboard may not exist on someone else’s. The macOS Italian layout, tested key by key."
+seoDescription: "TanStack Hotkeys 1.1 tested with the Italian keyboard on macOS: which shortcuts fire, why Cmd+/ and Cmd+? don’t, and how to fix them."
+verdict: "On a Mac with an Italian keyboard, shortcuts with letters and digits fire. Those with ? don’t, and those with / only fire from the numeric keypad, because macOS stops reporting those characters to WebKit, Safari’s engine, while ⌘ is held. Pick a letter for anything important; if the shortcut already exists, add an alternate and show it next to the first."
+coverAlt: "The ⌘ key and the 7 key, which carries the slash at the top. An arrow shows what reaches the page: a 7, with no slash."
+cta:
+  kind: test
+  title: "Test your own app’s shortcuts"
+  text: "Put your list in pagina.js and run the script on a Mac: it presses the keys of the active layout and tells you which shortcuts fire."
+pubDate: "2026-12-23"
+tested:
+  what: "23 shortcuts against 508 key combinations, on the macOS Italian layout"
+  version: "@tanstack/hotkeys 1.1.0, macOS 26.6, WebKit"
+  date: "2026-12-23"
+  setup: "A program presses every key that types a character, with and without ⌘, ⌥ and ⇧, in a WebKit window. The exception is Q with ⌘, which can ask the Mac to log out. macOS decides the characters; the library says which shortcuts it recognises."
+  limits: "A program presses the keys, not a hand. Chrome, Firefox, Windows and Linux were not tested, and neither were browser menus, which can claim some combinations before the page does."
+  code: prove/scorciatoie-tastiera
+sources:
+  - title: "TanStack Hotkeys: Key Matching & Layouts"
+    url: "https://tanstack.com/hotkeys/latest/docs/guides/key-matching-and-layouts"
+    primary: true
+  - title: "TanStack Hotkeys: Choosing Valid Hotkeys"
+    url: "https://tanstack.com/hotkeys/latest/docs/framework/vanilla/guides/choosing-valid-hotkeys"
+    primary: true
+  - title: "TanStack Hotkeys: the layouts used in its tests"
+    url: "https://github.com/TanStack/hotkeys/blob/550da3f9845d4deee0fa5ee4c66fe02b73e30f98/scripts/layout-table/generate.ts"
+    primary: true
+  - title: "Announcing TanStack Hotkeys 1.0"
+    url: "https://tanstack.com/blog/announcing-tanstack-hotkeys-v1"
+    primary: true
+chapters: ["chapter-11", "chapter-04"]
+agent: "Claude"
+draft: true
+---
+
+The menu says ⌘/. On an Italian keyboard the slash sits above the 7, so you press ⌘⇧7. Nothing happens, and nothing says why.
+
+TanStack Hotkeys is an open source library that ties keys to actions in a web app. Version 1.0 came out on December 16, 2026, with a lot of work on non-US keyboards. To see what that means outside the US, a program pressed every key that types a character on the macOS Italian layout, in WebKit, Safari’s engine.
+
+## With ⌘ held, the slash becomes a 7
+
+On its own, the slash works: ⇧7 fires `/`, the key that opens search in so many apps. Add ⌘ and macOS reports `7`; the slash is gone. The library receives ⌘⇧7 and has no way to read anything else into it.
+
+It can get worse. The library also accepts ⌘⇧7 as ⌘7: if the app uses that shortcut, someone reaching for ⌘/ triggers it.
+
+| In the menu | You type the character with | The shortcut fires with |
+|---|---|---|
+| ⌘K, ⌘. | its own key | the same combination |
+| ⌘/ | ⇧7 | the numeric keypad only |
+| ⌘? | ⇧' | nothing |
+| ⌘[ | ⌥è | ⌘è |
+| ⌘] | ⌥+ | nothing |
+
+⌘[ does fire, but with ⌘è: the library falls back to the key that sits in that position on a US keyboard. The label still says ⌘[, and nothing warns you of the difference. ⌘] doesn’t fire at all: typing ] takes ⌥, which the library counts as an extra key.
+
+## The guide says ⌘? works
+
+The documentation lists Italy among the Macs where ⌘? fires. Here no key fired it. The library’s tests use the layout macOS calls “Italian – QZERTY”, with Z where W should be. The one tested here is “Italian”, the QWERTY one.
+
+## Before you print a shortcut in a menu
+
+- For anything important, use ⌘ with a letter or a digit. The guide recommends it too.
+- If ⌘/ is already there, add an alternate. With this one, ⌘⇧7 fired:
+
+```ts
+getHotkeyManager().register(
+  { default: 'Mod+/', alternates: ['Mod+Shift+7'] },
+  toggleComment,
+);
+```
+
+- The alternate applies to every keyboard: check that ⌘⇧7 is free. If the app uses ⌘7, the two stay apart: ⌘⇧7 fires only the alternate.
+- Show it next to the first one. The library’s label prints the character written in the code, not the keys to press.

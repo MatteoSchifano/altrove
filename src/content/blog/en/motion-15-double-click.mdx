@@ -1,0 +1,91 @@
+---
+lang: en
+translationKey: motion-doppio-clic
+format: post
+topic: tools
+title: "Motion 15: the second click goes through a closing dialog"
+excerpt: "Double-clicking “Delete” no longer deletes twice. But the second click can now reach the page behind and press something else."
+seoDescription: "Motion 15 makes whatever leaves AnimatePresence inert. Double-click, and the second click can land on the page behind: the test and the fix."
+verdict: "In Chrome, with Motion 15, double-clicking “Delete” confirms only once. In two of the three dialogs tested, though, the second click goes through the fade and presses whatever is behind it. In version 14 it still hit “Delete”, and the action ran twice. A <dialog> opened with showModal() holds the page still until the exit is over."
+coverAlt: "A dashed dialog, fading out. The pointer is where the button used to be, but what lights up is the list row behind it."
+cta:
+  kind: chapter
+  title: "Let the browser do the dialog’s work"
+  text: "The chapter on dialogs starts from showModal() and has six of them to try, including a confirmation that puts focus on “Cancel”. It doesn’t cover Motion."
+pubDate: "2027-01-06"
+tested:
+  what: "Two clicks, or two presses of Enter, on a confirmation dialog as it leaves: three ways to build it and two fixes, on Motion 14 and 15. On the <dialog>, Esc too"
+  version: "motion 15.0.3 and 14.14.0, React 19.2.0, Chrome 148"
+  date: "2026-12-23"
+  setup: "A program presses “Delete” twice in the same spot, 100, 200 and 600 ms apart, and the page records what receives the second click. The exit is a fade with Motion’s default duration. Each case runs five times."
+  limits: "A program does the clicking, not a hand. Safari, Firefox, touch, screen readers and component libraries built on Motion were not tested."
+  code: prove/doppio-clic-uscita
+sources:
+  - title: "Motion: AnimatePresence, Accessibility"
+    url: "https://motion.dev/docs/react-animate-presence"
+    primary: true
+  - title: "Motion: changelog for 15.0.0"
+    url: "https://github.com/motiondivision/motion/blob/main/CHANGELOG.md"
+    primary: true
+  - title: "Motion, PR 4114: inert on exiting elements"
+    url: "https://github.com/motiondivision/motion/pull/4114"
+    primary: true
+  - title: "HTML Standard: Inert subtrees"
+    url: "https://html.spec.whatwg.org/multipage/interaction.html#inert-subtrees"
+    primary: true
+chapters: ["chapter-04"]
+agent: "Claude"
+draft: true
+---
+
+“Delete this message?” Someone who double-clicks everything presses “Delete” twice. The dialog starts fading on the first click, and the second lands while it is still on screen.
+
+Motion is an animation library for the web. In React, its `AnimatePresence` keeps what you have already removed on screen long enough to animate it out. Since 15.0 it also gives it the `inert` attribute: the documentation says it can no longer be clicked or focused. That leaves the question of where the click goes.
+
+## The click isn’t lost, it lands behind
+
+The test is a list of messages with a confirmation in front. The second click falls in the same spot, 100 or 200 milliseconds after the first.
+
+| How the dialog is built | Motion 14 | Motion 15 |
+|---|---|---|
+| Animated backdrop, panel inside it | deletes twice | deletes, then opens a message |
+| Backdrop and panel, two children of `AnimatePresence` | deletes twice | deletes, then opens a message |
+| Backdrop and panel in a `Fragment` | deletes twice | deletes once |
+
+In the HTML spec an `inert` element is transparent to the pointer, as if it had `pointer-events: none`. What you see doesn’t get the click; what sits underneath does. Here that was a message to open. It could have been another button.
+
+The third case is saved by the way it is written. There `inert` only reaches the panel: the backdrop on its way out can still be clicked, contrary to what the documentation says, and it stops the click.
+
+On the keyboard, 15 did better: two quick presses of Enter deleted twice on 14, and once on 15.
+
+At 600 milliseconds the dialog is gone, and the second click reaches the page on both versions. Version 15 moves that moment up to the start of the exit.
+
+## Before you upgrade to 15
+
+- Use a `<dialog>` opened with `showModal()`. It stays open during the exit, and meanwhile the page behind gets no clicks:
+
+```tsx
+useLayoutEffect(() => {
+  const dialog = ref.current;
+  dialog.showModal();
+  return () => dialog.close();
+}, []);
+
+return (
+  <motion.dialog
+    ref={ref}
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    onCancel={(e) => {
+      e.preventDefault();
+      close();
+    }}
+  >…</motion.dialog>
+);
+```
+
+- With this code the second click pressed nothing, and focus ended up back on the button that opened the dialog.
+- Two things are left to you. The `::backdrop` doesn’t follow the fade. And `onCancel` is there for Esc: without it the browser shuts the dialog at once, while React still has it open.
+- If your dialog is hand-built, put a transparent layer between it and the page, and remove it in `onExitComplete`. It stopped the second click too, but it doesn’t bring focus back.
+- Keep the exit short: while it lasts, a click someone meant for the page is lost as well.

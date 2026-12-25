@@ -1,0 +1,90 @@
+---
+/* GhostMessage — lo stesso istante visto da due parti: sullo schermo il
+   messaggio sembra partito, al server non è arrivato niente. L'errore è
+   quello vero, da prove/ag-ui-interrupt/risultato.txt. */
+interface Props {
+  locale?: 'it' | 'en';
+}
+const { locale = 'it' } = Astro.props;
+const c = {
+  it: {
+    screen: 'Sullo schermo', server: 'Al server',
+    ask: 'Mando questa email?', open: 'In attesa di risposta',
+    msg: 'Anzi, che ore sono?', zero: 'richieste arrivate', thrown: 'L’errore, nel codice',
+  },
+  en: {
+    screen: 'On screen', server: 'At the server',
+    ask: 'Send this email?', open: 'Waiting for an answer',
+    msg: 'Actually, what time is it?', zero: 'requests received', thrown: 'The error, in the code',
+  },
+}[locale];
+---
+
+<div class="ghost">
+  <div class="ghost__side">
+    <p class="ghost__label">{c.screen}</p>
+    <div class="ghost__chat">
+      <p class="ghost__ask"><strong>{c.ask}</strong><span>{c.open}</span></p>
+      <p class="ghost__msg">{c.msg}</p>
+    </div>
+  </div>
+  <div class="ghost__side">
+    <p class="ghost__label">{c.server}</p>
+    <p class="ghost__zero"><strong>0</strong> {c.zero}</p>
+    <p class="ghost__error"><span>{c.thrown}</span><code>Thread has 1 pending interrupt(s) not addressed by resume: 1</code></p>
+  </div>
+</div>
+
+<style>
+  .ghost {
+    container-type: inline-size;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+    gap: 1px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background-color: var(--border);
+  }
+  .ghost__side {
+    display: grid;
+    align-content: start;
+    gap: var(--space-md);
+    padding: var(--space-md) var(--space-md) var(--space-lg);
+    background-color: var(--surface-sunken);
+  }
+  .ghost .ghost__side p { margin: 0; line-height: var(--leading-snug); }
+  .ghost .ghost__label { color: var(--ink-muted); font-size: var(--text-sm); }
+
+  .ghost__chat { display: grid; gap: var(--space-sm); }
+  .ghost__ask {
+    justify-self: start;
+    display: grid;
+    gap: var(--space-3xs);
+    padding: var(--space-sm);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-raised);
+  }
+  .ghost__ask strong { color: var(--ink-strong); font-weight: var(--weight-medium); }
+  .ghost__ask span, .ghost__error span { color: var(--ink-muted); font-size: var(--text-sm); }
+  .ghost__msg {
+    justify-self: end;
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-md);
+    background-color: var(--ink-strong);
+    color: var(--bg);
+  }
+
+  .ghost__zero { color: var(--ink); }
+  .ghost__zero strong {
+    display: block;
+    color: var(--ink-strong);
+    font-size: var(--text-3xl);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-tighter);
+    line-height: 1;
+  }
+  .ghost__error { display: grid; justify-items: start; gap: var(--space-3xs); }
+  .ghost__error code { overflow-wrap: anywhere; }
+</style>

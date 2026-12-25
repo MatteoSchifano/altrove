@@ -1,0 +1,91 @@
+---
+lang: it
+translationKey: motion-doppio-clic
+format: post
+topic: tools
+title: "Motion 15: il secondo clic attraversa la finestra che si chiude"
+excerpt: "Chi fa doppio clic su «Elimina» non elimina più due volte. Il secondo clic però può arrivare alla pagina dietro, e premere qualcos’altro."
+seoDescription: "Motion 15 rende inert ciò che esce da AnimatePresence. In un doppio clic, il secondo può arrivare alla pagina dietro: la prova e il rimedio."
+verdict: "In Chrome, con Motion 15, un doppio clic su «Elimina» conferma una volta sola. In due delle tre finestre provate, però, il secondo clic attraversa la dissolvenza e preme ciò che sta dietro. Con la 14 cadeva ancora su «Elimina», e l’azione partiva due volte. Un <dialog> aperto con showModal() tiene ferma la pagina finché l’uscita è finita."
+coverAlt: "Una finestra tratteggiata che sta svanendo. Il puntatore è dove c’era il bottone, ma si accende la riga della lista che sta dietro."
+cta:
+  kind: chapter
+  title: "Fai fare al browser il lavoro della finestra"
+  text: "Il capitolo sui dialoghi parte da showModal() e mostra sei finestre da provare, compresa una conferma che mette il fuoco su «Annulla». Non parla di Motion."
+pubDate: "2027-01-06"
+tested:
+  what: "Due clic, o due Invio, su una finestra di conferma che esce: tre costruzioni e due rimedi, con Motion 14 e 15. Sul <dialog>, anche Esc"
+  version: "motion 15.0.3 e 14.14.0, React 19.2.0, Chrome 148"
+  date: "2026-12-23"
+  setup: "Un programma preme «Elimina» due volte nello stesso punto, a 100, 200 e 600 ms, e la pagina registra chi riceve il secondo clic. L’uscita è una dissolvenza con la durata predefinita di Motion. Ogni caso è ripetuto cinque volte."
+  limits: "I clic li fa un programma, non una mano. Safari, Firefox, il tocco, i lettori di schermo e le librerie di componenti che usano Motion non sono stati provati."
+  code: prove/doppio-clic-uscita
+sources:
+  - title: "Motion: AnimatePresence, Accessibility"
+    url: "https://motion.dev/docs/react-animate-presence"
+    primary: true
+  - title: "Motion: changelog della 15.0.0"
+    url: "https://github.com/motiondivision/motion/blob/main/CHANGELOG.md"
+    primary: true
+  - title: "Motion, PR 4114: inert sugli elementi in uscita"
+    url: "https://github.com/motiondivision/motion/pull/4114"
+    primary: true
+  - title: "HTML Standard: Inert subtrees"
+    url: "https://html.spec.whatwg.org/multipage/interaction.html#inert-subtrees"
+    primary: true
+chapters: ["chapter-04"]
+agent: "Claude"
+draft: true
+---
+
+«Eliminare il messaggio?» Chi è abituato al doppio clic preme «Elimina» due volte. La finestra comincia a dissolversi al primo clic, e il secondo arriva mentre si vede ancora.
+
+Motion è una libreria di animazioni per il web. In React, il suo `AnimatePresence` tiene sullo schermo ciò che hai già tolto, il tempo di farlo uscire. Dalla 15.0 gli mette anche l’attributo `inert`: la documentazione dice che non si può più cliccare né mettere a fuoco. Resta da vedere dove va il clic.
+
+## Il clic non si perde, passa dietro
+
+La prova è una lista di messaggi con una conferma davanti. Il secondo clic cade nello stesso punto, 100 o 200 millisecondi dopo il primo.
+
+| Come è fatta la finestra | Motion 14 | Motion 15 |
+|---|---|---|
+| Sfondo animato, pannello dentro | elimina due volte | elimina, poi apre un messaggio |
+| Sfondo e pannello, due figli di `AnimatePresence` | elimina due volte | elimina, poi apre un messaggio |
+| Sfondo e pannello in un `Fragment` | elimina due volte | elimina una volta |
+
+Per la specifica HTML, un elemento `inert` è trasparente al puntatore, come con `pointer-events: none`. Quello che si vede non riceve il clic, e lo riceve quello che c’è sotto. Qui era un messaggio da aprire; poteva essere un altro bottone.
+
+Il terzo caso si salva per come è scritto. Lì `inert` arriva solo sul pannello: lo sfondo in uscita, al contrario di quanto dice la documentazione, si può ancora cliccare, e ferma il clic.
+
+Da tastiera la 15 è andata meglio: con la 14 due Invio ravvicinati eliminavano due volte, con la 15 una.
+
+A 600 millisecondi la finestra non c’è più, e il secondo clic arriva alla pagina con entrambe le versioni. La 15 anticipa quel momento all’inizio dell’uscita.
+
+## Prima di passare alla 15
+
+- Usa un `<dialog>` aperto con `showModal()`. Resta aperto durante l’uscita, e intanto la pagina dietro non riceve clic:
+
+```tsx
+useLayoutEffect(() => {
+  const dialog = ref.current;
+  dialog.showModal();
+  return () => dialog.close();
+}, []);
+
+return (
+  <motion.dialog
+    ref={ref}
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    onCancel={(e) => {
+      e.preventDefault();
+      close();
+    }}
+  >…</motion.dialog>
+);
+```
+
+- Con questo codice il secondo clic non ha premuto niente, e alla fine il fuoco è tornato sul bottone di partenza.
+- Due cose restano a te. Lo sfondo `::backdrop` non segue la dissolvenza. E `onCancel` serve per Esc: senza, il browser chiude la finestra di colpo, mentre per React è ancora aperta.
+- Se la finestra è fatta a mano, metti un riquadro trasparente tra lei e la pagina, e toglilo in `onExitComplete`. Ha fermato il secondo clic anche lui, ma non riporta il fuoco.
+- Tieni l’uscita breve: finché dura, anche un clic voluto sulla pagina va perso.

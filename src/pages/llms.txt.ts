@@ -9,6 +9,7 @@
 import type { APIContext } from 'astro';
 import { AUTHOR } from '../data/author';
 import { getReleasedChapters } from '../lib/chapters';
+import { getPosts, postHref } from '../lib/blog';
 import { localizedPath, type Locale } from '../lib/i18n';
 
 /* Stesso comando mostrato in home (SkillInstall.astro). */
@@ -30,6 +31,15 @@ export async function GET(context: APIContext) {
       .join('\n');
   };
 
+  const posts = [...(await getPosts('it')), ...(await getPosts('en'))];
+  const blog = posts.length === 0 ? '' : `
+## Blog
+
+Novità provate qui, con codice e fonti · What's new, tested here, with code and sources:
+
+${posts.map((p) => `- [${p.data.title}](${url(postHref(p))}) (${p.data.lang}, ${p.data.pubDate}): ${p.data.verdict}`).join('\n')}
+`;
+
   const body = `# Altrove
 
 > Un playground a capitoli su UX, motion design e tipografia.
@@ -50,7 +60,7 @@ ${await list('it')}
 ## Chapters (english)
 
 ${await list('en')}
-
+${blog}
 ## Skill
 
 I principi del libro, installabili in un agente · The book's principles, installable in an agent:

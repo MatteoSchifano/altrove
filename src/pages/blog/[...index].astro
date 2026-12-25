@@ -1,0 +1,11 @@
+---
+/* L'indice del blog (it). Rotta opzionale: senza articoli non esiste. */
+import BlogIndex from '../../layouts/BlogIndex.astro';
+import { blogIndexPaths } from '../../lib/blog';
+
+export async function getStaticPaths() {
+  return blogIndexPaths('it');
+}
+---
+
+<BlogIndex locale="it" />

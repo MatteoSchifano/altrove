@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" fill="none">
+  <!-- La lista, dietro -->
+  <rect class="s" x="376" y="312" width="528" height="66" rx="18"/>
+  <rect class="s" x="376" y="392" width="528" height="66" rx="18"/>
+  <!-- La riga che riceve il secondo clic -->
+  <rect class="a" x="376" y="232" width="528" height="66" rx="18"/>
+  <!-- La finestra che sta uscendo: titolo, testo, due bottoni -->
+  <g stroke-dasharray="3 11">
+    <rect class="k" x="450" y="42" width="380" height="278" rx="30"/>
+    <path class="k" d="M486 96h170M486 136h270M486 168h210"/>
+    <rect class="k" x="484" y="242" width="146" height="46" rx="23"/>
+    <rect class="k" x="650" y="242" width="146" height="46" rx="23"/>
+  </g>
+  <!-- Il puntatore, fermo dov'era il bottone -->
+  <path class="p" d="M722 262v112l27-25 18 42 22-10-18-41h37z"/>
+</svg>

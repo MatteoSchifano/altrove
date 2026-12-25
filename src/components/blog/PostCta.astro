@@ -1,0 +1,69 @@
+---
+/* ─────────────────────────────────────────────────────────────
+   PostCta — l'invito a fine articolo.
+
+   Uno solo, scritto per quell'articolo, e nel momento giusto: dopo il
+   testo, prima delle fonti. Mai a metà lettura, mai in un popup. Sotto,
+   più piano, il modo per tornare: il feed.
+   ───────────────────────────────────────────────────────────── */
+import type { BlogEntry } from '../../lib/blog';
+import { localizedPath, t, type Locale } from '../../lib/i18n';
+import SkillTerminal from '../SkillTerminal.astro';
+
+interface Props {
+  cta: BlogEntry['data']['cta'];
+  /** Dove porta, per gli inviti che sono un link. */
+  href?: string;
+  locale: Locale;
+}
+const { cta, href, locale } = Astro.props;
+---
+
+<section class="rail-grid cta" aria-labelledby="cta-title">
+  <p class="cta__label">{t('blog.ctaLabel', locale)}</p>
+  <div class="cta__body">
+    <h2 class="cta__title" id="cta-title">{cta.title}</h2>
+    <p class="cta__text">{cta.text}</p>
+    {cta.kind === 'skill' ? (
+      <SkillTerminal locale={locale} />
+    ) : (
+      <a class="cta__button" href={href} rel={cta.kind === 'test' ? 'noopener' : undefined}>
+        {t(cta.kind === 'chapter' ? 'blog.ctaChapter' : 'blog.ctaTest', locale)}
+      </a>
+    )}
+    <a class="cta__follow" href={localizedPath('/blog/rss.xml', locale)}>{t('blog.follow', locale)}</a>
+  </div>
+</section>
+
+<style>
+  .cta {
+    margin-block-start: var(--rhythm);
+    padding-block: var(--space-lg) var(--rhythm);
+    border-block-start: 1px solid var(--ink-strong);
+  }
+  .cta__label { color: var(--ink-muted); font-size: var(--text-sm); }
+  .cta__body { display: grid; justify-items: start; gap: var(--space-sm); min-inline-size: 0; }
+  .cta__title { max-inline-size: 24ch; font-size: var(--text-xl); line-height: var(--leading-snug); text-wrap: balance; }
+  .cta__text { max-inline-size: var(--max-prose); text-wrap: pretty; }
+
+  .cta__button {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    margin-block: var(--space-2xs);
+    padding: 0.55rem 1.25rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--ink-strong);
+    color: var(--bg);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+    transition: transform var(--dur-fast) var(--ease-out-soft);
+  }
+  .cta__button:active { transform: scale(0.97); }
+  .cta__button:focus-visible { border-radius: var(--radius-pill); }
+  .cta__follow { color: var(--ink-strong); font-size: var(--text-sm); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cta__button:active { transform: none; }
+  }
+</style>

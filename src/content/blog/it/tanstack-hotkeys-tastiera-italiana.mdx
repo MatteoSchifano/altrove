@@ -1,0 +1,78 @@
+---
+lang: it
+translationKey: tanstack-hotkeys
+format: post
+topic: tools
+title: "TanStack Hotkeys 1.1: Cmd+/ non parte su un MacBook italiano"
+excerpt: "Una scorciatoia scelta su una tastiera americana può non esistere sulla tua. La disposizione italiana di macOS, provata tasto per tasto."
+seoDescription: "TanStack Hotkeys 1.1 alla prova con la tastiera italiana su macOS: quali scorciatoie partono, perché Cmd+/ e Cmd+? no, e come rimediare."
+verdict: "Su un Mac con tastiera italiana le scorciatoie con lettere e numeri partono. Quelle con ? non partono e quelle con / solo dal tastierino numerico, perché con ⌘ premuto macOS smette di riferire quei segni a WebKit, il motore di Safari. Per le azioni importanti scegli una lettera; se la scorciatoia c’è già, aggiungi un’alternativa e scrivila accanto."
+coverAlt: "I tasti ⌘ e 7, che in alto porta la barra. Una freccia mostra cosa arriva alla pagina: un 7, senza la barra."
+cta:
+  kind: test
+  title: "Prova le scorciatoie della tua app"
+  text: "Metti la tua lista in pagina.js e lancia lo script su un Mac: preme i tasti della disposizione attiva e dice quali scorciatoie partono."
+pubDate: "2026-12-23"
+tested:
+  what: "23 scorciatoie contro 508 combinazioni di tasti, sulla disposizione italiana di macOS"
+  version: "@tanstack/hotkeys 1.1.0, macOS 26.6, WebKit"
+  date: "2026-12-23"
+  setup: "Un programma preme ogni tasto che scrive un segno, con e senza ⌘, ⌥ e ⇧, in una finestra WebKit. Fa eccezione Q con ⌘, che può chiedere il logout del Mac. I caratteri li decide macOS; la libreria dice quali scorciatoie riconosce."
+  limits: "I tasti li preme un programma, non una mano. Chrome, Firefox, Windows e Linux non sono stati provati, e nemmeno i menu del browser, che possono prendersi alcune combinazioni prima della pagina."
+  code: prove/scorciatoie-tastiera
+sources:
+  - title: "TanStack Hotkeys: Key Matching & Layouts"
+    url: "https://tanstack.com/hotkeys/latest/docs/guides/key-matching-and-layouts"
+    primary: true
+  - title: "TanStack Hotkeys: Choosing Valid Hotkeys"
+    url: "https://tanstack.com/hotkeys/latest/docs/framework/vanilla/guides/choosing-valid-hotkeys"
+    primary: true
+  - title: "TanStack Hotkeys: le disposizioni usate nei test"
+    url: "https://github.com/TanStack/hotkeys/blob/550da3f9845d4deee0fa5ee4c66fe02b73e30f98/scripts/layout-table/generate.ts"
+    primary: true
+  - title: "Announcing TanStack Hotkeys 1.0"
+    url: "https://tanstack.com/blog/announcing-tanstack-hotkeys-v1"
+    primary: true
+chapters: ["chapter-11", "chapter-04"]
+agent: "Claude"
+draft: true
+---
+
+Nel menu c’è scritto ⌘/. Sulla tastiera italiana la barra sta sopra il 7, quindi si preme ⌘⇧7. Non succede niente, e niente dice perché.
+
+TanStack Hotkeys è una libreria open source che collega i tasti alle azioni di un’app web. La 1.0 è uscita il 16 dicembre 2026, con molto lavoro sulle tastiere non americane. Per vedere cosa cambia da noi, un programma ha premuto tutti i tasti che scrivono un segno, nella disposizione italiana di macOS e in WebKit, il motore di Safari.
+
+## Con ⌘ premuto, la barra diventa un 7
+
+Da sola, la barra funziona: ⇧7 fa partire `/`, il tasto che in tante app apre la ricerca. Aggiungendo ⌘, macOS riferisce `7` e la barra sparisce. La libreria riceve ⌘⇧7, e non ha modo di leggerci altro.
+
+Può andare peggio. Per la libreria ⌘⇧7 vale anche come ⌘7: se l’app usa quella scorciatoia, chi cerca ⌘/ la fa partire.
+
+| Nel menu | Il segno si scrive con | La scorciatoia parte con |
+|---|---|---|
+| ⌘K, ⌘. | il suo tasto | la stessa combinazione |
+| ⌘/ | ⇧7 | solo il tastierino numerico |
+| ⌘? | ⇧' | niente |
+| ⌘[ | ⌥è | ⌘è |
+| ⌘] | ⌥+ | niente |
+
+⌘[ parte, ma con ⌘è: la libreria ripiega sul tasto che negli Stati Uniti sta in quella posizione. L’etichetta continua a dire ⌘[, e niente avvisa della differenza. ⌘] invece non parte affatto: per scrivere ] serve ⌥, che per la libreria è un tasto in più.
+
+## La guida dice che ⌘? funziona
+
+La documentazione elenca l’Italia tra i Mac dove ⌘? parte. Qui non è partita con nessun tasto. I test della libreria usano la disposizione che macOS chiama «Italian – QZERTY», con la Z al posto della W. Quella provata è «Italian», la QWERTY.
+
+## Prima di scrivere una scorciatoia nel menu
+
+- Per le azioni importanti usa ⌘ con una lettera o un numero. Lo consiglia anche la guida.
+- Se ⌘/ c’è già, aggiungi un’alternativa. Con questa, ⌘⇧7 è partita:
+
+```ts
+getHotkeyManager().register(
+  { default: 'Mod+/', alternates: ['Mod+Shift+7'] },
+  toggleComment,
+);
+```
+
+- L’alternativa vale su tutte le tastiere: controlla che ⌘⇧7 sia libera. Se l’app usa ⌘7, le due restano distinte: ⌘⇧7 fa partire solo l’alternativa.
+- Scrivila accanto alla prima. L’etichetta della libreria mostra il segno scritto nel codice, non i tasti da premere.

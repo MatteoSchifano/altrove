@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" fill="none">
+  <!-- Il resto della tastiera, dietro -->
+  <g class="far">
+    <rect class="s" x="60" y="196" width="108" height="108" rx="22"/>
+    <rect class="s" x="190" y="196" width="108" height="108" rx="22"/>
+    <rect class="s" x="1032" y="196" width="108" height="108" rx="22"/>
+  </g>
+  <!-- ⌘ -->
+  <rect class="p" x="374" y="170" width="160" height="160" rx="28"/>
+  <path class="k" d="M438 234h32v32h-32zM438 234h-13a13 13 0 1 1 13-13zM470 234v-13a13 13 0 1 1 13 13zM470 266h13a13 13 0 1 1-13 13zM438 266v13a13 13 0 1 1-13-13z"/>
+  <!-- Il tasto del 7, con la barra sopra -->
+  <rect class="p" x="552" y="170" width="160" height="160" rx="28"/>
+  <path class="k" d="M643 194l-22 46"/>
+  <path class="k" d="M617 264h30l-17 42"/>
+  <!-- Cosa arriva alla pagina: un 7 -->
+  <path class="k" d="M730 250h34M752 238l12 12-12 12"/>
+  <rect class="a" x="782" y="186" width="128" height="128" rx="28"/>
+  <path class="on" d="M826 222h40l-23 56"/>
+</svg>
